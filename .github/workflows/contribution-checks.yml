@@ -1,0 +1,52 @@
+# Checks a pull request into main against CONTRIBUTING.md.
+#
+# commits: every commit carries a DCO sign-off ("Signed-off-by:", from `git commit -s`), a signature GitHub verifies
+#  and a message in the pattern under "Commits" (the local hook .githooks/commit-msg runs the same message check).
+#  Commits by bots (the Dependency security workflow's github-actions[bot], Dependabot) are skipped.
+# guide: when CONTRIBUTING.md changes, its "Last updated" date moves forward and the "Changes to this guide" table has a
+#  row for it.
+#
+# The decisions are in .github/scripts/contributionChecksLogic.mjs (tested in
+# sms-system/src/lib/__tests__/contributionChecksLogic.test.ts). Plain Node, no `npm ci`, so it takes seconds.
+name: Contribution checks
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+      - name: Check the commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" \
+            --jq '.[] | {sha, message: .commit.message, verified: .commit.verification.verified, authorLogin: .author.login, authorName: .commit.author.name, authorType: .author.type}' \
+            > "$RUNNER_TEMP/commits.jsonl"
+          node .github/scripts/contribution-checks.mjs commits "$RUNNER_TEMP/commits.jsonl"
+
+  guide:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the base branch, to compare CONTRIBUTING.md
+      - name: Check CONTRIBUTING.md's date
+        run: node .github/scripts/contribution-checks.mjs guide "origin/${{ github.base_ref }}"

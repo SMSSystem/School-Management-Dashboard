@@ -1,0 +1,2 @@
+# The commit-msg hook is a shell script: Windows line endings would break it.
+.githooks/* text eol=lf

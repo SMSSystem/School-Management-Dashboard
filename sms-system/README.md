@@ -99,6 +99,8 @@ The following represents the target completion state beyond the current build:
 
 ## Running the project
 
+Contributors: read [CONTRIBUTING.md](../CONTRIBUTING.md) first. It covers setting up, which scripts to run (and which only the owner runs), and the commit and pull-request rules.
+
 ### 1. Install dependencies
 
 ```sh

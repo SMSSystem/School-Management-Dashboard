@@ -9,6 +9,8 @@ The app's version is a [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.
 - how a version is released
 - how the versions before November 2026 were recorded after the fact
 
+The rules for commits and pull requests in general are in [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
 ## One version per shipped merge
 
 Vercel deploys every merge to `main`, so each merge that changes what ships is one deploy and one version. A merge that changes only docs, tests or tooling keeps the version, and its CHANGELOG bullets wait under **Unreleased** for the next version.

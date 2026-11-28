@@ -18,3 +18,11 @@
 ## Testing
 
 <!-- What you ran: npm test, npm run lint, npm run build, e2e specs. -->
+
+## Checklist
+
+<!-- CONTRIBUTING.md has the rules. -->
+
+- [ ] Every commit is signed off (`git commit -s`) and signed, and follows the commit message pattern.
+- [ ] AI tools: none used, or named here with how I checked their output.
+- [ ] I followed CONTRIBUTING.md.

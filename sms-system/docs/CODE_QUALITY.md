@@ -1,6 +1,6 @@
 # Code quality: Fallow and Prettier
 
-Run every command here from `sms-system/`.
+Run every command here from `sms-system/`. The checks every contributor runs before a pull request are listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#checks-before-a-pull-request).
 
 ## Fallow
 

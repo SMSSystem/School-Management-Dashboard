@@ -6,6 +6,8 @@ This repository holds one app, in `sms-system/` (React, TypeScript, Vite, Fireba
 - Before handing work back, run `npm test`, `npm run lint`, `npm run quality` and, if you deleted or split files, `npm run build`.
 - The end-to-end tests (`npm run test:e2e`) use the production Firebase project and its daily read quota: run only the spec files you need.
 - Do not commit, stage, push or open a pull request unless the owner asks in that turn.
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md), the rules for every contributor. This file adds what applies to agents.
+- Write commit messages in the pattern under "Commits" in CONTRIBUTING.md; the hook and the Contribution checks workflow reject others. Never add a `Signed-off-by` line yourself: the person committing adds it with `git commit -s`. If the owner asks you to commit, use `git commit -s`.
 
 ## Code quality with Fallow
 
@@ -61,6 +63,7 @@ The pull request that switches on the public landing page (sets `VITE_LANDING_EN
 ### Pull request titles
 
 - Every pull request title starts with `SMS-<number> | `, with at least three digits, for example `SMS-001 | Feature Implementation: Backend Integration, Caching Rewrite, & Documentation Updates`.
+- After the prefix comes `<Kind>: <Title>`. The allowed kinds are listed under "Pull requests" in [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests); the Version check rejects any other. The Dependency security workflow's own title has no kind.
 - The SMS number is the project's own counter, not the GitHub pull-request number.
 - **Find the next number.** Take the highest SMS number in any pull request title and add one:
 
