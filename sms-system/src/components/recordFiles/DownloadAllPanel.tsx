@@ -4,7 +4,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import DownloadProgress from "@/components/DownloadProgress";
 import { useKeepAliveWhileOpen } from "@/hooks/useKeepAliveWhileOpen";
 import { formatFileSize } from "@/lib/documentUpload";
-import type { useLessonNoteDownloadAll } from "@/hooks/useLessonNoteDownloadAll";
+import type { useRecordFilesDownloadAll } from "@/hooks/useRecordFilesDownloadAll";
 
 const BUTTON_CLS =
   "w-full sm:w-auto min-h-11 md:min-h-0 inline-flex items-center justify-center gap-2 text-sm font-medium px-4 py-2 md:px-3 md:py-1.5 rounded-lg md:rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50";
@@ -17,12 +17,12 @@ function KeepAliveDuringRun() {
   return null;
 }
 
-// The Download all controls in a note's view dialog (LESSON_NOTE_12_FILES_SPEC.md section 9).
+// The Download all controls in a record's view dialog, such as a lesson note's (LESSON_NOTE_12_FILES_SPEC.md section 9).
 export default function DownloadAllPanel({
   download,
   mode,
 }: {
-  download: ReturnType<typeof useLessonNoteDownloadAll>;
+  download: ReturnType<typeof useRecordFilesDownloadAll>;
   mode: "zip" | "sequential";
 }) {
   const [confirming, setConfirming] = useState(false);

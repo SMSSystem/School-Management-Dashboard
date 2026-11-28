@@ -4,6 +4,10 @@
 // It cannot reduce Firebase storage, because a copy here serves one device. Everything here is wiped at sign-out.
 //
 // Never throws: a file that cannot be kept is simply fetched again next time.
+//
+// Shared by every record that holds files (src/lib/recordFiles/). Keys are `${uid}/${recordId}/…` with a lesson note's
+// id as the record id, so another kind of record passes a prefixed id (such as `lessonPlans/<id>`) and existing copies
+// stay valid. Keep DB_NAME: renaming it would strand every device's copies, since the sign-out purge clears this name only.
 
 export const LOCAL_STORE_MAX_BYTES = 50 * 1024 * 1024;
 

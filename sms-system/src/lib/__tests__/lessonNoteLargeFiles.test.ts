@@ -3,6 +3,8 @@ import formRaw from "../../components/forms/LessonNoteForm.tsx?raw";
 import { formModalSource as modalRaw } from "./formModalSource";
 import viewRaw from "../../components/forms/LessonNoteViewModal.tsx?raw";
 import downloadRaw from "../lessonNoteAttachment.ts?raw";
+import recordDownloadRaw from "../recordFiles/recordFileDownload.ts?raw";
+import { flat } from "./sourceText";
 
 // Phase 4 of docs/miscellaneous-specs/LARGE_ATTACHMENTS_RTDB_SPEC.md: the lesson
 // note form, the delete flow and the view dialog use the large-file store. There
@@ -16,6 +18,8 @@ const form = lf(formRaw);
 const modal = lf(modalRaw);
 const view = lf(viewRaw);
 const download = lf(downloadRaw);
+// The reading itself is shared with other records that hold files (clean-up C1); the lesson-note file binds it.
+const recordDownload = flat(recordDownloadRaw);
 
 const at = (src: string, needle: string): number => {
   const i = src.indexOf(needle);
@@ -128,14 +132,16 @@ describe("opening a lesson note file", () => {
   });
 
   it("the download fetches by key on demand, otherwise the embedded body", () => {
-    expect(download).toContain(
-      "file.blobKey ? await getBlobDataUrl(institutionId, file.blobKey, file.size, options) : file.dataUrl",
+    expect(recordDownload).toContain(
+      flat("file.blobKey ? await getBlobDataUrl(institutionId, file.blobKey, file.size, options) : file.dataUrl"),
     );
+    expect(recordDownload).not.toContain("useQuery");
     expect(download).not.toContain("useQuery");
   });
 
   it("the download reads the one file document asked for", () => {
-    expect(download).toContain("'attachment', fileId");
+    expect(recordDownload).toContain(flat("'attachment', fileId"));
+    expect(download).toContain("fetchRecordFile(institutionId, 'lessonNotes', lessonNoteId, fileId, {");
     expect(download).toContain(
       "fetchLessonNoteFile(institutionId, lessonNoteId, file.id, options)",
     );

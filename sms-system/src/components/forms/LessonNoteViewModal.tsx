@@ -3,10 +3,11 @@ import { Download, Eye, ExternalLink, X } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
-import { useLessonNoteDownloadAll } from "@/hooks/useLessonNoteDownloadAll";
-import DownloadAllPanel from "./lessonNote/DownloadAllPanel";
+import { useRecordFilesDownloadAll } from "@/hooks/useRecordFilesDownloadAll";
+import DownloadAllPanel from "@/components/recordFiles/DownloadAllPanel";
 import OutsideLink from "@/components/OutsideLink";
-import { downloadLessonNoteAttachment } from "@/lib/lessonNoteAttachment";
+import { classifyNoteFileFailure, downloadLessonNoteAttachment, loadNoteFile } from "@/lib/lessonNoteAttachment";
+import type { NoteFileRef } from "@/lib/noteFileStore";
 import { formatFileSize, needsBlobStore } from "@/lib/documentUpload";
 import { validateLessonNoteUrl } from "@/lib/lessonNoteLinks";
 import { noteFiles } from "@/lib/lessonNoteFiles";
@@ -43,13 +44,17 @@ export const LessonNoteViewDialog = ({
   const touchDevice = useMediaQuery("(pointer: coarse)");
   const mode = touchDevice ? "sequential" : "zip";
   const showDownloadAll = !touchDevice || SEQUENTIAL_DOWNLOADS_ON;
-  const downloadAll = useLessonNoteDownloadAll({
+  const downloadAll = useRecordFilesDownloadAll({
     uid,
     institutionId,
-    role,
-    noteId: note.id,
-    noteName: note.name,
+    recordId: note.id,
+    recordName: note.name,
+    zipFallbackName: "lesson-note",
     files,
+    // Download all counts every large file strictly, so a run never goes past the monthly limit unseen.
+    loadFile: (file: NoteFileRef) =>
+      loadNoteFile(uid ?? "", institutionId ?? "", note.id, file, { strictCounter: true, role }),
+    classify: classifyNoteFileFailure,
     open: open && showDownloadAll,
     mode,
   });
