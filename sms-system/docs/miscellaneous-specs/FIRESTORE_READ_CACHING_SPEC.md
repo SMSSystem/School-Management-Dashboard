@@ -9,6 +9,7 @@
 > - **Counts.** Dashboard counts use `getCountFromServer`; class head-counts are stored on the class documents and kept by the batches that change a student (issue #62).
 > - **Call sites** (a grep on 2026-10-19 of non-test source, comment-only lines excluded): `onSnapshot(` 40 calls in 28 files (plus 16 uses of the shared `subscribeSnapshot`), `getDocs(` 123 calls in 65 files, `getDoc(` 77 in 47, `limit(` 11. The 279 sites of §12 were counted differently and are not directly comparable.
 > - **Measured result:** `internal/regarding-frontend/READS_PER_FLOW.md` (before) and `READS_AFTER_FIXES.md` (after, not in the repository): the six-role QA walk went from 427, 204, 230, 122, 101 and 346 billed reads to 251, 109, 133, 91, 70 and 100.
+> - **Since 2026-10-19:** staff calendar, profile and register reads go through an encrypted offline working copy (`src/lib/offline/workingCopy.ts`, v2.54.0–v2.55.0), so they keep working offline; the Schedule page added `scheduleSlots` (memory only) and an optional term list on `useClassTimetable` (v2.64.1–v2.65.0). The call-site inventory has entries for these.
 
 ## Overview
 

@@ -1,5 +1,7 @@
 # Custom Calendar Mode — Implementation Spec
 
+> **Status (2026-11-28): shipped** in v2.12.0 (#61, 2026-09-27), with a follow-up in v2.12.1 (#62) and a custom-calendar attendance fix in #67. Later work honours the mode: the Schedule redesign (v2.64.1–v2.66.0) gives each time block its own school days and non-school days and words breaks as "No time block running" (SCHEDULE_PAGE_REDESIGN_SPEC.md D16–D18).
+
 ## Overview
 
 The platform has been adopted by an organization that is not a traditional academic
