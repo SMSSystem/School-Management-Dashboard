@@ -12,14 +12,17 @@ export const MIN_GRACE_DAYS = 1;
 export const pairKey = (institutionId, key) => `${institutionId}/${key}`;
 
 /**
- * The institution a lesson-note file document belongs to, from its Firestore
- * path (institutions/{id}/lessonNotes/{noteId}/attachment/{fileId}), or null for
- * any other path. A note holds up to twelve files, each its own document, so the id
- * is NOT always `data`: matching only `data` would leave a new file's key
- * unreferenced and the sweep would delete it after the grace period.
+ * The institution a record's file document belongs to, from its Firestore path
+ * (institutions/{id}/{lessonNotes|lessonPlans}/{recordId}/attachment/{fileId}), or null
+ * for any other path. A record holds up to twelve files, each its own document, so the
+ * id is NOT always `data`: matching only `data` would leave a new file's key
+ * unreferenced and the sweep would delete it after the grace period. Lesson plans are
+ * listed before they are built (LESSON_PLANS_FEATURE_SPEC.md, clean-up C1), so their
+ * files can never be swept as orphans. Assignments keep their key on the assignment
+ * itself and are read separately.
  */
-export function noteFileInstitution(path) {
-  const m = /^institutions\/([^/]+)\/lessonNotes\/[^/]+\/attachment\/[^/]+$/.exec(path);
+export function recordFileInstitution(path) {
+  const m = /^institutions\/([^/]+)\/(?:lessonNotes|lessonPlans)\/[^/]+\/attachment\/[^/]+$/.exec(path);
   return m ? m[1] : null;
 }
 

@@ -6,7 +6,6 @@ import {
   LARGE_FILE_READS_PAUSED_MESSAGE,
 } from "@/lib/downloadGate";
 import { saveBlob } from "@/lib/downloadFile";
-import { classifyNoteFileFailure, loadNoteFile } from "@/lib/lessonNoteAttachment";
 import {
   downloadAllButton,
   remainingFiles,
@@ -16,12 +15,13 @@ import {
   type DownloadAllButton,
   type DownloadRun,
   type RunState,
-} from "@/lib/lessonNoteBulkDownload";
+} from "@/lib/recordFiles/recordFileBulkDownload";
 import { hasStoredFiles, markClicked, markDownloaded, readLedger } from "@/lib/noteFileStore";
 
-// Runs Download all for one note: desktop builds one zip, phones and tablets save one file at a time
-// (lessonNoteBulkDownload.ts). Fetched files go into this device's store first, so a Stop, a skip or a blocked save
-// never spends quota twice. A run ends if the dialog closes.
+// Runs Download all for one record's files, such as a lesson note's: desktop builds one zip, phones and tablets save one
+// file at a time (recordFiles/recordFileBulkDownload.ts). Fetched files go into this device's store first, so a Stop, a
+// skip or a blocked save never spends quota twice. A run ends if the dialog closes. The caller passes how one file is
+// loaded and how a failure is classed, so the hook knows nothing of the record's collection.
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -29,17 +29,22 @@ const GATE_UNAVAILABLE_MESSAGE = "Could not check the download limit. Check your
 
 type ZipDecision = { count: number; save: () => void; discard: () => void };
 
-export function useLessonNoteDownloadAll(input: {
+export function useRecordFilesDownloadAll(input: {
   uid: string | null;
   institutionId: string | null;
-  role: string | null;
-  noteId: string;
-  noteName: string;
+  /** The key of this record's copies on the device (noteFileStore.ts): a lesson note's id. */
+  recordId: string;
+  recordName: string;
+  /** The zip's name when the record's name leaves nothing usable, such as "lesson-note". */
+  zipFallbackName: string;
   files: readonly BulkFile[];
+  /** Loads one file: this device's copy, or from Firebase with the download counted strictly. */
+  loadFile: (file: BulkFile) => Promise<Blob>;
+  classify: (error: unknown) => "retry" | "skip" | "halt";
   open: boolean;
   mode: "zip" | "sequential";
 }) {
-  const { uid, institutionId, role, noteId, noteName, files, open, mode } = input;
+  const { uid, institutionId, recordId, recordName, zipFallbackName, files, loadFile, classify, open, mode } = input;
   const [downloaded, setDownloaded] = useState<Record<string, true>>({});
   const [clicked, setClicked] = useState(false);
   const [allStored, setAllStored] = useState(false);
@@ -51,16 +56,21 @@ export function useLessonNoteDownloadAll(input: {
   const lastStateRef = useRef<RunState | null>(null);
   const closedRef = useRef(false);
   const filesKey = files.map((f) => f.id).join(",");
+  // The caller may pass a new loader on every render; a run always uses the latest one.
+  const loadRef = useRef(loadFile);
+  useEffect(() => {
+    loadRef.current = loadFile;
+  });
 
   const refresh = useCallback(async () => {
     if (!uid) return;
-    const [ledger, stored] = await Promise.all([readLedger(uid, noteId), hasStoredFiles(uid, noteId, files)]);
+    const [ledger, stored] = await Promise.all([readLedger(uid, recordId), hasStoredFiles(uid, recordId, files)]);
     if (closedRef.current) return;
     setDownloaded(ledger.downloaded);
     setClicked(ledger.clickedAt !== undefined);
     setAllStored(stored);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, noteId, filesKey]);
+  }, [uid, recordId, filesKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -77,11 +87,14 @@ export function useLessonNoteDownloadAll(input: {
   const finishZip = useCallback(
     async (collected: { file: BulkFile; blob: Blob }[]) => {
       if (collected.length === 0 || !uid) return;
-      const { buildNoteZip } = await import("@/lib/lessonNoteZip");
-      saveBlob(await buildNoteZip(collected.map(({ file, blob }) => ({ fileName: file.fileName, blob }))), zipFileName(noteName));
-      await markDownloaded(uid, noteId, collected.map(({ file }) => file.id));
+      const { buildFilesZip } = await import("@/lib/recordFiles/recordFileZip");
+      saveBlob(
+        await buildFilesZip(collected.map(({ file, blob }) => ({ fileName: file.fileName, blob }))),
+        zipFileName(recordName, zipFallbackName),
+      );
+      await markDownloaded(uid, recordId, collected.map(({ file }) => file.id));
     },
-    [uid, noteId, noteName],
+    [uid, recordId, recordName, zipFallbackName],
   );
 
   /** Works through these files. `fromDevice` means every one is already here, so the limits and the ledger are left out. */
@@ -91,7 +104,7 @@ export function useLessonNoteDownloadAll(input: {
       setMessage(null);
       setSkipped([]);
       if (!fromDevice) {
-        const stored = await hasStoredFiles(uid, noteId, queue);
+        const stored = await hasStoredFiles(uid, recordId, queue);
         if (!stored) {
           const gate = await readDownloadGate(institutionId);
           const refusal = !gate
@@ -108,21 +121,21 @@ export function useLessonNoteDownloadAll(input: {
             return;
           }
         }
-        await markClicked(uid, noteId);
+        await markClicked(uid, recordId);
       }
       const collected: { file: BulkFile; blob: Blob }[] = [];
       const started = startDownloadRun(queue, {
         mode: mode === "zip" ? "collect" : "sequential",
-        fetchFile: (file) => loadNoteFile(uid, institutionId, noteId, file, { strictCounter: true, role }),
+        fetchFile: (file) => loadRef.current(file),
         saveFile:
           mode === "sequential"
             ? async (file, blob) => {
                 saveBlob(blob, file.fileName);
-                await markDownloaded(uid, noteId, [file.id]);
+                await markDownloaded(uid, recordId, [file.id]);
               }
             : undefined,
         onFileDone: mode === "zip" ? (file, blob) => collected.push({ file, blob }) : undefined,
-        classify: classifyNoteFileFailure,
+        classify,
         sleep,
         onState: (state) => {
           lastStateRef.current = state;
@@ -156,7 +169,7 @@ export function useLessonNoteDownloadAll(input: {
       }
       await refresh();
     },
-    [uid, institutionId, role, noteId, mode, finishZip, refresh],
+    [uid, institutionId, recordId, classify, mode, finishZip, refresh],
   );
 
   const remaining = remainingFiles(files, downloaded);

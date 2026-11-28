@@ -1,5 +1,6 @@
-// Download all for a lesson note (LESSON_NOTE_12_FILES_SPEC.md section 9): which button a person sees, safe file names,
-// and the run itself. Pure, with its fetching and saving passed in, so every state can be tested without a browser.
+// Download all for a record's files, such as a lesson note's (LESSON_NOTE_12_FILES_SPEC.md section 9): which button a
+// person sees, safe file names, and the run itself. Pure, with its fetching and saving passed in, so every state can be
+// tested without a browser. Shared by every record that holds files (src/lib/recordFiles/).
 
 export const SEQUENTIAL_GAP_MS = 1500;
 const RETRY_DELAY_MS = 1000;
@@ -21,7 +22,7 @@ export const remainingFiles = <T extends BulkFile>(files: readonly T[], download
 export function downloadAllButton(input: {
   files: readonly BulkFile[];
   downloaded: Readonly<Record<string, true>>;
-  /** Whether Download all was pressed for this note since signing in. */
+  /** Whether Download all was pressed for this record since signing in. */
   clicked: boolean;
   allStored: boolean;
 }): DownloadAllButton {
@@ -52,7 +53,9 @@ export function zipEntryNames(files: readonly { fileName: string }[]): string[] 
   });
 }
 
-export const zipFileName = (noteName: string): string => `${clean(noteName).slice(0, 120) || 'lesson-note'}.zip`;
+/** The zip's name from the record's name, or `fallback` (such as "lesson-note") when nothing usable is left. */
+export const zipFileName = (recordName: string, fallback: string): string =>
+  `${clean(recordName).slice(0, 120) || fallback}.zip`;
 
 // ── The run ─────────────────────────────────────────────────────────────────
 

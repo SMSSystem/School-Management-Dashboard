@@ -10,7 +10,7 @@ import {
   type FailureKind,
   type RunDeps,
   type RunState,
-} from '../lessonNoteBulkDownload';
+} from '../recordFiles/recordFileBulkDownload';
 
 const file = (id: string): BulkFile => ({ id, fileName: `${id}.pdf`, size: 10 });
 const THREE = ['a', 'b', 'c'].map(file);
@@ -67,11 +67,12 @@ describe('file names', () => {
   it('never leaves a name empty', () => {
     expect(zipEntryNames([{ fileName: '///' }])[0]).toBe('___');
     expect(zipEntryNames([{ fileName: '' }])[0]).toBe('file');
-    expect(zipFileName('')).toBe('lesson-note.zip');
+    expect(zipFileName('', 'lesson-note')).toBe('lesson-note.zip');
+    expect(zipFileName('', 'lesson-plan')).toBe('lesson-plan.zip');
   });
 
-  it('builds the zip name from the note name', () => {
-    expect(zipFileName('Unit 1: Forces')).toBe('Unit 1_ Forces.zip');
+  it('builds the zip name from the record name', () => {
+    expect(zipFileName('Unit 1: Forces', 'lesson-note')).toBe('Unit 1_ Forces.zip');
   });
 });
 

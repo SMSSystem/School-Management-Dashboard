@@ -23,6 +23,8 @@ A note can hold up to 12 files (`LESSON_NOTE_12_FILES_SPEC.md`). The note carrie
 
 Reading a note's files is narrower than reading the note. One file by id (`allow get`, `lessonNoteFileReadableBy`) is for administrators, the spectator, the author, a senior teacher of the department, a student in any of the note's classes (home class included) and a parent with one of those classes in `linkedClassIds` on their user document (`src/lib/parentLinkedClasses.ts`; a parent cannot edit it, and `scripts/sync-parent-linked-classes.mjs` backfills and repairs it, so run that before deploying this rule to a project whose parents have no list). Listing a note's files (`allow list`) is only for those who can edit the note, and is used when deleting it. Tested in `rules-tests/lessonNoteFiles.rules.test.ts`. The note itself stays readable by any student or parent if it has a class (`ISSUES_AND_GAPS.md` #66).
 
+- **Index:** `attachment.dataUrl` is exempt from automatic indexing in `firestore.indexes.json`, as rubric files' `file.dataUrl` is: nothing queries a file body. The exemption covers every `attachment` sub-collection, so lesson plans' files will share it (`LESSON_PLANS_FEATURE_SPEC.md` section 7.4).
+
 ## Rubric files (`rubrics/{id}` and `rubrics/{id}/file/current`)
 
 Design: [`RUBRICS_UPLOAD_SPEC.md`](../miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md) section 10.

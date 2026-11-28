@@ -888,7 +888,7 @@ e2e specs use the production Firebase project's quota, so run only those named h
 | Rubric versions                            | Mostly answered by freezing the grid at the first grade (section 6.13); full versions not planned. |
 | Bulk upload                                | Each file needs a review, so the flow is different.                                        |
 | In-app preview                             | Adds rendering risk (section 13.1).                                                        |
-| Download all as a zip                      | `lessonNoteZip.ts` could help. Multiplies read costs.                                      |
+| Download all as a zip                      | `recordFiles/recordFileZip.ts` could help. Multiplies read costs.                                      |
 | Larger files through the Realtime Database | Only if samples show that 500 KB is a real barrier.                                        |
 
 ---

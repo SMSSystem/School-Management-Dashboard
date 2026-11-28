@@ -7,7 +7,8 @@
  * Lesson-note files and assignment attachments over 500KB (up to 5MB) are kept in
  * the Realtime Database at files/{institutionId}/{key}; Firestore holds only the
  * key (lessonNotes/{id}/attachment/{fileId}.blobKey, one document per file and up to
- * five per note; assignments/{id}.attachmentBlobKey).
+ * twelve per note, and the same for lesson plans once they exist;
+ * assignments/{id}.attachmentBlobKey).
  * Firestore never touches the Realtime Database, so a file can be left behind: an
  * upload whose save failed and whose clean-up also failed, a closed tab, or a
  * delete whose follow-up file removal did not run. This finds those files and
@@ -68,7 +69,7 @@ import {
   counterPlan,
   findDangling,
   isValidInstitutionId,
-  noteFileInstitution,
+  recordFileInstitution,
   pairKey,
   parseGraceDays,
   shortKey,
@@ -219,7 +220,7 @@ async function main() {
   try {
     const noteFiles = await firestore.collectionGroup('attachment').select('blobKey').get();
     for (const doc of noteFiles.docs) {
-      const institutionId = noteFileInstitution(doc.ref.path);
+      const institutionId = recordFileInstitution(doc.ref.path);
       const key = doc.get('blobKey');
       if (institutionId && typeof key === 'string' && (!opts.institution || institutionId === opts.institution)) {
         referenced.add(pairKey(institutionId, key));

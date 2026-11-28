@@ -7,7 +7,7 @@ import {
   counterPlan,
   findDangling,
   isValidInstitutionId,
-  noteFileInstitution,
+  recordFileInstitution,
   pairKey,
   parseGraceDays,
   shortKey,
@@ -217,10 +217,14 @@ describe('a run limited to one institution', () => {
   });
 });
 
-describe('noteFileInstitution', () => {
+describe('recordFileInstitution', () => {
   it('counts every file document of a note, not only the legacy `data` one', () => {
-    expect(noteFileInstitution('institutions/inst1/lessonNotes/n1/attachment/data')).toBe('inst1');
-    expect(noteFileInstitution('institutions/inst1/lessonNotes/n1/attachment/3b1ab39c-1c4e-4f0a-9d3e-0123456789ab')).toBe('inst1');
+    expect(recordFileInstitution('institutions/inst1/lessonNotes/n1/attachment/data')).toBe('inst1');
+    expect(recordFileInstitution('institutions/inst1/lessonNotes/n1/attachment/3b1ab39c-1c4e-4f0a-9d3e-0123456789ab')).toBe('inst1');
+  });
+
+  it("counts a lesson plan's files too, so they are never swept once plans hold files", () => {
+    expect(recordFileInstitution('institutions/inst1/lessonPlans/p1/attachment/3b1ab39c-1c4e-4f0a-9d3e-0123456789ab')).toBe('inst1');
   });
 
   it('ignores any other path', () => {
@@ -230,14 +234,15 @@ describe('noteFileInstitution', () => {
       'institutions/inst1/lessonNotes/n1/attachment/a/b',
       'institutions/inst1/assignments/a1/attachment/data',
       'users/u1/attachment/data',
+      'institutions/inst1/lessons/l1/attachment/data',
     ]) {
-      expect(noteFileInstitution(path), path).toBeNull();
+      expect(recordFileInstitution(path), path).toBeNull();
     }
   });
 
   it('the script uses it, so a new file is never swept as an orphan', () => {
     const script = scriptRaw.split('\r\n').join('\n');
-    expect(script).toContain('noteFileInstitution(doc.ref.path)');
+    expect(script).toContain('recordFileInstitution(doc.ref.path)');
     expect(script).not.toContain('attachment\\/data$');
   });
 });

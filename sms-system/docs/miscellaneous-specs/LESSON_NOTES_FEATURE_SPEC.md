@@ -314,7 +314,7 @@ Branch `lesson-notes-refactor`. Supersedes §3, §4.1, §4.2, §5 and §10.1 poi
 
 - **Save** writes the note, the new file documents and the deletions of removed ones, and the audit entry in **one batch**. Large new files are uploaded first (`commitWithBlobs`); if the save fails every upload is removed again. Removed files' Realtime Database keys are read before the batch and those files deleted only after it succeeds.
 - **Delete** lists the note's file documents (at most 5 reads), deletes them and the note in one batch, then deletes their Realtime Database files.
-- **The orphan sweep** now counts every `attachment/{fileId}` document as a reference (`noteFileInstitution()`); matching only `data` would have deleted new files' blobs after the 7-day grace.
+- **The orphan sweep** now counts every `attachment/{fileId}` document as a reference (`noteFileInstitution()`, renamed `recordFileInstitution()` in clean-up C1, which also counts lesson plans' files); matching only `data` would have deleted new files' blobs after the 7-day grace.
 - Download is one `getDoc()` per file, on click only; lists read no file.
 
 ### 11.5 Free tier

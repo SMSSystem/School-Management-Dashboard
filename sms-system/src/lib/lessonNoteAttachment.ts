@@ -1,22 +1,20 @@
-import { getDoc } from 'firebase/firestore';
-import { institutionSubdoc } from './paths';
-import type { LessonNoteAttachmentDocument } from './firebase';
-import { BlobMissingError, BlobStoppedError, getBlobDataUrl } from './blobStore';
-import { dataUrlToBlob, saveBlob } from './downloadFile';
-import { getStoredFile, markDownloaded, storeFile, type NoteFileRef } from './noteFileStore';
+import {
+  classifyRecordFileFailure,
+  fetchRecordFile,
+  loadRecordFile,
+  RecordFileRefusedError,
+  saveRecordFile,
+} from './recordFiles/recordFileDownload';
+import type { NoteFileRef } from './noteFileStore';
 
-// Fetches one of a note's files on demand (LESSON_NOTES_FEATURE_SPEC.md §6). One getDoc() against that file's
-// attachment/{id} sub-document, and a Realtime Database read for a large file — nothing is read until the user asks,
-// and nothing at all when this device already holds a copy (noteFileStore.ts).
-//
-// Deliberately NOT a React Query hook: queryClient.ts persists query results
-// to sessionStorage (~5MB), and a base64 payload of up to ~700KB would blow
-// that quota after a handful of opens.
+// Fetches one of a note's files on demand (LESSON_NOTES_FEATURE_SPEC.md §6). The reading, the device copy and the
+// download are shared with other records that hold files (recordFiles/recordFileDownload.ts); this file binds them to
+// lesson notes and words the messages for the students and parents who read a note's files.
 
 export type NoteFileOptions = { strictCounter?: boolean; role?: string | null };
 
 /** The rules refused this person the file: a student or parent may read only the files of their or their child's classes. */
-export class NoteFileRefusedError extends Error {
+export class NoteFileRefusedError extends RecordFileRefusedError {
   constructor(role?: string | null) {
     super(
       role === 'parent'
@@ -34,29 +32,18 @@ export async function fetchLessonNoteFile(
   fileId: string,
   options: NoteFileOptions = {},
 ): Promise<Blob> {
-  const snap = await getDoc(
-    institutionSubdoc(institutionId, 'lessonNotes', lessonNoteId, 'attachment', fileId),
-  ).catch((error: unknown) => {
-    if ((error as { code?: string } | null)?.code === 'permission-denied') throw new NoteFileRefusedError(options.role);
-    throw error;
+  return fetchRecordFile(institutionId, 'lessonNotes', lessonNoteId, fileId, {
+    strictCounter: options.strictCounter,
+    refused: () => new NoteFileRefusedError(options.role),
+    missingMessage: 'This note’s file is no longer available.',
   });
-  if (!snap.exists()) throw new BlobMissingError('This note’s file is no longer available.');
-  const file = snap.data() as LessonNoteAttachmentDocument;
-
-  // A file over ~500KB is in the Realtime Database; fetch it only now, on demand.
-  const dataUrl = file.blobKey ? await getBlobDataUrl(institutionId, file.blobKey, file.size, options) : file.dataUrl;
-  if (!dataUrl) throw new BlobMissingError('This note’s file is no longer available.');
-  return dataUrlToBlob(dataUrl);
 }
 
 /**
  * What a failed read means for Download all: a stop ends the run, a missing or refused file will not change on a
  * retry, and anything else may be the network.
  */
-export function classifyNoteFileFailure(error: unknown): 'retry' | 'skip' | 'halt' {
-  if (error instanceof BlobStoppedError) return 'halt';
-  return error instanceof BlobMissingError || error instanceof NoteFileRefusedError ? 'skip' : 'retry';
-}
+export const classifyNoteFileFailure = classifyRecordFileFailure;
 
 /**
  * This device's copy of a file if it has one, otherwise from Firebase, keeping a copy for next time. A copy is not
@@ -69,11 +56,9 @@ export async function loadNoteFile(
   file: NoteFileRef,
   options: NoteFileOptions = {},
 ): Promise<Blob> {
-  const stored = await getStoredFile(uid, lessonNoteId, file);
-  if (stored) return stored;
-  const blob = await fetchLessonNoteFile(institutionId, lessonNoteId, file.id, options);
-  await storeFile(uid, lessonNoteId, file, blob);
-  return blob;
+  return loadRecordFile(uid, lessonNoteId, file, () =>
+    fetchLessonNoteFile(institutionId, lessonNoteId, file.id, options),
+  );
 }
 
 /** One file, as a download: hands it to the browser and records that it was downloaded. */
@@ -84,6 +69,5 @@ export async function downloadLessonNoteAttachment(
   file: NoteFileRef,
   options: NoteFileOptions = {},
 ): Promise<void> {
-  saveBlob(await loadNoteFile(uid, institutionId, lessonNoteId, file, options), file.fileName);
-  await markDownloaded(uid, lessonNoteId, [file.id]);
+  await saveRecordFile(uid, lessonNoteId, file, await loadNoteFile(uid, institutionId, lessonNoteId, file, options));
 }
