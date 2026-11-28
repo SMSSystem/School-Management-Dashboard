@@ -1,5 +1,7 @@
 # Role Privilege Analysis — School Management Dashboard
 
+> **Status (2026-11-28): historical snapshot** of the MVP branch (May 2026). It predates the `spectator` role (v2.22.0, #73), the data nesting under `institutions/{id}` (v2.0.0, #34), and most features (exams, assignments, rubrics, lesson notes, attendance, report cards, the Schedule redesign). Its rules section names the old `firebase-rules.md` copy; the rules now live in `firestore.rules`. For current access, read `firestore.rules`, `src/lib/roleCapabilities.ts` and `docs/guides/USER_GUIDE.md`.
+>
 > **Generated:** 2026-05-27 · **Last updated:** 2026-05-29
 > **Branch:** `mvp` (reflects form system refactor — Stages 1–3)
 > **Scope:** Cross-reference of `sms-role-specification-v1.md`, `firebase-rules.md`, `App.tsx`, `Menu.tsx`, and all list/dashboard page components.
@@ -16,6 +18,7 @@
 | `regular_teacher`   | Teacher. Manages their own classes and academic content only.        |
 | `student`           | Reads their own data only.                                           |
 | `parent`            | Reads their linked child's data only.                                |
+| `spectator`         | _Added in v2.22.0 (#73):_ sees what an institution admin sees, read-only. |
 
 All users except `super_admin` are strictly scoped to their `institutionId` — they cannot see or touch any other school's data. The `super_admin` uses the sentinel value `'*'` to bypass institution checks everywhere.
 

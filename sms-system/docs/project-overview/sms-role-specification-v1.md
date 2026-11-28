@@ -2,6 +2,8 @@
 
 **Version 1.1** — Living document
 
+> **Status (2026-11-28):** this spec predates the seventh role, `spectator` (v2.22.0, #73, a read-only view of the institution admin's pages; see `docs/miscellaneous-specs/SPECTATOR_ROLE_SPEC.md`), and the data nesting under `institutions/{id}` (v2.0.0, #34). Its collection names are the original flat ones, and several planned items have since been built or changed; see `docs/guides/USER_GUIDE.md` and the root `CHANGELOG.md` for what the app does now.
+
 ---
 
 ## About this document
