@@ -1,6 +1,8 @@
 # Competitive Benchmark — Comsol MySchool (myschooljamaica.com) Privacy Policy & Terms
 
 > **Prepared 2026-10-03.** A review of a live Jamaican competitor's published Privacy Policy and Terms, benchmarked against `LEGAL_REQUIREMENTS_MATRIX.md` and our own `PRIVACY_NOTICE.md` / `TERMS_OF_SERVICE.md`. **This is not legal advice** and is my own reading of their public pages; whether the competitor is actually non-compliant is for the OIC or a lawyer to judge. It is recorded to validate our approach and to flag pitfalls to avoid.
+>
+> **Note (2026-11-28):** the competitor's pages were not re-checked; this reflects them as published on 2026-10-03.
 
 ## 1. What the competitor published
 

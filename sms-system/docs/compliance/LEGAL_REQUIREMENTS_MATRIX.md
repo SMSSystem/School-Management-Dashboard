@@ -5,6 +5,8 @@
 > **What is new in this document.** Unlike the earlier `LEGAL_AND_PRIVACY_COMPLIANCE.md` (whose own reliability note records that the Data Protection Act was summarised from law-firm secondary sources because the official PDF could not be read), **every legal conclusion here is drawn from, and cited to, the primary statutory text** of the Acts supplied in `Documents/Policies/jamaican-law/`, which were read in full for the relevant provisions. Where a conclusion rests on secondary legislation (the 2024 Regulations), on OIC guidance, or on an assumption, that is marked explicitly.
 >
 > **Companion documents:** `PRIVACY_NOTICE.md`, `TERMS_OF_SERVICE.md`, `COMPLIANCE_REVIEW.md` (the second-pass review). Product facts about the app are taken from `LEGAL_AND_PRIVACY_COMPLIANCE.md` §3 and the repository.
+>
+> **Checked 2026-11-28:** written against the app as of 2026-10-03. Product facts added since (the `spectator` role, live sign-in emails, online exams and per-student extra time) are in `LEGAL_AND_PRIVACY_COMPLIANCE.md` §3; the resulting findings for the Privacy Notice and Terms are in `COMPLIANCE_REVIEW.md` §7.
 
 ---
 
