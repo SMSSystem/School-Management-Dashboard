@@ -6,7 +6,13 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+**Added**
+
+- A new command, npm run firebase:deploy:database, deploys the Realtime Database rules on their own.
+
+**Changed**
+
+- The app README now lists every role and current feature, and explains how to deploy the Realtime Database rules.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
