@@ -1,6 +1,8 @@
 # School SMS — Project Specification & Codebase Analysis
 
-> This document combines the authoritative role specification with a comprehensive analysis of the current codebase. Section 1 reflects actual implementation decisions, which in some cases diverge from the original PDF (`School SMS Role Specification.docx.pdf`, deleted from the repo). For the full Firestore security rules see [`firebase-rules.md`](./firebase-rules.md). For the detailed role and privilege matrix see [`ROLE_PRIVILEGE_ANALYSIS.md`](./ROLE_PRIVILEGE_ANALYSIS.md).
+> **Status (2026-11-28): historical baseline.** Written during the MVP and partly updated since (see the 2026-10-20 note below). Much has changed: a seventh role, `spectator` (v2.22.0, #73); every school's data nested under `institutions/{id}` (v2.0.0, #34); and many features this document lists as missing or planned (exams, assignments, rubrics, lesson notes, attendance registers, report cards, offline registers, the Schedule redesign). For the app as it is now, read `docs/guides/USER_GUIDE.md`, the root `CHANGELOG.md`, `docs/ISSUES_AND_GAPS.md`, `firestore.rules` and `src/types/`. The role and data rules in section 1 still hold except where those say otherwise.
+>
+> This document combines the authoritative role specification with a comprehensive analysis of the current codebase. Section 1 reflects actual implementation decisions, which in some cases diverge from the original PDF (`School SMS Role Specification.docx.pdf`, deleted from the repo). For the full Firestore security rules see [`firebase-rules.md`](../firebase/firebase-rules.md). For the detailed role and privilege matrix see [`ROLE_PRIVILEGE_ANALYSIS.md`](./ROLE_PRIVILEGE_ANALYSIS.md).
 >
 > **Updated 2026-10-20:** `PDFPreviewModal.tsx`, `ReportPDF.tsx` and `FinanceChart.tsx`, named below, no longer exist. The report card PDF is `src/components/reportCard/ReportCardPDF.tsx`, and the PDF viewer modal is the shared `src/components/reports/PdfViewerModal.tsx` (used by the Report Card, Progress Report and Report Builder pages). The text below is kept as written on its date.
 
@@ -46,7 +48,7 @@ This section defines the six user roles in the school SMS platform and specifies
 
 The platform is **multi-tenant**: a single deployment serves multiple institutions (schools). Each institution's data must be isolated from all others, with the exception of the Super Admin tier.
 
-> **Implementation note:** The original PDF specification defined five roles. During implementation, `teacher` was split into `regular_teacher` and `senior_teacher` to accommodate departmental oversight responsibilities. All six roles are implemented and in production.
+> **Implementation note:** The original PDF specification defined five roles. During implementation, `teacher` was split into `regular_teacher` and `senior_teacher` to accommodate departmental oversight responsibilities. All six roles are implemented and in production. _(Updated 2026-11-28: a seventh, `spectator`, a read-only view of the institution admin's pages, was added in v2.22.0, #73; see [SPECTATOR_ROLE_SPEC.md](../miscellaneous-specs/SPECTATOR_ROLE_SPEC.md).)_
 
 ---
 
@@ -262,7 +264,7 @@ Institution admin or senior teacher generates report for a student+term
 
 ### 1.9 Firestore Collections
 
-The tables below reflect the actual implemented and planned schema. For the full security rules governing each collection, see [`firebase-rules.md`](./firebase-rules.md).
+The tables below reflect the actual implemented and planned schema. For the full security rules governing each collection, see [`firebase-rules.md`](../firebase/firebase-rules.md).
 
 #### Top-level collections
 
@@ -302,7 +304,7 @@ The tables below reflect the actual implemented and planned schema. For the full
 | `users/{uid}/activity_log/{eventId}` | Per-user activity trail (sign-ins, profile saves) | ✅ Implemented — written on sign-in (with sessionStorage deduplication) and on profile saves |
 | `institutions/{institutionId}/audit_log/{eventId}` | Institution-scoped admin audit trail (role changes, password resets, account actions) | ✅ Rules and AuditLogPage implemented; WriteBatch writes deferred to each future admin action UI |
 
-> **`institutions/_platform` sentinel:** A manually created document (`institutions/_platform`) acts as the parent path for `super_admin` platform-level audit events that have no institution scope (e.g., creating a new institution). See [`MISCELLANEOUS_INFO.md`](./MISCELLANEOUS_INFO.md) for the full audit log schema and write logic.
+> **`institutions/_platform` sentinel:** A manually created document (`institutions/_platform`) acts as the parent path for `super_admin` platform-level audit events that have no institution scope (e.g., creating a new institution). See [`MISCELLANEOUS_INFO.md`](../firebase/MISCELLANEOUS_INFO.md) for the full audit log schema and write logic.
 
 ---
 
@@ -315,7 +317,7 @@ The tables below reflect the actual implemented and planned schema. For the full
 - The `roleNotChanged()` and `institutionNotChanged()` invariants are enforced on every document update — no user can elevate their own role or move documents between institutions.
 - Super Admin bypasses institution scoping but all privileged actions are recorded in the audit log.
 
-> Full published rules are in [`firebase-rules.md`](./firebase-rules.md).
+> Full published rules are in [`firebase-rules.md`](../firebase/firebase-rules.md).
 
 ---
 
@@ -459,11 +461,11 @@ Real Firestore reads and writes: `name` and `phone` are editable and written via
 
 #### Dedicated audit log page (`/admin/audit-log`)
 
-`super_admin`-only page. Fetches the institutions list on mount to populate a filter dropdown. Queries `collectionGroup("audit_log")` across all institutions or a single-institution subcollection. Results sorted by `timestamp` DESC, `limit(50)`. See [`MISCELLANEOUS_INFO.md`](./MISCELLANEOUS_INFO.md).
+`super_admin`-only page. Fetches the institutions list on mount to populate a filter dropdown. Queries `collectionGroup("audit_log")` across all institutions or a single-institution subcollection. Results sorted by `timestamp` DESC, `limit(50)`. See [`MISCELLANEOUS_INFO.md`](../firebase/MISCELLANEOUS_INFO.md).
 
 #### Data mode toggle (`DevDataModeToggle`)
 
-Floating `<select>` dropdown, visible in development builds only (`import.meta.env.DEV`). Three states: 🧪 Mock Data, 📭 Blank Data, 🔴 Live Data. Persisted in `localStorage` under key `sms_data_mode_v2`; reloads the page on change. See [`FEATURE_FLAG_DATA_MODE.md`](./FEATURE_FLAG_DATA_MODE.md) for full documentation including the localStorage key rename rationale and Firestore security rules short-circuit note.
+Floating `<select>` dropdown, visible in development builds only (`import.meta.env.DEV`). Three states: 🧪 Mock Data, 📭 Blank Data, 🔴 Live Data. Persisted in `localStorage` under key `sms_data_mode_v2`; reloads the page on change. See [`FEATURE_FLAG_DATA_MODE.md`](../FEATURE_FLAG_DATA_MODE.md) for full documentation including the localStorage key rename rationale and Firestore security rules short-circuit note.
 
 #### Live mode queries (super_admin homepage)
 
@@ -477,11 +479,11 @@ When `DATA_MODE === 'live'`, the super_admin homepage fires real Firestore queri
 | AlertsFeed | `getDocs` on `audit_log` collectionGroup, `limit(10)` | ≤ 10 |
 | GrowthChart | Placeholder — live deferred | 0 |
 
-See [`FEATURE_FLAG_DATA_MODE.md`](./FEATURE_FLAG_DATA_MODE.md) for the full query design, free-tier cost analysis, and deferred items.
+See [`FEATURE_FLAG_DATA_MODE.md`](../FEATURE_FLAG_DATA_MODE.md) for the full query design, free-tier cost analysis, and deferred items.
 
 #### Firestore security rules
 
-All collections and subcollections have published rules. See [`firebase-rules.md`](./firebase-rules.md).
+All collections and subcollections have published rules. See [`firebase-rules.md`](../firebase/firebase-rules.md).
 
 #### Role and privilege enforcement
 
@@ -489,7 +491,7 @@ All collections and subcollections have published rules. See [`firebase-rules.md
 - Lessons list: create/edit buttons now correctly visible to both teacher roles (previously admin-only)
 - Exams/Assignments/Results: delete button restricted to admin roles (previously incorrectly shown to teachers, which would have caused a runtime permission-denied error)
 - Attendance and Messages removed from sidebar (pages not yet built)
-- Settings page hidden from sidebar for all roles pending redesign (see [`SETTINGS_PAGE_ANALYSIS.md`](./SETTINGS_PAGE_ANALYSIS.md))
+- Settings page hidden from sidebar for all roles pending redesign (see [`SETTINGS_PAGE_ANALYSIS.md`](../settings-page/SETTINGS_PAGE_ANALYSIS.md))
 
 #### Other
 
@@ -526,13 +528,13 @@ App.tsx
 
 Sign-out clears the `sessionStorage` sign-in flag and calls `firebaseSignOut(auth)`, which triggers `onAuthStateChanged` with a null user — `Protected.tsx` then redirects to `/login`.
 
-> For sign-in deduplication logic and activity log write details, see [`MISCELLANEOUS_INFO.md`](./MISCELLANEOUS_INFO.md).
+> For sign-in deduplication logic and activity log write details, see [`MISCELLANEOUS_INFO.md`](../firebase/MISCELLANEOUS_INFO.md).
 
 ---
 
 ### 2.5 Known Issues
 
-Resolved items are tracked in [`ISSUES_AND_GAPS.md`](./ISSUES_AND_GAPS.md).
+Resolved items are tracked in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md).
 
 | # | Issue | File(s) | Notes |
 |---|---|---|---|
@@ -545,7 +547,7 @@ Resolved items are tracked in [`ISSUES_AND_GAPS.md`](./ISSUES_AND_GAPS.md).
 | 7 | Senior teacher departmental widgets are placeholders | `src/scenes/(dashboard)/senior-teacher/index.tsx` | Department Overview, Performance, and Alerts cards show "coming soon" |
 | 8 | GrowthChart shows placeholder in live mode | `src/components/superadmin/GrowthChart.tsx` | Requires a pre-computed stats document; deferred (see Build Backlog I-5) |
 | 9 | List pages have no loading or error states | All `src/scenes/(dashboard)/list/` pages | No loading indicators or empty-state handling for when Firestore queries replace mock data |
-| 10 | Settings page is a stub | `src/scenes/(dashboard)/settings/index.tsx` | Removed from sidebar; five cards recommended for removal before re-exposing (see [`SETTINGS_PAGE_ANALYSIS.md`](./SETTINGS_PAGE_ANALYSIS.md)) |
+| 10 | Settings page is a stub | `src/scenes/(dashboard)/settings/index.tsx` | Removed from sidebar; five cards recommended for removal before re-exposing (see [`SETTINGS_PAGE_ANALYSIS.md`](../settings-page/SETTINGS_PAGE_ANALYSIS.md)) |
 
 ---
 
@@ -618,7 +620,7 @@ All top-level collections, junction collections, and subcollections have rules c
 - `roleNotChanged()` and `institutionNotChanged()` on every update
 - Super Admin bypasses institution scoping via `isSuperAdmin()` short-circuit
 
-> See [`firebase-rules.md`](./firebase-rules.md) for the full published rule set.
+> See [`firebase-rules.md`](../firebase/firebase-rules.md) for the full published rule set.
 
 ---
 
@@ -708,8 +710,8 @@ Remaining work, ordered by dependency within each group.
 |---|---|---|---|
 | P-1 | Add missing teacher profile fields (`employeeId`, `qualifications`) | — | Fields already in Firestore schema plan; need form UI |
 | P-2 | Add missing student profile fields (`dateOfBirth`, `enrolmentId`) | — | Same |
-| P-3 | WriteBatch audit log writes for admin actions | — | Each admin UI action that modifies another user's record; see [`MISCELLANEOUS_INFO.md`](./MISCELLANEOUS_INFO.md) |
-| P-4 | Settings page implementation | — | Cards audited in [`SETTINGS_PAGE_ANALYSIS.md`](./SETTINGS_PAGE_ANALYSIS.md); five cards recommended for removal before re-exposing |
+| P-3 | WriteBatch audit log writes for admin actions | — | Each admin UI action that modifies another user's record; see [`MISCELLANEOUS_INFO.md`](../firebase/MISCELLANEOUS_INFO.md) |
+| P-4 | Settings page implementation | — | Cards audited in [`SETTINGS_PAGE_ANALYSIS.md`](../settings-page/SETTINGS_PAGE_ANALYSIS.md); five cards recommended for removal before re-exposing |
 
 #### Messaging (M)
 

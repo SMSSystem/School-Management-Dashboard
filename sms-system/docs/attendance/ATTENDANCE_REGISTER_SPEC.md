@@ -4,7 +4,9 @@
 >
 > **Date documented:** 2026-06-05
 > **Branch:** `post-mvp-additions`
-> **Status:** Phase 1 implementation complete. Phase 2 (Subject Attendance) pending. SubjectForm prerequisite met (`teacherIds`, `classIds`, `classScope` live in Firestore). `@react-pdf/renderer` installed.
+> **Status (2026-11-28):** Phases 1 and 2 shipped (general and subject registers, P2-1 to P2-7; see the implementation plan). Since it was written: every school's data moved under `institutions/{institutionId}/…` (v2.0.0, #34), so the `generalAttendance` and `subjectAttendance` paths below are the old flat ones; each register has one fixed document id, `ga_{classId}_{date}_{session}` or `sa_{subjectId}_{classId}_{date}` (`src/lib/attendanceRegisters.ts`, v2.44.0, #101), and a save changes only the students it touched; staff can take registers offline, with encrypted drafts, an outbox and an unsent-work tray (v2.54.0–v2.62.0, [OFFLINE_ATTENDANCE_SPEC.md](../miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md)).
+>
+> _Earlier status (2026-06):_ Phase 1 implementation complete. Phase 2 (Subject Attendance) pending. SubjectForm prerequisite met (`teacherIds`, `classIds`, `classScope` live in Firestore). `@react-pdf/renderer` installed.
 
 ---
 

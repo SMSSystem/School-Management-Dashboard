@@ -1,5 +1,7 @@
 # Codebase Nuances & Reference Notes
 
+> **Status (2026-11-28): partly historical.** Written before v2.0.0 (2026-08-03, #34), which moved every school's data under `institutions/{institutionId}/…`; only `users`, `institutions`, `student_parents` and `registration_directory` stay top-level. The quick-reference table below is corrected for that; the per-collection sections further down still show the old flat paths and may miss fields added since. For the current shape, trust `firestore.rules`, `firestore.indexes.json` and `src/types/`, and see [FIRESTORE_INSTITUTION_NESTING_SPEC.md](../overhaul/FIRESTORE_INSTITUTION_NESTING_SPEC.md).
+
 Schema, implementation details, and operational notes for all Firestore collections, indexes, free-tier considerations, the activity log and audit log system, and form system design constraints.
 
 ---
@@ -12,37 +14,44 @@ Schema, implementation details, and operational notes for all Firestore collecti
 | --- | --- | --- | --- | --- |
 | `institutions` | `institutions/{institutionId}` | Auto-generated | `super_admin` | One document per institution; canonical `institutionId` source |
 | `users` | `users/{uid}` | Firebase Auth UID | Auth flow / admin forms | Profile document for every authenticated user (all roles) |
-| `teachers` | `teachers/{uid}` | Firebase Auth UID | Admin forms | Role-specific teacher fields (type, department, etc.) |
-| `parents` | `parents/{uid}` | Firebase Auth UID | Admin forms | Role-specific parent fields (phone, address) |
-| `classes` | `classes/{classId}` | Auto-generated | `institution_admin`, `senior_teacher` | Class/homeroom groups within an institution |
-| `subjects` | `subjects/{subjectId}` | Auto-generated | `institution_admin`, `senior_teacher` | Subject definitions with teacher arrays, class scope, weights |
-| `terms` | `terms/{termId}` | Auto-generated | `institution_admin` | Academic terms (created via Academic Calendar wizard) |
-| `departments` | `departments/{departmentId}` | Auto-generated | `institution_admin` | Teacher departments within an institution |
-| `results` | `results/{resultId}` | Auto-generated | `regular_teacher`, `senior_teacher` | Individual student assessment scores (coursework or exam) |
-| `feedback_comments` | `feedback_comments/{commentId}` | Dual: auto-generated (`FeedbackCommentForm`) or deterministic `{studentId}_{subjectId}_{termId}` (Gradebook) | `regular_teacher`, `senior_teacher` | Per-student conduct grade + comment per subject per term |
-| `lessons` | `lessons/{lessonId}` | Auto-generated | `regular_teacher`, `senior_teacher` | Lesson plan records (stub form — Firestore write not yet wired) |
-| `exams` | `exams/{examId}` | Auto-generated | `regular_teacher`, `senior_teacher` | Exam schedule records (stub form — Firestore write not yet wired) |
-| `assignments` | `assignments/{assignmentId}` | Auto-generated | `regular_teacher`, `senior_teacher` | Assignment records (stub form — Firestore write not yet wired) |
-| `events` | `events/{eventId}` | Auto-generated | `institution_admin` | Institution calendar events (stub form — Firestore write not yet wired) |
-| `announcements` | `announcements/{announcementId}` | Auto-generated | `institution_admin` | Institution announcements (stub form — Firestore write not yet wired) |
+| `teachers` | `teachers/{uid}` | Firebase Auth UID | Admin forms | Role-specific teacher fields (type, department, etc.) _Legacy: no longer read or written by the app._ |
+| `parents` | `parents/{uid}` | Firebase Auth UID | Admin forms | Role-specific parent fields (phone, address) _Legacy: no longer read or written by the app._ |
+| `classes` | `institutions/{institutionId}/classes/{classId}` | Auto-generated | `institution_admin`, `senior_teacher` | Class/homeroom groups within an institution |
+| `subjects` | `institutions/{institutionId}/subjects/{subjectId}` | Auto-generated | `institution_admin`, `senior_teacher` | Subject definitions with teacher arrays, class scope, weights |
+| `terms` | `institutions/{institutionId}/terms/{termId}` | Auto-generated | `institution_admin` | Academic terms (created via Academic Calendar wizard) |
+| `departments` | `institutions/{institutionId}/departments/{departmentId}` | Auto-generated | `institution_admin` | Teacher departments within an institution |
+| `results` | `institutions/{institutionId}/results/{resultId}` | Auto-generated | `regular_teacher`, `senior_teacher` | Individual student assessment scores (coursework or exam) |
+| `feedback_comments` | `institutions/{institutionId}/feedback_comments/{commentId}` | Dual: auto-generated (`FeedbackCommentForm`) or deterministic `{studentId}_{subjectId}_{termId}` (Gradebook) | `regular_teacher`, `senior_teacher` | Per-student conduct grade + comment per subject per term |
+| `lessons` | `institutions/{institutionId}/lessons/{lessonId}` | Auto-generated | `regular_teacher`, `senior_teacher` | Lesson plan records (list page reads the nested collection; the form is a "not available yet" placeholder) |
+| `exams` | `institutions/{institutionId}/exams/{examId}` | Auto-generated | `regular_teacher`, `senior_teacher` | Exam schedule records (written by the Exam and Assignment forms; see EXAMS_FEATURE_SPEC.md and ASSIGNMENTS_FEATURE_SPEC.md) |
+| `assignments` | `institutions/{institutionId}/assignments/{assignmentId}` | Auto-generated | `regular_teacher`, `senior_teacher` | Assignment records (written by the Exam and Assignment forms; see EXAMS_FEATURE_SPEC.md and ASSIGNMENTS_FEATURE_SPEC.md) |
+| `events` | `institutions/{institutionId}/events/{eventId}` | Auto-generated | `institution_admin` | Institution calendar events (list page reads the nested collection; the form is a "not available yet" placeholder) |
+| `announcements` | `institutions/{institutionId}/announcements/{announcementId}` | Auto-generated | `institution_admin` | Institution announcements (list page reads the nested collection; the form is a "not available yet" placeholder) |
 | `student_parents` | `student_parents/{linkId}` | Auto-generated | Admin forms | Junction: links `parentId` → `studentId` |
-| `teacher_classes` | `teacher_classes/{linkId}` | Auto-generated | Admin forms | Junction: links teacher UID → class ID |
-| `timetable_slots` | `timetable_slots/{slotId}` | Auto-generated | `institution_admin`, `senior_teacher` | Recurring weekly schedule slots (subject + teacher + class + days + time) |
-| `houses` | `houses/{houseId}` | Auto-generated | `institution_admin` | School houses for student grouping; students assigned via `users/{uid}.houseId` |
-| `academicYears` | `academicYears/{yearId}` | Auto-generated | `institution_admin` | Academic year definition with school week days and status |
-| `nonSchoolDays` | `nonSchoolDays/{dayId}` | Auto-generated | `institution_admin` | Non-school day entries (single dates or ranges) |
-| `subjectEnrollments` | `subjectEnrollments/{subjectId}_{classId}` | Deterministic: `{subjectId}_{classId}` | `institution_admin`, `senior_teacher` | Per-class subject enrollment with optional excluded student UIDs |
-| `generalAttendance` | `generalAttendance/{docId}` | Auto-generated | `institution_admin`, `senior_teacher` | Daily AM/PM attendance records per class (one doc per class+date+session) |
-| `subjectAttendance` | `subjectAttendance/{docId}` | Auto-generated | `regular_teacher`, `institution_admin` | Per-session subject attendance (one doc per subject+class+date) |
-| `attendanceSummaries` | `attendanceSummaries/{summaryId}` | Deterministic: `{studentId}_{termId}` | Rebuild utility page | Aggregated attendance totals per student per term |
-| `studentActivities` | `studentActivities/{activityId}` | Auto-generated | `institution_admin`, `senior_teacher` | Extra-curricular activities per student per term |
-| `studentResponsibilities` | `studentResponsibilities/{responsibilityId}` | Auto-generated | `institution_admin`, `senior_teacher` | Positions of responsibility per student per term |
-| `reportCardComments` | `reportCardComments/{commentId}` | Auto-generated | `institution_admin`, `senior_teacher` | Section comments (class supervisor, grade supervisor, principal, vice-principal) per student per term |
-| `reportCards` | `reportCards/{cardId}` | Auto-generated | `institution_admin` | Fully denormalized report card snapshot generated at report card time |
-| `gradebooks` | `gradebooks/{classId}_{subjectId}_{termId}` | Deterministic: `{classId}_{subjectId}_{termId}` | `institution_admin`, `senior_teacher`, `regular_teacher` | Editable grade grid per class + subject + term |
-| `gradebooks/columns` | `gradebooks/{gradebookId}/columns/{columnId}` | Auto-generated | Same write roles as parent `gradebooks` document | Assessment column definitions within a gradebook |
+| `teacher_classes` | `teacher_classes/{linkId}` | Auto-generated | Admin forms | Junction: links teacher UID → class ID _Legacy: no longer read or written by the app._ |
+| `timetable_slots` | `institutions/{institutionId}/timetable_slots/{slotId}` | Auto-generated | `institution_admin`, `senior_teacher` | Recurring weekly schedule slots (subject + teacher + class + days + time) |
+| `houses` | `institutions/{institutionId}/houses/{houseId}` | Auto-generated | `institution_admin` | School houses for student grouping; students assigned via `users/{uid}.houseId` |
+| `academicYears` | `institutions/{institutionId}/academicYears/{yearId}` | Auto-generated | `institution_admin` | Academic year definition with school week days and status |
+| `nonSchoolDays` | `institutions/{institutionId}/nonSchoolDays/{dayId}` | Auto-generated | `institution_admin` | Non-school day entries (single dates or ranges) |
+| `subjectEnrollments` | `institutions/{institutionId}/subjectEnrollments/{subjectId}_{classId}` | Deterministic: `{subjectId}_{classId}` | `institution_admin`, `senior_teacher` | Per-class subject enrollment with optional excluded student UIDs |
+| `generalAttendance` | `institutions/{institutionId}/generalAttendance/{docId}` | Auto-generated | `institution_admin`, `senior_teacher` | Daily AM/PM attendance records per class (one doc per class+date+session) |
+| `subjectAttendance` | `institutions/{institutionId}/subjectAttendance/{docId}` | Auto-generated | `regular_teacher`, `institution_admin` | Per-session subject attendance (one doc per subject+class+date) |
+| `attendanceSummaries` | `institutions/{institutionId}/attendanceSummaries/{summaryId}` | Deterministic: `{studentId}_{termId}` | Rebuild utility page | Aggregated attendance totals per student per term |
+| `studentActivities` | `institutions/{institutionId}/studentActivities/{activityId}` | Auto-generated | `institution_admin`, `senior_teacher` | Extra-curricular activities per student per term |
+| `studentResponsibilities` | `institutions/{institutionId}/studentResponsibilities/{responsibilityId}` | Auto-generated | `institution_admin`, `senior_teacher` | Positions of responsibility per student per term |
+| `reportCardComments` | `institutions/{institutionId}/reportCardComments/{commentId}` | Auto-generated | `institution_admin`, `senior_teacher` | Section comments (class supervisor, grade supervisor, principal, vice-principal) per student per term |
+| `reportCards` | `institutions/{institutionId}/reportCards/{cardId}` | Auto-generated | `institution_admin` | Fully denormalized report card snapshot generated at report card time |
+| `gradebooks` | `institutions/{institutionId}/gradebooks/{classId}_{subjectId}_{termId}` | Deterministic: `{classId}_{subjectId}_{termId}` | `institution_admin`, `senior_teacher`, `regular_teacher` | Editable grade grid per class + subject + term |
+| `gradebooks/columns` | `institutions/{institutionId}/gradebooks/{gradebookId}/columns/{columnId}` | Auto-generated | Same write roles as parent `gradebooks` document | Assessment column definitions within a gradebook |
+| `lessonNotes` | `institutions/{institutionId}/lessonNotes/{noteId}` (+ `attachment/{fileId}`) | Auto-generated | Teachers, admins | Lesson notes with up to 12 files (see firebase-rules.md) |
+| `rubrics` | `institutions/{institutionId}/rubrics/{rubricId}` (+ `file/current`) | Auto-generated | Teachers, admins | Shared rubric library (RUBRICS_UPLOAD_SPEC.md) |
+| `disciplinaryActions` | `institutions/{institutionId}/disciplinaryActions/{id}` | Auto-generated | Teachers, admins | Disciplinary records |
+| `progressReports` | `institutions/{institutionId}/progressReports/{id}` | Auto-generated | Teachers, admins | Progress reports |
+| `enrollmentRegistrations` | `institutions/{institutionId}/enrollmentRegistrations/{id}` | Auto-generated | Public registration form, admins | Student self-registrations awaiting an account |
+| `email_settings` | `institutions/{institutionId}/email_settings/{doc}` | Fixed | Firebase console only | An institution's EmailJS ids (see firebase-rules.md) |
+| `registration_directory` | `registration_directory/{id}` | — | Admins | Public lookup for the registration form |
 
-> **Stub forms:** `lessons`, `exams`, `assignments`, `events`, and `announcements` have UI forms that call `console.log` only — no `addDoc`/`updateDoc`. Data written to these collections comes only from seed scripts or manual Firestore Console entry until their forms are wired.
+> **Forms (updated 2026-11-28):** `exams` and `assignments` are written by their forms (online exams, assignment submissions and rubric scoring all shipped). `lessons`, `events` and `announcements` still have "not available yet" placeholder forms; their list pages read the nested collections, which hold only seeded or console-entered data.
 >
 > **`attendance` collection (legacy):** Security rules exist for an `attendance` collection in `firebase-rules.md`, but no client-side code writes to or reads from it. This appears to be a superseded collection predating `generalAttendance` and `subjectAttendance`. It has no active data and requires no action.
 
@@ -826,12 +835,12 @@ institutions/{institutionId}/audit_log/{eventId}
 
 `account_deleted` and `role_change` are declared but not written yet.
 
-**Who writes:** Client-side, through `src/lib/auditLog.ts` (`buildAuditEntry` for a batch, `logAuditEvent` for a best-effort `addDoc`). Where the primary change is a `WriteBatch` the audit entry joins it, so a change never exists unrecorded (a rules rejection of the entry then fails the save). `account_created` and `password_reset` are best-effort after the fact, a General Attendance "Save All" logs one summary entry after its registers, and a gradebook save that is within one operation of Firestore's 500-operation cap logs right after the commit. See `AUDIT_LOG_ACCOUNT_ACTIONS_SPEC.md` and Issue #44 in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
+**Who writes:** Client-side, through `src/lib/auditLog.ts` (`buildAuditEntry` for a batch, `logAuditEvent` for a best-effort `addDoc`). Where the primary change is a `WriteBatch` the audit entry joins it, so a change never exists unrecorded (a rules rejection of the entry then fails the save). `account_created` and `password_reset` are best-effort after the fact, a General Attendance "Save All" logs one summary entry after its registers, and a gradebook save that is within one operation of Firestore's 500-operation cap logs right after the commit. See `AUDIT_LOG_ACCOUNT_ACTIONS_SPEC.md` and Issue #44 in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md).
 
 **Who reads:** the Audit Log page (`/admin/audit-log`, paged by cursor, 20 per page), the profile's *Audit and security events* (admins) and *Actions I performed* (all staff, by `performedBy`) sections, and the super-admin Alerts widget (security events only).
 
 > **Trade-off — client vs. server writes:**  
-> Client-side writes are simpler but carry a security risk: a compromised session can write misleading entries (it cannot impersonate someone else or backdate: `performedBy` and `recordedAt` are rules-enforced). A teacher can now create entries too, only as themselves and only the four teacher types, but nothing rate-limits them, so a malicious teacher could burn write quota. The correct long-term solution is Cloud Functions (Admin SDK), which cannot be forged. For MVP, client-side writes are acceptable provided the security rules tightly restrict who can write and what fields are accepted. Tracked as Issue #23 in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
+> Client-side writes are simpler but carry a security risk: a compromised session can write misleading entries (it cannot impersonate someone else or backdate: `performedBy` and `recordedAt` are rules-enforced). A teacher can now create entries too, only as themselves and only the four teacher types, but nothing rate-limits them, so a malicious teacher could burn write quota. The correct long-term solution is Cloud Functions (Admin SDK), which cannot be forged. For MVP, client-side writes are acceptable provided the security rules tightly restrict who can write and what fields are accepted. Tracked as Issue #23 in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md).
 
 ---
 
@@ -879,7 +888,7 @@ Comparing `user.metadata.lastSignInTime` against the most recent `activity_log` 
 
 ## Firestore Indexes
 
-Composite indexes must be created manually in the Firebase Console (or via the direct link that appears in the Firestore error when a query fails). Navigate to **Firestore Database → Indexes → Add index → Create structured index**.
+> **Updated 2026-11-28:** indexes are no longer created in the Console. The full, current list is `firestore.indexes.json`, deployed with `npm run firebase:deploy:indexes` (see [firebase-rules.md](firebase-rules.md)). The tables below are the **pre-v2.0 (flat-path) list**, kept for their "used by" notes; after v2.0.0 the nested collections dropped the leading `institutionId` field, and later work added and removed indexes (for example the lesson-note `createdAt` indexes, v2.53.0, and the removal of the `updatedAt` ones, v2.57.2).
 
 > Single-field descending indexes (like `timestamp DESC` alone) are usually created automatically by Firestore. Any index with two or more fields, or any `array-contains` field, requires manual creation.
 
@@ -945,9 +954,9 @@ The Firebase Spark (free) plan limits that are most relevant to this app:
 
 **Report card generation:** `generateReportCard.ts` performs multiple `getDocs` calls per student (results, feedback, attendance summaries, student profile, institution profile). For a class of 40 students, a batch generation triggers ~40 × 5 = ~200 reads, plus one write per student. Plan batch runs during off-peak hours or across multiple days for large cohorts.
 
-**Audit log queries:** every list pages by Firestore cursor (`useCursorPages`), so a view only reads what is on screen: **21 documents per Audit Log page** and **11 per profile section page** (one more than a page, to know whether *Next* exists). Pages are cached for 5 minutes, so *Previous* is free, and nothing uses a listener. A `collectionGroup("audit_log")` query (the super_admin all-institutions view and "Actions I performed") is still bounded by the same page size. Resolved as Issue #21 in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
+**Audit log queries:** every list pages by Firestore cursor (`useCursorPages`), so a view only reads what is on screen: **21 documents per Audit Log page** and **11 per profile section page** (one more than a page, to know whether *Next* exists). Pages are cached for 5 minutes, so *Previous* is free, and nothing uses a listener. A `collectionGroup("audit_log")` query (the super_admin all-institutions view and "Actions I performed") is still bounded by the same page size. Resolved as Issue #21 in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md).
 
-**`get()` calls in Security Rules:** Each Firestore Security Rules helper that calls `get(...)` (e.g., `me()`, `myRole()`, `myInstitutionId()`, `isClassTeacherFor()`) counts as one additional read against the daily quota **per rule evaluation** — not per client request. For a single write that triggers 3 `get()` rule calls, 4 reads are consumed (1 for the document + 3 for rules). At scale, replace `get()` calls in rules with Firebase Auth Custom Claims (`request.auth.token.role`, `request.auth.token.institutionId`). Tracked as Issue #46 in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
+**`get()` calls in Security Rules:** Each Firestore Security Rules helper that calls `get(...)` (e.g., `me()`, `myRole()`, `myInstitutionId()`, `isClassTeacherFor()`) counts as one additional read against the daily quota **per rule evaluation** — not per client request. For a single write that triggers 3 `get()` rule calls, 4 reads are consumed (1 for the document + 3 for rules). At scale, replace `get()` calls in rules with Firebase Auth Custom Claims (`request.auth.token.role`, `request.auth.token.institutionId`). Tracked as Issue #46 in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md).
 
 ### Write Pressure Points
 
@@ -971,14 +980,14 @@ The Firebase Spark (free) plan limits that are most relevant to this app:
 
 ## Performance Notes
 
-- **Collection Group query cost:** a `collectionGroup("audit_log")` query is bounded by the page size (21 documents), not by how many entries exist; it is paged by cursor — see Issue #21 (resolved) in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md). **Write cost:** each audited action adds one `audit_log` document (usually inside the action's own batch) plus about one rules `get()` read; a gradebook save adds at most two entries.
+- **Collection Group query cost:** a `collectionGroup("audit_log")` query is bounded by the page size (21 documents), not by how many entries exist; it is paged by cursor — see Issue #21 (resolved) in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md). **Write cost:** each audited action adds one `audit_log` document (usually inside the action's own batch) plus about one rules `get()` read; a gradebook save adds at most two entries.
 - **institutions list fetch on `/admin/audit-log`:** Fetches all `institutions` documents on mount to populate the filter dropdown. Safe below ~200 institutions. At scale, add a `limit` and server-side search.
 - **`WriteBatch` for audit writes:** Atomically committing the primary change and the audit entry is both safer (no partial state) and slightly more efficient (one round trip vs. two).
 - **`addDoc` on sign-in:** Mitigated by the `sessionStorage` deduplication guard — see [Sign-In Deduplication Guard](#sign-in-deduplication-guard). Without the guard, `onAuthStateChanged` firing on every page refresh would produce duplicate `sign_in` entries.
 
 ### `get()` Calls in Security Rules
 
-Each helper function that calls `get(...)` (e.g., `me()`, `myRole()`, `myInstitutionId()`) counts as one Firestore read against the daily quota per rule evaluation. For low-traffic apps this is acceptable. At scale, the standard mitigation is to store `role` and `institutionId` as Firebase Auth custom claims via `setCustomUserClaims` in a Cloud Function, then replace all `get(...)` calls in rules with `request.auth.token.role` and `request.auth.token.institutionId`. This eliminates the extra reads entirely. Tracked as Issue #46 in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
+Each helper function that calls `get(...)` (e.g., `me()`, `myRole()`, `myInstitutionId()`) counts as one Firestore read against the daily quota per rule evaluation. For low-traffic apps this is acceptable. At scale, the standard mitigation is to store `role` and `institutionId` as Firebase Auth custom claims via `setCustomUserClaims` in a Cloud Function, then replace all `get(...)` calls in rules with `request.auth.token.role` and `request.auth.token.institutionId`. This eliminates the extra reads entirely. Tracked as Issue #46 in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md).
 
 ---
 
@@ -1014,18 +1023,20 @@ Non-obvious design decisions and constraints in the form and CRUD system.
 
 ### Junction Collections — SubjectForm and ClassForm
 
-**Teacher-to-subject assignments** are stored as `teacherIds` (UID array) and `teacherNames` (denormalized display name array) directly on the subject document — **not** in the `teacher_subjects` junction collection. `SubjectForm` writes both arrays at create and update time. The `teacher_subjects` collection is superseded by this design and its Firestore rules are removed as part of the atomic SubjectForm deployment (see [`SUBJECT_FORM_SPEC.md`](./SUBJECT_FORM_SPEC.md) §11).
+**Teacher-to-subject assignments** are stored as `teacherIds` (UID array) and `teacherNames` (denormalized display name array) directly on the subject document — **not** in the `teacher_subjects` junction collection. `SubjectForm` writes both arrays at create and update time. The `teacher_subjects` collection is superseded by this design and its Firestore rules are removed as part of the atomic SubjectForm deployment (see [`SUBJECT_FORM_SPEC.md`](../subject-form/SUBJECT_FORM_SPEC.md) §11).
 
 The array-on-document approach is architecturally required:
 
 - Firestore rules permit only one `get()` per evaluation — `get(subjects/$(subjectId)).data.teacherIds` relies on the array being on the document; a junction collection cannot be queried from rules.
 - `where('teacherIds', 'array-contains', uid)` — used to filter a teacher's subjects in ResultForm, FeedbackCommentForm, and the student list — also requires the array on the document.
 
-No data was ever written to `teacher_subjects` (no write path existed), so removal has no impact on live data. Issue #26 in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md) has been updated accordingly.
+No data was ever written to `teacher_subjects` (no write path existed), so removal has no impact on live data. Issue #26 in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md) has been updated accordingly.
 
-**Authoritative teacher-class links** are stored in the `teacher_classes` junction collection. The `supervisor` field on a class document is a **denormalized display name** only — a convenience copy for display. `ClassForm` writes this field as free-text for now; in live mode it should become a dropdown populated from the institution's teacher list. Tracked as Issue #48 in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
+**Teacher-class links:** _updated 2026-11-28: the `teacher_classes` junction collection is no longer read or written by the app; a teacher's classes come from the subjects they teach (`teacherIds`) and the timetable._ The `supervisor` field on a class document is a **denormalized display name** only — a convenience copy for display. `ClassForm` writes this field as free-text for now; in live mode it should become a dropdown populated from the institution's teacher list. Tracked as Issue #48 in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md).
 
 ### Teacher Scope — LessonForm and ExamForm
+
+> _Updated 2026-11-28:_ the Lessons form is a "not available yet" placeholder (`components/forms/NotAvailableYet.tsx`); the Exam form and its rules were rebuilt for online exams (see `EXAMS_FEATURE_SPEC.md` and [firebase-rules.md](firebase-rules.md)). The paragraph below describes the original design.
 
 `regular_teacher` can only create or edit lessons and exams for their own classes. `senior_teacher` can create or edit lessons and exams for any class in their department. **This scope difference is enforced at the Firestore rules layer** (`isClassTeacherFor` / `isSeniorTeacherFor` helpers) — not in the UI. Both teacher roles see an identical form. A write outside a teacher's permitted scope is denied by Firestore at runtime.
 
@@ -1047,10 +1058,12 @@ The "Onboard Institution" quick-action on the super_admin dashboard routes to `/
 
 Step 2 is required — there is no skip. However, browser-level navigation (back button, tab close) after step 1 commits can leave an orphan `institutions` document with no admin. Recovery: use `/create-user` to create an `institution_admin` and manually enter the orphaned institution's ID.
 
-Full implementation plan: [`ONBOARD_INSTITUTION_PLAN.md`](ONBOARD_INSTITUTION_PLAN.md).
+Full implementation plan: [`ONBOARD_INSTITUTION_PLAN.md`](../miscellaneous-specs/ONBOARD_INSTITUTION_PLAN.md).
 
 ---
 
 ### AnnouncementForm — `description` Field Not Yet in TS Type
 
-`AnnouncementForm` includes a `description` textarea (optional, max 2000 chars). This field is **not yet present** in the local `Announcement` TypeScript type in `src/scenes/(dashboard)/list/announcements/index.tsx`, nor in any Firestore type definitions. It must be added to both when the data layer is connected. Tracked as Issue #51 in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
+> _Updated 2026-11-28:_ Announcements (and Events) now open the "not available yet" placeholder form; this note applies when the feature is built.
+
+`AnnouncementForm` includes a `description` textarea (optional, max 2000 chars). This field is **not yet present** in the local `Announcement` TypeScript type in `src/scenes/(dashboard)/list/announcements/index.tsx`, nor in any Firestore type definitions. It must be added to both when the data layer is connected. Tracked as Issue #51 in [`ISSUES_AND_GAPS.md`](../ISSUES_AND_GAPS.md).

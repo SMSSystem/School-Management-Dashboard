@@ -4,7 +4,9 @@
 >
 > **Date documented:** 2026-06-16
 > **Branch:** `post-mvp-additions`
-> **Status:** Web UI complete and live. PDF export complete (preview modal + download). Spreadsheet export deferred.
+> **Status (2026-11-28):** Web UI live. PDF export (preview and download) and spreadsheet export (CSV and XLSX, from the same preview, added in #47 on 2026-09-06) both shipped. Since this was written, attendance data moved under `institutions/{institutionId}/…` (v2.0.0, #34), so the collection paths below are the old flat ones.
+>
+> _Earlier status (2026-06):_ Web UI complete and live. PDF export complete (preview modal + download). Spreadsheet export deferred.
 
 ---
 
@@ -203,7 +205,7 @@ Missing composite indexes cause `getDocs()` to reject its promise with a `Fireba
 
 ## 5. Firestore — Security Rules
 
-The following rules apply to the collections read by the gridsheet. The authoritative copy lives in the Firebase Console (`school-sms-v1`). The documentation copy is at `sms-system/docs/firebase-rules.md`.
+The following rules apply to the collections read by the gridsheet. _Updated 2026-11-28:_ the authoritative copy is the tracked `firestore.rules`, deployed with `npm run firebase:deploy:rules`; [`docs/firebase/firebase-rules.md`](../firebase/firebase-rules.md) only explains decisions. The blocks below are as written in 2026-06, for the old flat paths.
 
 ### 5.1 `generalAttendance` read rule
 
@@ -993,7 +995,7 @@ Both are derived from the `date` string and require no extra Firestore reads.
 
 ### 18.1 Overview
 
-A spreadsheet export would allow users to download the gridsheet data for offline analysis, printing on non-A3 printers, or importing into other tools. The same `GridsheetPDFDayRow[]` data structure produced for the PDF can be reused directly — only the rendering layer changes.
+_Built (2026-09-06, #47): the gridsheet now exports CSV and XLSX; the text below is the original proposal._ A spreadsheet export would allow users to download the gridsheet data for offline analysis, printing on non-A3 printers, or importing into other tools. The same `GridsheetPDFDayRow[]` data structure produced for the PDF can be reused directly — only the rendering layer changes.
 
 ### 18.2 CSV export
 

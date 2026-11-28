@@ -1,7 +1,7 @@
 {
   "name": "sms-system",
   "private": true,
-  "version": "2.66.0",
+  "version": "2.66.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,6 +21,7 @@
     "test:e2e:landing": "playwright test -c playwright.landing.config.ts",
     "firebase:deploy:rules": "firebase deploy --only firestore:rules",
     "firebase:deploy:indexes": "firebase deploy --only firestore:indexes",
+    "firebase:deploy:database": "firebase deploy --only database",
     "firebase:deploy": "firebase deploy --only firestore:rules,firestore:indexes",
     "seed:bulk": "node scripts/seed-bulk-institution.mjs",
     "teardown:bulk": "node scripts/teardown-bulk-institution.mjs",

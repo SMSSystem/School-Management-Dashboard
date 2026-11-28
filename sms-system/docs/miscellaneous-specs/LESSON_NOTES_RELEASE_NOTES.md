@@ -1,5 +1,7 @@
 # Lesson Notes + Users Lockdown — Release Notes and Deploy Order
 
+> **Status (2026-11-28): historical.** Shipped as v2.15.0 (#66, 2026-10-01). The three `updatedAt` indexes in step 1 below were replaced by `createdAt` indexes in v2.53.0 and deleted in v2.57.2 (#120); use `firestore.indexes.json` for the current list.
+
 Branch `lesson-notes-feat`. This release ships three things together: the Lesson Notes feature, required teacher departments, and a lockdown of the `users` document, activity log and audit log (including account deactivation). They share one `firestore.rules` file, so the deploy order matters.
 
 ## Deploy order (do not reorder)

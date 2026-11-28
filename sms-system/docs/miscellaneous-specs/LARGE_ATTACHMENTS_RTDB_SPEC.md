@@ -1,6 +1,8 @@
 # Large Attachments (5 MiB) via Realtime Database — Spec
 
-> **Status:** design only, nothing implemented. Written 2026-10-09 from a brainstorm with the owner; open questions answered the same day (§13).
+> **Status (2026-11-28): shipped** in v2.23.0 (#74, 2026-10-09). Later: up to 12 files per lesson note and safer large-file deletes v2.41.0 (#93); Download all, monthly download limits and the read/write kill switches v2.42.0 (#94). The rules are explained in `docs/firebase/firebase-rules.md` (Realtime Database).
+>
+> _Earlier status:_ design only, nothing implemented. Written 2026-10-09 from a brainstorm with the owner; open questions answered the same day (§13).
 > **Scope:** Lesson Notes file and Assignment **teacher** attachment, uploaded by teacher and institution-admin roles. **Student submissions are out of scope and stay at 500 KiB inline in Firestore.**
 > **Hard constraint:** Firebase Spark only (no Blaze, no Cloud Functions, no Cloud Storage).
 

@@ -4,7 +4,9 @@
 
 > **Update 2026-10-09:** the ~500 KB file cap below (decision 13) no longer applies to a **teacher's assignment attachment** uploaded by a teacher or institution admin: a file over 500 KB (up to 5 MB) is kept in the Realtime Database and the assignment holds `attachmentBlobKey` instead of `attachmentDataUrl`. **Student submissions and attempts are unchanged** (500 KB, inline). See `LARGE_ATTACHMENTS_RTDB_SPEC.md`.
 
-> **Status:** Planned — not yet implemented (spec written before code, per this repo's standing convention).
+> **Status (2026-11-28): shipped** in v2.14.0 (#64, 2026-09-29). Later: 5 MB attachments via the Realtime Database v2.23.0 (#74); deleting an assignment with its submissions v2.51.0 (#110); simpler forms v2.51.1 (#111); rubrics kept with graded work v2.59.0 (#122) and scoring with rubrics v2.60.0 (#123). The collection lives under `institutions/{institutionId}/assignments`.
+>
+> _Earlier status:_ Planned — not yet implemented (spec written before code, per this repo's standing convention).
 > **Feature:** Extends the existing, currently list-only Assignments page into a full workflow: a value/type classification, file attachments (assignment materials, staying Spark-plan compatible), student submission with resubmission history, teacher grading (optionally linked into the existing Gradebook), and a reusable rubric library — with role-scoped visibility enforced at the `firestore.rules` layer, not just the UI.
 > **Route:** Extends `list/assignments/index.tsx`; adds a new `list/assignments/[id]/index.tsx` detail page (none exists today).
 > **Primary roles:** All five — `institution_admin`, `senior_teacher`, `regular_teacher`, `student`, `parent`, each with a distinct interaction shape (§7).

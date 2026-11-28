@@ -2,6 +2,8 @@
 
 > **Second-pass review prepared 2026-10-03.** Required by the drafting brief: after drafting, compare **every section** of the Privacy Notice and Terms of Service against the `LEGAL_REQUIREMENTS_MATRIX.md`, and flag anything missing or needing review by a Jamaican attorney. **This is not legal advice.**
 >
+> **Rechecked 2026-11-28** against the app at v2.66.0: §7 lists what the Privacy Notice and Terms need for features added since this review. Those two drafts were not edited; the owner decides each item.
+>
 > **Legend:** ✅ addressed in the document text · ⚙️ addressed in text but **depends on operational/technical work actually being done** · ⚠️ **gap or risk** · 👤 **needs a Jamaican attorney**. Matrix row IDs (L, S, R, C, P, T, O) are from `LEGAL_REQUIREMENTS_MATRIX.md`.
 
 ---
@@ -116,3 +118,17 @@ Before the Privacy Notice and Terms go live, the following must be **done** (not
 - [ ] Both documents linked from the Disclaimer, registration form, login page, email footer and user profile.
 
 **Bottom line.** The two documents are complete and accurate **as drafts** and are grounded in the primary statutory text. They are **not safe to publish** until the blocking operational items above are done and a Jamaican attorney has confirmed the open points — every one of which is flagged here rather than papered over.
+
+## 7. Recheck against the app at v2.66.0 (2026-11-28)
+
+The Privacy Notice already covers the offline registers, the outbox, the idle lock, the service worker and the exam activity record. The items below are **proposed** changes, not made; each needs the owner's decision and, where marked 👤, counsel.
+
+| # | Document and section | Finding | Proposed change |
+|---|---|---|---|
+| 1 | PN §5 "Who sees your information" | Since v2.22.0 an institution can create **spectator** accounts: read-only access to everything an institution admin sees, meant for a principal, board member or inspector, who may not be the institution's staff. The text says only "your institution's authorised staff". | Add: "people your institution authorises to oversee it, such as a board member or inspector, who can see but not change records." 👤 whether such people need a separate basis or agreement. |
+| 2 | PN §3 (students sitting an online exam) and §9 | Per-student **extra time** for an exam is stored (`exams/{id}/accommodations/{studentUid}`). Extra time often follows a learning need, which can be sensitive (s.24). Not mentioned. | Add extra time to the exam row and a retention line; 👤 whether it counts as sensitive data and needs written consent or another s.24 condition. |
+| 3 | ToS §7 "Emails we send for institutions"; PN §7 providers | The code sends first sign-in links through **each institution's own EmailJS account** (`institutions/{id}/email_settings`, v2.24.0), not from the operator's address, and **SMTP2GO is not used** by the code. | Reword ToS §7 to "through the email account your institution sets up"; in PN §7 list EmailJS as the institution's provider (or the operator's, per the controller model), and remove or mark SMTP2GO as not in use. 👤 who is the processor for the institution's EmailJS account. |
+| 4 | ToS sub-processor row (§9 table) | Same as 3: SMTP2GO listed; EmailJS role differs from the text. | Align with item 3. |
+| 5 | ToS acceptable use (§6) | Spectator accounts are issued by the institution; the Terms say nothing about the institution's responsibility for whom it grants read-only access. | Add one sentence making the institution responsible for the people it gives spectator access to. |
+
+These items also join the §6 checklist: counsel answers items 1 to 3 before publication.
