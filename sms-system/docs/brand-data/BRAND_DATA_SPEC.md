@@ -5,7 +5,9 @@
 > **Date documented:** 2026-06-13
 > **Last updated:** 2026-06-13 (image storage switched from Firebase Storage to Firestore base64; Section 2 replaced with client-side image processing spec; size cap raised to 2 MB)
 > **Branch:** `post-mvp-additions`
-> **Status:** Spec only — not yet implemented.
+> **Status (2026-11-28): implemented.** The feature was built on 2026-06-13 (commit `7cec7515`): the brand colour applied by `src/components/BrandApplicator.tsx`, the image stored as a base64 data URL in `institutions/{id}.imageUrl` (no Storage bucket), `src/components/forms/BrandForm.tsx`, and the Brand Settings and Institution Profile pages. The admin dashboard's brand card (`InstitutionBrandCard`, Step 6 / §8) was later deleted as unused, in v2.32.0 (#83, 2026-10-13). The `institutions/{id}` document stays top-level after the v2.0.0 nesting.
+>
+> _Earlier status:_ Spec only — not yet implemented.
 
 ---
 
