@@ -3,6 +3,8 @@
 **Date:** 2026-06-11  
 **Status:** Phase 1 complete. This document records spec/plan corrections needed and the ordered backlog of remaining work.
 
+> **Status (2026-11-28): historical.** The backlog below was finished (Phase 2 shipped; see [ATTENDANCE_REGISTER_IMPLEMENTATION_PLAN.md](ATTENDANCE_REGISTER_IMPLEMENTATION_PLAN.md)), and later changes (data nesting, fixed register ids, offline registers) are summarised in the status line of [ATTENDANCE_REGISTER_SPEC.md](ATTENDANCE_REGISTER_SPEC.md).
+
 ---
 
 ## 1. What Should Be Updated

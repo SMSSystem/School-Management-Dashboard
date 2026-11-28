@@ -4,8 +4,10 @@
 >
 > **Date documented:** 2026-06-11
 > **Branch:** `post-mvp-additions`
-> **Spec reference:** `sms-system/docs/ATTENDANCE_REGISTER_SPEC.md`
+> **Spec reference:** [`ATTENDANCE_REGISTER_SPEC.md`](ATTENDANCE_REGISTER_SPEC.md) (this folder)
 > **Status:** Phase 1 complete. Phase 2 complete (all steps P2-1 through P2-7 done).
+>
+> **Updated 2026-11-28:** a finished plan, kept as written. Since it was written: every school's data moved under `institutions/{institutionId}/…` (v2.0.0, #34), so the `generalAttendance` and `subjectAttendance` paths below are the old flat ones; each register has one fixed document id, `ga_{classId}_{date}_{session}` or `sa_{subjectId}_{classId}_{date}` (`src/lib/attendanceRegisters.ts`, v2.44.0, #101), and a save changes only the students it touched; staff can take registers offline, with encrypted drafts, an outbox and an unsent-work tray (v2.54.0–v2.62.0, [OFFLINE_ATTENDANCE_SPEC.md](../miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md)).
 
 ---
 
