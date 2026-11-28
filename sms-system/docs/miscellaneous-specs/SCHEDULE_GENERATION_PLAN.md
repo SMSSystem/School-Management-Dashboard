@@ -6,7 +6,7 @@
 > **Primary role:** `institution_admin`
 > **Branch:** `mvp`
 > **Completed:** 2026-06-01
-> **Redesign:** the Schedule page is being rebuilt; see [SCHEDULE_PAGE_REDESIGN_SPEC.md](SCHEDULE_PAGE_REDESIGN_SPEC.md).
+> **Redesign (2026-11-28):** the Schedule page was rebuilt as a week and day view in v2.64.1–v2.66.0; see [SCHEDULE_PAGE_REDESIGN_SPEC.md](SCHEDULE_PAGE_REDESIGN_SPEC.md). This plan's "/schedule page" sections describe the Phase 1 page, which no longer exists.
 
 ---
 

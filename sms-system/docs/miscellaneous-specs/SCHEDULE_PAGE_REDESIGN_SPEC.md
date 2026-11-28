@@ -1,6 +1,6 @@
 # Schedule Page Redesign: Spec
 
-> **Status:** PR A (the week logic, the reads and the cache refresh) shipped in v2.64.1; PR B (the page) shipped in v2.65.0; PR C (the tour) is built. First written 2026-11-27 and revised the same day (section 12). The owner's decisions are D1–D18 (section 2).
+> **Status (2026-11-28): shipped.** PR A (the week logic, the reads and the cache refresh) in v2.64.1 (SMS-039, #128); PR B (the page) in v2.65.0 (SMS-040, #129); PR C (the tour) in v2.66.0 (SMS-041, #130). First written 2026-11-27 and revised as it was built (section 12). The owner's decisions are D1–D18 (section 2). Follow-ups are in section 10 and BACKLOG "Schedule and timetable".
 > **Base:** app v2.64.0. Where this spec says "today", it means the app as of that version.
 > **Model:** the SMS Demo, demo version v1.0.4, live at `https://sms-demo.solutions.genr83d.com/dashboard/schedule`. It was walked as all five roles on 2026-11-27. The demo's source code is private.
 > **Scope of this document:** what the page does and why, for every role. A step-by-step build plan is kept separately and privately; this spec holds every decision.
@@ -277,6 +277,14 @@ Before each pull request, follow AGENTS.md:
 
 Each pull request runs `npm test`, `npm run lint` and `npm run quality`; B also runs `npm run build`, because it deletes files.
 
+**As shipped:**
+
+| PR | Pull request | Version | Beyond the plan |
+|---|---|---|---|
+| A | SMS-039 (#128) | v2.64.1, patch | The cache refresh only reaches the editor's own browser, so it shipped as groundwork, not a fix. |
+| B | SMS-040 (#129) | v2.65.0, minor | One `firestore.rules` clause: a senior teacher may read their own department's teachers (section 6), deployed before the merge. |
+| C | SMS-041 (#130) | v2.66.0, minor | Tour cards fit a phone (all tours); edge steps align the card to their screen edge (section 7). |
+
 ## 10. Documentation
 
 - **This spec.**
@@ -300,10 +308,10 @@ Each pull request runs `npm test`, `npm run lint` and `npm run quality`; B also 
   - `BIGCALENDAR_AND_SKELETON_SPEC.md` (Schedule no longer shares the dashboards' calendar);
   - `guides/USER_GUIDE.md` §2.12, 3.3, 4.2 and 5.2;
   - `guides/SCHEDULE_VERIFICATION_GUIDE.md`;
-  - `project-overview/ROLE_PRIVILEGE_ANALYSIS.md` and `sms-role-specification-v1.md` (their Schedule rows);
+  - `project-overview/ROLE_PRIVILEGE_ANALYSIS.md` and `sms-role-specification-v1.md` (their Schedule rows; _as built: they have no Schedule-page rows, only the dashboards' calendar, so they were left as they are_);
   - `README.md` (the schedule lines);
   - `CHANGELOG.md` (Unreleased bullets);
-  - the mobile app's handoff notes;
+  - the mobile app's handoff notes (_still to do: they are kept outside this repository_);
   - this spec's status.
 - **In-code comments**, written to stay true:
   - the Timetable vs Schedule rule, at the top of `weekSchedule.ts`;
@@ -367,3 +375,12 @@ Each pull request runs `npm test`, `npm run lint` and `npm run quality`; B also 
   - private source paths replaced by the live demo URL.
 
 **2026-11-27, custom calendar mode.** D16 (mixed days decided per lesson, with a note naming the block that is off), D17 (block names on cards only when two or more are shown) and D18 (wording by calendar mode). The week logic for PR A is built to these rules.
+
+**2026-11-27, as built (PRs A and B).**
+
+- The FormModal refresh reaches only the editor's browser; other devices catch up within 10 minutes (section 5).
+- "Free time" never shows while a lesson is still running; a week with no school names its break.
+- The users rules let teachers read students only, so a senior teacher's department list was always refused. PR B added one rules clause (section 6), with its privacy note.
+- Visual check fixes: day-month labels, contrast, and the selected-button colour.
+
+**2026-11-28, as built (PR C) and shipped.** The tour handles missing controls with centred steps, like the Rubrics tour, because `tourValidation.ts` cannot skip steps (section 7). The heading and Add slot cards align to their screen edge, the timetable step points at the top of the timetable, and tour cards fit a phone. All three pull requests are merged (section 9).
