@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import SearchBox from "@/components/SearchBox";
 import {
   collection,
   getDocs,
@@ -235,16 +236,15 @@ const DisciplinaryActionsPage = () => {
       {/* FILTERS (staff only) */}
       {isStaff && (
         <div className="flex flex-wrap items-center gap-3 mt-4">
-          <input
-            type="text"
-            autoComplete="off"
+          <SearchBox
+            label="Search by student name"
+            placeholder="Search by student name…"
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
+            onChange={(value) => {
+              setSearch(value);
               setPage(1);
             }}
-            placeholder="Search by student name…"
-            className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-gray-900 dark:text-gray-100 flex-1 min-w-50"
+            className="flex-1 min-w-50"
           />
           <div className="flex gap-2 flex-wrap">
             {TYPE_FILTERS.map((t) => (

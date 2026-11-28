@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import SearchBox from "@/components/SearchBox";
 import FormModal from "@/components/FormModal";
 import AccountStatusToggle from "@/components/AccountStatusToggle";
 import SessionResetButton from "@/components/SessionResetButton";
@@ -213,16 +214,15 @@ const TeacherListPage = () => {
       {/* TOP */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="hidden md:block text-lg font-semibold">All Teachers</h1>
-        <input
-          type="text"
-          autoComplete="off"
+        <SearchBox
+          label="Search by name"
+          placeholder="Search by name…"
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
+          onChange={(value) => {
+            setSearch(value);
             setPage(1);
           }}
-          placeholder="Search by name…"
-          className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-gray-900 dark:text-gray-100 flex-1 min-w-40 max-w-xs"
+          className="flex-1 min-w-40 max-w-xs"
         />
         <FilterSelect
           label="Subject"

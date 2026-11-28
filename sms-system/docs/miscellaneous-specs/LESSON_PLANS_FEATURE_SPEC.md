@@ -313,7 +313,7 @@ The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` 
   - My plans (authors);
   - To review, with a count (admins and senior teachers);
   - All (admins and the spectator).
-- **Filters:** term or time block, week, subject, class, status, and the shared `SearchBox` from clean-up C2. Filters are remembered per tab through `filterPersistence`.
+- **Filters:** term or time block, week, subject, class, status, and the shared `SearchBox` (`src/components/SearchBox.tsx`) from clean-up C2: a labelled search field in a search landmark, 44 px tall, with its own Clear button and Escape to clear. Filters are remembered per tab through `filterPersistence`.
 - **Phone:** cards with the title, subject, classes, dates, a status chip and an Outdated label.
 - **Wider screens:** a table grouped by week.
 - Status chips always show text as well as colour.

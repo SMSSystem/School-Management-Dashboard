@@ -6,7 +6,8 @@ import {
 } from "@/lib/registrationDirectory";
 import { onLoadError } from "@/lib/reportError";
 import PublicPageShell from "@/components/PublicPageShell";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
+import SearchBox from "@/components/SearchBox";
 
 export default function RegistrationInstitutionPickerPage() {
   const location = useLocation();
@@ -56,17 +57,14 @@ export default function RegistrationInstitutionPickerPage() {
           )}
 
           {institutions.length > 3 && (
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none" />
-              <input
-                type="text"
-                autoComplete="off"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search institutions…"
-                className="w-full pl-9 pr-4 py-2.5 rounded-lg border border-slate-200 text-slate-900 text-sm outline-none bg-slate-50 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
-              />
-            </div>
+            <SearchBox
+              label="Search institutions"
+              placeholder="Search institutions…"
+              value={search}
+              onChange={setSearch}
+              tone="public"
+              className="mb-4"
+            />
           )}
 
           {loading ? (

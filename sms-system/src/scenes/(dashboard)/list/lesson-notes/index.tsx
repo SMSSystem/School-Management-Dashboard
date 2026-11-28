@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, FileText, Link as LinkIcon, Search } from "lucide-react";
+import { ChevronRight, FileText, Link as LinkIcon } from "lucide-react";
+import SearchBox from "@/components/SearchBox";
 import FormModal from "@/components/FormModal";
 import LessonNoteViewModal, {
   LessonNoteViewDialog,
@@ -285,20 +286,13 @@ const LessonNotesPage = () => {
       {notes.length > 0 && (
         <div className="mt-4 flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <label className="relative block flex-1">
-              <span className="sr-only">Search lessons</span>
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search lessons…"
-                className="w-full min-h-11 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 pl-9 pr-3 text-base sm:text-sm outline-none focus:ring-2 focus:ring-sky-400"
-              />
-            </label>
+            <SearchBox
+              label="Search lessons"
+              placeholder="Search lessons…"
+              value={search}
+              onChange={setSearch}
+              className="flex-1"
+            />
             {hasSubjectFilter && (
               <FilterSelect
                 label="Subject"
