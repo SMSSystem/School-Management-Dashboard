@@ -1,6 +1,8 @@
 # Walkthrough Tour Feature — Specification
 
-**Status:** Design complete; open questions noted in §9  
+**Status (2026-11-28): shipped** in June 2026 (#21, the institution admin's onboarding tour; #24 and #26, more steps and the Gradebook tour). It starts by itself only for an institution admin (`ROLES_WITH_REAL_TOURS`). Page tours started by a button followed: Rubrics v2.47.0 (#105) and Schedule v2.66.0 (#130), which also made tour cards fit a phone. All design questions are answered (see the end of this spec).
+
+_Earlier status:_ Design complete; open questions noted in §9  
 **Package:** nextstepjs (React Router variant)  
 **Role with real steps:** institution_admin  
 **All other roles:** stubbed with placeholder step

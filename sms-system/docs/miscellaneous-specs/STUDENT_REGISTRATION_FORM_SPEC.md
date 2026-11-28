@@ -1,6 +1,8 @@
 # Student Registration Form — Feature Spec
 
-> **Status:** Proposed — not started
+> **Status (2026-11-28): shipped** in v2.1.0 (#45, 2026-09-06), with follow-up improvements in v2.8.0 (#53). Registrations are stored under `institutions/{institutionId}/enrollmentRegistrations`, with the public `registration_directory` for the form's school lookup.
+>
+> _Earlier status:_ Proposed — not started
 > **Feature:** Public, unauthenticated new-student registration, per institution, with an admin review/conversion workflow
 > **Routes (new):** `/register` (institution picker), `/register/:institutionId` (the form itself)
 > **Route (changed):** `/login` (split into a Login/Registration landing)

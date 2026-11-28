@@ -1,6 +1,8 @@
 # Spreadsheet Import — Students Target, JSON Support & Forced Password Change — Feature Spec
 
-> **Status:** Planned — not yet implemented (spec written before code, per this repo's standing convention)
+> **Status (2026-11-28): shipped** in v2.9.0 (#58, 2026-09-22), as the Students import target, with JSON files and a forced password change on first sign-in. It builds on the general spreadsheet import (CSV/XLSX) of v2.5.0 (#49).
+>
+> _Earlier status:_ Planned — not yet implemented (spec written before code, per this repo's standing convention)
 > **Feature:** Extends the existing Spreadsheet Import tool (`/dashboard/import`) with a 6th target — bulk-creating Student accounts — plus JSON as a 3rd supported file format, plus a new forced-password-change subsystem the Students target depends on
 > **Route:** `/dashboard/import` (existing route, extended — no new route for the import feature itself); one new route for the forced-password-change gate, e.g. `/change-password`
 > **Primary roles:** Students target usable by `institution_admin`/`super_admin` only (not `senior_teacher`/`regular_teacher`, unlike the other 5 targets)
