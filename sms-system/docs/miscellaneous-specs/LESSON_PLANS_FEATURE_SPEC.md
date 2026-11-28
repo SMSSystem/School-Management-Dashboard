@@ -219,7 +219,7 @@ The sections in 3.2: `objectives`, `keyConcepts`, `priorKnowledge`, `activities`
 
 ### 7.4 `lessonPlans/{planId}/attachment/{fileId}`
 
-These use the same shape and rules as lesson-note files (`LessonNoteAttachmentDocument`): an inline `dataUrl` up to about 500 KB, or a `blobKey` for a file in the Realtime Database. They use clean-up C1's shared record-files module. **New:** a `fieldOverrides` exemption for `attachment.dataUrl`, as rubric files have (clean-up C1 adds the missing one for lesson notes).
+These use the same shape and rules as lesson-note files (`LessonNoteAttachmentDocument`): an inline `dataUrl` up to about 500 KB, or a `blobKey` for a file in the Realtime Database. They use clean-up C1's shared record-files module in `src/lib/recordFiles/` (`recordFileLimits`, `recordFileDocs`, `recordFileDownload`, `recordFileBulkDownload`, `recordFileZip`), the `useRecordFilesDownloadAll` hook and `components/recordFiles/DownloadAllPanel`: LP3 adds `"lessonPlans"` to `RecordFileCollection` and binds the plan limits and wording. The `attachment.dataUrl` index exemption, which C1 added for lesson notes, already covers plan files, and the orphan sweep already counts `lessonPlans/*/attachment` paths.
 
 ### 7.5 `lessonPlanSettings/template`
 
