@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import SearchBox from "@/components/SearchBox";
 import FilterSelect from "@/components/FilterSelect";
 import ResultCount from "@/components/ResultCount";
 import { RUBRIC_TYPE_OPTIONS } from "@/lib/rubricList";
@@ -27,20 +27,13 @@ export default function RubricListFilters({
   return (
     <div className="mt-4 flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <label className="relative block flex-1">
-          <span className="sr-only">Search rubrics</span>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-            placeholder="Search rubrics…"
-            className="w-full min-h-11 rounded-lg border border-gray-300 bg-white pl-9 pr-3 text-base outline-none focus:ring-2 focus:ring-sky-400 sm:text-sm dark:border-gray-600 dark:bg-gray-900"
-          />
-        </label>
+        <SearchBox
+          label="Search rubrics"
+          placeholder="Search rubrics…"
+          value={search}
+          onChange={onSearch}
+          className="flex-1"
+        />
         <FilterSelect
           label="Type"
           allLabel="All types"

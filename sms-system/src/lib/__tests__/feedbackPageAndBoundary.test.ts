@@ -4,6 +4,7 @@ import { CONDUCT_LABELS, conductLabel, feedbackCommentText } from '../feedbackCo
 import PageErrorBoundary from '../../components/PageErrorBoundary';
 import feedbackRaw from '../../scenes/(dashboard)/list/feedback/index.tsx?raw';
 import { routingFile } from './appSource';
+import { flat } from './sourceText';
 import disciplinaryRaw from '../../scenes/(dashboard)/disciplinary-actions/index.tsx?raw';
 import registrationsRaw from '../../scenes/(dashboard)/registrations/index.tsx?raw';
 import { gradebookSource as gradebookRaw } from './gradebookSource';
@@ -141,7 +142,8 @@ describe('paging resets on a filter or search change', () => {
   it('Disciplinary Actions: the type chips and the search box return to page 1', () => {
     const src = norm(disciplinaryRaw);
     expect(src).toContain('setTypeFilter(t);\n                  setPage(1);');
-    expect(src).toContain('setSearch(e.target.value);\n              setPage(1);');
+    // The search box is the shared SearchBox (clean-up C2), which hands the page the new text.
+    expect(flat(src)).toContain(flat('onChange={(value) => { setSearch(value); setPage(1); }}'));
   });
 
   it('Registrations: the status chips return to page 1', () => {
