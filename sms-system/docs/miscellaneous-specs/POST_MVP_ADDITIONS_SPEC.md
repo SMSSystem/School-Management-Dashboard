@@ -6,6 +6,8 @@
 > **Last updated:** 2026-06-13 (items 1, 2, 3, 13 implemented)
 > **Branch:** `post-mvp-additions`
 > **Status:** Implementation in progress — see Feature Inventory for per-item status.
+>
+> **Checked 2026-11-28:** item 4 is built (the super admin's Manage Admins page sends an institution admin a password-reset email, commit `eb66ddd1`, 2026-06-13, with item 13); the SubjectForm that items 8 to 10 wait on shipped long ago (`docs/subject-form/`), so their Stage 2 is no longer blocked by it; item 14 (a parent detail page) is still not built, so item 5 is still blocked. The other rows were not re-verified.
 
 ---
 

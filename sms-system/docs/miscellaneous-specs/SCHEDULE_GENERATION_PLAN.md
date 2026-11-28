@@ -411,6 +411,8 @@ No role restriction at the route level — the page renders a management UI or a
 
 ## Phase 2 — BigCalendar Integration (Deferred)
 
+> _Updated 2026-11-28:_ done. The dashboards' calendars read real timetable slots (`ISSUES_AND_GAPS.md` #34, resolved; [BIGCALENDAR_AND_SKELETON_SPEC.md](BIGCALENDAR_AND_SKELETON_SPEC.md)), and the Schedule page itself was later rebuilt (see the note at the top). The text below is the original plan.
+
 Once `timetable_slots` is live and populated, the existing `BigCalendar` components on teacher, student, and parent dashboards can be updated to display real schedule data. This resolves Issue #1 (hardcoded August 2024 calendar dates) as a side effect.
 
 ### What Phase 2 requires
@@ -491,6 +493,6 @@ All issues were added to `ISSUES_AND_GAPS.md` as #54–#58.
 | --- | --- | --- | --- |
 | S-1 | #54 | `TimetableSlotForm` dropdowns — live query only | ✅ Resolved — mock fallback implemented in Item 4 |
 | S-2 | #55 | No conflict detection on timetable slots | ✅ Resolved — two-step teacher conflict detection implemented post-Phase 1 |
-| S-3 | #56 | Phase 2 — BigCalendar integration | Deferred — Phase 2 |
+| S-3 | #56 | Phase 2 — BigCalendar integration | ✅ Resolved — see ISSUES_AND_GAPS #34 |
 | S-4 | #57 | Role-level delegation (Option A) | Deferred — post-MVP |
 | S-5 | #58 | `TermDocument` `startDate`/`endDate` field verification | Deferred — blocks Phase 2 |
