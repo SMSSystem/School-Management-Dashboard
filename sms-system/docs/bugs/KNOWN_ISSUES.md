@@ -8,6 +8,7 @@
 ## 1. `results` collection's read rule is broader than its write rules
 
 > **Status:** Open — needs a product decision (see "Remediation options" below) before any code changes.
+> **Checked 2026-11-28: still open.** Since this was written the collection moved to `institutions/{institutionId}/results` (v2.0.0, #34); the read rule is now at `firestore.rules` ~2286 and reads `canReadStaffData() && inMyInstitution(institutionId)` (teachers and the read-only spectator), with `isTeacherOrAbove()` at ~line 63, so the line numbers below are out of date but the gap is the same. Gradebook's results reads moved to `src/lib/gradebookSave.ts`, and `src/lib/gradebookConversion.ts` also reads results by `assignmentId` alone, which a tightened rule would have to allow too. The Results export (`handleExportResults`) is unchanged.
 > **Discovered:** 2026-09-06, during senior-dev review of the `spreadsheet-export` branch's Results-page export feature.
 > **Severity:** Low in practice at current scale (small pilot, small teaching staffs per institution); worth fixing before a larger/more adversarial-minded customer base.
 
