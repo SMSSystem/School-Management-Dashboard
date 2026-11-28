@@ -158,7 +158,52 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Needs:** the grid used in a compact form on each page, their tests updated, and a bundle check once the dependency is gone.
 - **Starts when:** the redesign has shipped.
 
+## Lesson plans and planning
+
+These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`), which is planned but not built yet.
+
+### Lesson-plan limits that scale with the plan's time span
+
+- **What:** let the number of lesson dates and classes a plan may hold grow with the time the plan covers, instead of the fixed 10 dates and 5 classes (spec decision O3).
+- **Why it waits:** Firestore rules can only compare a list's size with a fixed number; they can't work out a span between dates. Scaling needs a stored span in days, limits worked out by the app, and a fixed ceiling kept in the rules.
+- **Needs:** a decision on the scale (for example, dates per school week covered), a rules ceiling, rules tests, and `firebase deploy --only firestore:rules`. Probably a minor.
+- **Starts when:** teachers find 10 dates or 5 classes too few.
+
+### Lesson plans on the Schedule
+
+- **What:** show a chip on a Schedule lesson card when a plan covers it, and offer "Plan this lesson" from a slot, which opens a new plan with the subject, class, term, date and slot filled in (spec decision O9).
+- **Why it waits:** it adds a plans query to every week view, which costs reads, and it should follow the core feature.
+- **Needs:** a query by teacher and week (or the slot ids on each plan), a cache key next to `scheduleSlots`, and a check of the read cost.
+- **Starts when:** Lesson Plans has shipped and teachers want to plan from the Schedule.
+
+### Syllabus
+
+- **What:** a meso-level document for one course, subject or programme over a term or semester: its aims, units or topics, objectives, assessment plan and resources. Lesson plans would point at the syllabus objectives they cover, and students would see a plan's objectives through it (spec decision O7).
+- **Why it waits:** it depends on Lesson Plans, and the owner has a separate idea for how it should work.
+- **Needs:** a brainstorm, research and a spec, then the usual build. Likely a link from each lesson plan to syllabus objectives, and a student-facing view.
+- **Starts when:** Lesson Plans has shipped and the owner starts the Syllabus brainstorm.
+
+### Curriculum
+
+- **What:** the top level of the planning hierarchy, above Syllabus and Lesson Plans: the overall plan for a whole programme, with its strands and outcomes across years or levels.
+- **Why it waits:** it sits above Syllabus, which comes first.
+- **Needs:** a brainstorm, research and a spec.
+- **Starts when:** Syllabus has shipped.
+
+### Save lesson plans offline
+
+- **What:** let a lesson plan be saved without the internet and sent later through the encrypted outbox, as attendance registers are.
+- **Why it waits:** spec decision L10 keeps saving online only, with unsaved typing kept in the tab. The outbox handles attendance only, and plans have files, a review flow and a template version that would all need offline rules.
+- **Starts when:** teachers say they plan where there is no connection.
+
 ## Security
+
+### Close the `lessons` placeholder's reads
+
+- **What:** the unused `institutions/{id}/lessons` collection behind `/dashboard/list/lessons` lets every signed-in member read it, students and parents included. Tighten its rules, or remove the placeholder and its rules until the Lessons feature is designed.
+- **Why it waits:** the collection is empty, so nothing is exposed today, and the Lessons feature (Schedule and timetable section) may decide what it holds.
+- **Needs:** a rules change, a check that `deleteInstitution.test.ts` still matches the rules, and `firebase deploy --only firestore:rules`. A patch.
+- **Starts when:** the Lessons brainstorm starts, or a security review asks for it.
 
 ### Tighten access to large-file storage and its usage counters
 
