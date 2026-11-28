@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest something new or a change to how the app works.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard or impossible today, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you suggest
+      description: How it could work. Sketches and examples help.
+    validations:
+      required: true
+  - type: dropdown
+    id: roles
+    attributes:
+      label: Who it is for
+      multiple: true
+      options:
+        - Super admin
+        - Institution admin
+        - Spectator
+        - Senior teacher
+        - Regular teacher
+        - Student
+        - Parent
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Other apps that do this well, or anything else that helps. No real student data, please.

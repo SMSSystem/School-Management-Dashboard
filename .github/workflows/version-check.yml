@@ -10,7 +10,9 @@
 #
 # title: the title is "SMS-<number> | <title>" (at least three digits, e.g. "SMS-001 | Feature
 #  Implementation: ...") and no other pull request uses that number. The SMS number is the project's
-#  own counter, not the GitHub pull-request number; pull requests before SMS-001 have no prefix.
+#  own counter, not the GitHub pull-request number; pull requests before SMS-001 have no prefix. After the prefix
+#  comes a kind and a title, "<Kind>: <Title>" (CONTRIBUTING.md, Pull requests; checked by
+#  .github/scripts/contribution-checks.mjs title), except the Dependency security workflow's own title.
 #
 # Dependabot pull requests skip both jobs. On a private repository on GitHub Free a failing check
 # cannot block the merge: it is a warning.
@@ -41,8 +43,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       pull-requests: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+      - name: Check the title's kind
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node .github/scripts/contribution-checks.mjs title
       - name: Check the title
         env:
           # passed as data, never pasted into the script, so a title cannot run commands

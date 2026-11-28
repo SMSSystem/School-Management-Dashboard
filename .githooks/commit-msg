@@ -1,0 +1,5 @@
+#!/bin/sh
+# Rejects a commit message that breaks the pattern in CONTRIBUTING.md ("Commits"). Switch it on once per clone:
+#   git config core.hooksPath .githooks
+# It runs for VS Code's Commit button too. The same check runs on every pull request (.github/workflows/contribution-checks.yml).
+exec node "$(git rev-parse --show-toplevel)/.github/scripts/contribution-checks.mjs" message "$1"
