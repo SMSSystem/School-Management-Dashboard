@@ -547,6 +547,11 @@
       "indexes": []
     },
     {
+      "collectionGroup": "attachment",
+      "fieldPath": "dataUrl",
+      "indexes": []
+    },
+    {
       "collectionGroup": "attempts",
       "fieldPath": "deleteAt",
       "indexes": [
