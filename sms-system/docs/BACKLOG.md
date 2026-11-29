@@ -167,7 +167,14 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 ## Lesson plans and planning
 
-These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`), whose first part (LP1, the pages and the review status) shipped in v2.67.0; review screens, files and the tour follow in LP2 to LP4.
+These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`), whose first part (LP1, the pages and the review status) shipped in v2.67.0; LP2 adds review, the template, duplicating and the outdated check; files and the tour follow in LP3 and LP4.
+
+### Swipe between lesson plans, and a list grouped by week
+
+- **What:** on a touch screen, swipe from one plan to the previous or next in the list (with buttons that do the same), and group the list's table by week on wider screens (spec sections 11.2 and 11.3).
+- **Why it waits:** neither is needed to plan or review; LP1 and LP2 kept to the workflow.
+- **Needs:** `useSwipe` under `(pointer: coarse)`, the list order passed to the detail page, and a grouped table. No rules or reads.
+- **Starts when:** teachers ask for faster browsing between plans.
 
 ### Lesson-plan limits that scale with the plan's time span
 

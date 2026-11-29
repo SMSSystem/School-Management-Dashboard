@@ -31,7 +31,7 @@ Staff only (`LESSON_PLANS_FEATURE_SPEC.md` section 8); students and parents neve
 
 - **edit**: the author, while the plan is a draft or returned; it may become Submitted (a teacher, stamping `submittedAt`) or Ready (an admin). Owner, review and confirmation fields never change.
 - **withdraw**: the author takes a submitted plan back to Draft.
-- **review**: an admin, or the narrow senior teacher, marks a submitted plan Reviewed or Returned with a comment, stamping who and when; never their own plan.
+- **review**: an admin, or the narrow senior teacher, marks a submitted plan Reviewed (an optional note) or Returned (a comment is required), stamping who and when; never their own plan.
 - **confirm current**: an admin stamps that a plan is still current, changing nothing else.
 - **reflection flag**: the author marks `hasReflection` at any status.
 

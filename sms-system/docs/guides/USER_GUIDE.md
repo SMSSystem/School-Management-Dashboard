@@ -392,7 +392,10 @@ In the sidebar, under **CURRICULUM**, click **Lesson Plans**. A lesson plan is y
 - **Save draft** keeps it as a draft. As an administrator, **Save and mark ready** finishes your own plan; it needs no review.
 - Your typing is kept on the tab if the page reloads or locks while offline, and offered back when you return. Saving needs the internet.
 - **My plans** shows your own; **All plans** shows every plan in the school. Search and filter by term, week, subject, class and status. The list keeps your search and filters while you open plans. Open a plan to read it, **Print** it (only the plan prints, in light colours), edit it while it is a draft or returned, or **Delete** it (administrators can delete any plan).
-- Reviewing submitted plans comes in a later update.
+- **To review** lists the plans waiting for review, and its count shows on the sidebar and on Home. Open one and choose **Mark reviewed** (with an optional note) or **Return with comment**, which needs a comment telling the author what to change.
+- **School template** renames the sections of every plan and hides the optional ones (prior knowledge, differentiation, homework, notes, reflection). Saving it marks plans written with the older template as possibly outdated.
+- An **Outdated** label shows on a plan whose term has ended, that was written with an older template, or that hasn't been updated for a year. **Outdated plans** checks one term at a time: tick the plans that are still current and confirm them. Nothing else about them changes.
+- **Duplicate** on any plan opens a new plan filled from it, without its dates; save it as your own.
 
 ### 2.14 Exams
 
@@ -734,6 +737,8 @@ In the sidebar, under **CURRICULUM**, click **Lesson Plans** and then **New plan
 - Your typing is kept on this tab if the page reloads or locks while offline. Saving needs the internet.
 - A senior teacher also sees **My department**: the plans of the regular teachers in their department.
 - You can delete your own plan until it is reviewed.
+- **Duplicate** on any plan you can open starts a new plan from it, without its dates; check the classes, add dates and save it.
+- A senior teacher also reviews: **To review** lists their department's submitted plans, with **Mark reviewed** or **Return with comment** (a comment is required to return a plan).
 
 ### 3.5 Exams and Assignments
 
