@@ -217,6 +217,7 @@ describe("the editor's values", () => {
         classNames: { c1: "5A", c2: "5B" },
         termName: "Term 1",
         termStartDate: "2026-09-07",
+        templateVersion: 3,
       }),
     ).toEqual({
       title: "Fractions",
@@ -229,6 +230,7 @@ describe("the editor's values", () => {
       lessonDates: ["2026-09-14", "2026-09-15"],
       firstLessonDate: "2026-09-14",
       week: 2,
+      templateVersion: 3,
     });
   });
 
