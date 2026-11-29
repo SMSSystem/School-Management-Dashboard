@@ -26,11 +26,13 @@ describe('useOwnTeacherProfile', () => {
 });
 
 describe('the Result and Feedback Comment forms', () => {
-  it.each(Object.entries(forms))('%s takes the department and name from the hook and passes the record to the pickers', (_name, text) => {
+  it.each(Object.entries(forms))('%s takes the department and name from the hook and starts the pickers from the record', (_name, text) => {
     expect(text).toContain('const { departmentId, teacherName } = useOwnTeacherProfile();');
     expect(text).not.toContain('setDepartmentId');
     expect(text).not.toContain('setTeacherName');
-    expect(text).toMatch(/<ScopePickers[\s\S]*?\n {10}data=\{data\}\n/);
+    // Clean-up C3: the record reaches the pickers as the form's starting values, not as a prop.
+    expect(text).toContain('defaultValues: scopeDefaults(data),');
+    expect(text).toMatch(/<ScopePickers[\s\S]*?values: scopeValues\(watch\(\[\.\.\.SCOPE_FIELDS\]\)\)/);
     expect(text).not.toContain('defaults={{');
   });
 

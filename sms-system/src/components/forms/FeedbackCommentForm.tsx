@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { useMissingRecordNotice } from "./MissingRecordNotice";
 import { z } from "@/lib/zod";
 import ScopePickers from "./ScopePickers";
+import { SCOPE_FIELDS, scopeDefaults, scopeValues } from "@/lib/scopePickerValues";
 import {
   collection,
   doc,
@@ -85,8 +86,10 @@ const FeedbackCommentForm = ({
     setValue,
     watch,
     formState: { errors },
-  } = useForm({
+  } = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
+    // The pickers show these from the start, so an edit shows its saved scope even before the lists load.
+    defaultValues: scopeDefaults(data),
   });
 
   const selectedStudentId = watch("studentId");
@@ -278,15 +281,14 @@ const FeedbackCommentForm = ({
       </h1>
       <div className="flex justify-between flex-wrap gap-4">
         <ScopePickers
-          register={register}
-          setValue={setValue}
-          errors={errors}
-          data={data}
-          subjects={liveSubjects}
-          terms={liveTerms}
-          classes={liveClasses}
-          students={liveStudents}
-          studentOptions={studentOptions}
+          form={{ register, setValue, errors, values: scopeValues(watch([...SCOPE_FIELDS])) }}
+          options={{
+            subjects: liveSubjects,
+            terms: liveTerms,
+            classes: liveClasses,
+            students: liveStudents,
+            studentOptions,
+          }}
           studentHasNoClass={studentHasNoClass}
           onSubjectChange={(id) =>
             setSelectedSubject(liveSubjects.find((s) => s.id === id) ?? null)

@@ -102,6 +102,13 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 ## Accessibility
 
+### Names for the remaining form fields, and button contrast
+
+- **What:** the axe check of the Result and Feedback Comment forms (clean-up C3, 2026-11-28) found fields screen readers can't name, because their labels aren't tied to them: the shared `InputField` in its plain look (Assessment Name, Score, Max Score, Date) and the Assessment Type and Conduct dropdowns. It also found low contrast on the forms' `bg-blue-400` Create and Submit buttons and on the grey "(select up to 5)" hint. C3 fixed only the Term, Subject, Class, Teacher and Student pickers.
+- **Why it waits:** `InputField` is used by most forms, so tying its labels changes many pinned tests at once, and the button colours are a design choice.
+- **Needs:** `InputField` giving every label a `for` (as its roomy look does), the two dropdowns moved onto `PickerField` or given labels, darker button and hint colours, and an axe run across the forms in both themes.
+- **Starts when:** the owner schedules an accessibility pass, or before the app is offered more widely.
+
 ### Reduced motion across the whole app
 
 - **What:** check every transition and animation outside the landing page (modals, tours, toasts, loaders, sidebar) so each runs only when the device allows motion (`prefers-reduced-motion: no-preference`, or Tailwind's `motion-safe:`), add a final rule that stops anything left, and add an end-to-end check with reduced motion on. The landing page already does all of this (`src/landing/landing.css`).

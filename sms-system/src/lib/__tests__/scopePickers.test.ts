@@ -32,9 +32,29 @@ const props = {
   onSubjectChange: vi.fn(),
   onStudentChosen: vi.fn(),
 };
+// The component takes its props grouped (form, options; clean-up C3) and its values from the form, which starts from
+// the record being edited; these tests keep the flat names and turn `data` into those values.
+const grouped = (p: Record<string, unknown>) => ({
+  form: {
+    register: p.register,
+    setValue: p.setValue,
+    errors: p.errors,
+    values: (p.data as Record<string, string> | undefined) ?? {},
+  },
+  options: {
+    subjects: p.subjects,
+    terms: p.terms,
+    classes: p.classes,
+    students: p.students,
+    studentOptions: p.studentOptions,
+  },
+  studentHasNoClass: p.studentHasNoClass,
+  onSubjectChange: p.onSubjectChange,
+  onStudentChosen: p.onStudentChosen,
+});
 const html = (over: Record<string, unknown> = {}) =>
   renderToStaticMarkup(
-    createElement(ScopePickers, { ...props, ...over } as never),
+    createElement(ScopePickers, grouped({ ...props, ...over }) as never),
   );
 
 describe("ScopePickers order", () => {
@@ -111,6 +131,42 @@ describe("ScopePickers markup", () => {
       data: { subjectId: "s1", studentId: "u1", termId: "t1", classId: "c1" },
     });
     expect(out).toContain('value="c1"');
+  });
+});
+
+describe("ScopePickers for screen readers and edits (clean-up C3)", () => {
+  it("ties each label to its dropdown", () => {
+    const out = html({ studentHasNoClass: true });
+    for (const id of ["subjectId", "studentId", "termId", "manualClassId"]) {
+      expect(out, id).toContain(`for="${id}"`);
+      expect(out, id).toContain(`id="${id}"`);
+    }
+  });
+
+  it("shows an edit's saved subject, student and term, even with lists that arrived late", () => {
+    const out = html({
+      data: { subjectId: "s1", studentId: "u1", termId: "t1", classId: "c1" },
+    });
+    for (const option of [
+      '<option value="s1" selected="">',
+      '<option value="u1" selected="">',
+      '<option value="t1" selected="">',
+    ])
+      expect(out).toContain(option);
+  });
+
+  it("is given the form's watched values, which start from the record being edited", () => {
+    for (const [name, src] of [
+      ["ResultForm", resultFormRaw],
+      ["FeedbackCommentForm", feedbackFormRaw],
+    ] as const) {
+      const text = lf(src);
+      expect(text, name).toContain("defaultValues: scopeDefaults(data),");
+      expect(text, name).toContain(
+        "values: scopeValues(watch([...SCOPE_FIELDS]))",
+      );
+      expect(text, name).not.toContain("data={data}");
+    }
   });
 });
 
