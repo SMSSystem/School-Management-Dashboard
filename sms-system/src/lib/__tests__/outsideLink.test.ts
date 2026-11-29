@@ -92,6 +92,8 @@ describe("the dialog", () => {
     expect(leavingNote("lesson-note")).toBe(
       "A teacher added this link. We don't check what's on it.",
     );
+    // A lesson plan's links are typed by a teacher too (LESSON_PLANS_FEATURE_SPEC.md section 11.3).
+    expect(leavingNote("lesson-plan")).toBe(leavingText.teacherAdded);
     expect(leavingNote("changelog")).toBeNull();
     expect(leavingText.continue).toBe("Continue to site");
     expect(leavingText.goBack).toBe("Go back");

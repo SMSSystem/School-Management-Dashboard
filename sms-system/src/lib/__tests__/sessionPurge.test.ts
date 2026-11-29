@@ -37,6 +37,7 @@ describe('purgeSession', () => {
     session.setItem('sms_query_cache', '{"clientState":{}}');
     session.setItem(SESSION_SIGNIN_KEY, '1');
     session.setItem('sms_pending_login_institution', 'inst-a');
+    session.setItem('lesson_plan_draft:uid-a:new', '{"savedAt":1,"values":{}}');
     local.setItem('sidebar-collapsed', '1'); // not personal: must survive
     queryClient.setQueryData(['users', 'inst'], [{ id: 'u1', dateOfBirth: '2010-01-01' }]);
 

@@ -3,13 +3,13 @@
 // changelog), so it would mostly be untrue, and a warning that's usually wrong teaches people to ignore it.
 
 /** Where an outside link came from; the dialog adds a line for links people typed in. */
-export type LeavingSource = "lesson-note" | "changelog";
+export type LeavingSource = "lesson-note" | "lesson-plan" | "changelog";
 
 export const leavingText = {
   title: (site: string) => `You're leaving ${site}`,
   body: (site: string) =>
     `This link goes to a site outside ${site}. Make sure you trust it before continuing.`,
-  /** Only for links a teacher typed (lesson notes): nobody checks what's behind them. */
+  /** Only for links a teacher typed (lesson notes and lesson plans): nobody checks what's behind them. */
   teacherAdded: "A teacher added this link. We don't check what's on it.",
   continue: "Continue to site",
   goBack: "Go back",
@@ -18,7 +18,7 @@ export const leavingText = {
 
 /** The extra line for this kind of link, or null. */
 export function leavingNote(source: LeavingSource): string | null {
-  return source === "lesson-note" ? leavingText.teacherAdded : null;
+  return source === "lesson-note" || source === "lesson-plan" ? leavingText.teacherAdded : null;
 }
 
 /** Whether a click on a link should ask first: the left button (with or without keys held) or the middle one. */
