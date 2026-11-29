@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight, Plus } from "lucide-react";
 import Table from "@/components/Table";
@@ -6,6 +6,10 @@ import Pagination from "@/components/Pagination";
 import ResultCount from "@/components/ResultCount";
 import { useAuth } from "@/lib/AuthContext";
 import { PAGE_SIZE } from "@/lib/utils";
+import {
+  getPersistedFilter,
+  setPersistedFilter,
+} from "@/lib/filterPersistence";
 import { canAuthorPlans } from "@/lib/lessonPlanStatus";
 import { calendarTermLabel } from "@/lib/lessonPlanWeek";
 import {
@@ -18,9 +22,11 @@ import PlanListFilters from "./PlanListFilters";
 import {
   NO_FILTERS,
   TAB_LABEL,
+  parsePlanFilters,
   chosenTab,
   classList,
   filterOptions,
+  nextTabIndex,
   shortDate,
   tabsFor,
   visiblePlans,
@@ -130,6 +136,11 @@ function PlanCard({
   );
 }
 
+const tabId = (t: PlanTab) => `lesson-plans-tab-${t}`;
+const PANEL_ID = "lesson-plans-panel";
+
+// The WAI-ARIA tabs pattern: only the chosen tab is in the Tab order, and the arrow keys, Home and End move between
+// the tabs, choosing as they go.
 function PlanTabs({
   tabs,
   tab,
@@ -140,6 +151,13 @@ function PlanTabs({
   onChange: (t: PlanTab) => void;
 }) {
   if (tabs.length < 2) return null;
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const next = nextTabIndex(e.key, tabs.indexOf(tab), tabs.length);
+    if (next === null) return;
+    e.preventDefault();
+    onChange(tabs[next]);
+    document.getElementById(tabId(tabs[next]))?.focus();
+  };
   return (
     <div
       role="tablist"
@@ -149,10 +167,14 @@ function PlanTabs({
       {tabs.map((t) => (
         <button
           key={t}
+          id={tabId(t)}
           type="button"
           role="tab"
           aria-selected={t === tab}
+          aria-controls={PANEL_ID}
+          tabIndex={t === tab ? 0 : -1}
           onClick={() => onChange(t)}
+          onKeyDown={onKeyDown}
           className={`min-h-11 px-3 text-sm font-medium border-b-2 -mb-px ${
             t === tab
               ? "border-sky-600 text-sky-700 dark:border-sky-400 dark:text-sky-300"
@@ -166,17 +188,75 @@ function PlanTabs({
   );
 }
 
+// The chosen tab's plans: a table (cards on a phone), or a short note when none show.
+function PlanPanel({
+  tab,
+  labelledByTab,
+  plans,
+  loading,
+  empty,
+  anyInTab,
+}: {
+  tab: PlanTab;
+  labelledByTab: boolean;
+  plans: LessonPlan[];
+  loading: boolean;
+  empty: boolean;
+  anyInTab: boolean;
+}) {
+  const withTeacher = tab !== "mine";
+  const label = labelledByTab
+    ? { "aria-labelledby": tabId(tab) }
+    : { "aria-label": TAB_LABEL[tab] };
+  return (
+    <div id={PANEL_ID} role="tabpanel" {...label}>
+      {!loading && empty ? (
+        <p className="py-8 text-center text-sm text-gray-600 dark:text-gray-300">
+          {anyInTab
+            ? "No plans match these filters."
+            : "No lesson plans here yet."}
+        </p>
+      ) : (
+        <Table
+          columns={COLUMNS(withTeacher)}
+          renderRow={(plan) => (
+            <PlanRow key={plan.id} plan={plan} withTeacher={withTeacher} />
+          )}
+          renderCard={(plan) => (
+            <PlanCard key={plan.id} plan={plan} withTeacher={withTeacher} />
+          )}
+          data={plans}
+          loading={loading}
+        />
+      )}
+    </div>
+  );
+}
+
+// The search and filters are kept for this tab (filterPersistence, cleared at sign-out), so opening a plan and coming
+// back finds the list as it was left.
+const FILTER_PAGE = "lessonPlans";
+
+function usePersistedFilters() {
+  const [filters, setFilters] = useState<PlanFilters>(() =>
+    parsePlanFilters(getPersistedFilter(FILTER_PAGE, "filters")),
+  );
+  useEffect(() => {
+    setPersistedFilter(FILTER_PAGE, "filters", JSON.stringify(filters));
+  }, [filters]);
+  return [filters, setFilters] as const;
+}
+
 const LessonPlansPage = () => {
   const { role, user, institution } = useAuth();
   const [params, setParams] = useSearchParams();
   const [pages, setPages] = useState(1);
   const { plans, loading, error, capped } = useLessonPlans(pages);
-  const [filters, setFilters] = useState<PlanFilters>(NO_FILTERS);
+  const [filters, setFilters] = usePersistedFilters();
   const [page, setPage] = useState(1);
   const tabs = tabsFor(role);
   const tab = chosenTab(params.get("tab"), role) ?? "mine";
   const uid = user?.uid ?? "";
-  const withTeacher = tab !== "mine";
   const termLabel = calendarTermLabel(institution?.calendarMode);
 
   const options = useMemo(() => filterOptions(plans), [plans]);
@@ -236,27 +316,14 @@ const LessonPlansPage = () => {
           {error}
         </p>
       )}
-      <div role="tabpanel" aria-label={TAB_LABEL[tab]}>
-        {!loading && shown.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-600 dark:text-gray-300">
-            {total === 0
-              ? "No lesson plans here yet."
-              : "No plans match these filters."}
-          </p>
-        ) : (
-          <Table
-            columns={COLUMNS(withTeacher)}
-            renderRow={(plan) => (
-              <PlanRow key={plan.id} plan={plan} withTeacher={withTeacher} />
-            )}
-            renderCard={(plan) => (
-              <PlanCard key={plan.id} plan={plan} withTeacher={withTeacher} />
-            )}
-            data={paginated}
-            loading={loading}
-          />
-        )}
-      </div>
+      <PlanPanel
+        tab={tab}
+        labelledByTab={tabs.length > 1}
+        plans={paginated}
+        loading={loading}
+        empty={shown.length === 0}
+        anyInTab={total > 0}
+      />
       <Pagination
         total={shown.length}
         page={page}

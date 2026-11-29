@@ -210,17 +210,19 @@ export async function withdrawLessonPlan(
   await batch.commit();
 }
 
-/** Deletes a plan with its body, reflection and file documents in one batch, then any large files it held. */
+/**
+ * Deletes a plan with its body, reflection and file documents in one batch, then any large files it held. A plan with
+ * no files skips listing them, saving a read.
+ */
 export async function deleteLessonPlan(
   actor: PlanActor,
   planId: string,
-  plan: Audited,
+  plan: Audited & { attachmentIds: readonly string[] },
 ): Promise<void> {
-  const files = await recordFileDocs(
-    actor.institutionId,
-    "lessonPlans",
-    planId,
-  );
+  const files =
+    plan.attachmentIds.length > 0
+      ? await recordFileDocs(actor.institutionId, "lessonPlans", planId)
+      : [];
   const batch = writeBatch(db);
   for (const docId of ["current", "reflection"])
     batch.delete(bodyRef(actor, planId, docId));

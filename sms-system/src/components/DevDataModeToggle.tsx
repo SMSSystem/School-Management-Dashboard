@@ -54,7 +54,7 @@ const DevDataModeToggle = () => {
 
   return (
     <div
-      className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-gray-900/90 text-white text-xs px-3 py-1.5 shadow-lg backdrop-blur-sm border border-gray-700 select-none"
+      className="print:hidden fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-gray-900/90 text-white text-xs px-3 py-1.5 shadow-lg backdrop-blur-sm border border-gray-700 select-none"
       title={
         isOverridden
           ? `localStorage override active — env default is '${envDefault}'. Click ✕ to revert.`

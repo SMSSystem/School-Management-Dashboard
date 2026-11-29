@@ -135,7 +135,11 @@ export default function PlanActionBar({
           onCancel={() => setConfirmingDelete(false)}
           onConfirm={() =>
             run(
-              () => deleteLessonPlan(actor, plan.id, audited),
+              () =>
+                deleteLessonPlan(actor, plan.id, {
+                  ...audited,
+                  attachmentIds: plan.attachmentIds,
+                }),
               () => navigate("/dashboard/lesson-plans", { replace: true }),
             )
           }

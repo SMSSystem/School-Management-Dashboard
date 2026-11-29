@@ -22,6 +22,7 @@ import {
   readLessonPlanDraft,
   writeLessonPlanDraft,
 } from "../lessonPlanDraft";
+import { canOpenLessonPlans } from "../roleCapabilities";
 import type { LessonPlanDocument } from "@/types/lessonPlans";
 
 // Lesson plans' pure rules (LESSON_PLANS_FEATURE_SPEC.md, LP1): the week, the actions by role and status (which mirror
@@ -130,6 +131,18 @@ describe("who may do what", () => {
     expect(canAuthorPlans("spectator")).toBe(false);
     expect(canAuthorPlans("regular_teacher")).toBe(true);
     expect(canAuthorPlans("super_admin")).toBe(false);
+  });
+
+  it("opens Lesson Plans to staff and the spectator only", () => {
+    for (const role of [
+      "institution_admin",
+      "senior_teacher",
+      "regular_teacher",
+      "spectator",
+    ])
+      expect(canOpenLessonPlans(role as never), role).toBe(true);
+    for (const role of ["student", "parent", "super_admin", null])
+      expect(canOpenLessonPlans(role as never), String(role)).toBe(false);
   });
 });
 

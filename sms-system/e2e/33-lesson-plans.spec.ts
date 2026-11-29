@@ -68,8 +68,6 @@ async function fillMinimalPlan(page: Page, title: string, termLabel = /^(Term|Ti
   await page.getByLabel('Objective 1', { exact: true }).fill('Add two fractions with unlike denominators');
 }
 
-const planIdFromUrl = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;
-
 async function expectStatus(page: Page, label: string) {
   await expect(page.locator('main').getByText(label, { exact: true }).first()).toBeVisible({ timeout: 25_000 });
 }
@@ -127,12 +125,15 @@ test.describe('teacher', () => {
     await expectStatus(page, 'Draft');
     await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
 
-    // The list shows it under My plans.
-    const id = planIdFromUrl(page);
+    // The list shows it under My plans, and keeps the search while a plan is opened and closed again.
     await openList(page);
-    await expect(page.locator('main').getByText(title).first()).toBeVisible({ timeout: 25_000 });
-
-    await page.goto(`${LIST}/${id}`);
+    const search = page.getByRole('searchbox', { name: 'Search lesson plans' });
+    await search.fill(title);
+    await page.locator('main').getByRole('link', { name: title }).first().click();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible({ timeout: 25_000 });
+    await page.getByRole('link', { name: '← Back to lesson plans' }).click();
+    await expect(search).toHaveValue(title, { timeout: 25_000 });
+    await page.locator('main').getByRole('link', { name: title }).first().click();
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible({ timeout: 25_000 });
     await deleteFromDetail(page);
     await expect(page.locator('main').getByText(title)).toHaveCount(0);
@@ -184,6 +185,13 @@ test.describe('admin', () => {
     await expectStatus(page, 'Ready');
     await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
     await expectNoViolations(page);
+    // Printing shows the plan only: no header, sidebar or action buttons.
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#tour-sidebar')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Print' })).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('print.png'), fullPage: true });
+    await page.emulateMedia({ media: 'screen' });
     // An admin may delete a plan at any status.
     await deleteFromDetail(page);
   });

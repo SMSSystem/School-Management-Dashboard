@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { planActions } from "@/lib/lessonPlanStatus";
 import { calendarTermLabel } from "@/lib/lessonPlanWeek";
 import { useLessonPlan } from "@/hooks/useLessonPlan";
+import { usePrintInLightMode } from "@/hooks/usePrintInLightMode";
 import StatusChip from "../StatusChip";
 import PlanSections from "../PlanSections";
 import PlanActionBar from "../PlanActionBar";
@@ -51,6 +52,7 @@ const LessonPlanDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const auth = useAuth();
   const { plan, body, loading, error, reload } = useLessonPlan(id);
+  usePrintInLightMode();
   if (loading) return <RouteFallback />;
   if (!plan) {
     return (
@@ -81,7 +83,7 @@ const LessonPlanDetailPage = () => {
   const termLabel = calendarTermLabel(auth.institution?.calendarMode);
 
   return (
-    <article className="m-2 sm:m-4 flex flex-col gap-6 rounded-md bg-white p-3 sm:p-6 dark:bg-gray-800 print:m-0 print:p-0">
+    <article className="m-2 sm:m-4 flex flex-col gap-6 rounded-md bg-white p-3 sm:p-6 dark:bg-gray-800 print:m-0 print:p-0 print:shadow-none">
       <Link
         to="/dashboard/lesson-plans"
         className="self-start text-sm text-sky-700 underline dark:text-sky-300 print:hidden"

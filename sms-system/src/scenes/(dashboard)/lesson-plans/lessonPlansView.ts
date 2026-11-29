@@ -28,6 +28,23 @@ export function tabsFor(role: string | null): PlanTab[] {
   }
 }
 
+/**
+ * The tab a key moves to in the tab list (the WAI-ARIA tabs pattern): left and right wrap around, Home and End go to
+ * the ends. Null for any other key.
+ */
+export function nextTabIndex(
+  key: string,
+  index: number,
+  count: number,
+): number | null {
+  if (count < 1) return null;
+  if (key === "ArrowRight") return (index + 1) % count;
+  if (key === "ArrowLeft") return (index - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
+}
+
 /** A tab from the URL, if this role has it; otherwise the role's first tab. */
 export function chosenTab(
   raw: string | null,
@@ -56,6 +73,35 @@ export const NO_FILTERS: PlanFilters = {
   classId: "",
   status: "",
 };
+
+const STATUSES: readonly string[] = [
+  "draft",
+  "submitted",
+  "returned",
+  "reviewed",
+  "ready",
+];
+
+/**
+ * Filters read back from storage: each known field kept when it is a string (status only when it is a real status),
+ * anything else dropped, so a stale or edited value can't break the page.
+ */
+export function parsePlanFilters(raw: string): PlanFilters {
+  let saved: unknown;
+  try {
+    saved = JSON.parse(raw);
+  } catch {
+    return NO_FILTERS;
+  }
+  if (!saved || typeof saved !== "object") return NO_FILTERS;
+  const out: PlanFilters = { ...NO_FILTERS };
+  for (const key of Object.keys(NO_FILTERS) as (keyof PlanFilters)[]) {
+    const value = (saved as Record<string, unknown>)[key];
+    if (typeof value === "string") (out as Record<string, string>)[key] = value;
+  }
+  if (!STATUSES.includes(out.status)) out.status = "";
+  return out;
+}
 
 const inTab = (plan: LessonPlan, tab: PlanTab, uid: string) =>
   tab === "all"

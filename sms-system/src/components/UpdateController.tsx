@@ -80,7 +80,7 @@ function UpdateNotice({ onLater }: { onLater: () => void }) {
     <div
       role="status"
       aria-label={updateText.title}
-      className="fixed left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-96 z-40 rounded-lg bg-white dark:bg-slate-800 shadow-lg border border-slate-200 dark:border-slate-700 p-3 text-sm flex flex-col gap-2"
+      className="print:hidden fixed left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-96 z-40 rounded-lg bg-white dark:bg-slate-800 shadow-lg border border-slate-200 dark:border-slate-700 p-3 text-sm flex flex-col gap-2"
       style={{ bottom: "calc(var(--offline-banner-h, 0px) + 1rem)" }}
     >
       <p className="flex items-center gap-2 font-semibold">

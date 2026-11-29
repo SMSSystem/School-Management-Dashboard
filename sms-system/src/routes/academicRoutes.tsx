@@ -6,6 +6,7 @@ import { Navigate, Route } from "react-router-dom";
 import type { Role } from "@/lib/firebase";
 import { canAuthorPlans } from "@/lib/lessonPlanStatus";
 import {
+  canOpenLessonPlans,
   canOpenRubrics,
   hasAdminView,
   hasStaffView,
@@ -161,7 +162,7 @@ export function academicRoutes(role: Role | null) {
           who reads them; only those who can write open the editor. */}
       <Route
         path="/dashboard/lesson-plans"
-        element={canOpenRubrics(role) ? <LessonPlansPage /> : <Navigate to="/dashboard" replace />}
+        element={canOpenLessonPlans(role) ? <LessonPlansPage /> : <Navigate to="/dashboard" replace />}
       />
       <Route
         path="/dashboard/lesson-plans/new"
@@ -169,7 +170,7 @@ export function academicRoutes(role: Role | null) {
       />
       <Route
         path="/dashboard/lesson-plans/:id"
-        element={canOpenRubrics(role) ? <LessonPlanDetailPage /> : <Navigate to="/dashboard" replace />}
+        element={canOpenLessonPlans(role) ? <LessonPlanDetailPage /> : <Navigate to="/dashboard" replace />}
       />
       <Route
         path="/dashboard/lesson-plans/:id/edit"
