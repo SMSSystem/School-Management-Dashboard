@@ -334,7 +334,7 @@ The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` 
 
 - One fieldset per section, with a legend, in template order and with the template's headings.
 - Repeatable rows for objectives, key concepts, activities, materials, links, linked records and assessment.
-- Subject, class and term pickers come from clean-up C3's tidied `TermSubjectClassTeacherFields` (no teacher picker; the author is the owner).
+- Subject, class and term pickers come from clean-up C3's tidied pickers: `TermSubjectClassTeacherFields` takes `form`, `options` and `lockedTeacher` (the author, shown locked), and each field is a `PickerField` (`src/components/forms/PickerField.tsx`) whose label names it for screen readers and which shows the form's value even when its list loads late.
 - Date warnings and the minutes total show next to their fields and are announced politely.
 - **Save** is disabled while offline (`useDeviceOnline`), with a note.
 - Unsaved typing is kept in `sessionStorage` through `lib/offline/tabStorage.ts` and cleared by `sessionPurge` at sign-out. This needs a row in `LEGAL_AND_PRIVACY_COMPLIANCE.md` and the Privacy Notice.
