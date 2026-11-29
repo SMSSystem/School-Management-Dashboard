@@ -167,7 +167,7 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 ## Lesson plans and planning
 
-These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`), which is planned but not built yet.
+These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`), whose first part (LP1, the pages and the review status) shipped in v2.67.0; review screens, files and the tour follow in LP2 to LP4.
 
 ### Lesson-plan limits that scale with the plan's time span
 

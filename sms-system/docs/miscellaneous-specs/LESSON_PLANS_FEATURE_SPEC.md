@@ -1,6 +1,6 @@
 # Lesson Plans Feature — Spec
 
-> **Status (2026-11-29): LP1 built** (clean-ups C1–C3 shipped as v2.66.2–v2.66.4). LP1 adds the collection, the full rules state machine, the indexes, and the list, detail and editor pages: authors create, edit, submit, withdraw, mark Ready (admins) and delete. Review screens, the template and duplicating follow in LP2; files, linked records, slots, date warnings and the reflection screen in LP3; the tour and guides in LP4. Decisions L1–L11 and O1–O9 were made by the owner on 2026-11-28; LP1's (full rules now, withdraw allowed, the reflection date checked in the app only, 100 plans per load) on 2026-11-29.
+> **Status (2026-11-28): LP1 built** (clean-ups C1–C3 shipped as v2.66.2–v2.66.4). LP1 adds the collection, the full rules state machine, the indexes, and the list, detail and editor pages: authors create, edit, submit, withdraw, mark Ready (admins) and delete. Review screens, the template and duplicating follow in LP2; files, linked records, slots, date warnings and the reflection screen in LP3; the tour and guides in LP4. Decisions L1–L11 and O1–O9 were made by the owner on 2026-11-28; LP1's (full rules now, withdraw allowed, the reflection date checked in the app only, 100 plans per load) on 2026-11-28.
 >
 > **Feature:** staff write a structured plan for a single lesson (one or more class periods): what students will learn, the key concepts, how it will be taught, what resources are needed and how learning will be assessed. Plans are reviewed by a head of department or an admin.
 >

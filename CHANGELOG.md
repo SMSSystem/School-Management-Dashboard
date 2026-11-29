@@ -14,7 +14,7 @@ _Nothing yet._
 <details open>
 <summary><strong>v2.67.0</strong> · 2026-11-28 · Lesson Plans Core</summary>
 
-- **Added:** Lesson Plans, under Curriculum, for administrators and teachers. Write a plan for a lesson (objectives, key concepts, activities with timings, resources and web links, assessment, differentiation, homework and notes) for a subject, its classes, a term or time block and lesson dates, and see its week. Teachers submit plans for review and can withdraw them before review; administrators mark their own plans ready. The spectator can read plans.
+- **Added:** Lesson Plans, under Curriculum, for administrators and teachers. Write a plan for a lesson (objectives, key concepts, activities with timings, resources and web links, assessment, differentiation, homework and notes) for a subject, its classes, a term or time block and lesson dates, and see its week. Teachers submit plans for review and can withdraw them before review; administrators mark their own plans ready. The spectator can read plans. A plan prints on its own, in light colours, without the app around it.
 - **Added:** unsaved typing in a lesson plan is kept on the tab, so a reload or an offline lock doesn't lose it, and saving waits while offline.
 - **Fixed:** the "Choose a subject first" note in class checklists is now dark enough to read easily.
 - **Deploy notes:** `firebase deploy --only firestore:rules,firestore:indexes`, before this version goes live (the new lesson plan rules and four indexes on `lessonPlans`).

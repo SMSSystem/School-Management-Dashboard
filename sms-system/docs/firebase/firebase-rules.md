@@ -35,7 +35,7 @@ Staff only (`LESSON_PLANS_FEATURE_SPEC.md` section 8); students and parents neve
 - **confirm current**: an admin stamps that a plan is still current, changing nothing else.
 - **reflection flag**: the author marks `hasReflection` at any status.
 
-Delete: the author until the plan is Reviewed or Ready; an admin at any time. `body/current` is written in the same batch as the plan (`getAfter`), by its author, while the plan is new, a draft or returned; `body/reflection` by the author at any status (the first-lesson-date check is in the app only). `attachment/{fileId}` mirrors lesson-note files (used from LP3). The template is read by staff and the spectator and saved by an admin, one version at a time. Tested in `rules-tests/lessonPlans.rules.test.ts`.
+Delete: the author until the plan is Reviewed or Ready; an admin at any time. The same holds for the plan's body, reflection and file documents (`lessonPlanAuthorMayDelete`), so an author can't empty a reviewed plan. `body/current` is written in the same batch as the plan (`getAfter`), by its author, while the plan is new, a draft or returned; `body/reflection` by the author at any status (the first-lesson-date check is in the app only). `attachment/{fileId}` mirrors lesson-note files (used from LP3). The template is read by staff and the spectator and saved by an admin, one version at a time. Tested in `rules-tests/lessonPlans.rules.test.ts`.
 
 - **Indexes:** `teacherId`, `departmentId` + `teacherRole`, `status` + `departmentId` + `teacherRole`, and `status`, each with `firstLessonDate` descending.
 
