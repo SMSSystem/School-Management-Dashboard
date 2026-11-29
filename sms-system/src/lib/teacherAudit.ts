@@ -226,7 +226,15 @@ export function lessonPlanDetail(p: {
   title: string;
   classNames: string[];
   subjectName: string;
-  action: 'created' | 'updated' | 'submitted' | 'withdrawn' | 'marked ready' | 'deleted';
+  action:
+    | 'created'
+    | 'updated'
+    | 'submitted'
+    | 'withdrawn'
+    | 'marked ready'
+    | 'reviewed'
+    | 'returned'
+    | 'deleted';
 }): string {
   const classes = namedList(p.classNames, 'class');
   const where = [classes, named(p.subjectName, '')].filter(Boolean).join(', ');
