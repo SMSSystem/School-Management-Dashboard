@@ -52,6 +52,7 @@ describe("sidebar membership", () => {
       "Departments",
       "Houses",
       "Classes",
+      "Lesson Plans",
     ]);
     expect(labelsOf("TIMETABLE")).toEqual([
       "Terms",
@@ -99,7 +100,7 @@ describe("sidebar membership", () => {
 
   it("lists every item once, with no duplicate labels", () => {
     const labels = menuSections.flatMap((s) => s.items.map((i) => i.label));
-    expect(labels).toHaveLength(40);
+    expect(labels).toHaveLength(41);
     expect(new Set(labels).size).toBe(labels.length);
   });
 });
@@ -303,7 +304,7 @@ describe("what each role sees per group", () => {
         "Parents",
         "Spectators",
       ],
-      CURRICULUM: ["Subjects", "Departments", "Houses", "Classes"],
+      CURRICULUM: ["Subjects", "Departments", "Houses", "Classes", "Lesson Plans"],
       TIMETABLE: [
         "Terms",
         "Schedule",
@@ -341,7 +342,7 @@ describe("what each role sees per group", () => {
     // (the read-only view) instead of Institution Profile (the editor).
     spectator: {
       PEOPLE: ["Teachers", "Students", "Parents"],
-      CURRICULUM: ["Subjects", "Departments", "Houses", "Classes"],
+      CURRICULUM: ["Subjects", "Departments", "Houses", "Classes", "Lesson Plans"],
       TIMETABLE: [
         "Terms",
         "Schedule",
@@ -369,7 +370,7 @@ describe("what each role sees per group", () => {
     },
     senior_teacher: {
       PEOPLE: ["Students"],
-      CURRICULUM: ["Classes"],
+      CURRICULUM: ["Classes", "Lesson Plans"],
       TIMETABLE: ["Schedule", "Lessons", "Exams", "Assignments", "Rubrics"],
       OUTCOMES: ["Gradebook", "Results", "Feedback", "Disciplinary Action"],
       REPORTS: ["Report Cards", "Progress Reports", "Report Builder"],
@@ -379,7 +380,7 @@ describe("what each role sees per group", () => {
     },
     regular_teacher: {
       PEOPLE: ["Students"],
-      CURRICULUM: ["Classes"],
+      CURRICULUM: ["Classes", "Lesson Plans"],
       TIMETABLE: ["Schedule", "Lessons", "Exams", "Assignments", "Rubrics"],
       OUTCOMES: ["Gradebook", "Results", "Feedback", "Disciplinary Action"],
       REPORTS: ["Report Cards", "Progress Reports"],
@@ -574,6 +575,7 @@ describe("findActiveSectionTitle", () => {
   it.each([
     ["/dashboard/create-user", "PEOPLE"],
     ["/dashboard/list/subjects", "CURRICULUM"],
+    ["/dashboard/lesson-plans/abc/edit", "CURRICULUM"],
     ["/dashboard/list/terms", "TIMETABLE"],
     ["/dashboard/list/results", "OUTCOMES"],
     ["/dashboard/report-cards", "REPORTS"],

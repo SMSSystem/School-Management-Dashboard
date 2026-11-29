@@ -28,6 +28,8 @@ describe("routes that admit a spectator (read views)", () => {
     "/dashboard/list/terms/:id",
     "/dashboard/list/rubrics",
     "/dashboard/list/lesson-notes",
+    "/dashboard/lesson-plans",
+    "/dashboard/lesson-plans/:id",
     "/dashboard/list/gradebook",
     "/dashboard/list/houses",
     "/dashboard/list/houses/:id",
@@ -59,6 +61,8 @@ describe("routes that keep redirecting a spectator (write tools and others)", ()
     "/dashboard/manage-admins",
     "/dashboard/attendance/my",
     "/dashboard/attendance/child",
+    "/dashboard/lesson-plans/new",
+    "/dashboard/lesson-plans/:id/edit",
   ];
   it.each(REDIRECTING)("%s", (path) => {
     expect(admitsSpectator(routeBlock(path)), path).toBe(false);

@@ -21,7 +21,7 @@ export default function NameCheckList({
       className="ring-[1.5px] ring-gray-300 rounded-md p-2 max-h-40 overflow-y-auto dark:ring-gray-600 dark:bg-gray-900"
     >
       {classes.length === 0 ? (
-        <p className="text-xs text-gray-400">{emptyText}</p>
+        <p className="text-xs text-gray-600 dark:text-gray-300">{emptyText}</p>
       ) : (
         classes.map((cls) => (
           <label key={cls.id} className="flex items-center gap-2 text-sm py-1 cursor-pointer">

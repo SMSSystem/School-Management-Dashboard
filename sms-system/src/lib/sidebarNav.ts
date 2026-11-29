@@ -38,6 +38,7 @@ import {
   Upload,
   Rows3,
   Eye,
+  NotebookPen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -169,6 +170,19 @@ export const menuSections: MenuSection[] = [
           "regular_teacher",
         ],
         id: "tour-sidebar-nav-classes",
+      },
+      {
+        // Lesson plans (LESSON_PLANS_FEATURE_SPEC.md L11): with the coming Syllabus and Curriculum pages.
+        Icon: NotebookPen,
+        label: "Lesson Plans",
+        href: "/dashboard/lesson-plans",
+        visible: [
+          "institution_admin",
+          "spectator",
+          "senior_teacher",
+          "regular_teacher",
+        ],
+        id: "tour-sidebar-nav-lesson-plans",
       },
     ],
   },

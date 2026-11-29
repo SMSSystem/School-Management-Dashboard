@@ -1,0 +1,146 @@
+import type { LessonPlanStatus } from "@/types/lessonPlans";
+import type { LessonPlan } from "@/hooks/useLessonPlans";
+
+// The Lesson Plans list's rules that need no screen (LESSON_PLANS_FEATURE_SPEC.md section 11.2): which tabs a role has,
+// which plans each tab shows, the filters, and the options they offer. Pure.
+
+export type PlanTab = "mine" | "department" | "all";
+
+export const TAB_LABEL: Record<PlanTab, string> = {
+  mine: "My plans",
+  department: "My department",
+  all: "All plans",
+};
+
+/** The tabs a role sees, in order; the first is where the page opens. */
+export function tabsFor(role: string | null): PlanTab[] {
+  switch (role) {
+    case "institution_admin":
+      return ["mine", "all"];
+    case "spectator":
+      return ["all"];
+    case "senior_teacher":
+      return ["mine", "department"];
+    case "regular_teacher":
+      return ["mine"];
+    default:
+      return [];
+  }
+}
+
+/** A tab from the URL, if this role has it; otherwise the role's first tab. */
+export function chosenTab(
+  raw: string | null,
+  role: string | null,
+): PlanTab | null {
+  const tabs = tabsFor(role);
+  return (tabs as string[]).includes(raw ?? "")
+    ? (raw as PlanTab)
+    : (tabs[0] ?? null);
+}
+
+export type PlanFilters = {
+  search: string;
+  termId: string;
+  week: string;
+  subjectId: string;
+  classId: string;
+  status: "" | LessonPlanStatus;
+};
+
+export const NO_FILTERS: PlanFilters = {
+  search: "",
+  termId: "",
+  week: "",
+  subjectId: "",
+  classId: "",
+  status: "",
+};
+
+const inTab = (plan: LessonPlan, tab: PlanTab, uid: string) =>
+  tab === "all"
+    ? true
+    : tab === "mine"
+      ? plan.teacherId === uid
+      : plan.teacherId !== uid;
+
+const matchesSearch = (plan: LessonPlan, search: string) => {
+  const q = search.trim().toLowerCase();
+  if (!q) return true;
+  return [
+    plan.title,
+    plan.subjectName,
+    plan.teacherName,
+    ...plan.classNames,
+  ].some((t) => t?.toLowerCase().includes(q));
+};
+
+/** The plans one tab shows with these filters, in the order loaded (newest first lesson first). */
+export function visiblePlans(
+  plans: readonly LessonPlan[],
+  tab: PlanTab,
+  uid: string,
+  f: PlanFilters,
+): LessonPlan[] {
+  return plans.filter(
+    (p) =>
+      inTab(p, tab, uid) &&
+      (!f.termId || p.termId === f.termId) &&
+      (!f.week || String(p.week) === f.week) &&
+      (!f.subjectId || p.subjectId === f.subjectId) &&
+      (!f.classId || p.classIds.includes(f.classId)) &&
+      (!f.status || p.status === f.status) &&
+      matchesSearch(p, f.search),
+  );
+}
+
+type Option = { value: string; label: string };
+
+const sortedOptions = (entries: Map<string, string>): Option[] =>
+  [...entries]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) =>
+      a.label.localeCompare(b.label, undefined, { numeric: true }),
+    );
+
+/** The filters' choices, from the plans loaded (so a filter never offers a value with no plans). */
+export function filterOptions(plans: readonly LessonPlan[]) {
+  const terms = new Map<string, string>();
+  const subjects = new Map<string, string>();
+  const classes = new Map<string, string>();
+  const weeks = new Set<number>();
+  for (const p of plans) {
+    terms.set(p.termId, p.termName);
+    subjects.set(p.subjectId, p.subjectName);
+    p.classIds.forEach((id, i) => classes.set(id, p.classNames[i] ?? id));
+    if (p.week > 0) weeks.add(p.week);
+  }
+  return {
+    terms: sortedOptions(terms),
+    subjects: sortedOptions(subjects),
+    classes: sortedOptions(classes),
+    weeks: [...weeks]
+      .sort((a, b) => a - b)
+      .map((w) => ({ value: String(w), label: `Week ${w}` })),
+  };
+}
+
+/** "Mon 14 Sep 2026" for a stored date, or a dash. */
+export function shortDate(iso: string | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+}
+
+/** "5A, 5B" with at most three names and a count for the rest. */
+export function classList(names: readonly string[]): string {
+  if (names.length <= 3) return names.join(", ");
+  return `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
+}
