@@ -277,6 +277,12 @@ describe("the tab draft", () => {
     });
     const key = lessonPlanDraftKey("u1", null);
     expect(key).toBe("lesson_plan_draft:u1:new");
+    expect(lessonPlanDraftKey("u1", null, "p9")).toBe(
+      "lesson_plan_draft:u1:copy-p9",
+    );
+    expect(lessonPlanDraftKey("u1", "p1", "p9")).toBe(
+      "lesson_plan_draft:u1:p1",
+    );
     expect(writeLessonPlanDraft(key, emptyPlanForm(), 42)).toBe(true);
     expect(readLessonPlanDraft(key)).toEqual({
       savedAt: 42,

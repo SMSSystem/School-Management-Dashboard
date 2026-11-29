@@ -14,8 +14,12 @@ import { removeStorageKeysByPrefix } from "./storagePrefixScan";
 const PREFIX = "lesson_plan_draft:";
 
 /** The draft's key: per person, per plan ("new" for a plan not saved yet). */
-export const lessonPlanDraftKey = (uid: string, planId: string | null) =>
-  `${PREFIX}${uid}:${planId ?? "new"}`;
+/** The tab draft's key: per person, and per plan being edited, copy of a plan (`copy-{sourceId}`), or new plan. */
+export const lessonPlanDraftKey = (
+  uid: string,
+  planId: string | null,
+  copyOf?: string,
+) => `${PREFIX}${uid}:${planId ?? (copyOf ? `copy-${copyOf}` : "new")}`;
 
 export type LessonPlanDraft = { savedAt: number; values: PlanFormValues };
 

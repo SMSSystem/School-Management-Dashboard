@@ -24,6 +24,7 @@ import { saveLessonPlan, type PlanNames } from "@/lib/lessonPlanSave";
 import { planActorFrom } from "../planActor";
 import { namesFor, useScopeOptions } from "./editorScope";
 import { useLessonPlanTemplate } from "@/hooks/useLessonPlanTemplate";
+import { savedTemplateVersion } from "@/lib/lessonPlanTemplate";
 import { duplicateFormFrom, keepOfferedScope } from "@/lib/lessonPlanDuplicate";
 
 /** Whether this person may edit the saved plan now (its author, while a draft or returned). */
@@ -157,8 +158,9 @@ function startingValues(
 }
 
 /**
- * A copy keeps only the subject and classes this person may plan for, checked once their choices have loaded; the
- * result becomes the starting point, so the copy isn't counted as unsaved typing.
+ * A copy keeps only the subject and classes this person may plan for, checked once their choices have loaded (a subject
+ * they plan for but teach no class of keeps no classes); the result becomes the starting point, so the copy isn't
+ * counted as unsaved typing.
  */
 function useKeepOfferedScope(
   copying: boolean,
@@ -168,17 +170,8 @@ function useKeepOfferedScope(
 ) {
   const done = useRef(false);
   useEffect(() => {
+    // The choices are final once loaded: the classes come from the copy's subject, which the values still hold.
     if (!copying || done.current || !baseline || options.loading) return;
-    // Classes come from the chosen subject, so wait until that subject's classes are listed (or it isn't offered).
-    const subjectOffered = options.subjects.some(
-      (s) => s.id === baseline.subjectId,
-    );
-    if (
-      subjectOffered &&
-      baseline.classIds.length > 0 &&
-      options.classes.length === 0
-    )
-      return;
     done.current = true;
     const kept = keepOfferedScope(baseline, options.subjects, options.classes);
     if (kept !== baseline) restart(kept);
@@ -234,15 +227,24 @@ export function useLessonPlanEditor(
   const record = useLessonPlan(readId);
   const plan = editing ? record.plan : null;
   const actor = planActorFrom(auth);
-  const draftKey = lessonPlanDraftKey(auth.user?.uid ?? "", planId ?? null);
-  const { template } = useLessonPlanTemplate();
+  const draftKey = lessonPlanDraftKey(
+    auth.user?.uid ?? "",
+    planId ?? null,
+    mode === "copy" ? readId : undefined,
+  );
+  const { template, loading: templateLoading } = useLessonPlanTemplate();
   const { baseline, setBaseline, values, setValues, options } = useEditorValues(
     mode,
     record,
   );
 
   const draft = useTabDraft(draftKey, baseline, values, setValues);
-  const names = namesFor(values, options, plan, template.version);
+  const names = namesFor(
+    values,
+    options,
+    plan,
+    savedTemplateVersion(plan?.templateVersion, template.version),
+  );
   const firstDate = cleanDates(values.lessonDates)[0] ?? "";
   const week = lessonPlanWeek(firstDate, names.termStartDate);
   const allowed = editing ? mayEdit(plan, auth) : !!actor;
@@ -262,8 +264,9 @@ export function useLessonPlanEditor(
   return {
     editing,
     copying: mode === "copy",
-    // The baseline is set once the plan has loaded, so it alone says whether the form is ready.
-    loading: !baseline,
+    // Ready once the plan has loaded (the baseline is set then) and the template is known, so a save records the
+    // school's current template version.
+    loading: !baseline || templateLoading,
     missing: editing && !record.loading && !plan,
     allowed,
     plan,

@@ -165,6 +165,15 @@ export function templateSections(t: PlanTemplate): Record<string, unknown> {
   return out;
 }
 
+/**
+ * The template version a plan is saved with: the school's current one, but never lower than the plan already holds,
+ * so a template that failed to load (version 0) can't make a saved plan look outdated.
+ */
+export const savedTemplateVersion = (
+  planVersion: number | undefined,
+  current: number,
+) => Math.max(planVersion ?? 0, current);
+
 /** Whether a section shows: always for a required one, when the school shows it, or when this plan already has content there. */
 export const sectionShown = (
   t: PlanTemplate,

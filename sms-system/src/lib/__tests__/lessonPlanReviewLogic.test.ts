@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TEMPLATE,
   mergeTemplate,
+  savedTemplateVersion,
   sectionName,
   templateSections,
   validateTemplate,
@@ -83,6 +84,12 @@ describe("the school template", () => {
       "objectives",
     ]);
     expect(validateTemplate(DEFAULT_TEMPLATE)).toEqual({});
+  });
+
+  it("saves a plan with the current template version, never a lower one than it has", () => {
+    expect(savedTemplateVersion(undefined, 3)).toBe(3);
+    expect(savedTemplateVersion(2, 3)).toBe(3);
+    expect(savedTemplateVersion(3, 0)).toBe(3);
   });
 
   it("keeps each section's own name for labels, whatever its heading", () => {
@@ -230,6 +237,8 @@ describe("duplicating a plan", () => {
     expect(
       keepOfferedScope(v, [{ id: "s1" }], [{ id: "c2" }]).classIds,
     ).toEqual(["c2"]);
+    // A subject they plan for but teach no class of keeps no classes.
+    expect(keepOfferedScope(v, [{ id: "s1" }], []).classIds).toEqual([]);
     expect(keepOfferedScope(v, [{ id: "s9" }], [])).toMatchObject({
       subjectId: "",
       classIds: [],
