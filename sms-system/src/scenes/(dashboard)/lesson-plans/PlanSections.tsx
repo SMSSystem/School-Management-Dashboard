@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import OutsideLink from "@/components/OutsideLink";
+import { KIND_LABEL, linkHref } from "@/lib/lessonPlanLinks";
+import type { LessonPlanLinkedRecord } from "@/types/lessonPlans";
 import { ACTIVITY_PHASES } from "@/lib/lessonPlanForm";
 import type { LessonPlanBodyDocument } from "@/types/lessonPlans";
 import type { PlanTemplate, SectionKey } from "@/lib/lessonPlanTemplate";
@@ -8,7 +11,30 @@ import type { PlanTemplate, SectionKey } from "@/lib/lessonPlanTemplate";
 // the school template's headings. Empty optional sections are left out, and a section the school hides still shows
 // when this plan has content there; web links open through the "You're leaving" dialog.
 
-type SectionProps = { body: LessonPlanBodyDocument; template: PlanTemplate };
+type SectionProps = {
+  body: LessonPlanBodyDocument;
+  template: PlanTemplate;
+  /** The plan's files, shown under Resources. */
+  files?: ReactNode;
+};
+
+const LINK_CLS = "text-sky-700 underline dark:text-sky-300";
+
+/** Links to existing records: each opens its own page, or its list when it has none. */
+function LinkedList({ linked }: { linked: readonly LessonPlanLinkedRecord[] }) {
+  return (
+    <ul className="flex flex-col gap-1 text-sm">
+      {linked.map((l) => (
+        <li key={`${l.kind}-${l.id}`}>
+          {KIND_LABEL[l.kind]}:{" "}
+          <Link to={linkHref(l.kind, l.id)} className={LINK_CLS}>
+            {l.title}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const heading = (t: PlanTemplate, key: SectionKey) => t.sections[key].heading;
 
@@ -71,8 +97,15 @@ function Activities({ body, template }: SectionProps) {
   );
 }
 
-function Resources({ body, template }: SectionProps) {
-  if (body.materials.length === 0 && body.links.length === 0) return null;
+function Resources({ body, template, files }: SectionProps) {
+  const linked = body.linked ?? [];
+  if (
+    body.materials.length === 0 &&
+    body.links.length === 0 &&
+    linked.length === 0 &&
+    !files
+  )
+    return null;
   return (
     <Section title={heading(template, "resources")}>
       {body.materials.length > 0 && <Bullets items={body.materials} />}
@@ -90,6 +123,26 @@ function Resources({ body, template }: SectionProps) {
             </li>
           ))}
         </ul>
+      )}
+      {linked.length > 0 && <LinkedList linked={linked} />}
+      {files}
+    </Section>
+  );
+}
+
+function Homework({ body, template }: SectionProps) {
+  const { text, assignmentId, assignmentTitle } = body.homework;
+  if (!text && !assignmentId) return null;
+  return (
+    <Section title={heading(template, "homework")}>
+      {text && <Text value={text} />}
+      {assignmentId && (
+        <p className="text-sm">
+          Assignment:{" "}
+          <Link to={linkHref("assignment", assignmentId)} className={LINK_CLS}>
+            {assignmentTitle || "Open the assignment"}
+          </Link>
+        </p>
       )}
     </Section>
   );
@@ -121,9 +174,11 @@ function Differentiation({ body, template }: SectionProps) {
 export default function PlanSections({
   body,
   template,
+  files,
 }: {
   body: LessonPlanBodyDocument | null;
   template: PlanTemplate;
+  files?: ReactNode;
 }) {
   if (!body)
     return (
@@ -149,7 +204,7 @@ export default function PlanSections({
       {body.activities.length > 0 && (
         <Activities body={body} template={template} />
       )}
-      <Resources body={body} template={template} />
+      <Resources body={body} template={template} files={files} />
       {(body.assessment.length > 0 || body.successCriteria) && (
         <Section title={heading(template, "assessment")}>
           {body.assessment.map((a, i) => (
@@ -164,11 +219,7 @@ export default function PlanSections({
         </Section>
       )}
       <Differentiation body={body} template={template} />
-      {body.homework.text && (
-        <Section title={heading(template, "homework")}>
-          <Text value={body.homework.text} />
-        </Section>
-      )}
+      <Homework body={body} template={template} />
       {body.notes && (
         <Section title={heading(template, "notes")}>
           <Text value={body.notes} />

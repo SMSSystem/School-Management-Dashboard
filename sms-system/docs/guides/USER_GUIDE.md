@@ -738,6 +738,9 @@ In the sidebar, under **CURRICULUM**, click **Lesson Plans** and then **New plan
 - A senior teacher also sees **My department**: the plans of the regular teachers in their department.
 - You can delete your own plan until it is reviewed.
 - **Duplicate** on any plan you can open starts a new plan from it, without its dates; check the classes, add dates and save it.
+- Under **Resources**, add **files** (up to 12, 15 MB in all, as for lesson notes) and **link** your lesson notes, assignments, rubrics or exams. Under **Homework**, you can choose the assignment it is.
+- Choose the **timetable slots** the lesson dates match. The editor warns you, without stopping you, when a date is outside the term or time block, on a holiday or a day it doesn't meet, not on a chosen slot's day, or when the activities run longer than the slot.
+- From the first lesson date, write a **reflection** at the end of the plan's page: what worked and what to change next time. Reviewers and administrators can read it.
 - A senior teacher also reviews: **To review** lists their department's submitted plans, with **Mark reviewed** or **Return with comment** (a comment is required to return a plan).
 
 ### 3.5 Exams and Assignments

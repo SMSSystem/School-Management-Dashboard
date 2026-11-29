@@ -6,6 +6,8 @@ import { namedOptions } from "@/lib/pickerOptions";
 import { LESSON_PLAN_LIMITS as L } from "@/lib/lessonPlanLimits";
 import type { PlanFormErrors, PlanFormValues } from "@/lib/lessonPlanForm";
 import { INPUT_CLS, LABEL_CLS, RowList, SectionFieldset } from "./fields";
+import { dateWarningText } from "@/lib/lessonPlanDates";
+import type { usePlanTiming } from "./usePlanTiming";
 
 // What the plan is for and when (LESSON_PLANS_FEATURE_SPEC.md section 3.1): its title, subject, classes, term or time
 // block, and lesson dates, with the week worked out from the first date.
@@ -27,6 +29,7 @@ export default function ScopeFields({
   terms,
   termLabel,
   week,
+  timing,
 }: {
   values: PlanFormValues;
   errors: PlanFormErrors;
@@ -37,6 +40,7 @@ export default function ScopeFields({
   terms: readonly Named[];
   termLabel: string;
   week: number | null;
+  timing: ReturnType<typeof usePlanTiming>;
 }) {
   const titleId = useId();
   const chosen = values.classIds;
@@ -73,7 +77,10 @@ export default function ScopeFields({
           placeholder="Select a subject"
           options={namedOptions(subjects)}
           value={values.subjectId}
-          onChange={(subjectId) => set({ subjectId, classIds: [] })}
+          // The slots belong to the subject and term they were chosen for.
+          onChange={(subjectId) =>
+            set({ subjectId, classIds: [], slotIds: [] })
+          }
           error={errors.subjectId}
           look={LOOK}
         />
@@ -83,7 +90,7 @@ export default function ScopeFields({
           placeholder={`Select a ${termLabel.toLowerCase()}`}
           options={namedOptions(terms)}
           value={values.termId}
-          onChange={(termId) => set({ termId })}
+          onChange={(termId) => set({ termId, slotIds: [] })}
           error={errors.termId}
           look={LOOK}
         />
@@ -117,13 +124,24 @@ export default function ScopeFields({
           blank={() => ""}
           onChange={(lessonDates) => set({ lessonDates })}
           render={(row, update, i) => (
-            <input
-              type="date"
-              aria-label={`Lesson date ${i + 1}`}
-              value={row}
-              onChange={(e) => update(e.target.value)}
-              className={INPUT_CLS}
-            />
+            <div className="flex w-full flex-col gap-1">
+              <input
+                type="date"
+                aria-label={`Lesson date ${i + 1}`}
+                value={row}
+                onChange={(e) => update(e.target.value)}
+                className={INPUT_CLS}
+              />
+              {/* Warnings, never errors: the date can still be saved (L5). */}
+              <p
+                className="text-sm text-amber-800 dark:text-amber-200"
+                aria-live="polite"
+              >
+                {(timing.warningsByDate[row] ?? [])
+                  .map((w) => dateWarningText(w, termLabel))
+                  .join(" ")}
+              </p>
+            </div>
           )}
         />
         {errors.lessonDates && (
@@ -142,6 +160,64 @@ export default function ScopeFields({
               " are chosen."}
         </p>
       </div>
+      <SlotChoices
+        values={values}
+        set={set}
+        timing={timing}
+        termLabel={termLabel}
+      />
     </SectionFieldset>
+  );
+}
+
+// The timetable slots the lesson dates match (L4): this person's slots for the subject and classes in that term or
+// time block, up to 10. Saved with their labels, so the plan shows them without reading the timetable. A chosen slot
+// the timetable no longer offers stays listed, ticked, so it can be removed.
+function SlotChoices({
+  values,
+  set,
+  timing,
+  termLabel,
+}: {
+  values: PlanFormValues;
+  set: (patch: Partial<PlanFormValues>) => void;
+  timing: ReturnType<typeof usePlanTiming>;
+  termLabel: string;
+}) {
+  if (!values.termId || !values.subjectId) return null;
+  const toggle = (id: string) =>
+    set({
+      slotIds: values.slotIds.includes(id)
+        ? values.slotIds.filter((s) => s !== id)
+        : [...values.slotIds, id].slice(0, L.slots),
+    });
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className={LABEL_CLS}>Timetable slots (optional)</legend>
+      {timing.slotsLoading ? (
+        <p className="text-sm text-gray-600 dark:text-gray-300">Loading…</p>
+      ) : timing.slotRows.length === 0 ? (
+        <p className="text-sm text-gray-600 dark:text-gray-300">
+          You have no timetable slots for this subject and these classes in this{" "}
+          {termLabel.toLowerCase()}.
+        </p>
+      ) : (
+        timing.slotRows.map((slot) => (
+          <label
+            key={slot.id}
+            className="flex min-h-11 items-center gap-2 text-sm"
+          >
+            <input
+              type="checkbox"
+              checked={values.slotIds.includes(slot.id)}
+              onChange={() => toggle(slot.id)}
+              className="h-4 w-4"
+            />
+            {slot.label}
+            {slot.missing && " (not in the timetable now)"}
+          </label>
+        ))
+      )}
+    </fieldset>
   );
 }

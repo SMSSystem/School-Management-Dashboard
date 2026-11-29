@@ -14,6 +14,8 @@ import {
 import { lessonPlanDetail } from "./teacherAudit";
 import { recordFileDocs } from "./recordFiles/recordFileDocs";
 import { deleteBlobs } from "./blobStore";
+import { NO_FILE_EDIT, type PlanFileEdit } from "./lessonPlanFiles";
+import { commitPlanWithFiles, type UploadProgress } from "./lessonPlanFileSave";
 import {
   planBodyFields,
   planScopeFields,
@@ -64,44 +66,57 @@ const planRef = (actor: PlanActor, planId: string) =>
 const bodyRef = (actor: PlanActor, planId: string, docId = "current") =>
   institutionSubdoc(actor.institutionId, "lessonPlans", planId, "body", docId);
 
-/** Creates a new plan as a draft, with its body, and returns its id. */
+/** What a save carries besides the values: the copy it came from, its files, and upload progress. */
+export type PlanSaveOptions = UploadProgress & {
+  copiedFrom?: string;
+  files?: PlanFileEdit;
+};
+
+/** Creates a new plan as a draft, with its body and files, and returns its id. */
 async function createLessonPlan(
   actor: PlanActor,
   values: PlanFormValues,
   names: PlanNames,
-  copiedFrom: string | undefined,
+  options: PlanSaveOptions,
 ): Promise<string> {
   const ref = doc(institutionCollection(actor.institutionId, "lessonPlans"));
   const scope = planScopeFields(values, names);
-  const batch = writeBatch(db);
-  batch.set(ref, {
-    institutionId: actor.institutionId,
-    ...scope,
-    status: "draft",
-    teacherId: actor.uid,
-    teacherName: actor.name,
-    teacherRole: actor.role,
-    ...(actor.departmentId && actor.role !== "institution_admin"
-      ? { departmentId: actor.departmentId }
-      : {}),
-    attachments: [],
-    attachmentIds: [],
-    hasReflection: false,
-    ...(copiedFrom ? { copiedFrom } : {}),
-    createdBy: actor.uid,
-    createdByRole: actor.role,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-  batch.set(bodyRef(actor, ref.id), {
-    ...planBodyFields(values),
-    updatedAt: serverTimestamp(),
-  });
-  batch.set(
-    doc(institutionCollection(actor.institutionId, "audit_log")),
-    auditFor(actor, ref.id, scope, "created"),
+  await commitPlanWithFiles(
+    actor.institutionId,
+    actor.uid,
+    ref,
+    true,
+    options.files ?? NO_FILE_EDIT,
+    options,
+    (batch, files) => {
+      batch.set(ref, {
+        institutionId: actor.institutionId,
+        ...scope,
+        status: "draft",
+        teacherId: actor.uid,
+        teacherName: actor.name,
+        teacherRole: actor.role,
+        ...(actor.departmentId && actor.role !== "institution_admin"
+          ? { departmentId: actor.departmentId }
+          : {}),
+        ...files,
+        hasReflection: false,
+        ...(options.copiedFrom ? { copiedFrom: options.copiedFrom } : {}),
+        createdBy: actor.uid,
+        createdByRole: actor.role,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(bodyRef(actor, ref.id), {
+        ...planBodyFields(values),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(
+        doc(institutionCollection(actor.institutionId, "audit_log")),
+        auditFor(actor, ref.id, scope, "created"),
+      );
+    },
   );
-  await batch.commit();
   return ref.id;
 }
 
@@ -115,32 +130,43 @@ async function updateLessonPlan(
   values: PlanFormValues,
   names: PlanNames,
   next: Extract<LessonPlanStatus, "submitted" | "ready"> | null,
+  options: PlanSaveOptions,
 ): Promise<void> {
   const scope = planScopeFields(values, names);
-  const batch = writeBatch(db);
-  batch.update(planRef(actor, planId), {
-    ...scope,
-    updatedAt: serverTimestamp(),
-    ...(next === "submitted"
-      ? { status: "submitted", submittedAt: serverTimestamp() }
-      : {}),
-    ...(next === "ready" ? { status: "ready" } : {}),
-  });
-  batch.set(bodyRef(actor, planId), {
-    ...planBodyFields(values),
-    updatedAt: serverTimestamp(),
-  });
   const action =
     next === "submitted"
       ? "submitted"
       : next === "ready"
         ? "marked ready"
         : "updated";
-  batch.set(
-    doc(institutionCollection(actor.institutionId, "audit_log")),
-    auditFor(actor, planId, scope, action),
+  await commitPlanWithFiles(
+    actor.institutionId,
+    actor.uid,
+    planRef(actor, planId),
+    false,
+    options.files ?? NO_FILE_EDIT,
+    options,
+    (batch, files) => {
+      batch.update(planRef(actor, planId), {
+        ...scope,
+        // Unchanged files keep the plan's own list, so an edit that touches no file writes no file field.
+        ...(options.files ? files : {}),
+        updatedAt: serverTimestamp(),
+        ...(next === "submitted"
+          ? { status: "submitted", submittedAt: serverTimestamp() }
+          : {}),
+        ...(next === "ready" ? { status: "ready" } : {}),
+      });
+      batch.set(bodyRef(actor, planId), {
+        ...planBodyFields(values),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(
+        doc(institutionCollection(actor.institutionId, "audit_log")),
+        auditFor(actor, planId, scope, action),
+      );
+    },
   );
-  await batch.commit();
 }
 
 /** Moves a saved draft or returned plan on without other changes: Submitted (a teacher) or Ready (an admin). */
@@ -178,13 +204,13 @@ export async function saveLessonPlan(
   values: PlanFormValues,
   names: PlanNames,
   next: Extract<LessonPlanStatus, "submitted" | "ready"> | null,
-  copiedFrom?: string,
+  options: PlanSaveOptions = {},
 ): Promise<string> {
   if (planId) {
-    await updateLessonPlan(actor, planId, values, names, next);
+    await updateLessonPlan(actor, planId, values, names, next, options);
     return planId;
   }
-  const id = await createLessonPlan(actor, values, names, copiedFrom);
+  const id = await createLessonPlan(actor, values, names, options);
   if (next) {
     const plan = {
       title: values.title.trim(),
@@ -260,6 +286,31 @@ export async function confirmLessonPlansCurrent(
     await batch.commit();
   }
   return planIds.length;
+}
+
+/**
+ * The author's reflection after teaching (O2), saved at any status: the reflection document, the plan's note that one
+ * exists (the only field that write changes, as the rules require), and an audit entry, in one batch.
+ */
+export async function saveLessonPlanReflection(
+  actor: PlanActor,
+  planId: string,
+  plan: Audited & { hasReflection: boolean },
+  reflection: { whatWorked: string; whatToChange: string },
+): Promise<void> {
+  const batch = writeBatch(db);
+  batch.set(bodyRef(actor, planId, "reflection"), {
+    whatWorked: reflection.whatWorked.trim(),
+    whatToChange: reflection.whatToChange.trim(),
+    updatedAt: serverTimestamp(),
+  });
+  if (!plan.hasReflection)
+    batch.update(planRef(actor, planId), { hasReflection: true });
+  batch.set(
+    doc(institutionCollection(actor.institutionId, "audit_log")),
+    auditFor(actor, planId, plan, "wrote the reflection for"),
+  );
+  await batch.commit();
 }
 
 /** Takes a submitted plan back to Draft before it is reviewed. */

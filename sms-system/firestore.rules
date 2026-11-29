@@ -417,7 +417,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly([
           'institutionId','title','subjectId','subjectName','classIds','classNames','termId','termName',
-          'lessonDates','firstLessonDate','week','slotIds','status','templateVersion',
+          'lessonDates','firstLessonDate','week','slotIds','slotLabels','status','templateVersion',
           'teacherId','teacherName','teacherRole','departmentId',
           'submittedAt','reviewedBy','reviewedByName','reviewedAt','reviewComment',
           'confirmedCurrentBy','confirmedCurrentByName','confirmedCurrentAt',
@@ -437,6 +437,8 @@ service cloud.firestore {
         && d.firstLessonDate == d.lessonDates[0]
         && d.week is int && d.week >= 0
         && (!('slotIds' in d) || (d.slotIds is list && d.slotIds.size() <= 10))
+        && (!('slotLabels' in d)
+            || (d.slotLabels is list && 'slotIds' in d && d.slotLabels.size() == d.slotIds.size()))
         && d.status in ['draft','submitted','returned','reviewed','ready']
         && d.templateVersion is int && d.templateVersion >= 0
         && d.teacherRole in ['regular_teacher','senior_teacher','institution_admin']
@@ -1747,7 +1749,8 @@ service cloud.firestore {
         && (isAdminOrAbove() || lessonPlanAuthorMayDelete(lessonPlanData(institutionId, planId)));
     }
 
-    // A plan's files, as lesson notes keep theirs (LP3): one document per id in the plan's attachmentIds.
+    // A plan's files, as lesson notes keep theirs: one document per id in the plan's attachmentIds, written in the plan's
+    // own batch while it is new, a draft or returned, so a reviewed or ready plan's files can't be rewritten.
     match /institutions/{institutionId}/lessonPlans/{planId}/attachment/{docId} {
       allow get: if isSignedIn() && inMyInstitution(institutionId)
         && lessonPlanReadableBy(lessonPlanData(institutionId, planId));
@@ -1757,6 +1760,8 @@ service cloud.firestore {
         && inMyInstitution(institutionId)
         && docId in lessonPlanDataAfter(institutionId, planId).attachmentIds
         && lessonPlanOwnedByMe(lessonPlanDataAfter(institutionId, planId))
+        && (!exists(lessonPlanPath(institutionId, planId))
+            || lessonPlanData(institutionId, planId).status in ['draft','returned'])
         && request.resource.data.keys().hasOnly(['dataUrl','blobKey','fileName','mimeType','size'])
         && request.resource.data.fileName is string
         && request.resource.data.mimeType is string

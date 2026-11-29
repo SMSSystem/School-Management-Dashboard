@@ -231,6 +231,8 @@ describe("the editor's values", () => {
       firstLessonDate: "2026-09-14",
       week: 2,
       templateVersion: 3,
+      slotIds: [],
+      slotLabels: [],
     });
   });
 

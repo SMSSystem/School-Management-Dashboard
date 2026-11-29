@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { dismissTourIfPresent, forceLiveData, login, todayISO } from './helpers';
 import { HAS_ADMIN_SDK, db, institutionId, userByEmail } from './lesson-notes-support';
+import { PDF_PATH } from './lesson-notes-ui-support';
 
 // Lesson Plans core (docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md, LP1), driven against the live QA
 // institution. A teacher writes a plan, saves it as a draft, submits and withdraws it, and deletes it; an admin writes
@@ -338,6 +339,71 @@ test.describe('senior teacher review', () => {
 
     await teacher.context().close();
     await reviewer.context().close();
+  });
+});
+
+// LP3 (LESSON_PLANS_FEATURE_SPEC.md sections 5, 7.2, 7.4 and O2): a file, a link to an existing record, a date
+// warning, and the reflection, on one plan.
+test.describe('resources and reflection', () => {
+  test.beforeEach(() => {
+    test.skip(!TEACHER.email || !TEACHER.password, 'QA_LESSONS_TEACHER_* missing from .env.qa');
+  });
+
+  test('a teacher adds a file and a link, sees a date warning, and writes a reflection', async ({ page, context }) => {
+    test.setTimeout(300_000);
+    await forceLiveData(context);
+    await signIn(page, TEACHER);
+    await page.goto(`${LIST}/new`);
+    const title = `${PLAN_PREFIX} resources ${Date.now()}`;
+    await fillMinimalPlan(page, title);
+
+    // A Saturday is never a teaching day (or it is outside the term): either way the editor warns and still saves.
+    await page.getByRole('button', { name: 'Add a lesson date' }).click();
+    const saturday = new Date();
+    saturday.setDate(saturday.getDate() + ((6 - saturday.getDay() + 7) % 7 || 7));
+    await page.getByLabel('Lesson date 2', { exact: true }).fill(saturday.toISOString().slice(0, 10));
+    await expect(page.getByText(/doesn't meet on this day of the week|outside the chosen/).first()).toBeVisible();
+
+    // A small PDF, kept on the page until Save.
+    await page.locator('input[type="file"]').setInputFiles(PDF_PATH);
+    await expect(page.getByText(/qa-submission\.pdf/)).toBeVisible({ timeout: 25_000 });
+
+    // A link to one of the teacher's lesson notes, when QA has one for this subject and class.
+    await page.getByRole('button', { name: 'Link a lesson note, assignment, rubric or exam' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Kind of record').selectOption('lessonNote');
+    const linkButton = dialog.getByRole('button', { name: /^Link / }).first();
+    const hasNote = await linkButton
+      .waitFor({ timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    let linkedTitle: string | null = null;
+    if (hasNote) {
+      linkedTitle = ((await linkButton.getAttribute('aria-label')) ?? '').replace(/^Link /, '');
+      await linkButton.click();
+    }
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expectNoViolations(page);
+
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible({ timeout: 60_000 });
+
+    // The file is listed and downloads; the link shows.
+    const fileButton = page.getByRole('button', { name: 'qa-submission.pdf' });
+    await expect(fileButton).toBeVisible();
+    const download = page.waitForEvent('download');
+    await fileButton.click();
+    expect((await download).suggestedFilename()).toBe('qa-submission.pdf');
+    if (linkedTitle) await expect(page.getByRole('link', { name: linkedTitle })).toBeVisible();
+
+    // The first lesson is today, so the reflection can be written now.
+    await page.getByRole('button', { name: 'Write reflection' }).click();
+    await page.getByLabel('What worked', { exact: true }).fill('The pairs worked well.');
+    await page.getByLabel('What to change next time', { exact: true }).fill('Shorter warm-up.');
+    await page.getByRole('button', { name: 'Save reflection' }).click();
+    await expect(page.getByText('The pairs worked well.')).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('button', { name: 'Edit reflection' })).toBeVisible();
+    await expectNoViolations(page);
   });
 });
 

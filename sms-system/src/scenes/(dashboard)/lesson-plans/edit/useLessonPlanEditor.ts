@@ -6,6 +6,7 @@ import {
   cleanDates,
   emptyPlanForm,
   formsDiffer,
+  withFormDefaults,
   planFormFrom,
   validatePlanForm,
   type PlanFormErrors,
@@ -22,6 +23,11 @@ import {
 } from "@/lib/lessonPlanDraft";
 import { saveLessonPlan, type PlanNames } from "@/lib/lessonPlanSave";
 import { planActorFrom } from "../planActor";
+import { usePlanFiles } from "./usePlanFiles";
+import { usePlanTiming } from "./usePlanTiming";
+import { BlobBudgetError } from "@/lib/blobStore";
+import { uploadProgressLabel } from "@/lib/recordFiles/recordFileLimits";
+import { fileEditChanged, type PlanFileEdit } from "@/lib/lessonPlanFiles";
 import { namesFor, useScopeOptions } from "./editorScope";
 import { useLessonPlanTemplate } from "@/hooks/useLessonPlanTemplate";
 import { savedTemplateVersion } from "@/lib/lessonPlanTemplate";
@@ -56,11 +62,13 @@ function usePlanSaver(
   const [errors, setErrors] = useState<PlanFormErrors>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [upload, setUpload] = useState<string | null>(null);
 
   const save = async (
     values: PlanFormValues,
     names: PlanNames,
     next: "submitted" | "ready" | null,
+    files: PlanFileEdit,
   ) => {
     if (!actor) return;
     const found = validatePlanForm(values);
@@ -72,29 +80,33 @@ function usePlanSaver(
     setSaving(true);
     setSaveError(null);
     try {
-      const id = await saveLessonPlan(
-        actor,
-        planId,
-        values,
-        names,
-        next,
+      const id = await saveLessonPlan(actor, planId, values, names, next, {
         copiedFrom,
-      );
+        // Unchanged files are left as saved: the update then writes no file field.
+        files: fileEditChanged(files) ? files : undefined,
+        onUploading: (on) => setUpload(on ? "Uploading files…" : null),
+        onProgress: (done, total) =>
+          setUpload(uploadProgressLabel(done, total)),
+      });
       clearLessonPlanDraft(draftKey);
       onSaved(values);
       navigate(`/dashboard/lesson-plans/${id}`, { replace: true });
-    } catch {
+    } catch (err) {
       setSaveError(
-        "The plan didn't save. Check your connection and try again; your typing is kept on this tab.",
+        err instanceof BlobBudgetError
+          ? err.message
+          : "The plan didn't save. Check your connection and try again; your typing is kept on this tab.",
       );
     } finally {
       setSaving(false);
+      setUpload(null);
     }
   };
 
   return {
     errors,
     saving,
+    upload,
     saveError,
     save,
     clearError: () => setSaveError(null),
@@ -129,7 +141,8 @@ function useTabDraft(
     dirty,
     pending,
     restore: () => {
-      if (pending) setValues(pending.values);
+      // A draft from before a field existed gains it, blank.
+      if (pending) setValues(withFormDefaults(pending.values));
       setPending(null);
     },
     discard: () => {
@@ -140,6 +153,41 @@ function useTabDraft(
 }
 
 type LessonPlanRecord = ReturnType<typeof useLessonPlan>;
+
+/**
+ * The plan's timetable slots and warnings, and the names saved with it: the subject, classes and term names, the
+ * template version, and each slot's label (a slot no longer in the timetable keeps the label the plan saved).
+ */
+function usePlanNames(
+  values: PlanFormValues,
+  options: ReturnType<typeof useScopeOptions>,
+  plan: LessonPlanRecord["plan"],
+  templateVersion: number,
+) {
+  const term = options.terms.find((t) => t.id === values.termId);
+  const saved = savedSlotLabels(plan);
+  const timing = usePlanTiming(
+    values,
+    { start: term?.startDate, end: term?.endDate },
+    saved,
+  );
+  const names = {
+    ...namesFor(
+      values,
+      options,
+      plan,
+      savedTemplateVersion(plan?.templateVersion, templateVersion),
+    ),
+    slotLabels: { ...saved, ...timing.slotLabels },
+  };
+  return { timing, names };
+}
+
+/** The slot labels a saved plan holds, by slot id. */
+const savedSlotLabels = (plan: LessonPlanRecord["plan"]) =>
+  Object.fromEntries(
+    (plan?.slotIds ?? []).map((id, i) => [id, plan?.slotLabels?.[i] ?? ""]),
+  );
 
 /**
  * The values to start from: the saved plan's once loaded; for a copy, the source plan's with no dates; blank for a
@@ -182,9 +230,19 @@ type EditorMode = "edit" | "copy" | "new";
 
 /** Which kind of editing this is: an existing plan, a copy of another (`?from=`), or a blank new plan. */
 function editorMode(planId: string | undefined, fromId: string | undefined) {
-  if (planId) return { mode: "edit" as EditorMode, readId: planId };
-  if (fromId) return { mode: "copy" as EditorMode, readId: fromId };
-  return { mode: "new" as EditorMode, readId: undefined };
+  if (planId)
+    return {
+      mode: "edit" as EditorMode,
+      readId: planId,
+      copiedFrom: undefined,
+    };
+  if (fromId)
+    return { mode: "copy" as EditorMode, readId: fromId, copiedFrom: fromId };
+  return {
+    mode: "new" as EditorMode,
+    readId: undefined,
+    copiedFrom: undefined,
+  };
 }
 
 /**
@@ -221,7 +279,7 @@ export function useLessonPlanEditor(
   fromId?: string,
 ) {
   const auth = useAuth();
-  const { mode, readId } = editorMode(planId, fromId || undefined);
+  const { mode, readId, copiedFrom } = editorMode(planId, fromId || undefined);
   const editing = mode === "edit";
   // A new plan has nothing to read (useLessonPlan reads nothing without an id); a copy reads its source once.
   const record = useLessonPlan(readId);
@@ -230,7 +288,7 @@ export function useLessonPlanEditor(
   const draftKey = lessonPlanDraftKey(
     auth.user?.uid ?? "",
     planId ?? null,
-    mode === "copy" ? readId : undefined,
+    copiedFrom,
   );
   const { template, loading: templateLoading } = useLessonPlanTemplate();
   const { baseline, setBaseline, values, setValues, options } = useEditorValues(
@@ -239,17 +297,17 @@ export function useLessonPlanEditor(
   );
 
   const draft = useTabDraft(draftKey, baseline, values, setValues);
-  const names = namesFor(
+  const files = usePlanFiles(plan?.attachments, !!baseline);
+  const { timing, names } = usePlanNames(
     values,
     options,
     plan,
-    savedTemplateVersion(plan?.templateVersion, template.version),
+    template.version,
   );
   const firstDate = cleanDates(values.lessonDates)[0] ?? "";
   const week = lessonPlanWeek(firstDate, names.termStartDate);
   const allowed = editing ? mayEdit(plan, auth) : !!actor;
 
-  const copiedFrom = mode === "copy" ? readId : undefined;
   const saver = usePlanSaver(actor, planId, copiedFrom, draftKey, (saved) =>
     setBaseline(saved),
   );
@@ -259,7 +317,7 @@ export function useLessonPlanEditor(
   };
 
   const save = (next: "submitted" | "ready" | null) =>
-    saver.save(values, names, next);
+    saver.save(values, names, next, files.edit);
 
   return {
     editing,
@@ -274,10 +332,13 @@ export function useLessonPlanEditor(
     values,
     errors: saver.errors,
     set,
-    dirty: draft.dirty,
+    dirty: draft.dirty || files.changed,
     options,
+    files,
+    timing,
     week,
     saving: saver.saving,
+    upload: saver.upload,
     saveError: saver.saveError,
     save,
     pendingDraft: draft.pending,

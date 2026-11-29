@@ -6,16 +6,22 @@ import { planFormFrom, type PlanFormValues } from "./lessonPlanForm";
 import type { SectionKey } from "./lessonPlanTemplate";
 
 // Duplicating a plan (LESSON_PLANS_FEATURE_SPEC.md section 7.6, L9): the New plan editor starts from a copy of another
-// plan, and nothing is saved until the person saves. The copy keeps the title and every section; it has no lesson
-// dates, and only the subject and classes the person may plan for. Reviews, confirmations, the reflection and files are
-// never copied. Pure.
+// plan, and nothing is saved until the person saves. The copy keeps the title, every section and the links; it has no
+// lesson dates, timetable slots or homework assignment, and only the subject and classes the person may plan for.
+// Reviews, confirmations, the reflection and files are never copied. Pure.
 
 /** The editor's starting values for a copy of this plan. */
 export function duplicateFormFrom(
   plan: LessonPlanDocument,
   body: LessonPlanBodyDocument | null,
 ): PlanFormValues {
-  return { ...planFormFrom(plan, body), lessonDates: [""] };
+  // The dates, slots and homework assignment belong to the original lessons; the copy keeps the sections and links.
+  return {
+    ...planFormFrom(plan, body),
+    lessonDates: [""],
+    slotIds: [],
+    homeworkAssignment: null,
+  };
 }
 
 type Named = { id: string };

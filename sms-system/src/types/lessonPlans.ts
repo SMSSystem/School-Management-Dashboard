@@ -17,7 +17,7 @@ export type LessonPlanAuthorRole =
   | "senior_teacher"
   | "regular_teacher";
 
-/** One file of a plan, as listed on the plan (the body is in lessonPlans/{id}/attachment/{id}; files arrive in LP3). */
+/** One file of a plan, as listed on the plan (its content is in lessonPlans/{id}/attachment/{id}). */
 export type LessonPlanFile = {
   id: string;
   fileName: string;
@@ -46,6 +46,8 @@ export type LessonPlanDocument = {
   week: number;
   /** The timetable slots the dates match (LP3). */
   slotIds?: string[];
+  /** Each slot as it read when chosen ("Mon, Wed 09:00–09:45 · 5A"), so the plan shows it without a read. */
+  slotLabels?: string[];
   status: LessonPlanStatus;
   /** The school template version the plan was written with (O8; 0 is the built-in default). */
   templateVersion: number;
@@ -90,7 +92,7 @@ export type LessonPlanAssessment = { method: string; description: string };
 
 export type LessonPlanLink = { url: string; label?: string };
 
-/** A link to an existing record (LP3). */
+/** A link to an existing record, saved with its title (L7). */
 export type LessonPlanLinkedRecord = {
   kind: "lessonNote" | "assignment" | "rubric" | "exam";
   id: string;
@@ -109,7 +111,15 @@ export type LessonPlanBodyDocument = {
   assessment: LessonPlanAssessment[];
   successCriteria: string;
   differentiation: { ready: string; nearReady: string; notReady: string };
-  homework: { text: string };
+  /** The homework, and optionally the assignment it is. */
+  homework: { text: string; assignmentId?: string; assignmentTitle?: string };
   notes: string;
+  updatedAt: Timestamp;
+};
+
+// institutions/{institutionId}/lessonPlans/{planId}/body/reflection: the author's own judgement after teaching (O2).
+export type LessonPlanReflectionDocument = {
+  whatWorked: string;
+  whatToChange: string;
   updatedAt: Timestamp;
 };

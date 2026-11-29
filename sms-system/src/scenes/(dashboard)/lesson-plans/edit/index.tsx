@@ -9,6 +9,7 @@ import ScopeFields from "./ScopeFields";
 import SectionFields from "./SectionFields";
 import { useLessonPlanEditor } from "./useLessonPlanEditor";
 import ReviewNote from "../ReviewNote";
+import PlanResources, { HomeworkAssignment } from "./PlanResources";
 
 // The lesson plan editor, a full page for a new plan or an edit (LESSON_PLANS_FEATURE_SPEC.md section 11.4). Saving needs
 // the internet and waits while offline; unsaved typing is kept on this tab and offered back after a reload or a lock, and
@@ -71,7 +72,7 @@ function SaveBar({
           disabled={disabled}
           onClick={() => editor.save(null)}
         >
-          {editor.saving ? "Saving…" : "Save draft"}
+          {editor.saving ? (editor.upload ?? "Saving…") : "Save draft"}
         </button>
         <button
           type="button"
@@ -200,12 +201,24 @@ const LessonPlanEditorPage = () => {
         terms={editor.options.terms}
         termLabel={termLabel}
         week={editor.week}
+        timing={editor.timing}
       />
       <SectionFields
         values={editor.values}
         errors={editor.errors}
         set={editor.set}
         template={editor.template}
+        minutesNote={editor.timing.minutesNote}
+        resourcesExtra={
+          <PlanResources
+            values={editor.values}
+            set={editor.set}
+            files={editor.files}
+          />
+        }
+        homeworkExtra={
+          <HomeworkAssignment values={editor.values} set={editor.set} />
+        }
       />
       <SaveBar
         editor={editor}

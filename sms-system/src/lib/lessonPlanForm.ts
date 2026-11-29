@@ -5,6 +5,7 @@ import type {
   LessonPlanBodyDocument,
   LessonPlanDocument,
   LessonPlanLink,
+  LessonPlanLinkedRecord,
 } from "@/types/lessonPlans";
 import { LESSON_PLAN_LIMITS as L, MIN_OBJECTIVES } from "./lessonPlanLimits";
 import { lessonPlanWeek } from "./lessonPlanWeek";
@@ -37,6 +38,10 @@ export type PlanFormValues = {
   successCriteria: string;
   differentiation: { ready: string; nearReady: string; notReady: string };
   homework: string;
+  /** The assignment the homework is, if any. */
+  homeworkAssignment: { id: string; title: string } | null;
+  linked: LessonPlanLinkedRecord[];
+  slotIds: string[];
   notes: string;
 };
 
@@ -74,9 +79,20 @@ export function emptyPlanForm(): PlanFormValues {
     successCriteria: "",
     differentiation: { ready: "", nearReady: "", notReady: "" },
     homework: "",
+    homeworkAssignment: null,
+    linked: [],
+    slotIds: [],
     notes: "",
   };
 }
+
+/** A draft or a copy saved before a field existed gains it, blank, so older tab drafts still open. */
+export const withFormDefaults = (
+  v: Partial<PlanFormValues>,
+): PlanFormValues => ({
+  ...emptyPlanForm(),
+  ...v,
+});
 
 const orBlank = <T>(list: readonly T[] | undefined, blank: T): T[] =>
   list && list.length > 0 ? [...list] : [blank];
@@ -115,6 +131,14 @@ export function planFormFrom(
       notReady: "",
     },
     homework: body?.homework.text ?? "",
+    homeworkAssignment: body?.homework.assignmentId
+      ? {
+          id: body.homework.assignmentId,
+          title: body.homework.assignmentTitle ?? "",
+        }
+      : null,
+    linked: [...(body?.linked ?? [])],
+    slotIds: [...(plan.slotIds ?? [])],
     notes: body?.notes ?? "",
   };
 }
@@ -269,6 +293,8 @@ export function planScopeFields(
     termStartDate?: string;
     /** The school template's version now; a plan saved with it is no longer outdated by an older template (O8). */
     templateVersion?: number;
+    /** Each chosen slot's label by id, from the timetable read in the editor. */
+    slotLabels?: Record<string, string>;
   },
 ) {
   const lessonDates = cleanDates(v.lessonDates);
@@ -285,6 +311,10 @@ export function planScopeFields(
     firstLessonDate,
     week: lessonPlanWeek(firstLessonDate, names.termStartDate) ?? 0,
     templateVersion: names.templateVersion ?? 0,
+    slotIds: [...v.slotIds],
+    slotLabels: v.slotIds.map(
+      (id) => names.slotLabels?.[id] ?? "Timetable slot",
+    ),
   };
 }
 
@@ -299,7 +329,7 @@ export function planBodyFields(
     activities: cleanActivities(v.activities),
     materials: filled(v.materials),
     links: cleanLinks(v.links),
-    linked: [],
+    linked: [...v.linked],
     assessment: cleanAssessment(v.assessment),
     successCriteria: v.successCriteria.trim(),
     differentiation: {
@@ -307,7 +337,15 @@ export function planBodyFields(
       nearReady: v.differentiation.nearReady.trim(),
       notReady: v.differentiation.notReady.trim(),
     },
-    homework: { text: v.homework.trim() },
+    homework: {
+      text: v.homework.trim(),
+      ...(v.homeworkAssignment
+        ? {
+            assignmentId: v.homeworkAssignment.id,
+            assignmentTitle: v.homeworkAssignment.title,
+          }
+        : {}),
+    },
     notes: v.notes.trim(),
   };
 }
