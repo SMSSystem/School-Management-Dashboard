@@ -356,6 +356,13 @@
 - `hooks/useLessonPlan.ts` — the plan and its `body/current`, two reads when a plan or its editor opens, or when Duplicate opens the editor on a copy.
 - `scenes/(dashboard)/lesson-plans/outdated/useTermPlans.ts` — `getDocs`, one term's plans (`termId ==`, newest first, 100 at a time) when an admin opens the outdated check.
 
+- `hooks/useLessonPlan.ts` — also `body/reflection`, a third read only when the plan has `hasReflection`.
+- `lib/lessonPlanFileDownload.ts` — a plan's file on demand (1 read, plus Realtime Database bytes for a large file, counted against the download allowance), kept on the device under `lessonPlans/{planId}`.
+
+**Linked-record picker (`scenes/(dashboard)/lesson-plans/edit/linkSources.ts`):** one kind at a time, only once chosen, through the same shared listener keys as the kind's own page (`assignments:{inst}:all` or `assignments:{inst}:own:{uid}`, `exams:{inst}`, the rubrics and lesson-note listeners), so a list opened in the last few minutes costs nothing more.
+
+**Timetable and calendar (editor):** `useWeekTimetable` (key `scheduleSlots`, one read per slot, 10 minutes) for the plan's term, and `useInstitutionAcademicCalendar` (reference data, 10 minutes) for the date warnings, both shared with Schedule.
+
 **React Query:**
 
 - `hooks/useLessonPlanReviewCount.ts` — `getCountFromServer` with the To review filters, `COUNT_STALE_MS` (5 minutes), for the sidebar badge, the tab and Home; refreshed after a review, a submission or a withdrawal. Not persisted.

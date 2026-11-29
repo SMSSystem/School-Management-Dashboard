@@ -1377,7 +1377,7 @@ See [`LESSON_PLANS_FEATURE_SPEC.md`](miscellaneous-specs/LESSON_PLANS_FEATURE_SP
 - **The outdated warning on the list counts only the plans loaded.** Older plans are checked one term or time block at a time on the confirm screen, so an admin never reads every plan in the school.
 - **The reflection's date is checked in the app only.** The rules let the author write the reflection at any time; the app offers it from the first lesson date (LP3). Rules could compare dates only in UTC, a few hours off at Jamaican midnight.
 - **"Load more" re-reads the first plans.** A longer list is one listener with a larger limit, so loading the next 100 reads the first 100 again. Rarely needed; each school's plans are few hundred a term.
-- **A reviewed plan's existing file documents can still be rewritten by its author.** The `attachment/{fileId}` create/update rule checks the owner and that the id is in the plan's `attachmentIds`, not the plan's status. LP1 has no files; LP3, which builds them, adds the status check.
+- **Linked lesson notes and rubrics open their lists, not the record.** Neither list opens one record from the address yet (BACKLOG).
 - **The mobile app has no lesson plans** (staff-only feature; the mobile app is for students and parents).
 
 ## 🟡 Rubric files — accepted gaps
