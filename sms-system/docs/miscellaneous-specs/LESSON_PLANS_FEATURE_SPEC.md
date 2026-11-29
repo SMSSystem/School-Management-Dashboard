@@ -216,7 +216,7 @@ type LessonPlanDocument = {
 
 ### 7.2 `lessonPlans/{planId}/body/current` (read when opened)
 
-- **Linked records and slots (LP3):** each linked record keeps its title, so the plan shows it without a read. An assignment opens `/dashboard/list/assignments/:id`, an exam `/dashboard/list/exams/:id/preview`; a lesson note or a rubric opens its list, which has no page per record (deep links are in BACKLOG). The plan document keeps `slotLabels` beside `slotIds` (up to 10), for the same reason.
+- **Linked records and slots (LP3):** each linked record keeps its title, so the plan shows it without a read. An assignment opens `/dashboard/list/assignments/:id`; a lesson note, a rubric or an exam opens its list (lesson notes and rubrics have no page per record, and an exam's student preview suits online exams only; deep links are in BACKLOG). The plan document keeps `slotLabels` beside `slotIds`, one label per slot (up to 10), for the same reason. A chosen slot the timetable no longer offers stays listed in the editor, so it can be removed; changing the subject or term clears the slots.
 
 The sections in 3.2: `objectives`, `keyConcepts`, `priorKnowledge`, `activities`, `materials`, `links`, `linked` (`{kind: 'lessonNote' | 'assignment' | 'rubric' | 'exam', id, title}`), `assessment`, `successCriteria`, `differentiation` (`{ready, nearReady, notReady}`), `homework` (`{text, assignmentId?, assignmentTitle?}`), `notes`. With the caps in 3.2 the largest body stays well under 200 KB. The rules check each field's type and the list sizes.
 
@@ -236,7 +236,7 @@ See 6.1.
 
 - **How (LP2, owner's choice):** Duplicate opens the New plan editor filled from the original (`/dashboard/lesson-plans/new?from={id}`): the same title and sections, no lesson dates, and the subject and classes only if the person may plan for them. Nothing is saved until Save, so the rules' "at least one date and class" never meets an empty copy.
 
-Duplicating copies the plan's header and body into a new Draft owned by the person duplicating. Dates, slots, review fields, confirmations and the reflection are cleared. It sets `copiedFrom` and uses the current template version. **Files are not copied:** shared blob keys would break deletes, and copying would double the storage. Links to existing records are copied.
+Duplicating copies the plan's header and body into a new Draft owned by the person duplicating. Dates, slots, the homework's assignment, review fields, confirmations and the reflection are cleared. It sets `copiedFrom` and uses the current template version. **Files are not copied:** shared blob keys would break deletes, and copying would double the storage. Links to existing records are copied.
 
 ## 8. Firestore rules
 
@@ -244,7 +244,7 @@ New helpers, modelled on the lesson-note helpers (firestore.rules about lines 23
 
 - `seniorTeacherMayActOnLessonPlanData(data)`: a senior teacher in the same institution, the same department, on a regular teacher's plan.
 - `lessonPlanReadableBy(data)`: `canReadAdminData()` (admins and the spectator), the author, or the senior-teacher check. No student or parent clause.
-- `isValidLessonPlan()`: a `hasOnly`/`hasAll` key allow-list, string sizes, list sizes (`classIds` 1–5, `lessonDates` 1–10, `slotIds` ≤ 10), `status` in the five values, `templateVersion is int`, `attachments` 0–12 with `attachmentIds` of the same length.
+- `isValidLessonPlan()`: a `hasOnly`/`hasAll` key allow-list, string sizes, list sizes (`classIds` 1–5, `lessonDates` 1–10, `slotIds` ≤ 10, `slotLabels` one per slot), `status` in the five values, `templateVersion is int`, `attachments` 0–12 with `attachmentIds` of the same length.
 
 Writes:
 
@@ -256,8 +256,8 @@ Writes:
 - **Confirm current:** an admin only. Only the three `confirmedCurrent*` fields may change.
 - **Delete:** the owner while the status isn't `reviewed` or `ready`; an admin at any time.
 - **`body/current`:** written in the same batch as the plan. The rules use `getAfter` on the plan for the owner and status checks, as lesson-note attachments do. Read with the plan's read rule.
-- **`body/reflection`:** the owner only, once `firstLessonDate` is on or before today. The rules compare it with `request.time` through a date string check, or the app enforces it and the rules check only ownership. **Open for the build:** pick one in LP3.
-- **`attachment/*`:** as lesson-note attachments, with this plan's read and write helpers.
+- **`body/reflection`:** the owner only, at any status. The app offers it from `firstLessonDate`; the rules check only ownership (decided in LP3: rules compare dates in UTC, a few hours off at Jamaican midnight; see ISSUES_AND_GAPS).
+- **`attachment/*`:** as lesson-note attachments, with this plan's read and write helpers, and written only while the plan is new, a draft or returned (LP3).
 - **`lessonPlanSettings/template`:** read by any staff member and the spectator. Written by admins only, with `version` exactly one more than before.
 - **Audit:** new event types `lesson_plan_edit` and `lesson_plan_review`, added to `AuditEventType` and the rules allow-list (`auditRules.test.ts`).
 - **Spectator checklist** (firestore.rules lines 67–80): `canReadAdminData()` in reads only. The spectator is never named in a write rule.
