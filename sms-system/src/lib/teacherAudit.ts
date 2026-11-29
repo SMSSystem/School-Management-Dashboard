@@ -220,3 +220,16 @@ export function assignmentDeleteDetail(p: { title: string; className?: string; s
 export function examExtraTimeDetail(p: { title: string; className?: string; subjectName?: string; studentName: string; extraMinutes: number }): string {
   return `Gave ${named(p.studentName, 'a student')} ${plural(p.extraMinutes, 'minute')} of extra time in ${onlineExamFor(p)}`.slice(0, 300);
 }
+
+/** A lesson plan saved, or its status changed by its author (LESSON_PLANS_FEATURE_SPEC.md section 8). No content. */
+export function lessonPlanDetail(p: {
+  title: string;
+  classNames: string[];
+  subjectName: string;
+  action: 'created' | 'updated' | 'submitted' | 'withdrawn' | 'marked ready' | 'deleted';
+}): string {
+  const classes = namedList(p.classNames, 'class');
+  const where = [classes, named(p.subjectName, '')].filter(Boolean).join(', ');
+  const verb = p.action.charAt(0).toUpperCase() + p.action.slice(1);
+  return `${verb} lesson plan ${named(p.title, '(untitled)')}${where ? ` for ${where}` : ''}`.slice(0, DETAIL_LIMIT);
+}

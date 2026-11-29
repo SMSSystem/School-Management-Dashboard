@@ -37,6 +37,8 @@ const TEACHER_TYPES = [
   "results_edit",
   "comment_edit",
   "lesson_note_edit",
+  "lesson_plan_edit",
+  "lesson_plan_review",
   "rubric_file_edit",
   ...EXAM_TYPES,
 ];

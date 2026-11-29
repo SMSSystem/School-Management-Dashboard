@@ -175,6 +175,13 @@ describe('spectator rules: read-only safety', () => {
     expect(realTainted.has('lessonNoteFileReadableBy')).toBe(true);
   });
 
+  it('taints lessonPlanReadableBy the same way, and keeps the plan write helpers clean', () => {
+    expect(realTainted.has('lessonPlanReadableBy')).toBe(true);
+    for (const fn of ['lessonPlanOwnedByMe', 'lessonPlanReviewableBy', 'lessonPlanAuthorEdit', 'lessonPlanBodyWritable']) {
+      expect(realTainted.has(fn), fn).toBe(false);
+    }
+  });
+
   it('keeps the three helper bodies exactly as designed', () => {
     const body = (name: string) => realFns.find((f) => f.name === name)?.body.replace(/\s+/g, ' ').trim();
     expect(body('isSpectator')).toBe("return isSignedIn() && myRole() == 'spectator';");
@@ -220,6 +227,10 @@ describe('spectator rules: pinned read access (spec section 3.3)', () => {
     `${INST}/assignments/{assignmentId}/submissionTombstones/{studentId}`,
     `${INST}/lessonNotes/{lessonNoteId}`,
     `${INST}/lessonNotes/{lessonNoteId}/attachment/{docId}`,
+    `${INST}/lessonPlans/{planId}`,
+    `${INST}/lessonPlans/{planId}/body/{docId}`,
+    `${INST}/lessonPlans/{planId}/attachment/{docId}`,
+    `${INST}/lessonPlanSettings/{docId}`,
     `${INST}/exams/{examId}/content/questions`,
     `${INST}/exams/{examId}/private/key`,
     `${INST}/exams/{examId}/attempts/{studentUid}`,
@@ -243,8 +254,8 @@ describe('spectator rules: pinned read access (spec section 3.3)', () => {
     expect(callsAny(rule!.expr, realTainted)).toBe(true);
   });
 
-  it('pins 30 read paths', () => {
-    expect(paths.length + 1).toBe(30);
+  it('pins 34 read paths', () => {
+    expect(paths.length + 1).toBe(34);
   });
 
   it('still finds the real rules (guards the parser itself)', () => {
