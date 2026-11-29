@@ -155,9 +155,9 @@ describe('student submissions are out of scope (decision: stay at 500 KiB inline
     expect(block).toContain('isValidAttachmentDataUrl(request.resource.data.fileDataUrl)');
   });
 
-  it('blob keys appear only in the helper, the lesson-note file and the assignment rule', () => {
+  it('blob keys appear only in the helper, the lesson-note and lesson-plan files and the assignment rule', () => {
     const users = flat.split('isValidBlobKey(').length - 1;
-    // helper definition + lesson-note file + assignment create/update
-    expect(users).toBe(3);
+    // helper definition + lesson-note file + lesson-plan file + assignment create/update
+    expect(users).toBe(4);
   });
 });

@@ -172,6 +172,8 @@ describe("the tree of collections", () => {
       "rubrics/file",
       "email_settings",
       "lessonNotes/attachment",
+      "lessonPlans/body",
+      "lessonPlans/attachment",
       "assignments/submissions",
       "assignments/submissions/attempts",
       "assignments/submissionTombstones",

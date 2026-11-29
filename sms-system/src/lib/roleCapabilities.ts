@@ -100,6 +100,13 @@ const RUBRIC_DOWNLOADERS: readonly Role[] = [
 export const canOpenRubrics = (role: MaybeRole): boolean =>
   hasStaffView(role) && role !== "super_admin";
 
+/**
+ * May open Lesson Plans (the list and a plan): staff view, without super_admin, whose page has no institution to load.
+ * Students and parents never read a plan (LESSON_PLANS_FEATURE_SPEC.md, L1).
+ */
+export const canOpenLessonPlans = (role: MaybeRole): boolean =>
+  hasStaffView(role) && role !== "super_admin";
+
 /** May upload a rubric file and type or edit any rubric's grid. */
 export const canUploadRubric = (role: MaybeRole): boolean =>
   has(RUBRIC_AUTHORS, role);

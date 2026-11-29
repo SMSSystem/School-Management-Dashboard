@@ -11,6 +11,7 @@
 //     exam answers (examAnswerDraft.ts);
 //   - IndexedDB: copies of lesson-note files and the record of what was downloaded (noteFileStore.ts), and the
 //     encrypted working copies kept for offline use (offline/offlineStore.ts);
+//   - sessionStorage: unsaved lesson plan typing (`lesson_plan_draft:*`, lessonPlanDraft.ts);
 //   - sessionStorage: the key for those working copies (offline/sessionKeyStorage.ts), and the offline idle lock's
 //     password verifier and lock state (offline/unlockVerifier.ts, offline/idleLock.ts).
 //
@@ -21,6 +22,7 @@
 // the only way to guarantee the next person on this browser starts cold.
 
 import { clearAllDrafts } from "./attendanceDraft";
+import { clearAllLessonPlanDrafts } from "./lessonPlanDraft";
 import { clearAllExamDrafts } from "./examAnswerDraft";
 import { clearAllPersistedFilters } from "./filterPersistence";
 import { purgeNoteFileStore } from "./noteFileStore";
@@ -92,6 +94,7 @@ export function purgeSession(): void {
   }
   clearAllPersistedFilters();
   clearAllDrafts();
+  clearAllLessonPlanDrafts();
   if (!keepExamAnswers) clearAllExamDrafts();
   keepExamAnswers = false;
   clearPendingLoginInstitution();

@@ -1,6 +1,6 @@
 # Lesson Plans Feature — Spec
 
-> **Status (2026-11-28): planned.** Nothing is built yet. The work comes after three clean-up pull requests (section 13). Decisions L1–L11 and O1–O9 were made by the owner during the brainstorm on 2026-11-28.
+> **Status (2026-11-28): LP1 built** (clean-ups C1–C3 shipped as v2.66.2–v2.66.4). LP1 adds the collection, the full rules state machine, the indexes, and the list, detail and editor pages: authors create, edit, submit, withdraw, mark Ready (admins) and delete. Review screens, the template and duplicating follow in LP2; files, linked records, slots, date warnings and the reflection screen in LP3; the tour and guides in LP4. Decisions L1–L11 and O1–O9 were made by the owner on 2026-11-28; LP1's (full rules now, withdraw allowed, the reflection date checked in the app only, 100 plans per load) on 2026-11-28.
 >
 > **Feature:** staff write a structured plan for a single lesson (one or more class periods): what students will learn, the key concepts, how it will be taught, what resources are needed and how learning will be assessed. Plans are reviewed by a head of department or an admin.
 >
@@ -113,7 +113,7 @@ Mandatory sections can be renamed but not hidden. Optional sections can be hidde
 | `reviewed` | Accepted by a reviewer | A reviewer |
 | `ready` | An admin's own plan, final without review (O1) | The admin author |
 
-The author may withdraw a Submitted plan back to Draft before it is reviewed. **Open for the build:** confirm in LP2 whether withdrawal is wanted; it costs one rule branch.
+The author may withdraw a Submitted plan back to Draft before it is reviewed (owner's choice, LP1).
 
 ### 4.2 Roles
 
@@ -202,7 +202,8 @@ type LessonPlanDocument = {
   reviewedBy?: string; reviewedByName?: string; reviewedAt?: Timestamp;
   reviewComment?: string;                        // up to 2,000 characters
   confirmedCurrentBy?: string; confirmedCurrentByName?: string; confirmedCurrentAt?: Timestamp;
-  fileCount: number;                             // 0 to 12
+  attachments: LessonPlanFile[];                 // the files' metadata, 0 to 12 (as lesson notes keep theirs)
+  attachmentIds: string[];                       // their document ids, same length; replaced the planned fileCount in LP1
   hasReflection: boolean;
   copiedFrom?: string;                           // the plan it was duplicated from
   createdBy: string; createdByRole: string; createdAt: Timestamp; updatedAt: Timestamp;
@@ -235,13 +236,14 @@ New helpers, modelled on the lesson-note helpers (firestore.rules about lines 23
 
 - `seniorTeacherMayActOnLessonPlanData(data)`: a senior teacher in the same institution, the same department, on a regular teacher's plan.
 - `lessonPlanReadableBy(data)`: `canReadAdminData()` (admins and the spectator), the author, or the senior-teacher check. No student or parent clause.
-- `isValidLessonPlan()`: a `hasOnly`/`hasAll` key allow-list, string sizes, list sizes (`classIds` 1–5, `lessonDates` 1–10, `slotIds` ≤ 10), `status` in the five values, `templateVersion is int`, `fileCount` 0–12.
+- `isValidLessonPlan()`: a `hasOnly`/`hasAll` key allow-list, string sizes, list sizes (`classIds` 1–5, `lessonDates` 1–10, `slotIds` ≤ 10), `status` in the five values, `templateVersion is int`, `attachments` 0–12 with `attachmentIds` of the same length.
 
 Writes:
 
 - **Create:** a teacher or admin of the institution. The owner fields must be the author's own: `teacherId == uid`, `teacherRole == myRole()`, the author's own department, `createdAt == request.time`, `status == 'draft'`.
 - **Author update:** the owner, while the status is `draft` or `returned`. The owner fields and review fields are frozen. The status may become `submitted` for a teacher, or `ready` for an admin. `updatedAt == request.time`.
-- **Withdraw (if kept, 4.1):** the owner sets `submitted` back to `draft`, and changes nothing else.
+- **Withdraw:** the owner sets `submitted` back to `draft`, and changes nothing else.
+- **How a write is checked:** one kind of change per write, chosen from what it changes (`lessonPlanUpdateAllowed`): the reflection flag, a confirmation, a review, a withdrawal (a submitted plan), or else the author's edit. Built this way because a chain of alternatives let one failing branch refuse a write another branch allowed.
 - **Review update:** an admin, or the senior-teacher check, while the status is `submitted`. Only `status` (to `reviewed` or `returned`), `reviewComment`, `reviewedBy == uid`, `reviewedByName` and `reviewedAt == request.time` may change.
 - **Confirm current:** an admin only. Only the three `confirmedCurrent*` fields may change.
 - **Delete:** the owner while the status isn't `reviewed` or `ready`; an admin at any time.

@@ -34,7 +34,7 @@ export default function TopHeader({
   const handleThemeToggle = () => setThemeState(toggleTheme());
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between h-14 px-4 shrink-0 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
+    <header className="print:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 shrink-0 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">
       {/* Left: menu button (mobile) + logo + name */}
       <div className="flex items-center gap-1 min-w-0">
         {onMenuClick && (

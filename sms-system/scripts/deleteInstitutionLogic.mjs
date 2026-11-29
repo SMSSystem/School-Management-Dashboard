@@ -40,6 +40,8 @@ export const INSTITUTION_TREE = {
   terms: {},
   lessons: {},
   lessonNotes: { attachment: {} },
+  lessonPlans: { body: {}, attachment: {} },
+  lessonPlanSettings: {},
   exams: {
     content: {},
     private: {},

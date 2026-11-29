@@ -73,7 +73,7 @@ const ConnectionBanner = () => {
     <div
       ref={box}
       role="status"
-      className="fixed bottom-0 inset-x-0 z-40 flex items-center justify-center gap-3 bg-orange-100 dark:bg-orange-900/90 border-t border-orange-300 dark:border-orange-700 px-4 py-2 text-sm text-orange-900 dark:text-orange-100"
+      className="print:hidden fixed bottom-0 inset-x-0 z-40 flex items-center justify-center gap-3 bg-orange-100 dark:bg-orange-900/90 border-t border-orange-300 dark:border-orange-700 px-4 py-2 text-sm text-orange-900 dark:text-orange-100"
     >
       <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
       <span>

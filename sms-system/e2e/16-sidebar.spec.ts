@@ -150,10 +150,12 @@ test.describe('desktop', () => {
 
     await expect(toggle(page, 'administration')).toHaveCount(0);
     await expect(group(page, 'administration').getByRole('link', { name: 'Import Data', exact: true })).toBeVisible();
-    await expect(toggle(page, 'curriculum')).toHaveCount(0);
-    await expect(group(page, 'curriculum').getByRole('link', { name: 'Classes', exact: true })).toBeVisible();
-    // Groups with several items still collapse.
+    await expect(toggle(page, 'people')).toHaveCount(0);
+    await expect(group(page, 'people').getByRole('link', { name: 'Students', exact: true })).toBeVisible();
+    // Groups with several items still collapse. CURRICULUM has two for a teacher since Lesson Plans (Classes, Lesson Plans).
     await expect(toggle(page, 'timetable')).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle(page, 'curriculum')).toHaveAttribute('aria-expanded', 'true');
+    await expect(group(page, 'curriculum').getByRole('link', { name: 'Lesson Plans', exact: true })).toBeVisible();
 
     await signOutQuietly(page);
   });

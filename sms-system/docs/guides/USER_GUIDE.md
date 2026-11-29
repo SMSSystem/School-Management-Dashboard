@@ -384,6 +384,16 @@ Only the 100 most recently created notes are listed (editing a note does not mov
 
 ---
 
+### 2.13a Lesson Plans
+
+In the sidebar, under **CURRICULUM**, click **Lesson Plans**. A lesson plan is your roadmap for one lesson (one or more periods): what students will learn, the key concepts, the activities with their minutes, the resources and web links, how learning will be checked, how the lesson adapts for different learners, homework and notes.
+
+- **New plan** opens the editor. Choose the subject, the classes (up to 5) and the term (or time block), and add the lesson dates (up to 10); the week of the term is worked out for you. At least one learning objective is needed.
+- **Save draft** keeps it as a draft. As an administrator, **Save and mark ready** finishes your own plan; it needs no review.
+- Your typing is kept on the tab if the page reloads or locks while offline, and offered back when you return. Saving needs the internet.
+- **My plans** shows your own; **All plans** shows every plan in the school. Search and filter by term, week, subject, class and status. The list keeps your search and filters while you open plans. Open a plan to read it, **Print** it (only the plan prints, in light colours), edit it while it is a draft or returned, or **Delete** it (administrators can delete any plan).
+- Reviewing submitted plans comes in a later update.
+
 ### 2.14 Exams
 
 Exams are scheduled assessments visible to students, parents, and all teacher roles.
@@ -715,6 +725,15 @@ Share teaching material with your classes. In the sidebar, click **Lessons** (th
 You see your own notes. A Senior Teacher also sees the notes of Regular Teachers in the same department, which is why every teacher needs a department — if you see a "No department" notice, ask your administrator to assign one. Only the 100 most recently created notes are listed.
 
 ---
+
+### 3.4a Lesson Plans
+
+In the sidebar, under **CURRICULUM**, click **Lesson Plans** and then **New plan**. Fill in the subject, your classes (up to 5), the term and the lesson dates (up to 10), at least one learning objective, and whichever other sections help: key concepts, prior knowledge, activities with their minutes, materials and web links, assessment, differentiation, homework and notes.
+
+- **Save draft** to keep working on it; **Save and submit for review** sends it to your head of department or an administrator. A submitted plan is locked; **Withdraw** takes it back to a draft before it is reviewed. A returned plan shows the reviewer's comment, and you can edit and submit it again.
+- Your typing is kept on this tab if the page reloads or locks while offline. Saving needs the internet.
+- A senior teacher also sees **My department**: the plans of the regular teachers in their department.
+- You can delete your own plan until it is reviewed.
 
 ### 3.5 Exams and Assignments
 

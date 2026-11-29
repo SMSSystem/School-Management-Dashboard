@@ -365,6 +365,197 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    // ── Lesson plans (LESSON_PLANS_FEATURE_SPEC.md section 8) ───────────────────
+    // Staff only: students and parents never read a plan. The author writes their own; a plan goes Draft → Submitted →
+    // Reviewed or Returned (an admin's own plan: Draft → Ready). An admin reviews any plan; a senior teacher reviews a
+    // regular teacher's plan in their own department (the narrow rule lesson notes and assignments use).
+
+    function lessonPlanPath(institutionId, planId) {
+      return /databases/$(database)/documents/institutions/$(institutionId)/lessonPlans/$(planId);
+    }
+
+    function lessonPlanData(institutionId, planId) {
+      return get(lessonPlanPath(institutionId, planId)).data;
+    }
+
+    // When the plan and its body are written in the same batch, get() still sees the state before the write.
+    function lessonPlanDataAfter(institutionId, planId) {
+      return getAfter(lessonPlanPath(institutionId, planId)).data;
+    }
+
+    function seniorTeacherMayActOnLessonPlanData(p) {
+      return myRole() == 'senior_teacher' && 'departmentId' in p
+        && me().departmentId == p.departmentId && p.teacherRole == 'regular_teacher';
+    }
+
+    // READ ONLY: it reaches canReadAdminData(), which admits the spectator.
+    function lessonPlanReadableBy(p) {
+      return canReadAdminData() || p.teacherId == request.auth.uid || seniorTeacherMayActOnLessonPlanData(p);
+    }
+
+    function lessonPlanOwnedByMe(p) {
+      return isTeacherOrAbove() && p.teacherId == request.auth.uid;
+    }
+
+    // The author deletes a plan, its body and its files until it is Reviewed or Ready (O4); after that, admins only.
+    function lessonPlanAuthorMayDelete(p) {
+      return lessonPlanOwnedByMe(p) && p.status in ['draft','submitted','returned'];
+    }
+
+    function lessonPlanReviewableBy(p) {
+      return isAdminOrAbove() || seniorTeacherMayActOnLessonPlanData(p);
+    }
+
+    // Fields the author never changes after creating the plan, and the reviewer's and confirmer's own fields.
+    function lessonPlanAuthorFrozen() {
+      return ['institutionId','teacherId','teacherName','teacherRole','departmentId','createdBy','createdByRole',
+              'createdAt','copiedFrom','reviewedBy','reviewedByName','reviewedAt','reviewComment',
+              'confirmedCurrentBy','confirmedCurrentByName','confirmedCurrentAt'];
+    }
+
+    function isValidLessonPlan() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'institutionId','title','subjectId','subjectName','classIds','classNames','termId','termName',
+          'lessonDates','firstLessonDate','week','slotIds','status','templateVersion',
+          'teacherId','teacherName','teacherRole','departmentId',
+          'submittedAt','reviewedBy','reviewedByName','reviewedAt','reviewComment',
+          'confirmedCurrentBy','confirmedCurrentByName','confirmedCurrentAt',
+          'attachments','attachmentIds','hasReflection','copiedFrom',
+          'createdBy','createdByRole','createdAt','updatedAt'
+        ])
+        && d.keys().hasAll([
+          'institutionId','title','subjectId','classIds','classNames','termId','lessonDates','firstLessonDate',
+          'week','status','templateVersion','teacherId','teacherRole','attachments','attachmentIds',
+          'createdBy','createdAt','updatedAt'
+        ])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 150
+        && d.subjectId is string && d.termId is string
+        && d.classIds is list && d.classIds.size() >= 1 && d.classIds.size() <= 5
+        && d.classNames is list && d.classNames.size() == d.classIds.size()
+        && d.lessonDates is list && d.lessonDates.size() >= 1 && d.lessonDates.size() <= 10
+        && d.firstLessonDate == d.lessonDates[0]
+        && d.week is int && d.week >= 0
+        && (!('slotIds' in d) || (d.slotIds is list && d.slotIds.size() <= 10))
+        && d.status in ['draft','submitted','returned','reviewed','ready']
+        && d.templateVersion is int && d.templateVersion >= 0
+        && d.teacherRole in ['regular_teacher','senior_teacher','institution_admin']
+        && d.attachments is list && d.attachments.size() <= 12
+        && d.attachmentIds is list && d.attachmentIds.size() == d.attachments.size()
+        && (!('reviewComment' in d) || (d.reviewComment is string && d.reviewComment.size() <= 2000))
+        && (!('hasReflection' in d) || d.hasReflection is bool);
+    }
+
+    // The author edits a draft or returned plan, and may submit it (a teacher) or mark it Ready (an admin).
+    function lessonPlanAuthorEdit() {
+      let o = resource.data;
+      let d = request.resource.data;
+      let changed = d.diff(o).affectedKeys();
+      return lessonPlanOwnedByMe(o)
+        && o.status in ['draft','returned']
+        && !changed.hasAny(lessonPlanAuthorFrozen())
+        && d.updatedAt == request.time
+        && (d.status == 'submitted' || !changed.hasAny(['submittedAt']))
+        && (d.status == o.status
+            || (o.status == 'returned' && d.status == 'draft')
+            || (d.status == 'submitted' && isTeacher() && d.submittedAt == request.time)
+            || (d.status == 'ready' && isAdminOrAbove()));
+    }
+
+    // The author takes a submitted plan back to Draft before it is reviewed.
+    function lessonPlanWithdraw() {
+      let o = resource.data;
+      let d = request.resource.data;
+      return lessonPlanOwnedByMe(o) && o.status == 'submitted' && d.status == 'draft'
+        && d.diff(o).affectedKeys().hasOnly(['status','submittedAt','updatedAt'])
+        && !('submittedAt' in d) && d.updatedAt == request.time;
+    }
+
+    // A reviewer marks a submitted plan Reviewed, or Returns it with a comment. Never their own plan.
+    function lessonPlanReview() {
+      let o = resource.data;
+      let d = request.resource.data;
+      return lessonPlanReviewableBy(o) && o.teacherId != request.auth.uid
+        && o.status == 'submitted' && d.status in ['reviewed','returned']
+        && d.diff(o).affectedKeys().hasOnly(['status','reviewComment','reviewedBy','reviewedByName','reviewedAt','updatedAt'])
+        && d.reviewedBy == request.auth.uid && d.reviewedAt == request.time && d.updatedAt == request.time
+        && d.reviewedByName is string && d.reviewedByName.size() <= 150;
+    }
+
+    // An admin confirms a possibly outdated plan is still current (O5). Content and status stay.
+    function lessonPlanConfirmCurrent() {
+      let d = request.resource.data;
+      return isAdminOrAbove()
+        && d.diff(resource.data).affectedKeys().hasOnly(['confirmedCurrentBy','confirmedCurrentByName','confirmedCurrentAt'])
+        && d.confirmedCurrentBy == request.auth.uid && d.confirmedCurrentAt == request.time
+        && d.confirmedCurrentByName is string && d.confirmedCurrentByName.size() <= 150;
+    }
+
+    // The author notes that a reflection exists, at any status (O2).
+    function lessonPlanReflectionFlag() {
+      let d = request.resource.data;
+      return lessonPlanOwnedByMe(resource.data)
+        && d.diff(resource.data).affectedKeys().hasOnly(['hasReflection'])
+        && d.hasReflection is bool;
+    }
+
+    // One kind of change per write, picked from what the write changes, so each is checked on its own.
+    function lessonPlanUpdateAllowed() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['hasReflection']) ? lessonPlanReflectionFlag()
+        : changed.hasAny(['confirmedCurrentBy','confirmedCurrentByName','confirmedCurrentAt']) ? lessonPlanConfirmCurrent()
+        : changed.hasAny(['reviewedBy','reviewedByName','reviewedAt','reviewComment']) ? lessonPlanReview()
+        : resource.data.status == 'submitted' ? lessonPlanWithdraw()
+        : lessonPlanAuthorEdit();
+    }
+
+    // body/current is written in the same batch as the plan, by its author, while the plan is new, a draft or returned.
+    function lessonPlanBodyWritable(institutionId, planId) {
+      return lessonPlanOwnedByMe(lessonPlanDataAfter(institutionId, planId))
+        && (!exists(lessonPlanPath(institutionId, planId))
+            || lessonPlanData(institutionId, planId).status in ['draft','returned']);
+    }
+
+    function isValidLessonPlanBody() {
+      let b = request.resource.data;
+      return b.keys().hasOnly(['objectives','keyConcepts','priorKnowledge','activities','materials','links','linked',
+                               'assessment','successCriteria','differentiation','homework','notes','updatedAt'])
+        && b.keys().hasAll(['objectives','keyConcepts','activities','materials','links','linked','assessment','updatedAt'])
+        && b.objectives is list && b.objectives.size() <= 20
+        && b.keyConcepts is list && b.keyConcepts.size() <= 20
+        && b.activities is list && b.activities.size() <= 20
+        && b.materials is list && b.materials.size() <= 30
+        && b.links is list && b.links.size() <= 10
+        && b.linked is list && b.linked.size() <= 20
+        && b.assessment is list && b.assessment.size() <= 10
+        && (!('priorKnowledge' in b) || (b.priorKnowledge is string && b.priorKnowledge.size() <= 2000))
+        && (!('successCriteria' in b) || (b.successCriteria is string && b.successCriteria.size() <= 2000))
+        && (!('notes' in b) || (b.notes is string && b.notes.size() <= 2000))
+        && (!('differentiation' in b) || b.differentiation is map)
+        && (!('homework' in b) || b.homework is map)
+        && b.updatedAt == request.time;
+    }
+
+    // The author's own judgement after teaching (O2). The first-lesson-date check is in the app only.
+    function isValidLessonPlanReflection() {
+      let r = request.resource.data;
+      return r.keys().hasOnly(['whatWorked','whatToChange','updatedAt'])
+        && r.whatWorked is string && r.whatWorked.size() <= 2000
+        && r.whatToChange is string && r.whatToChange.size() <= 2000
+        && r.updatedAt == request.time;
+    }
+
+    // The school's plan template (O8): an admin raises its version by exactly one on each save.
+    function isValidLessonPlanTemplate() {
+      let t = request.resource.data;
+      return t.keys().hasOnly(['version','sections','updatedBy','updatedAt'])
+        && t.version is int
+        && t.version == (resource == null ? 1 : resource.data.version + 1)
+        && t.sections is map
+        && t.updatedBy == request.auth.uid
+        && t.updatedAt == request.time;
+    }
+
     // Retention reference-integrity (§9.1's late-submission correction). "6
     // months" is a fixed 182-day duration here, matching the client's own
     // identical computation — NOT true calendar-month arithmetic, which
@@ -1285,11 +1476,12 @@ service cloud.firestore {
                  'profile_edit','attendance_edit','results_edit','comment_edit',
                  'lesson_note_edit','sign_in_email_sent',
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize',
-                 'rubric_file_edit','assignment_delete'
+                 'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review'
                ])
           || (isTeacher() && myInstitutionId() == institutionId
             && request.resource.data.eventType in [
                  'attendance_edit','results_edit','comment_edit','lesson_note_edit',
+                 'lesson_plan_edit','lesson_plan_review',
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize',
                  'rubric_file_edit'
                ])
@@ -1507,6 +1699,82 @@ service cloud.firestore {
       allow delete: if inMyInstitution(institutionId)
         && (isAdminOrAbove()
             || lessonNoteWritableBy(lessonNoteData(institutionId, lessonNoteId)));
+    }
+
+    // ── Lesson plans (LESSON_PLANS_FEATURE_SPEC.md section 8) ───────────────────
+    match /institutions/{institutionId}/lessonPlans/{planId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && lessonPlanReadableBy(resource.data);
+
+      // The author attributes the plan to themselves, as a draft.
+      allow create: if isTeacherOrAbove() && inMyInstitution(institutionId)
+        && institutionFieldMatchesPath(institutionId)
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdByRole == myRole()
+        && request.resource.data.teacherRole == myRole()
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (isAdminOrAbove() || !('departmentId' in request.resource.data)
+            || request.resource.data.departmentId == me().departmentId)
+        && request.resource.data.status == 'draft'
+        && !request.resource.data.keys().hasAny(['submittedAt','reviewedBy','reviewedByName','reviewedAt',
+             'reviewComment','confirmedCurrentBy','confirmedCurrentByName','confirmedCurrentAt'])
+        && isValidLessonPlan();
+
+      allow update: if inMyInstitution(institutionId)
+        && institutionFieldMatchesPath(institutionId)
+        && isValidLessonPlan()
+        && lessonPlanUpdateAllowed();
+
+      // The author until it is Reviewed or Ready (O4); an admin at any time.
+      allow delete: if inMyInstitution(institutionId)
+        && (isAdminOrAbove() || lessonPlanAuthorMayDelete(resource.data));
+    }
+
+    // body/current (the sections) and body/reflection, read only when a plan is opened.
+    match /institutions/{institutionId}/lessonPlans/{planId}/body/{docId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && lessonPlanReadableBy(lessonPlanData(institutionId, planId));
+      allow create, update: if inMyInstitution(institutionId)
+        && ((docId == 'current' && lessonPlanBodyWritable(institutionId, planId) && isValidLessonPlanBody())
+            || (docId == 'reflection' && lessonPlanOwnedByMe(lessonPlanData(institutionId, planId))
+                && isValidLessonPlanReflection()));
+      // In the plan's delete batch, where get() still sees the plan; never once the author may no longer delete it.
+      allow delete: if inMyInstitution(institutionId)
+        && (isAdminOrAbove() || lessonPlanAuthorMayDelete(lessonPlanData(institutionId, planId)));
+    }
+
+    // A plan's files, as lesson notes keep theirs (LP3): one document per id in the plan's attachmentIds.
+    match /institutions/{institutionId}/lessonPlans/{planId}/attachment/{docId} {
+      allow get: if isSignedIn() && inMyInstitution(institutionId)
+        && lessonPlanReadableBy(lessonPlanData(institutionId, planId));
+      allow list: if inMyInstitution(institutionId)
+        && (isAdminOrAbove() || lessonPlanOwnedByMe(lessonPlanData(institutionId, planId)));
+      allow create, update: if docId.matches('^[A-Za-z0-9-]{1,40}$')
+        && inMyInstitution(institutionId)
+        && docId in lessonPlanDataAfter(institutionId, planId).attachmentIds
+        && lessonPlanOwnedByMe(lessonPlanDataAfter(institutionId, planId))
+        && request.resource.data.keys().hasOnly(['dataUrl','blobKey','fileName','mimeType','size'])
+        && request.resource.data.fileName is string
+        && request.resource.data.mimeType is string
+        && isValidAttachmentSize(request.resource.data.size)
+        && (('dataUrl' in request.resource.data
+             && !('blobKey' in request.resource.data)
+             && isValidAttachmentDataUrl(request.resource.data.dataUrl))
+            || ('blobKey' in request.resource.data
+                && !('dataUrl' in request.resource.data)
+                && isValidBlobKey(request.resource.data.blobKey)));
+      allow delete: if inMyInstitution(institutionId)
+        && (isAdminOrAbove() || lessonPlanAuthorMayDelete(lessonPlanData(institutionId, planId)));
+    }
+
+    // The school's plan template (LP2): staff read it, admins save it.
+    match /institutions/{institutionId}/lessonPlanSettings/{docId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId) && canReadStaffData();
+      allow create, update: if isAdminOrAbove() && inMyInstitution(institutionId)
+        && docId == 'template' && isValidLessonPlanTemplate();
+      allow delete: if false;
     }
 
     // ── Exams, including online multiple-choice exams ────────────────────────

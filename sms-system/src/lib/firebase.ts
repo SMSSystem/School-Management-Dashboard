@@ -127,6 +127,7 @@ export * from '@/types/institution';
 export * from '@/types/assessment';
 export * from '@/types/exams';
 export * from '@/types/lessonNotes';
+export * from '@/types/lessonPlans';
 export * from '@/types/attendance';
 export * from '@/types/reports';
 export * from '@/types/registration';

@@ -4,7 +4,9 @@
 
 import { Navigate, Route } from "react-router-dom";
 import type { Role } from "@/lib/firebase";
+import { canAuthorPlans } from "@/lib/lessonPlanStatus";
 import {
+  canOpenLessonPlans,
   canOpenRubrics,
   hasAdminView,
   hasStaffView,
@@ -25,6 +27,9 @@ import {
   AssignmentDetailPage,
   RubricsListPage,
   LessonNotesPage,
+  LessonPlansPage,
+  LessonPlanDetailPage,
+  LessonPlanEditorPage,
   ResultListPage,
   GradebookPage,
   TermListPage,
@@ -152,6 +157,24 @@ export function academicRoutes(role: Role | null) {
             <Navigate to="/dashboard" replace />
           )
         }
+      />
+      {/* Lesson plans (LESSON_PLANS_FEATURE_SPEC.md section 11.1): administrators, both teacher roles and the spectator,
+          who reads them; only those who can write open the editor. */}
+      <Route
+        path="/dashboard/lesson-plans"
+        element={canOpenLessonPlans(role) ? <LessonPlansPage /> : <Navigate to="/dashboard" replace />}
+      />
+      <Route
+        path="/dashboard/lesson-plans/new"
+        element={canAuthorPlans(role) ? <LessonPlanEditorPage /> : <Navigate to="/dashboard" replace />}
+      />
+      <Route
+        path="/dashboard/lesson-plans/:id"
+        element={canOpenLessonPlans(role) ? <LessonPlanDetailPage /> : <Navigate to="/dashboard" replace />}
+      />
+      <Route
+        path="/dashboard/lesson-plans/:id/edit"
+        element={canAuthorPlans(role) ? <LessonPlanEditorPage /> : <Navigate to="/dashboard" replace />}
       />
       <Route path="/dashboard/list/results" element={<ResultListPage />} />
       <Route

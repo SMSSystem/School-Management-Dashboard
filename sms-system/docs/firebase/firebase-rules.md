@@ -25,6 +25,20 @@ Reading a note's files is narrower than reading the note. One file by id (`allow
 
 - **Index:** `attachment.dataUrl` is exempt from automatic indexing in `firestore.indexes.json`, as rubric files' `file.dataUrl` is: nothing queries a file body. The exemption covers every `attachment` sub-collection, so lesson plans' files will share it (`LESSON_PLANS_FEATURE_SPEC.md` section 7.4).
 
+## Lesson plans (`lessonPlans/{id}`, `body/{docId}`, `attachment/{fileId}`, `lessonPlanSettings/template`)
+
+Staff only (`LESSON_PLANS_FEATURE_SPEC.md` section 8); students and parents never read a plan. Readers: administrators, the spectator, the author, and a senior teacher of the author's department when the author is a regular teacher (`lessonPlanReadableBy`, read rules only). The author creates their own plan as a draft, with their own role and department. One kind of change is checked per update, chosen from what the write changes (`lessonPlanUpdateAllowed`):
+
+- **edit**: the author, while the plan is a draft or returned; it may become Submitted (a teacher, stamping `submittedAt`) or Ready (an admin). Owner, review and confirmation fields never change.
+- **withdraw**: the author takes a submitted plan back to Draft.
+- **review**: an admin, or the narrow senior teacher, marks a submitted plan Reviewed or Returned with a comment, stamping who and when; never their own plan.
+- **confirm current**: an admin stamps that a plan is still current, changing nothing else.
+- **reflection flag**: the author marks `hasReflection` at any status.
+
+Delete: the author until the plan is Reviewed or Ready; an admin at any time. The same holds for the plan's body, reflection and file documents (`lessonPlanAuthorMayDelete`), so an author can't empty a reviewed plan. `body/current` is written in the same batch as the plan (`getAfter`), by its author, while the plan is new, a draft or returned; `body/reflection` by the author at any status (the first-lesson-date check is in the app only). `attachment/{fileId}` mirrors lesson-note files (used from LP3). The template is read by staff and the spectator and saved by an admin, one version at a time. Tested in `rules-tests/lessonPlans.rules.test.ts`.
+
+- **Indexes:** `teacherId`, `departmentId` + `teacherRole`, `status` + `departmentId` + `teacherRole`, and `status`, each with `firstLessonDate` descending.
+
 ## Rubric files (`rubrics/{id}` and `rubrics/{id}/file/current`)
 
 Design: [`RUBRICS_UPLOAD_SPEC.md`](../miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md) section 10.

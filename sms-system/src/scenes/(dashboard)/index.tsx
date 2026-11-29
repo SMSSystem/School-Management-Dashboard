@@ -101,20 +101,22 @@ export default function DashboardLayout({
   return (
     <SidebarContext.Provider value={{ collapsed, toggleSidebar, collapseForTour }}>
       <BrandApplicator />
-      <div className="h-dvh flex flex-col">
+      {/* Printing (a lesson plan's Print button) shows the page itself only: no header or sidebar, and no scroll box
+          cutting it off after one screen. */}
+      <div className="h-dvh flex flex-col print:block print:h-auto">
         <TopHeader
           onMenuClick={() => setDrawerOpen((open) => !open)}
           menuOpen={drawerOpen}
           menuButtonRef={menuButtonRef}
         />
-        <div className="relative flex flex-1 overflow-hidden bg-slate-50 dark:bg-slate-900">
+        <div className="relative flex flex-1 overflow-hidden bg-slate-50 dark:bg-slate-900 print:block print:overflow-visible print:bg-white">
           {/* Mobile drawer backdrop */}
           {isMobile && drawerOpen && (
             <button
               type="button"
               aria-label="Close navigation menu"
               onClick={closeDrawer}
-              className="fixed inset-0 top-14 z-40 bg-black/50 md:hidden"
+              className="fixed inset-0 top-14 z-40 bg-black/50 md:hidden print:hidden"
             />
           )}
 
@@ -135,6 +137,7 @@ export default function DashboardLayout({
               // md+: back in the flex row at its normal width
               "md:static md:z-auto md:flex-none md:max-w-none md:translate-x-0",
               "md:transition-[width]",
+              "print:hidden",
               collapsed ? "md:w-14" : "md:w-60",
             ].join(" ")}
           >
@@ -147,7 +150,7 @@ export default function DashboardLayout({
           </aside>
 
           {/* Main content */}
-          <main className="min-w-0 flex-1 overflow-auto pb-[var(--offline-banner-h,0px)] text-slate-900 dark:text-slate-100">
+          <main className="min-w-0 flex-1 overflow-auto pb-[var(--offline-banner-h,0px)] text-slate-900 dark:text-slate-100 print:overflow-visible print:pb-0">
             <NextStepViewport id="main-viewport">
               {children}
             </NextStepViewport>

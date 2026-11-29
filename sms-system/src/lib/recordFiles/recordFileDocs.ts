@@ -7,8 +7,8 @@ import type { ProcessedDocument } from "../documentUpload";
 // at the Realtime Database (up to 5MB), never both. firestore.rules enforces the same. Shared by every record that holds
 // files (LESSON_PLANS_FEATURE_SPEC.md section 7.4); lessonNoteFile.ts binds it to lesson notes.
 
-/** The collections whose records keep files in an `attachment` sub-collection. Lesson plans join it when they are built. */
-export type RecordFileCollection = "lessonNotes";
+/** The collections whose records keep files in an `attachment` sub-collection. */
+export type RecordFileCollection = "lessonNotes" | "lessonPlans";
 
 /** The attachment sub-document's fields for a file, embedded or by key. */
 export function attachmentData(
