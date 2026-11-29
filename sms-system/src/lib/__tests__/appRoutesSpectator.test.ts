@@ -62,6 +62,8 @@ describe("routes that keep redirecting a spectator (write tools and others)", ()
     "/dashboard/attendance/my",
     "/dashboard/attendance/child",
     "/dashboard/lesson-plans/new",
+    "/dashboard/lesson-plans/template",
+    "/dashboard/lesson-plans/outdated",
     "/dashboard/lesson-plans/:id/edit",
   ];
   it.each(REDIRECTING)("%s", (path) => {

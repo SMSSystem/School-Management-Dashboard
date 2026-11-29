@@ -8,6 +8,7 @@ import { preloadRegisterPages } from "@/routes/lazyPages";
 import { worksOffline } from "@/lib/offline/offlineStart";
 import { useOutboxSender } from "@/hooks/useOutboxSender";
 import AppVersionTag from "@/components/AppVersionTag";
+import { useLessonPlanReviewCount } from "@/hooks/useLessonPlanReviewCount";
 import { useNextStep } from "nextstepjs";
 import {
   ChevronDown,
@@ -37,6 +38,35 @@ interface MenuProps {
 // Collapsed/expanded state per group title, kept in sessionStorage (per tab,
 // cleared on logout with the other persisted filters). "1" = open, "0" = closed.
 const SIDEBAR_PERSIST_PAGE = "sidebar";
+
+// The items whose collapsed group shows a dot: an incomplete institution profile, and plans waiting for review.
+function attentionFor(profileIncomplete: boolean, reviewCount: number): ReadonlySet<string> {
+  const labels = new Set<string>();
+  if (profileIncomplete) labels.add("Institution Profile");
+  if (reviewCount > 0) labels.add("Lesson Plans");
+  return labels;
+}
+
+// The count of plans waiting for review on the Lesson Plans item: a number beside the label, or a dot on the icon when
+// the sidebar is collapsed. Screen readers hear it as words with the link's name. Nothing when none wait.
+function ReviewBadge({ count, collapsed }: { count: number; collapsed: boolean }) {
+  if (count <= 0) return null;
+  return (
+    <>
+      <span className="sr-only">({count} to review)</span>
+      {collapsed ? (
+        <span aria-hidden="true" className="absolute ml-4 -mt-4 h-2 w-2 rounded-full bg-amber-400" />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="ml-auto rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold leading-5 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100"
+        >
+          {count}
+        </span>
+      )}
+    </>
+  );
+}
 
 const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuProps) => {
   const { role, institution } = useAuth();
@@ -82,7 +112,9 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
     role === "institution_admin" &&
     institution != null &&
     !institution.profileComplete;
-  const attentionLabels = new Set(profileIncomplete ? ["Institution Profile"] : []);
+  // Plans waiting for review (an admin's or a senior teacher's, else 0): a count on the item, and the collapsed group's dot.
+  const reviewCount = useLessonPlanReviewCount();
+  const attentionLabels = attentionFor(profileIncomplete, reviewCount);
 
   return (
     <nav
@@ -190,6 +222,11 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                     {!collapsed && (
                       <span className="truncate leading-none">{item.label}</span>
                     )}
+
+                    <ReviewBadge
+                      count={item.badge === "lessonPlanReviews" ? reviewCount : 0}
+                      collapsed={collapsed}
+                    />
 
                     {item.href === "/dashboard/institution-profile" &&
                       profileIncomplete &&

@@ -7,6 +7,12 @@ import {
 } from "@/lib/lessonPlanForm";
 import { LESSON_PLAN_LIMITS as L } from "@/lib/lessonPlanLimits";
 import {
+  sectionShown,
+  type PlanTemplate,
+  type SectionKey,
+} from "@/lib/lessonPlanTemplate";
+import { formSectionHasContent } from "@/lib/lessonPlanDuplicate";
+import {
   INPUT_CLS,
   RowList,
   SectionFieldset,
@@ -14,19 +20,24 @@ import {
   TextRows,
 } from "./fields";
 
-// The plan's sections in the editor, in the order a teacher plans a lesson (LESSON_PLANS_FEATURE_SPEC.md section 3.2).
+// The plan's sections in the editor, in the order a teacher plans a lesson (LESSON_PLANS_FEATURE_SPEC.md section 3.2),
+// under the school template's headings. An optional section the school hides is left out, unless this plan already has
+// something in it, so nothing typed is ever lost.
 
 type Props = {
   values: PlanFormValues;
   errors: PlanFormErrors;
   set: (patch: Partial<PlanFormValues>) => void;
+  template: PlanTemplate;
 };
 
-function Activities({ values, errors, set }: Props) {
+const heading = (t: PlanTemplate, key: SectionKey) => t.sections[key].heading;
+
+function Activities({ values, errors, set, template }: Props) {
   const total = totalMinutes(values.activities);
   return (
     <SectionFieldset
-      title="Activities and procedures"
+      title={heading(template, "activities")}
       hint="How the lesson will be taught, in order, with the minutes each takes."
       error={errors.activities}
     >
@@ -94,10 +105,10 @@ function Activities({ values, errors, set }: Props) {
   );
 }
 
-function Resources({ values, errors, set }: Props) {
+function Resources({ values, errors, set, template }: Props) {
   return (
     <SectionFieldset
-      title="Resources"
+      title={heading(template, "resources")}
       hint="Books, handouts, technology, manipulatives and web links."
       error={errors.materials ?? errors.links}
     >
@@ -143,10 +154,10 @@ function Resources({ values, errors, set }: Props) {
   );
 }
 
-function Assessment({ values, errors, set }: Props) {
+function Assessment({ values, errors, set, template }: Props) {
   return (
     <SectionFieldset
-      title="Assessment"
+      title={heading(template, "assessment")}
       hint="How learning will be checked."
       error={errors.assessment ?? errors.successCriteria}
     >
@@ -188,13 +199,47 @@ function Assessment({ values, errors, set }: Props) {
   );
 }
 
-export default function SectionFields(props: Props) {
-  const { values, errors, set } = props;
+function Differentiation({ values, set, template }: Props) {
   const d = values.differentiation;
+  const labels = template.differentiationLabels;
+  return (
+    <SectionFieldset
+      title={heading(template, "differentiation")}
+      hint="How the lesson adapts for each group of learners."
+    >
+      <TextArea
+        label={labels.ready}
+        rows={2}
+        value={d.ready}
+        maxLength={L.longText}
+        onChange={(ready) => set({ differentiation: { ...d, ready } })}
+      />
+      <TextArea
+        label={labels.nearReady}
+        rows={2}
+        value={d.nearReady}
+        maxLength={L.longText}
+        onChange={(nearReady) => set({ differentiation: { ...d, nearReady } })}
+      />
+      <TextArea
+        label={labels.notReady}
+        rows={2}
+        value={d.notReady}
+        maxLength={L.longText}
+        onChange={(notReady) => set({ differentiation: { ...d, notReady } })}
+      />
+    </SectionFieldset>
+  );
+}
+
+export default function SectionFields(props: Props) {
+  const { values, errors, set, template } = props;
+  const shows = (key: SectionKey) =>
+    sectionShown(template, key, formSectionHasContent(values, key));
   return (
     <>
       <SectionFieldset
-        title="Learning objectives"
+        title={heading(template, "objectives")}
         hint="What students will learn. At least one."
         error={errors.objectives}
       >
@@ -207,7 +252,10 @@ export default function SectionFields(props: Props) {
           onChange={(objectives) => set({ objectives })}
         />
       </SectionFieldset>
-      <SectionFieldset title="Key concepts" error={errors.keyConcepts}>
+      <SectionFieldset
+        title={heading(template, "keyConcepts")}
+        error={errors.keyConcepts}
+      >
         <TextRows
           label="Concept"
           rows={values.keyConcepts}
@@ -217,61 +265,49 @@ export default function SectionFields(props: Props) {
           onChange={(keyConcepts) => set({ keyConcepts })}
         />
       </SectionFieldset>
-      <SectionFieldset title="Prior knowledge" error={errors.priorKnowledge}>
-        <TextArea
-          label="What students should already know"
-          value={values.priorKnowledge}
-          maxLength={L.longText}
-          onChange={(priorKnowledge) => set({ priorKnowledge })}
-        />
-      </SectionFieldset>
+      {shows("priorKnowledge") && (
+        <SectionFieldset
+          title={heading(template, "priorKnowledge")}
+          error={errors.priorKnowledge}
+        >
+          <TextArea
+            label="What students should already know"
+            value={values.priorKnowledge}
+            maxLength={L.longText}
+            onChange={(priorKnowledge) => set({ priorKnowledge })}
+          />
+        </SectionFieldset>
+      )}
       <Activities {...props} />
       <Resources {...props} />
       <Assessment {...props} />
-      <SectionFieldset
-        title="Differentiation"
-        hint="How the lesson adapts for each group of learners."
-      >
-        <TextArea
-          label="Ready"
-          rows={2}
-          value={d.ready}
-          maxLength={L.longText}
-          onChange={(ready) => set({ differentiation: { ...d, ready } })}
-        />
-        <TextArea
-          label="Near ready"
-          rows={2}
-          value={d.nearReady}
-          maxLength={L.longText}
-          onChange={(nearReady) =>
-            set({ differentiation: { ...d, nearReady } })
-          }
-        />
-        <TextArea
-          label="Not ready"
-          rows={2}
-          value={d.notReady}
-          maxLength={L.longText}
-          onChange={(notReady) => set({ differentiation: { ...d, notReady } })}
-        />
-      </SectionFieldset>
-      <SectionFieldset title="Homework and follow-up" error={errors.homework}>
-        <TextArea
-          label="What students do next"
-          value={values.homework}
-          maxLength={L.longText}
-          onChange={(homework) => set({ homework })}
-        />
-      </SectionFieldset>
-      <SectionFieldset title="Notes" error={errors.notes}>
-        <TextArea
-          label="Anything else"
-          value={values.notes}
-          maxLength={L.longText}
-          onChange={(notes) => set({ notes })}
-        />
-      </SectionFieldset>
+      {shows("differentiation") && <Differentiation {...props} />}
+      {shows("homework") && (
+        <SectionFieldset
+          title={heading(template, "homework")}
+          error={errors.homework}
+        >
+          <TextArea
+            label="What students do next"
+            value={values.homework}
+            maxLength={L.longText}
+            onChange={(homework) => set({ homework })}
+          />
+        </SectionFieldset>
+      )}
+      {shows("notes") && (
+        <SectionFieldset
+          title={heading(template, "notes")}
+          error={errors.notes}
+        >
+          <TextArea
+            label="Anything else"
+            value={values.notes}
+            maxLength={L.longText}
+            onChange={(notes) => set({ notes })}
+          />
+        </SectionFieldset>
+      )}
     </>
   );
 }

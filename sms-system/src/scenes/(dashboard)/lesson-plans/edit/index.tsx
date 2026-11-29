@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import RouteFallback from "@/components/RouteFallback";
 import NoDepartmentNotice from "@/components/NoDepartmentNotice";
 import { useAuth } from "@/lib/AuthContext";
@@ -8,6 +8,7 @@ import { calendarTermLabel } from "@/lib/lessonPlanWeek";
 import ScopeFields from "./ScopeFields";
 import SectionFields from "./SectionFields";
 import { useLessonPlanEditor } from "./useLessonPlanEditor";
+import ReviewNote from "../ReviewNote";
 
 // The lesson plan editor, a full page for a new plan or an edit (LESSON_PLANS_FEATURE_SPEC.md section 11.4). Saving needs
 // the internet and waits while offline; unsaved typing is kept on this tab and offered back after a reload or a lock, and
@@ -131,10 +132,36 @@ function CantEdit({
   );
 }
 
+const pageTitle = (editor: { editing: boolean; copying: boolean }) => {
+  if (editor.editing) return "Edit lesson plan";
+  return editor.copying ? "Copy of a lesson plan" : "New lesson plan";
+};
+
+// The page's heading, a note on a copy, and a returned plan's review comment above the form.
+function EditorIntro({
+  editor,
+}: {
+  editor: ReturnType<typeof useLessonPlanEditor>;
+}) {
+  return (
+    <>
+      <h1 className="text-xl font-semibold">{pageTitle(editor)}</h1>
+      {editor.copying && (
+        <p className="text-sm text-gray-600 dark:text-gray-300">
+          A copy of another plan. Add the lesson dates, check the classes, and
+          save it as a new plan.
+        </p>
+      )}
+      {editor.plan && <ReviewNote plan={editor.plan} />}
+    </>
+  );
+}
+
 const LessonPlanEditorPage = () => {
   const { id } = useParams<{ id: string }>();
+  const [params] = useSearchParams();
   const { role, institution } = useAuth();
-  const editor = useLessonPlanEditor(id);
+  const editor = useLessonPlanEditor(id, params.get("from") ?? undefined);
   const online = useDeviceOnline();
   useNavigationGuard(editor.dirty && !editor.saving, UNSAVED_MESSAGE);
   const termLabel = calendarTermLabel(institution?.calendarMode);
@@ -155,9 +182,7 @@ const LessonPlanEditorPage = () => {
       >
         ← {id ? "Back to the plan" : "Back to lesson plans"}
       </Link>
-      <h1 className="text-xl font-semibold">
-        {editor.editing ? "Edit lesson plan" : "New lesson plan"}
-      </h1>
+      <EditorIntro editor={editor} />
       {role !== "institution_admin" && <NoDepartmentNotice />}
       {editor.pendingDraft && (
         <DraftPrompt
@@ -180,6 +205,7 @@ const LessonPlanEditorPage = () => {
         values={editor.values}
         errors={editor.errors}
         set={editor.set}
+        template={editor.template}
       />
       <SaveBar
         editor={editor}

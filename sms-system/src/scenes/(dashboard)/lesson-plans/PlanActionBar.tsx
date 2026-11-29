@@ -10,11 +10,84 @@ import {
   withdrawLessonPlan,
   type PlanActor,
 } from "@/lib/lessonPlanSave";
+import { useRefreshLessonPlanReviewCount } from "@/hooks/useLessonPlanReviewCount";
+import PlanReviewActions from "./PlanReviewActions";
 
 const BTN =
   "inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 px-4 text-sm font-medium hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:hover:bg-gray-700";
 const PRIMARY =
   "inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-medium text-white bg-sky-700 hover:bg-sky-800 disabled:opacity-50";
+
+const auditedOf = (plan: LessonPlan) => ({
+  title: plan.title,
+  classNames: plan.classNames,
+  subjectName: plan.subjectName,
+});
+
+// The author's status changes: Submit for review (a teacher), Mark ready (an admin's own plan), and Withdraw. Submitting
+// and withdrawing change what waits for review, so the review count refreshes after them.
+function AuthorStatusButtons({
+  plan,
+  actions,
+  actor,
+  disabled,
+  run,
+}: {
+  plan: LessonPlan;
+  actions: PlanActions;
+  actor: PlanActor;
+  disabled: boolean;
+  run: (write: () => Promise<void>) => Promise<void>;
+}) {
+  const refreshCount = useRefreshLessonPlanReviewCount();
+  const audited = auditedOf(plan);
+  return (
+    <>
+      {actions.submit && (
+        <button
+          type="button"
+          className={PRIMARY}
+          disabled={disabled}
+          onClick={() =>
+            run(() =>
+              advanceLessonPlan(actor, plan.id, audited, "submitted").then(
+                refreshCount,
+              ),
+            )
+          }
+        >
+          Submit for review
+        </button>
+      )}
+      {actions.markReady && (
+        <button
+          type="button"
+          className={PRIMARY}
+          disabled={disabled}
+          onClick={() =>
+            run(() => advanceLessonPlan(actor, plan.id, audited, "ready"))
+          }
+        >
+          Mark ready
+        </button>
+      )}
+      {actions.withdraw && (
+        <button
+          type="button"
+          className={BTN}
+          disabled={disabled}
+          onClick={() =>
+            run(() =>
+              withdrawLessonPlan(actor, plan.id, audited).then(refreshCount),
+            )
+          }
+        >
+          Withdraw
+        </button>
+      )}
+    </>
+  );
+}
 
 // The detail page's actions, only those this person has now (lessonPlanStatus.ts mirrors the rules). Each write needs the
 // internet, so while offline the buttons wait and say why. Print is always there.
@@ -34,11 +107,7 @@ export default function PlanActionBar({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const audited = {
-    title: plan.title,
-    classNames: plan.classNames,
-    subjectName: plan.subjectName,
-  };
+  const audited = auditedOf(plan);
 
   const run = async (
     write: () => Promise<void>,
@@ -65,41 +134,25 @@ export default function PlanActionBar({
             Edit
           </Link>
         )}
-        {actions.submit && actor && (
-          <button
-            type="button"
-            className={PRIMARY}
+        {actor && (
+          <AuthorStatusButtons
+            plan={plan}
+            actions={actions}
+            actor={actor}
             disabled={!writes}
-            onClick={() =>
-              run(() => advanceLessonPlan(actor, plan.id, audited, "submitted"))
-            }
-          >
-            Submit for review
-          </button>
+            run={run}
+          />
         )}
-        {actions.markReady && actor && (
-          <button
-            type="button"
-            className={PRIMARY}
-            disabled={!writes}
-            onClick={() =>
-              run(() => advanceLessonPlan(actor, plan.id, audited, "ready"))
-            }
-          >
-            Mark ready
-          </button>
+        {actions.review && actor && (
+          <PlanReviewActions plan={plan} actor={actor} onChanged={onChanged} />
         )}
-        {actions.withdraw && actor && (
-          <button
-            type="button"
+        {actions.duplicate && (
+          <Link
+            to={`/dashboard/lesson-plans/new?from=${plan.id}`}
             className={BTN}
-            disabled={!writes}
-            onClick={() =>
-              run(() => withdrawLessonPlan(actor, plan.id, audited))
-            }
           >
-            Withdraw
-          </button>
+            Duplicate
+          </Link>
         )}
         <button type="button" className={BTN} onClick={() => window.print()}>
           Print

@@ -4,7 +4,7 @@
 
 import { Navigate, Route } from "react-router-dom";
 import type { Role } from "@/lib/firebase";
-import { canAuthorPlans } from "@/lib/lessonPlanStatus";
+import { canAuthorPlans, canManagePlans } from "@/lib/lessonPlanStatus";
 import {
   canOpenLessonPlans,
   canOpenRubrics,
@@ -30,6 +30,8 @@ import {
   LessonPlansPage,
   LessonPlanDetailPage,
   LessonPlanEditorPage,
+  LessonPlanTemplatePage,
+  OutdatedPlansPage,
   ResultListPage,
   GradebookPage,
   TermListPage,
@@ -167,6 +169,14 @@ export function academicRoutes(role: Role | null) {
       <Route
         path="/dashboard/lesson-plans/new"
         element={canAuthorPlans(role) ? <LessonPlanEditorPage /> : <Navigate to="/dashboard" replace />}
+      />
+      <Route
+        path="/dashboard/lesson-plans/template"
+        element={canManagePlans(role) ? <LessonPlanTemplatePage /> : <Navigate to="/dashboard" replace />}
+      />
+      <Route
+        path="/dashboard/lesson-plans/outdated"
+        element={canManagePlans(role) ? <OutdatedPlansPage /> : <Navigate to="/dashboard" replace />}
       />
       <Route
         path="/dashboard/lesson-plans/:id"

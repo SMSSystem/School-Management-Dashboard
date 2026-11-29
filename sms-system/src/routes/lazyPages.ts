@@ -79,6 +79,8 @@ const load = {
   LessonPlansPage: () => import("@/scenes/(dashboard)/lesson-plans"),
   LessonPlanDetailPage: () => import("@/scenes/(dashboard)/lesson-plans/[id]"),
   LessonPlanEditorPage: () => import("@/scenes/(dashboard)/lesson-plans/edit"),
+  LessonPlanTemplatePage: () => import("@/scenes/(dashboard)/lesson-plans/template"),
+  OutdatedPlansPage: () => import("@/scenes/(dashboard)/lesson-plans/outdated"),
 };
 
 export const TeacherListPage = lazy(load.TeacherListPage);
@@ -148,6 +150,8 @@ export const LessonNotesPage = lazy(load.LessonNotesPage);
 export const LessonPlansPage = lazy(load.LessonPlansPage);
 export const LessonPlanDetailPage = lazy(load.LessonPlanDetailPage);
 export const LessonPlanEditorPage = lazy(load.LessonPlanEditorPage);
+export const LessonPlanTemplatePage = lazy(load.LessonPlanTemplatePage);
+export const OutdatedPlansPage = lazy(load.OutdatedPlansPage);
 
 // Sidebar link (href) -> loader. Only routes without a URL parameter can be linked from the sidebar.
 const ROUTE_LOADERS = {

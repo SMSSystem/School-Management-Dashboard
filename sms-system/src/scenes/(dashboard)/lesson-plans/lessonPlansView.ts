@@ -4,23 +4,28 @@ import type { LessonPlan } from "@/hooks/useLessonPlans";
 // The Lesson Plans list's rules that need no screen (LESSON_PLANS_FEATURE_SPEC.md section 11.2): which tabs a role has,
 // which plans each tab shows, the filters, and the options they offer. Pure.
 
-export type PlanTab = "mine" | "department" | "all";
+export type PlanTab = "mine" | "review" | "department" | "all";
 
 export const TAB_LABEL: Record<PlanTab, string> = {
   mine: "My plans",
+  review: "To review",
   department: "My department",
   all: "All plans",
 };
+
+/** The id of a tab, and of the panel the tabs control, which tie them together for assistive technology. */
+export const tabId = (t: PlanTab) => `lesson-plans-tab-${t}`;
+export const PANEL_ID = "lesson-plans-panel";
 
 /** The tabs a role sees, in order; the first is where the page opens. */
 export function tabsFor(role: string | null): PlanTab[] {
   switch (role) {
     case "institution_admin":
-      return ["mine", "all"];
+      return ["mine", "review", "all"];
     case "spectator":
       return ["all"];
     case "senior_teacher":
-      return ["mine", "department"];
+      return ["mine", "review", "department"];
     case "regular_teacher":
       return ["mine"];
     default:
@@ -44,6 +49,10 @@ export function nextTabIndex(
   if (key === "End") return count - 1;
   return null;
 }
+
+/** Which plans a tab reads: the To review tab its own query (only while open), every other tab the main list. */
+export const scopeFor = (tab: PlanTab): "main" | "review" =>
+  tab === "review" ? "review" : "main";
 
 /** A tab from the URL, if this role has it; otherwise the role's first tab. */
 export function chosenTab(
@@ -103,8 +112,10 @@ export function parsePlanFilters(raw: string): PlanFilters {
   return out;
 }
 
+// The To review tab loads only plans waiting for this person's review (useLessonPlans' "review" scope), so it shows them
+// all, as the All tab does.
 const inTab = (plan: LessonPlan, tab: PlanTab, uid: string) =>
-  tab === "all"
+  tab === "all" || tab === "review"
     ? true
     : tab === "mine"
       ? plan.teacherId === uid

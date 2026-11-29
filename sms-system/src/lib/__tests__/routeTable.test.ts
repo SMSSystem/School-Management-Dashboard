@@ -46,6 +46,8 @@ const EXPECTED: Record<string, 'guarded' | 'open'> = {
   '/dashboard/list/lesson-notes': 'guarded',
   '/dashboard/lesson-plans': 'guarded',
   '/dashboard/lesson-plans/new': 'guarded',
+  '/dashboard/lesson-plans/template': 'guarded',
+  '/dashboard/lesson-plans/outdated': 'guarded',
   '/dashboard/lesson-plans/:id': 'guarded',
   '/dashboard/lesson-plans/:id/edit': 'guarded',
   '/dashboard/list/results': 'open',

@@ -48,6 +48,8 @@ export type MenuItem = {
   href: string;
   visible: string[];
   id?: string;
+  /** A live count shown on the item: the lesson plans waiting for this person's review (O6). */
+  badge?: "lessonPlanReviews";
 };
 
 export type MenuSection = {
@@ -176,6 +178,7 @@ export const menuSections: MenuSection[] = [
         Icon: NotebookPen,
         label: "Lesson Plans",
         href: "/dashboard/lesson-plans",
+        badge: "lessonPlanReviews",
         visible: [
           "institution_admin",
           "spectator",

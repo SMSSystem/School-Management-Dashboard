@@ -1,4 +1,6 @@
 import { Presentation, ClipboardList, BarChart2, LayoutGrid } from "lucide-react";
+import { useLessonPlanReviewCount } from "@/hooks/useLessonPlanReviewCount";
+import { reviewPlansAction } from "./reviewPlansAction";
 import QuickActionsPanel, {
   PURPLE_CARD,
   SKY_CARD,
@@ -37,6 +39,9 @@ const quickActions: QuickAction[] = [
   },
 ];
 
-const SeniorTeacherQuickActions = () => <QuickActionsPanel actions={quickActions} />;
+const SeniorTeacherQuickActions = () => {
+  const reviewCount = useLessonPlanReviewCount();
+  return <QuickActionsPanel actions={[...quickActions, reviewPlansAction(reviewCount)]} />;
+};
 
 export default SeniorTeacherQuickActions;
