@@ -312,6 +312,7 @@ Spark limits: 50,000 reads, 20,000 writes and 20,000 deletes a day; 1 GiB of Fir
 - `/dashboard/lesson-plans/new` and `/dashboard/lesson-plans/:id/edit`: a full-page editor. It is not a modal: the form is long and works better on phones.
 - `/dashboard/lesson-plans/:id`: the detail page.
 - `/dashboard/lesson-plans/outdated`: the admin confirm screen.
+- `/dashboard/lesson-plans/template`: the admin template page (LP2).
 
 The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` and `spectator`; the edit and confirm routes leave out the spectator. The sidebar item "Lesson Plans" goes in **CURRICULUM**, after Classes, with the review badge for admins and senior teachers. The pages follow the Schedule layout: a scene folder, a data hook, a pure view file, and page state in the URL (checked, never holding a student id).
 
