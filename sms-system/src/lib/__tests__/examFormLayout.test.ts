@@ -30,15 +30,9 @@ function scope(variant?: 'roomy') {
   function Harness() {
     const { register, setValue, formState } = useForm<{ termId: string }>();
     return createElement(TermSubjectClassTeacherFields<{ termId: string }>, {
-      register,
-      setValue,
-      errors: formState.errors,
-      terms: [{ id: 't', name: 'Term 1' }],
-      subjects: [],
-      classOptions: [],
-      teacherOptions: [],
-      isTeacherRole: false,
-      lockedTeacherName: '',
+      form: { register, setValue, errors: formState.errors },
+      options: { terms: [{ id: 't', name: 'Term 1' }], subjects: [], classes: [], teachers: [] },
+      lockedTeacher: null,
       variant,
     });
   }
@@ -59,8 +53,9 @@ describe('the shared fields', () => {
     expect(roomy).not.toContain('w-full md:w-1/4');
   });
 
-  it('give the term, subject, class and teacher labelled fields in the roomy look only', () => {
-    expect(scope()).not.toContain('for="termId"');
+  it('give the term, subject, class and teacher labelled fields in both looks, the roomy one with its own classes', () => {
+    // Clean-up C3: the plain look ties its labels too, so a screen reader names every dropdown (owner's choice).
+    expect(scope()).toContain('for="termId"');
     const roomy = scope('roomy');
     for (const id of ['termId', 'subjectId', 'classId', 'teacherId']) {
       expect(roomy).toContain(`for="${id}"`);

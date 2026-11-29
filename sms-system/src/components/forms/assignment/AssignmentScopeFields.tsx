@@ -37,16 +37,9 @@ export function AssignmentScopeFields({
     />
 
     <TermSubjectClassTeacherFields
-      register={register}
-      setValue={setValue}
-      errors={errors}
-      terms={terms}
-      subjects={subjects}
-      classOptions={classOptions}
-      teacherOptions={teacherOptions}
-      isTeacherRole={isTeacherRole}
-      lockedTeacherName={lockedTeacherName}
-      values={values}
+      form={{ register, setValue, errors, values }}
+      options={{ terms, subjects, classes: classOptions, teachers: teacherOptions }}
+      lockedTeacher={isTeacherRole ? lockedTeacherName : null}
     />
 
     <InputField

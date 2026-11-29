@@ -188,17 +188,15 @@ const ExamForm = ({
 
       <FormSection title="Exam details">
         <TermSubjectClassTeacherFields
-          register={register}
-          setValue={setValue}
-          errors={errors}
-          terms={terms}
-          subjects={subjects}
-          classOptions={classOptions}
-          teacherOptions={teacherOptions}
-          isTeacherRole={isTeacherRole}
-          lockedTeacherName={lockedTeacherName}
+          form={{
+            register,
+            setValue,
+            errors,
+            values: { termId: watch("termId"), subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") },
+          }}
+          options={{ terms, subjects, classes: classOptions, teachers: teacherOptions }}
+          lockedTeacher={isTeacherRole ? lockedTeacherName : null}
           variant="roomy"
-          values={{ termId: watch("termId"), subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") }}
         />
         <InputField label="Date" name="date" type="date" register={register} error={errors.date} variant="roomy" />
         <InputField label="Start Time (optional)" name="startTime" type="time" register={register} error={errors.startTime} variant="roomy" />

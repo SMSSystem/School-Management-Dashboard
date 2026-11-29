@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import InputField from "../InputField";
 import ScopePickers from "./ScopePickers";
+import { SCOPE_FIELDS, scopeDefaults, scopeValues } from "@/lib/scopePickerValues";
 import { db, type GradingSystem } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { onLoadError } from "@/lib/reportError";
@@ -68,9 +69,12 @@ const ResultForm = ({
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
-  } = useForm({
+  } = useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({
     resolver: zodResolver(schema),
+    // The pickers show these from the start, so an edit shows its saved scope even before the lists load.
+    defaultValues: scopeDefaults(data),
   });
 
   // Fetch the institution's grading system
@@ -224,15 +228,8 @@ const ResultForm = ({
       <div className="flex justify-between flex-wrap gap-4">
 
         <ScopePickers
-          register={register}
-          setValue={setValue}
-          errors={errors}
-          data={data}
-          subjects={liveSubjects}
-          terms={liveTerms}
-          classes={liveClasses}
-          students={liveStudents}
-          studentOptions={studentOptions}
+          form={{ register, setValue, errors, values: scopeValues(watch([...SCOPE_FIELDS])) }}
+          options={{ subjects: liveSubjects, terms: liveTerms, classes: liveClasses, students: liveStudents, studentOptions }}
           studentHasNoClass={studentHasNoClass}
           onSubjectChange={(id) => setSelectedSubject(liveSubjects.find((s) => s.id === id) ?? null)}
           onStudentChosen={(hasClass) => setStudentHasNoClass(!hasClass)}

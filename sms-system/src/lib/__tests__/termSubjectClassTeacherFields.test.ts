@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import TermSubjectClassTeacherFields from '../../components/forms/TermSubjectClassTeacherFields';
 import examFormRaw from '../../components/forms/ExamForm.tsx?raw';
 import scopeFieldsRaw from '../../components/forms/assignment/AssignmentScopeFields.tsx?raw';
+import { flat } from './sourceText';
 
 // The Term, Subject, Class and Teacher fields of the Exam form and the Assignment form were two copies of ~100
 // lines. The browser comparison (the Add exam form's HTML at seven states for an administrator and both teachers,
@@ -24,7 +25,15 @@ const props = {
   isTeacherRole: false,
   lockedTeacherName: 'Mr Locked',
 };
-const html = (over: Record<string, unknown> = {}) => renderToStaticMarkup(createElement(TermSubjectClassTeacherFields, { ...props, ...over } as never));
+// The component takes its props grouped (form, options, lockedTeacher; clean-up C3); these tests keep the flat names.
+const grouped = (p: Record<string, unknown>) => ({
+  form: { register: p.register, setValue: p.setValue, errors: p.errors, values: p.values },
+  options: { terms: p.terms, subjects: p.subjects, classes: p.classOptions, teachers: p.teacherOptions },
+  lockedTeacher: p.isTeacherRole ? p.lockedTeacherName : null,
+  variant: p.variant,
+});
+const html = (over: Record<string, unknown> = {}) =>
+  renderToStaticMarkup(createElement(TermSubjectClassTeacherFields, grouped({ ...props, ...over }) as never));
 
 describe('TermSubjectClassTeacherFields markup', () => {
   it('lists Term, Subject, Class and Teacher in that order, each with its placeholder and options', () => {
@@ -84,6 +93,26 @@ describe('the two forms', () => {
   });
 });
 
+describe('every field is named for screen readers', () => {
+  // Clean-up C3: each label is tied to its select (or the locked teacher's box) in both looks.
+  it('ties each label to its field, in the plain and the roomy look', () => {
+    for (const variant of [undefined, 'roomy']) {
+      for (const isTeacherRole of [false, true]) {
+        const out = html({ variant, isTeacherRole });
+        for (const id of ['termId', 'subjectId', 'classId', 'teacherId']) {
+          expect(out, `${variant} ${isTeacherRole} ${id}`).toContain(`for="${id}"`);
+          expect(out, `${variant} ${isTeacherRole} ${id}`).toContain(`id="${id}"`);
+        }
+      }
+    }
+  });
+
+  it('replaces the two teacher props with one locked name, or null', () => {
+    expect(lf(examFormRaw)).toContain('lockedTeacher={isTeacherRole ? lockedTeacherName : null}');
+    expect(lf(scopeFieldsRaw)).toContain('lockedTeacher={isTeacherRole ? lockedTeacherName : null}');
+  });
+});
+
 describe('the values an edit opens with', () => {
   // react-hook-form sets a select's value once, when it registers; an option list that arrived later left Subject and
   // Class showing their placeholders on an edit. Given the form's values, each select shows its own.
@@ -95,7 +124,9 @@ describe('the values an edit opens with', () => {
   });
 
   it('is passed by both forms', () => {
-    expect(lf(examFormRaw)).toContain('values={{ termId: watch("termId"), subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") }}');
-    expect(lf(scopeFieldsRaw)).toContain('values={values}');
+    expect(flat(examFormRaw)).toContain(
+      flat('values: { termId: watch("termId"), subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") }'),
+    );
+    expect(flat(scopeFieldsRaw)).toContain(flat('form={{ register, setValue, errors, values }}'));
   });
 });
