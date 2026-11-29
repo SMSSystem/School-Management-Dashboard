@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   ACTIVITY_PHASES,
   emptyActivity,
@@ -33,7 +34,13 @@ type Props = {
 
 const heading = (t: PlanTemplate, key: SectionKey) => t.sections[key].heading;
 
-function Activities({ values, errors, set, template }: Props) {
+function Activities(
+  props: Props & {
+    /** A note when the activities run longer than the chosen slot. */
+    minutesNote?: string | null;
+  },
+) {
+  const { values, errors, set, template } = props;
   const total = totalMinutes(values.activities);
   return (
     <SectionFieldset
@@ -100,12 +107,23 @@ function Activities({ values, errors, set, template }: Props) {
         aria-live="polite"
       >
         Total: {total} minutes
+        {props.minutesNote && (
+          <span className="block text-amber-800 dark:text-amber-200">
+            {props.minutesNote}
+          </span>
+        )}
       </p>
     </SectionFieldset>
   );
 }
 
-function Resources({ values, errors, set, template }: Props) {
+function Resources(
+  props: Props & {
+    /** The files and linked records, shown inside Resources. */
+    resourcesExtra?: ReactNode;
+  },
+) {
+  const { values, errors, set, template } = props;
   return (
     <SectionFieldset
       title={heading(template, "resources")}
@@ -150,6 +168,7 @@ function Resources({ values, errors, set, template }: Props) {
           </div>
         )}
       />
+      {props.resourcesExtra}
     </SectionFieldset>
   );
 }
@@ -232,8 +251,19 @@ function Differentiation({ values, set, template }: Props) {
   );
 }
 
-export default function SectionFields(props: Props) {
-  const { values, errors, set, template } = props;
+export default function SectionFields({
+  resourcesExtra,
+  homeworkExtra,
+  minutesNote,
+  ...base
+}: Props & {
+  resourcesExtra?: ReactNode;
+  /** The homework's assignment, shown inside Homework. */
+  homeworkExtra?: ReactNode;
+  minutesNote?: string | null;
+}) {
+  const { values, errors, set, template } = base;
+  const props = base;
   const shows = (key: SectionKey) =>
     sectionShown(template, key, formSectionHasContent(values, key));
   return (
@@ -278,8 +308,8 @@ export default function SectionFields(props: Props) {
           />
         </SectionFieldset>
       )}
-      <Activities {...props} />
-      <Resources {...props} />
+      <Activities {...props} minutesNote={minutesNote} />
+      <Resources {...props} resourcesExtra={resourcesExtra} />
       <Assessment {...props} />
       {shows("differentiation") && <Differentiation {...props} />}
       {shows("homework") && (
@@ -293,6 +323,7 @@ export default function SectionFields(props: Props) {
             maxLength={L.longText}
             onChange={(homework) => set({ homework })}
           />
+          {homeworkExtra}
         </SectionFieldset>
       )}
       {shows("notes") && (

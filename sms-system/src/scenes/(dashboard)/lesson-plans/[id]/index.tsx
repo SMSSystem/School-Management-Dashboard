@@ -9,6 +9,8 @@ import { useLessonPlanTemplate } from "@/hooks/useLessonPlanTemplate";
 import { useLessonPlanOutdated } from "@/hooks/useLessonPlanOutdated";
 import OutdatedChip from "../OutdatedChip";
 import ReviewNote from "../ReviewNote";
+import PlanFilesList from "../PlanFilesList";
+import PlanReflection from "../PlanReflection";
 import StatusChip from "../StatusChip";
 import PlanSections from "../PlanSections";
 import PlanActionBar from "../PlanActionBar";
@@ -38,6 +40,14 @@ function Facts({
       plan.lessonDates.map(shortDate).join("; "),
     ],
     ["Week", plan.week > 0 ? String(plan.week) : "—"],
+    ...(plan.slotLabels?.length
+      ? [
+          [
+            plan.slotLabels.length > 1 ? "Timetable slots" : "Timetable slot",
+            plan.slotLabels.join("; "),
+          ] as [string, string],
+        ]
+      : []),
     ["Teacher", plan.teacherName],
   ];
   return (
@@ -55,7 +65,7 @@ function Facts({
 const LessonPlanDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const auth = useAuth();
-  const { plan, body, loading, error, reload } = useLessonPlan(id);
+  const { plan, body, reflection, loading, error, reload } = useLessonPlan(id);
   usePrintInLightMode();
   const { template } = useLessonPlanTemplate();
   const outdated = useLessonPlanOutdated();
@@ -113,7 +123,26 @@ const LessonPlanDetailPage = () => {
           onChanged={reload}
         />
       </header>
-      <PlanSections body={body} template={template} />
+      <PlanSections
+        body={body}
+        template={template}
+        files={
+          plan.attachments.length > 0 ? (
+            <PlanFilesList
+              planId={plan.id}
+              planTitle={plan.title}
+              files={plan.attachments}
+            />
+          ) : undefined
+        }
+      />
+      <PlanReflection
+        plan={plan}
+        reflection={reflection}
+        template={template}
+        actor={actor}
+        onSaved={reload}
+      />
     </article>
   );
 };
