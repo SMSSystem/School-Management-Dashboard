@@ -217,6 +217,7 @@ describe("the editor's values", () => {
         classNames: { c1: "5A", c2: "5B" },
         termName: "Term 1",
         termStartDate: "2026-09-07",
+        templateVersion: 3,
       }),
     ).toEqual({
       title: "Fractions",
@@ -229,6 +230,7 @@ describe("the editor's values", () => {
       lessonDates: ["2026-09-14", "2026-09-15"],
       firstLessonDate: "2026-09-14",
       week: 2,
+      templateVersion: 3,
     });
   });
 
@@ -275,6 +277,12 @@ describe("the tab draft", () => {
     });
     const key = lessonPlanDraftKey("u1", null);
     expect(key).toBe("lesson_plan_draft:u1:new");
+    expect(lessonPlanDraftKey("u1", null, "p9")).toBe(
+      "lesson_plan_draft:u1:copy-p9",
+    );
+    expect(lessonPlanDraftKey("u1", "p1", "p9")).toBe(
+      "lesson_plan_draft:u1:p1",
+    );
     expect(writeLessonPlanDraft(key, emptyPlanForm(), 42)).toBe(true);
     expect(readLessonPlanDraft(key)).toEqual({
       savedAt: 42,

@@ -267,6 +267,8 @@ export function planScopeFields(
     classNames: Record<string, string>;
     termName: string;
     termStartDate?: string;
+    /** The school template's version now; a plan saved with it is no longer outdated by an older template (O8). */
+    templateVersion?: number;
   },
 ) {
   const lessonDates = cleanDates(v.lessonDates);
@@ -282,6 +284,7 @@ export function planScopeFields(
     lessonDates,
     firstLessonDate,
     week: lessonPlanWeek(firstLessonDate, names.termStartDate) ?? 0,
+    templateVersion: names.templateVersion ?? 0,
   };
 }
 

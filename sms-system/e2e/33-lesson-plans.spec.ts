@@ -1,7 +1,7 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { dismissTourIfPresent, forceLiveData, login, todayISO } from './helpers';
-import { HAS_ADMIN_SDK, db, institutionId } from './lesson-notes-support';
+import { HAS_ADMIN_SDK, db, institutionId, userByEmail } from './lesson-notes-support';
 
 // Lesson Plans core (docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md, LP1), driven against the live QA
 // institution. A teacher writes a plan, saves it as a draft, submits and withdraws it, and deletes it; an admin writes
@@ -12,6 +12,7 @@ import { HAS_ADMIN_SDK, db, institutionId } from './lesson-notes-support';
 const INSTITUTION_NAME = process.env.QA_INSTITUTION_NAME;
 const TEACHER = { email: process.env.QA_LESSONS_TEACHER_EMAIL, password: process.env.QA_LESSONS_TEACHER_PASSWORD };
 const ADMIN = { email: process.env.QA_ADMIN_EMAIL, password: process.env.QA_ADMIN_PASSWORD };
+const SENIOR = { email: process.env.QA_SENIOR_TEACHER_EMAIL, password: process.env.QA_SENIOR_TEACHER_PASSWORD };
 const SPECTATOR = { email: process.env.QA_SPECTATOR_EMAIL, password: process.env.QA_SPECTATOR_PASSWORD };
 const PLAN_PREFIX = 'QA Lesson Plan';
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -54,7 +55,7 @@ async function chooseSubjectWithClass(page: Page) {
 }
 
 /** Fills the fields a plan needs and leaves the rest blank. Skips the test when the QA data can't support a plan. */
-async function fillMinimalPlan(page: Page, title: string, termLabel = /^(Term|Time block)$/) {
+async function fillMinimalPlan(page: Page, title: string, termLabel = /^(Term|Time block)$/): Promise<string> {
   await expect(page.getByRole('heading', { level: 1, name: 'New lesson plan' })).toBeVisible({ timeout: 25_000 });
   await page.getByLabel('Title', { exact: true }).fill(title);
   test.skip(!(await chooseSubjectWithClass(page)), 'No subject offers this person a class in the QA institution');
@@ -66,6 +67,23 @@ async function fillMinimalPlan(page: Page, title: string, termLabel = /^(Term|Ti
   await term.selectOption(termValues[0]);
   await page.getByLabel('Lesson date 1', { exact: true }).fill(todayISO());
   await page.getByLabel('Objective 1', { exact: true }).fill('Add two fractions with unlike denominators');
+  return termValues[0];
+}
+
+/** A signed-in page in its own browser context, so a teacher and an admin can act on the same plan in one test. */
+async function pageFor(browser: Browser, who: Who): Promise<Page> {
+  const context = await browser.newContext();
+  await forceLiveData(context);
+  const page = await context.newPage();
+  await signIn(page, who);
+  return page;
+}
+
+// The school template this spec edits is removed afterwards (the rules never let the app delete it), so QA goes back
+// to the built-in template.
+async function removeQaTemplate(): Promise<void> {
+  if (!HAS_ADMIN_SDK) return;
+  await db().collection('institutions').doc(await institutionId()).collection('lessonPlanSettings').doc('template').delete();
 }
 
 async function expectStatus(page: Page, label: string) {
@@ -93,6 +111,7 @@ test.beforeEach(() => {
 
 test.afterAll(async () => {
   await sweepQaPlans();
+  await removeQaTemplate();
 });
 
 test.describe('teacher', () => {
@@ -194,6 +213,131 @@ test.describe('admin', () => {
     await page.emulateMedia({ media: 'screen' });
     // An admin may delete a plan at any status.
     await deleteFromDetail(page);
+  });
+});
+
+// LP2 (LESSON_PLANS_FEATURE_SPEC.md sections 4, 6 and 7.6): review and return, the review count, Duplicate, the school
+// template and the outdated check, as one story across a teacher's and an admin's sessions.
+test.describe('review, duplicate, template and outdated', () => {
+  test.beforeEach(() => {
+    test.skip(!TEACHER.email || !ADMIN.email || !HAS_ADMIN_SDK, 'Teacher, admin or service account missing');
+  });
+
+  test('a teacher submits, an admin returns and then reviews, and an admin confirms an outdated plan', async ({ browser }) => {
+    test.setTimeout(420_000);
+    const teacher = await pageFor(browser, TEACHER);
+    const title = `${PLAN_PREFIX} review ${Date.now()}`;
+    await teacher.goto(`${LIST}/new`);
+    const termId = await fillMinimalPlan(teacher, title);
+    await teacher.getByRole('button', { name: 'Save and submit for review' }).click();
+    await expect(teacher.getByRole('heading', { level: 1, name: title })).toBeVisible({ timeout: 25_000 });
+    await expectStatus(teacher, 'Submitted');
+    const planUrl = teacher.url();
+
+    // The admin sees it waiting: the sidebar count, the To review tab, and the plan in it.
+    const admin = await pageFor(browser, ADMIN);
+    await expect(admin.locator('#tour-sidebar').getByRole('link', { name: /Lesson Plans \(\d+ to review\)/ })).toBeAttached({
+      timeout: 25_000,
+    });
+    await admin.goto(`${LIST}?tab=review`);
+    await expect(admin.getByRole('tab', { name: /To review/, selected: true })).toBeVisible({ timeout: 25_000 });
+    await admin.locator('main').getByRole('link', { name: title }).first().click();
+
+    // Returning needs a comment.
+    await admin.getByRole('button', { name: 'Return with comment' }).click();
+    const dialog = admin.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Return with comment' }).click();
+    await expect(dialog.getByText('Write a comment so the author knows what to change.')).toBeVisible();
+    await dialog.getByLabel('What should the author change?').fill('Add the minutes for each activity.');
+    await dialog.getByRole('button', { name: 'Return with comment' }).click();
+    await expectStatus(admin, 'Returned');
+    await expect(admin.getByText('Add the minutes for each activity.')).toBeVisible();
+
+    // The teacher sees the comment, edits and submits again.
+    await teacher.goto(planUrl);
+    await expect(teacher.getByText('Add the minutes for each activity.')).toBeVisible({ timeout: 25_000 });
+    await teacher.getByRole('link', { name: 'Edit', exact: true }).click();
+    await expect(teacher.getByText('Add the minutes for each activity.')).toBeVisible({ timeout: 25_000 });
+    await teacher.getByRole('button', { name: 'Save and submit for review' }).click();
+    await expectStatus(teacher, 'Submitted');
+
+    // The admin marks it reviewed, with no note.
+    await admin.goto(planUrl);
+    await admin.getByRole('button', { name: 'Mark reviewed' }).click();
+    await admin.getByRole('dialog').getByRole('button', { name: 'Mark reviewed' }).click();
+    await expectStatus(admin, 'Reviewed');
+
+    // Duplicate opens a copy with no dates.
+    await teacher.goto(planUrl);
+    await teacher.getByRole('link', { name: 'Duplicate' }).click();
+    await expect(teacher.getByRole('heading', { level: 1, name: 'Copy of a lesson plan' })).toBeVisible({ timeout: 25_000 });
+    await expect(teacher.getByLabel('Title', { exact: true })).toHaveValue(title);
+    await expect(teacher.getByLabel('Lesson date 1', { exact: true })).toHaveValue('');
+
+    // A template change renames a heading and marks the plan as written with an older template.
+    await admin.goto(`${LIST}/template`);
+    const firstHeading = admin.getByLabel('Learning objectives: heading', { exact: true });
+    await expect(firstHeading).toBeVisible({ timeout: 25_000 });
+    await firstHeading.fill('QA goals');
+    await admin.getByRole('button', { name: 'Save template' }).click();
+    await expect(admin.getByText(/^Saved as version \d+\.$/)).toBeVisible({ timeout: 25_000 });
+    await admin.goto(planUrl);
+    await expect(admin.getByRole('heading', { level: 2, name: 'QA goals' })).toBeVisible({ timeout: 25_000 });
+    await expect(admin.getByText(/Outdated: .*written with an older template/)).toBeVisible();
+    await expectNoViolations(admin);
+
+    // The admin confirms it on the outdated screen, and it leaves the list.
+    await admin.goto(`${LIST}/outdated`);
+    await admin.getByLabel(/^(Term|Time block)$/).selectOption(termId);
+    const row = admin.getByRole('checkbox', { name: new RegExp(title) });
+    await expect(row).toBeVisible({ timeout: 25_000 });
+    await expectNoViolations(admin);
+    await row.check();
+    await admin.getByRole('button', { name: 'Confirm 1 plan still current' }).click();
+    await admin.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expect(admin.getByText('Confirmed 1 plan as current.')).toBeVisible({ timeout: 25_000 });
+    await expect(row).toHaveCount(0, { timeout: 25_000 });
+
+    await teacher.context().close();
+    await admin.context().close();
+  });
+});
+
+// A senior teacher reviews their own department's regular teachers' plans (L3, the narrow rule): the count, the To
+// review tab and a return, on live data, so the department queries and their indexes are checked end to end.
+test.describe('senior teacher review', () => {
+  test('sees a department plan waiting, and returns it with a comment', async ({ browser }) => {
+    test.skip(!TEACHER.email || !SENIOR.email || !SENIOR.password || !HAS_ADMIN_SDK, 'Teacher, senior teacher or service account missing');
+    const [author, senior] = await Promise.all([userByEmail(TEACHER.email!), userByEmail(SENIOR.email!)]);
+    test.skip(
+      !author.departmentId || author.departmentId !== senior.departmentId || senior.role !== 'senior_teacher',
+      'The QA senior teacher is not in the lessons teacher\'s department',
+    );
+    test.setTimeout(300_000);
+
+    const teacher = await pageFor(browser, TEACHER);
+    const title = `${PLAN_PREFIX} senior ${Date.now()}`;
+    await teacher.goto(`${LIST}/new`);
+    await fillMinimalPlan(teacher, title);
+    await teacher.getByRole('button', { name: 'Save and submit for review' }).click();
+    await expectStatus(teacher, 'Submitted');
+
+    const reviewer = await pageFor(browser, SENIOR);
+    await expect(reviewer.locator('#tour-sidebar').getByRole('link', { name: /Lesson Plans \(\d+ to review\)/ })).toBeAttached({
+      timeout: 25_000,
+    });
+    await reviewer.goto(`${LIST}?tab=review`);
+    await expect(reviewer.getByRole('tab', { name: /To review \(\d+\)/, selected: true })).toBeVisible({ timeout: 25_000 });
+    await reviewer.locator('main').getByRole('link', { name: title }).first().click();
+    await reviewer.getByRole('button', { name: 'Return with comment' }).click();
+    const dialog = reviewer.getByRole('dialog');
+    await dialog.getByLabel('What should the author change?').fill('Add a starter activity.');
+    await dialog.getByRole('button', { name: 'Return with comment' }).click();
+    await expectStatus(reviewer, 'Returned');
+    await expectNoViolations(reviewer);
+
+    await teacher.context().close();
+    await reviewer.context().close();
   });
 });
 

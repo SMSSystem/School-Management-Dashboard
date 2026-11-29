@@ -471,7 +471,8 @@ service cloud.firestore {
         && !('submittedAt' in d) && d.updatedAt == request.time;
     }
 
-    // A reviewer marks a submitted plan Reviewed, or Returns it with a comment. Never their own plan.
+    // A reviewer marks a submitted plan Reviewed (an optional note), or Returns it with a comment, which is required.
+    // Never their own plan.
     function lessonPlanReview() {
       let o = resource.data;
       let d = request.resource.data;
@@ -479,7 +480,8 @@ service cloud.firestore {
         && o.status == 'submitted' && d.status in ['reviewed','returned']
         && d.diff(o).affectedKeys().hasOnly(['status','reviewComment','reviewedBy','reviewedByName','reviewedAt','updatedAt'])
         && d.reviewedBy == request.auth.uid && d.reviewedAt == request.time && d.updatedAt == request.time
-        && d.reviewedByName is string && d.reviewedByName.size() <= 150;
+        && d.reviewedByName is string && d.reviewedByName.size() <= 150
+        && (d.status != 'returned' || (d.reviewComment is string && d.reviewComment.size() > 0));
     }
 
     // An admin confirms a possibly outdated plan is still current (O5). Content and status stay.

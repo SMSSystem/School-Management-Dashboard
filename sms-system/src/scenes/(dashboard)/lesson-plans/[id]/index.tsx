@@ -5,6 +5,10 @@ import { planActions } from "@/lib/lessonPlanStatus";
 import { calendarTermLabel } from "@/lib/lessonPlanWeek";
 import { useLessonPlan } from "@/hooks/useLessonPlan";
 import { usePrintInLightMode } from "@/hooks/usePrintInLightMode";
+import { useLessonPlanTemplate } from "@/hooks/useLessonPlanTemplate";
+import { useLessonPlanOutdated } from "@/hooks/useLessonPlanOutdated";
+import OutdatedChip from "../OutdatedChip";
+import ReviewNote from "../ReviewNote";
 import StatusChip from "../StatusChip";
 import PlanSections from "../PlanSections";
 import PlanActionBar from "../PlanActionBar";
@@ -53,6 +57,8 @@ const LessonPlanDetailPage = () => {
   const auth = useAuth();
   const { plan, body, loading, error, reload } = useLessonPlan(id);
   usePrintInLightMode();
+  const { template } = useLessonPlanTemplate();
+  const outdated = useLessonPlanOutdated();
   if (loading) return <RouteFallback />;
   if (!plan) {
     return (
@@ -93,17 +99,13 @@ const LessonPlanDetailPage = () => {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="text-xl font-semibold">{plan.title}</h1>
-          <StatusChip status={plan.status} />
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusChip status={plan.status} />
+            <OutdatedChip reasons={outdated(plan)} />
+          </div>
         </div>
         <Facts plan={plan} termLabel={termLabel} />
-        {plan.status === "returned" && plan.reviewComment && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-900/30">
-            <p className="font-medium">
-              Returned{plan.reviewedByName ? ` by ${plan.reviewedByName}` : ""}
-            </p>
-            <p className="mt-1 whitespace-pre-line">{plan.reviewComment}</p>
-          </div>
-        )}
+        <ReviewNote plan={plan} />
         <PlanActionBar
           plan={plan}
           actions={actions}
@@ -111,7 +113,7 @@ const LessonPlanDetailPage = () => {
           onChanged={reload}
         />
       </header>
-      <PlanSections body={body} />
+      <PlanSections body={body} template={template} />
     </article>
   );
 };

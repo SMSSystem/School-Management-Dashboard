@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { GraduationCap, BookOpen, ClipboardCheck, type LucideIcon } from "lucide-react";
+import { useLessonPlanReviewCount } from "@/hooks/useLessonPlanReviewCount";
+import { reviewPlansAction } from "./reviewPlansAction";
 
 const quickActions: { label: string; description: string; Icon: LucideIcon; href: string; colorClasses: string; id: string }[] = [
   {
@@ -32,11 +34,16 @@ const quickActions: { label: string; description: string; Icon: LucideIcon; href
 ];
 
 const AdminQuickActions = () => {
+  const reviewCount = useLessonPlanReviewCount();
+  const actions = [
+    ...quickActions,
+    { ...reviewPlansAction(reviewCount), id: "tour-home-quick-action-lesson-plans" },
+  ];
   return (
     <div id="tour-home-quick-actions" className="bg-white dark:bg-gray-800 rounded-xl p-4 flex flex-col gap-4 h-full">
       <h2 className="text-lg font-semibold">Quick Actions</h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {quickActions.map((action) => (
+      <div className="grid grid-cols-2 gap-3">
+        {actions.map((action) => (
           <Link
             key={action.label}
             id={action.id}

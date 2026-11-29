@@ -1,18 +1,14 @@
 import { useEffect, useState } from "react";
-import {
-  limit,
-  orderBy,
-  query,
-  where,
-  type Query,
-  type Unsubscribe,
-} from "firebase/firestore";
+import type { Query, Unsubscribe } from "firebase/firestore";
 import type { LessonPlanDocument } from "@/lib/firebase";
 import { institutionCollection } from "@/lib/paths";
 import { subscribeSnapshot } from "@/lib/sharedSnapshot";
 import { useAuth } from "@/lib/AuthContext";
 import { USE_MOCK } from "@/lib/data";
-import { hasAdminView } from "@/lib/roleCapabilities";
+import {
+  lessonPlanListQueries,
+  type PlanListScope,
+} from "@/lib/lessonPlanQueries";
 
 export type LessonPlan = LessonPlanDocument & { id: string };
 
@@ -29,6 +25,7 @@ const byDateDesc = (a: LessonPlan, b: LessonPlan) =>
 // admits only a query whose filters prove every plan is readable, so each role gets its own query shapes.
 function subscribeMerged(
   queries: Query[],
+  key: string,
   max: number,
   emit: (plans: LessonPlan[], capped: boolean) => void,
   fail: () => void,
@@ -37,7 +34,7 @@ function subscribeMerged(
   const ready = queries.map(() => false);
   const unsubs = queries.map((q, i) =>
     subscribeSnapshot(
-      `lessonPlans:${i}:${max}`,
+      `lessonPlans:${key}:${i}:${max}`,
       q,
       (snap) => {
         results[i] = new Map(
@@ -66,8 +63,12 @@ function subscribeMerged(
 //   institution_admin, spectator   the whole collection
 //   regular_teacher                their own plans
 //   senior_teacher                 their own, and their department's regular teachers' plans
-// Students and parents never read plans. `pages` grows with "Load more", each page adding LESSON_PLANS_PAGE plans.
-export function useLessonPlans(pages = 1): {
+// The "review" scope reads instead the submitted plans waiting for this person's review (admins and senior teachers),
+// and runs only while the To review tab is open. Students and parents never read plans. `pages` grows with "Load more", each page adding LESSON_PLANS_PAGE plans.
+export function useLessonPlans(
+  pages = 1,
+  scope: PlanListScope = "main",
+): {
   plans: LessonPlan[];
   loading: boolean;
   error: string | null;
@@ -86,27 +87,12 @@ export function useLessonPlans(pages = 1): {
       setLoading(false);
       return;
     }
-    const col = institutionCollection(institutionId, "lessonPlans");
-    const newest = [orderBy("firstLessonDate", "desc"), limit(max)] as const;
-    const own = query(col, where("teacherId", "==", user.uid), ...newest);
-    let queries: Query[] = [];
-    if (hasAdminView(role)) queries = [query(col, ...newest)];
-    else if (role === "regular_teacher") queries = [own];
-    else if (role === "senior_teacher") {
-      // Two queries, merged: one departmentId == query would also match another senior teacher's plans, which the
-      // narrow rule refuses, failing the whole query.
-      queries = [own];
-      if (departmentId) {
-        queries.push(
-          query(
-            col,
-            where("departmentId", "==", departmentId),
-            where("teacherRole", "==", "regular_teacher"),
-            ...newest,
-          ),
-        );
-      }
-    }
+    const queries = lessonPlanListQueries(
+      institutionCollection(institutionId, "lessonPlans"),
+      { role, uid: user.uid, departmentId },
+      scope,
+      max,
+    );
     if (queries.length === 0) {
       setPlans([]);
       setLoading(false);
@@ -116,6 +102,7 @@ export function useLessonPlans(pages = 1): {
     setLoading(true);
     const unsub = subscribeMerged(
       queries,
+      scope,
       max,
       (next, isCapped) => {
         if (cancelled) return;
@@ -134,7 +121,7 @@ export function useLessonPlans(pages = 1): {
       cancelled = true;
       unsub();
     };
-  }, [institutionId, user, role, departmentId, max]);
+  }, [institutionId, user, role, departmentId, max, scope]);
 
   return { plans, loading, error, capped };
 }

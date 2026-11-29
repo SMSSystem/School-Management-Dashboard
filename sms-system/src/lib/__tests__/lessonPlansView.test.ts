@@ -11,7 +11,8 @@ import {
 
 describe("the list's tabs", () => {
   it("gives each role its own tabs, opening on the first", () => {
-    expect(tabsFor("senior_teacher")).toEqual(["mine", "department"]);
+    expect(tabsFor("senior_teacher")).toEqual(["mine", "review", "department"]);
+    expect(tabsFor("institution_admin")).toEqual(["mine", "review", "all"]);
     expect(tabsFor("spectator")).toEqual(["all"]);
     expect(tabsFor("student")).toEqual([]);
     expect(chosenTab("department", "regular_teacher")).toBe("mine");

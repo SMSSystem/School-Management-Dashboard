@@ -48,7 +48,10 @@ const auditFor = (
 ) =>
   buildAuditEntry({
     institutionId: actor.institutionId,
-    eventType: "lesson_plan_edit",
+    eventType:
+      action === "reviewed" || action === "returned"
+        ? "lesson_plan_review"
+        : "lesson_plan_edit",
     detail: lessonPlanDetail({ ...plan, action }),
     targetUid: planId,
     targetName: plan.title,
@@ -66,6 +69,7 @@ async function createLessonPlan(
   actor: PlanActor,
   values: PlanFormValues,
   names: PlanNames,
+  copiedFrom: string | undefined,
 ): Promise<string> {
   const ref = doc(institutionCollection(actor.institutionId, "lessonPlans"));
   const scope = planScopeFields(values, names);
@@ -74,7 +78,6 @@ async function createLessonPlan(
     institutionId: actor.institutionId,
     ...scope,
     status: "draft",
-    templateVersion: 0,
     teacherId: actor.uid,
     teacherName: actor.name,
     teacherRole: actor.role,
@@ -84,6 +87,7 @@ async function createLessonPlan(
     attachments: [],
     attachmentIds: [],
     hasReflection: false,
+    ...(copiedFrom ? { copiedFrom } : {}),
     createdBy: actor.uid,
     createdByRole: actor.role,
     createdAt: serverTimestamp(),
@@ -174,12 +178,13 @@ export async function saveLessonPlan(
   values: PlanFormValues,
   names: PlanNames,
   next: Extract<LessonPlanStatus, "submitted" | "ready"> | null,
+  copiedFrom?: string,
 ): Promise<string> {
   if (planId) {
     await updateLessonPlan(actor, planId, values, names, next);
     return planId;
   }
-  const id = await createLessonPlan(actor, values, names);
+  const id = await createLessonPlan(actor, values, names, copiedFrom);
   if (next) {
     const plan = {
       title: values.title.trim(),
@@ -189,6 +194,72 @@ export async function saveLessonPlan(
     await advanceLessonPlan(actor, id, plan, next);
   }
   return id;
+}
+
+/**
+ * A reviewer's decision on a submitted plan: Reviewed, with an optional note, or Returned, with the comment the author
+ * needs to fix it (the rules refuse a return without one). An empty note clears an earlier return's comment.
+ */
+export async function reviewLessonPlan(
+  actor: PlanActor,
+  planId: string,
+  plan: Audited,
+  decision: "reviewed" | "returned",
+  comment: string,
+): Promise<void> {
+  const note = comment.trim();
+  const batch = writeBatch(db);
+  batch.update(planRef(actor, planId), {
+    status: decision,
+    reviewComment: note || deleteField(),
+    reviewedBy: actor.uid,
+    reviewedByName: actor.name,
+    reviewedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(
+    doc(institutionCollection(actor.institutionId, "audit_log")),
+    auditFor(actor, planId, plan, decision),
+  );
+  await batch.commit();
+}
+
+/** Firestore's batch limit, less one write for the audit entry. */
+const CONFIRM_BATCH = 499;
+
+/**
+ * An admin confirms that possibly outdated plans are still current (O5): only the three confirmation fields change, so
+ * content, status and updatedAt stay. One write per plan, in batches, each with one audit entry. Returns how many
+ * were confirmed.
+ */
+export async function confirmLessonPlansCurrent(
+  actor: PlanActor,
+  planIds: readonly string[],
+): Promise<number> {
+  for (let i = 0; i < planIds.length; i += CONFIRM_BATCH) {
+    const ids = planIds.slice(i, i + CONFIRM_BATCH);
+    const batch = writeBatch(db);
+    for (const id of ids)
+      batch.update(planRef(actor, id), {
+        confirmedCurrentBy: actor.uid,
+        confirmedCurrentByName: actor.name,
+        confirmedCurrentAt: serverTimestamp(),
+      });
+    batch.set(
+      doc(institutionCollection(actor.institutionId, "audit_log")),
+      buildAuditEntry({
+        institutionId: actor.institutionId,
+        eventType: "lesson_plan_edit",
+        detail: `Confirmed ${ids.length} lesson plan${ids.length === 1 ? "" : "s"} still current`,
+        targetUid: ids[0],
+        targetName: `${ids.length} lesson plans`,
+        performedBy: actor.uid,
+        performedByName: actor.name,
+      }),
+    );
+    await batch.commit();
+  }
+  return planIds.length;
 }
 
 /** Takes a submitted plan back to Draft before it is reviewed. */

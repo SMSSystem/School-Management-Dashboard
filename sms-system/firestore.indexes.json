@@ -546,6 +546,14 @@
       "collectionGroup": "lessonPlans",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "termId", "order": "ASCENDING" },
+        { "fieldPath": "firstLessonDate", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "lessonPlans",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "departmentId", "order": "ASCENDING" },
         { "fieldPath": "teacherRole", "order": "ASCENDING" },
         { "fieldPath": "firstLessonDate", "order": "DESCENDING" }

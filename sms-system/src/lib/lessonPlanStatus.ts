@@ -57,6 +57,7 @@ export type PlanActions = {
   withdraw: boolean;
   markReady: boolean;
   review: boolean;
+  duplicate: boolean;
   delete: boolean;
 };
 
@@ -73,6 +74,7 @@ export function planActions(plan: PlanFacts, actor: PlanViewer): PlanActions {
       plan.status === "submitted" &&
       !isOwner(plan, actor) &&
       (isAdmin(actor.role) || seniorTeacherMayReview(plan, actor)),
+    duplicate: isAuthorRole(actor.role) && actor.role !== "super_admin",
     delete:
       isAdmin(actor.role) ||
       (owner && plan.status !== "reviewed" && plan.status !== "ready"),
@@ -82,3 +84,11 @@ export function planActions(plan: PlanFacts, actor: PlanViewer): PlanActions {
 /** Whether this role can write plans at all (the spectator, students and parents cannot). */
 export const canAuthorPlans = (role: string | null) =>
   isAuthorRole(role) && role !== "super_admin";
+
+/** Whether this role reviews plans and has the To review tab and badge: an admin, or a senior teacher (L3). */
+export const canReviewPlans = (role: string | null) =>
+  role === "institution_admin" || role === "senior_teacher";
+
+/** Whether this role edits the school template and confirms outdated plans: an institution admin (O5, O8). */
+export const canManagePlans = (role: string | null) =>
+  role === "institution_admin";

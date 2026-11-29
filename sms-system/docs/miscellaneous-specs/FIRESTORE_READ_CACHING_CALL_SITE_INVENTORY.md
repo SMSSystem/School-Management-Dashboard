@@ -349,9 +349,17 @@
 
 - `hooks/useLessonPlans.ts` — by role: the whole collection (admin, spectator), `teacherId ==` (teachers), and for a senior teacher also `departmentId ==` + `teacherRole == 'regular_teacher'`; each `orderBy firstLessonDate desc`, `limit` 100 per page ("Load more" adds 100). Keys `lessonPlans:{i}:{max}`.
 
+- `hooks/useLessonPlans.ts`, scope `review` — the plans waiting for this person's review (`status == 'submitted'`, plus the senior teacher's department filters), only while the To review tab is open. Keys `lessonPlans:review:{i}:{max}`; the main list's keys are `lessonPlans:main:{i}:{max}`. Both shapes come from `lib/lessonPlanQueries.ts`.
+
 **getDoc — ONE-OFF:**
 
-- `hooks/useLessonPlan.ts` — the plan and its `body/current`, two reads when a plan or its editor opens.
+- `hooks/useLessonPlan.ts` — the plan and its `body/current`, two reads when a plan or its editor opens, or when Duplicate opens the editor on a copy.
+- `scenes/(dashboard)/lesson-plans/outdated/useTermPlans.ts` — `getDocs`, one term's plans (`termId ==`, newest first, 100 at a time) when an admin opens the outdated check.
+
+**React Query:**
+
+- `hooks/useLessonPlanReviewCount.ts` — `getCountFromServer` with the To review filters, `COUNT_STALE_MS` (5 minutes), for the sidebar badge, the tab and Home; refreshed after a review, a submission or a withdrawal. Not persisted.
+- `hooks/useLessonPlanTemplate.ts` — `lessonPlanSettings/template`, `REFERENCE_STALE_MS` (10 minutes); the built-in template when there is none. Not persisted.
 
 ### `lessons`
 

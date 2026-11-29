@@ -1,6 +1,6 @@
 # Lesson Plans Feature — Spec
 
-> **Status (2026-11-28): LP1 built** (clean-ups C1–C3 shipped as v2.66.2–v2.66.4). LP1 adds the collection, the full rules state machine, the indexes, and the list, detail and editor pages: authors create, edit, submit, withdraw, mark Ready (admins) and delete. Review screens, the template and duplicating follow in LP2; files, linked records, slots, date warnings and the reflection screen in LP3; the tour and guides in LP4. Decisions L1–L11 and O1–O9 were made by the owner on 2026-11-28; LP1's (full rules now, withdraw allowed, the reflection date checked in the app only, 100 plans per load) on 2026-11-28.
+> **Status (2026-11-29): LP2 built** (LP1 shipped as v2.67.0). LP2 adds review and return (a comment is required to return a plan), the To review tab and the review count on the sidebar, the tab and Home, the school template page and `templateVersion`, Duplicate (a prefilled New plan editor; nothing is saved until Save), and the "possibly outdated" label with the admin's confirm screen, one term or time block at a time (owner's choices, 2026-11-29). Files, linked records, slots, date warnings and the reflection screen follow in LP3; the tour and guides in LP4. Decisions L1–L11 and O1–O9 were made by the owner on 2026-11-28.
 >
 > **Feature:** staff write a structured plan for a single lesson (one or more class periods): what students will learn, the key concepts, how it will be taught, what resources are needed and how learning will be assessed. Plans are reviewed by a head of department or an admin.
 >
@@ -147,6 +147,8 @@ The author may withdraw a Submitted plan back to Draft before it is reviewed (ow
 
 ### 6.1 The template (L9, O8)
 
+- **Where (LP2):** admins edit it on `/dashboard/lesson-plans/template`, reached by **School template** on the list. Every section's heading can be renamed (1–60 characters); the optional sections (prior knowledge, differentiation, homework, notes, reflection) can be hidden; the three differentiation labels can be renamed. A hidden section still shows on a plan that already has content in it. Stored as `sections: { [key]: { heading, shown } }`, with `sections.differentiation.labels`.
+
 - `institutions/{id}/lessonPlanSettings/template` holds `version` (a number starting at 1), each section's heading and whether it is shown, and `updatedBy`/`updatedAt`.
 - Only an admin edits it. Saving it adds one to `version`.
 - A new plan stores `templateVersion` equal to the current version. When the author next saves a plan, it moves to the current version.
@@ -169,6 +171,8 @@ This is worked out in the browser (`lib/lessonPlanOutdated.ts`). Nothing is writ
 - **Admins** also see a warning indicator on the Lesson Plans page with the count of possibly outdated plans. It leads to the **confirm screen**.
 
 ### 6.4 The confirm screen
+
+- **One term or time block at a time (LP2, owner's choice):** the screen picks a term or block (by default the one that ended most recently) and reads its plans with `termId ==`, newest first, 100 at a time with "Load more" (index `termId` + `firstLessonDate` desc). The list's warning counts only the plans already loaded and links here, so an admin never reads the whole collection.
 
 - It lists possibly outdated plans, filterable by term or block, teacher, subject and reason.
 - The admin ticks plans, or "Select all shown", and confirms they are not outdated.
@@ -227,6 +231,8 @@ These use the same shape and rules as lesson-note files (`LessonNoteAttachmentDo
 See 6.1.
 
 ### 7.6 Duplicating (L9)
+
+- **How (LP2, owner's choice):** Duplicate opens the New plan editor filled from the original (`/dashboard/lesson-plans/new?from={id}`): the same title and sections, no lesson dates, and the subject and classes only if the person may plan for them. Nothing is saved until Save, so the rules' "at least one date and class" never meets an empty copy.
 
 Duplicating copies the plan's header and body into a new Draft owned by the person duplicating. Dates, slots, review fields, confirmations and the reflection are cleared. It sets `copiedFrom` and uses the current template version. **Files are not copied:** shared blob keys would break deletes, and copying would double the storage. Links to existing records are copied.
 
@@ -306,6 +312,7 @@ Spark limits: 50,000 reads, 20,000 writes and 20,000 deletes a day; 1 GiB of Fir
 - `/dashboard/lesson-plans/new` and `/dashboard/lesson-plans/:id/edit`: a full-page editor. It is not a modal: the form is long and works better on phones.
 - `/dashboard/lesson-plans/:id`: the detail page.
 - `/dashboard/lesson-plans/outdated`: the admin confirm screen.
+- `/dashboard/lesson-plans/template`: the admin template page (LP2).
 
 The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` and `spectator`; the edit and confirm routes leave out the spectator. The sidebar item "Lesson Plans" goes in **CURRICULUM**, after Classes, with the review badge for admins and senior teachers. The pages follow the Schedule layout: a scene folder, a data hook, a pure view file, and page state in the URL (checked, never holding a student id).
 

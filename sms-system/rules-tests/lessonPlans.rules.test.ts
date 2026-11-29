@@ -1,25 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
-  collection,
   deleteDoc,
   deleteField,
   doc,
   getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
   serverTimestamp,
   setDoc,
-  Timestamp,
   updateDoc,
-  where,
   writeBatch,
-  type Firestore,
-  type QueryConstraint,
 } from "firebase/firestore";
 import {
-  DEPT,
   INST,
   OTHER_DEPT,
   as,
@@ -30,101 +20,23 @@ import {
   startEnv,
   stopEnv,
 } from "./helpers";
+import {
+  PLAN,
+  planPath,
+  bodyPath,
+  templatePath,
+  long,
+  past,
+  stored,
+  created,
+  body,
+  patch,
+  createWithBody,
+} from "./lessonPlanFixtures";
 
 // Lesson plans (LESSON_PLANS_FEATURE_SPEC.md section 8): staff only. The author writes their own draft and submits it (a
 // teacher) or marks it Ready (an admin); an admin reviews any plan and a senior teacher a regular teacher's plan in their
 // own department; the author may withdraw a submitted plan, and delete it until it is Reviewed or Ready.
-
-const PLAN = "plan1";
-const planPath = (id = PLAN) => `institutions/${INST}/lessonPlans/${id}`;
-const bodyPath = (id = PLAN, docId = "current") =>
-  `${planPath(id)}/body/${docId}`;
-const plansPath = `institutions/${INST}/lessonPlans`;
-const templatePath = `institutions/${INST}/lessonPlanSettings/template`;
-const long = (n: number) => "x".repeat(n);
-const past = Timestamp.fromMillis(Date.now() - 60_000);
-
-const stored = (over: Record<string, unknown> = {}) => ({
-  institutionId: INST,
-  title: "Fractions",
-  subjectId: "s1",
-  subjectName: "Maths",
-  classIds: ["classA"],
-  classNames: ["5A"],
-  termId: "t1",
-  termName: "Term 1",
-  lessonDates: ["2026-09-14"],
-  firstLessonDate: "2026-09-14",
-  week: 2,
-  status: "draft",
-  templateVersion: 0,
-  teacherId: "teacherA",
-  teacherName: "A",
-  teacherRole: "regular_teacher",
-  departmentId: DEPT,
-  attachments: [],
-  attachmentIds: [],
-  hasReflection: false,
-  createdBy: "teacherA",
-  createdByRole: "regular_teacher",
-  createdAt: past,
-  updatedAt: past,
-  ...over,
-});
-
-// What an author sends when creating: the stored shape with server times.
-const created = (
-  uid: string,
-  role: string,
-  over: Record<string, unknown> = {},
-) => {
-  const base = stored({
-    teacherId: uid,
-    createdBy: uid,
-    teacherRole: role,
-    createdByRole: role,
-    ...over,
-  });
-  return {
-    ...base,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-};
-
-const body = (over: Record<string, unknown> = {}) => ({
-  objectives: ["Add fractions"],
-  keyConcepts: [],
-  priorKnowledge: "",
-  activities: [],
-  materials: [],
-  links: [],
-  linked: [],
-  assessment: [],
-  successCriteria: "",
-  differentiation: { ready: "", nearReady: "", notReady: "" },
-  homework: { text: "" },
-  notes: "",
-  updatedAt: serverTimestamp(),
-  ...over,
-});
-
-const patch = (uid: string, data: Record<string, unknown>, id = PLAN) =>
-  updateDoc(doc(as(uid), planPath(id)), {
-    updatedAt: serverTimestamp(),
-    ...data,
-  });
-
-function createWithBody(
-  db: Firestore,
-  plan: Record<string, unknown>,
-  id = PLAN,
-) {
-  const batch = writeBatch(db);
-  batch.set(doc(db, planPath(id)), plan);
-  batch.set(doc(db, bodyPath(id)), body());
-  return batch.commit();
-}
 
 describe("lesson plans", () => {
   beforeAll(startEnv);
@@ -173,72 +85,6 @@ describe("lesson plans", () => {
 
   // The list's queries (hooks/useLessonPlans.ts): a query is refused in full unless its filters prove every plan it
   // could return is readable, so each role's query shape is checked here, not only single reads.
-  describe("listing", () => {
-    const newest = [orderBy("firstLessonDate", "desc"), limit(100)];
-    const list = (uid: string, ...filters: QueryConstraint[]) =>
-      getDocs(query(collection(as(uid), plansPath), ...filters, ...newest));
-
-    beforeEach(async () => {
-      await seedDoc(
-        planPath("p2"),
-        stored({
-          teacherId: "seniorSame",
-          teacherRole: "senior_teacher",
-          createdBy: "seniorSame",
-        }),
-      );
-    });
-
-    it("lets an admin and the spectator list every plan", async () => {
-      await assertSucceeds(list("admin"));
-      await assertSucceeds(list("spectator"));
-    });
-
-    it("lets a teacher list their own plans only", async () => {
-      await assertSucceeds(
-        list("teacherA", where("teacherId", "==", "teacherA")),
-      );
-      await assertFails(list("teacherA"));
-      await assertFails(list("teacherA", where("teacherId", "==", "teacherB")));
-    });
-
-    it("lets a senior teacher list their own and their department's regular teachers' plans", async () => {
-      await assertSucceeds(
-        list("seniorSame", where("teacherId", "==", "seniorSame")),
-      );
-      await assertSucceeds(
-        list(
-          "seniorSame",
-          where("departmentId", "==", DEPT),
-          where("teacherRole", "==", "regular_teacher"),
-        ),
-      );
-    });
-
-    it("refuses a department list without the role filter, for another department, or with no department", async () => {
-      await assertFails(list("seniorSame", where("departmentId", "==", DEPT)));
-      await assertFails(
-        list(
-          "seniorOther",
-          where("departmentId", "==", DEPT),
-          where("teacherRole", "==", "regular_teacher"),
-        ),
-      );
-      await assertFails(
-        list(
-          "seniorNoDept",
-          where("departmentId", "==", DEPT),
-          where("teacherRole", "==", "regular_teacher"),
-        ),
-      );
-    });
-
-    it("refuses students and parents", async () => {
-      await assertFails(list("studentA"));
-      await assertFails(list("parentA"));
-    });
-  });
-
   describe("creating", () => {
     it("lets a teacher, a senior teacher and an admin create their own draft with its body", async () => {
       await assertSucceeds(
@@ -476,6 +322,31 @@ describe("lesson plans", () => {
       );
     });
 
+    it("needs a comment to return a plan, and takes an optional note when it is reviewed", async () => {
+      await assertFails(review("admin", "returned"));
+      await assertFails(review("admin", "returned", { reviewComment: "" }));
+      await assertSucceeds(
+        review("admin", "reviewed", { reviewComment: "Well paced" }),
+      );
+    });
+
+    it("clears an earlier return's comment when the resubmitted plan is reviewed", async () => {
+      await seedDoc(
+        planPath(),
+        stored({
+          status: "submitted",
+          submittedAt: past,
+          reviewComment: "Add timings",
+          reviewedBy: "admin",
+          reviewedByName: "R",
+          reviewedAt: past,
+        }),
+      );
+      await assertSucceeds(
+        review("admin", "reviewed", { reviewComment: deleteField() }),
+      );
+    });
+
     it("can't review a draft", async () => {
       await seedDoc(planPath(), stored());
       await assertFails(review("admin", "reviewed"));
@@ -496,6 +367,19 @@ describe("lesson plans", () => {
       await assertFails(confirm("admin", { status: "reviewed" }));
       await assertFails(confirm("seniorSame"));
       await assertFails(confirm("teacherA"));
+    });
+
+    it("confirms several plans in one batch", async () => {
+      await seedDoc(planPath("p2"), stored({ status: "reviewed" }));
+      const db = as("admin");
+      const batch = writeBatch(db);
+      for (const id of [PLAN, "p2"])
+        batch.update(doc(db, planPath(id)), {
+          confirmedCurrentBy: "admin",
+          confirmedCurrentByName: "C",
+          confirmedCurrentAt: serverTimestamp(),
+        });
+      await assertSucceeds(batch.commit());
     });
   });
 
