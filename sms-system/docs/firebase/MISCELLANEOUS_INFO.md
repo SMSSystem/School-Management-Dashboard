@@ -44,6 +44,8 @@ Schema, implementation details, and operational notes for all Firestore collecti
 | `gradebooks` | `institutions/{institutionId}/gradebooks/{classId}_{subjectId}_{termId}` | Deterministic: `{classId}_{subjectId}_{termId}` | `institution_admin`, `senior_teacher`, `regular_teacher` | Editable grade grid per class + subject + term |
 | `gradebooks/columns` | `institutions/{institutionId}/gradebooks/{gradebookId}/columns/{columnId}` | Auto-generated | Same write roles as parent `gradebooks` document | Assessment column definitions within a gradebook |
 | `lessonNotes` | `institutions/{institutionId}/lessonNotes/{noteId}` (+ `attachment/{fileId}`) | Auto-generated | Teachers, admins | Lesson notes with up to 12 files (see firebase-rules.md) |
+| `lessonPlans` | `institutions/{institutionId}/lessonPlans/{planId}` (+ `body/current`, `body/reflection`, `attachment/{fileId}`) | Auto-generated | Teachers, admins (their own) | Lesson plans, staff only, with a review status (LESSON_PLANS_FEATURE_SPEC.md) |
+| `lessonPlanSettings` | `institutions/{institutionId}/lessonPlanSettings/template` | `template` | `institution_admin` | The school's lesson plan template and its version (used from LP2) |
 | `rubrics` | `institutions/{institutionId}/rubrics/{rubricId}` (+ `file/current`) | Auto-generated | Teachers, admins | Shared rubric library (RUBRICS_UPLOAD_SPEC.md) |
 | `disciplinaryActions` | `institutions/{institutionId}/disciplinaryActions/{id}` | Auto-generated | Teachers, admins | Disciplinary records |
 | `progressReports` | `institutions/{institutionId}/progressReports/{id}` | Auto-generated | Teachers, admins | Progress reports |

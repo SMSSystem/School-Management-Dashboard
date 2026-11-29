@@ -343,6 +343,16 @@
 
 - `scenes/(dashboard)/list/assignments/index.tsx:55-62` — no filters. useEffect. Assignments list-table page.
 
+### `lessonPlans`
+
+**subscribeSnapshot — SHARED (kept open 5 minutes):**
+
+- `hooks/useLessonPlans.ts` — by role: the whole collection (admin, spectator), `teacherId ==` (teachers), and for a senior teacher also `departmentId ==` + `teacherRole == 'regular_teacher'`; each `orderBy firstLessonDate desc`, `limit` 100 per page ("Load more" adds 100). Keys `lessonPlans:{i}:{max}`.
+
+**getDoc — ONE-OFF:**
+
+- `hooks/useLessonPlan.ts` — the plan and its `body/current`, two reads when a plan or its editor opens.
+
 ### `lessons`
 
 **onSnapshot — ONE-OFF:**
