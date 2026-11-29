@@ -397,6 +397,11 @@ service cloud.firestore {
       return isTeacherOrAbove() && p.teacherId == request.auth.uid;
     }
 
+    // The author deletes a plan, its body and its files until it is Reviewed or Ready (O4); after that, admins only.
+    function lessonPlanAuthorMayDelete(p) {
+      return lessonPlanOwnedByMe(p) && p.status in ['draft','submitted','returned'];
+    }
+
     function lessonPlanReviewableBy(p) {
       return isAdminOrAbove() || seniorTeacherMayActOnLessonPlanData(p);
     }
@@ -1724,8 +1729,7 @@ service cloud.firestore {
 
       // The author until it is Reviewed or Ready (O4); an admin at any time.
       allow delete: if inMyInstitution(institutionId)
-        && (isAdminOrAbove()
-            || (lessonPlanOwnedByMe(resource.data) && resource.data.status in ['draft','submitted','returned']));
+        && (isAdminOrAbove() || lessonPlanAuthorMayDelete(resource.data));
     }
 
     // body/current (the sections) and body/reflection, read only when a plan is opened.
@@ -1736,9 +1740,9 @@ service cloud.firestore {
         && ((docId == 'current' && lessonPlanBodyWritable(institutionId, planId) && isValidLessonPlanBody())
             || (docId == 'reflection' && lessonPlanOwnedByMe(lessonPlanData(institutionId, planId))
                 && isValidLessonPlanReflection()));
-      // In the plan's delete batch, where get() still sees the plan.
+      // In the plan's delete batch, where get() still sees the plan; never once the author may no longer delete it.
       allow delete: if inMyInstitution(institutionId)
-        && (isAdminOrAbove() || lessonPlanOwnedByMe(lessonPlanData(institutionId, planId)));
+        && (isAdminOrAbove() || lessonPlanAuthorMayDelete(lessonPlanData(institutionId, planId)));
     }
 
     // A plan's files, as lesson notes keep theirs (LP3): one document per id in the plan's attachmentIds.
@@ -1762,7 +1766,7 @@ service cloud.firestore {
                 && !('dataUrl' in request.resource.data)
                 && isValidBlobKey(request.resource.data.blobKey)));
       allow delete: if inMyInstitution(institutionId)
-        && (isAdminOrAbove() || lessonPlanOwnedByMe(lessonPlanData(institutionId, planId)));
+        && (isAdminOrAbove() || lessonPlanAuthorMayDelete(lessonPlanData(institutionId, planId)));
     }
 
     // The school's plan template (LP2): staff read it, admins save it.

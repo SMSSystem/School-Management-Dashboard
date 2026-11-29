@@ -1,15 +1,22 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
+  collection,
   deleteDoc,
   deleteField,
   doc,
   getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
+  where,
   writeBatch,
   type Firestore,
+  type QueryConstraint,
 } from "firebase/firestore";
 import {
   DEPT,
@@ -32,6 +39,7 @@ const PLAN = "plan1";
 const planPath = (id = PLAN) => `institutions/${INST}/lessonPlans/${id}`;
 const bodyPath = (id = PLAN, docId = "current") =>
   `${planPath(id)}/body/${docId}`;
+const plansPath = `institutions/${INST}/lessonPlans`;
 const templatePath = `institutions/${INST}/lessonPlanSettings/template`;
 const long = (n: number) => "x".repeat(n);
 const past = Timestamp.fromMillis(Date.now() - 60_000);
@@ -160,6 +168,74 @@ describe("lesson plans", () => {
         stored({ teacherId: "seniorX", teacherRole: "senior_teacher" }),
       );
       await assertFails(getDoc(doc(as("seniorSame"), planPath("p2"))));
+    });
+  });
+
+  // The list's queries (hooks/useLessonPlans.ts): a query is refused in full unless its filters prove every plan it
+  // could return is readable, so each role's query shape is checked here, not only single reads.
+  describe("listing", () => {
+    const newest = [orderBy("firstLessonDate", "desc"), limit(100)];
+    const list = (uid: string, ...filters: QueryConstraint[]) =>
+      getDocs(query(collection(as(uid), plansPath), ...filters, ...newest));
+
+    beforeEach(async () => {
+      await seedDoc(
+        planPath("p2"),
+        stored({
+          teacherId: "seniorSame",
+          teacherRole: "senior_teacher",
+          createdBy: "seniorSame",
+        }),
+      );
+    });
+
+    it("lets an admin and the spectator list every plan", async () => {
+      await assertSucceeds(list("admin"));
+      await assertSucceeds(list("spectator"));
+    });
+
+    it("lets a teacher list their own plans only", async () => {
+      await assertSucceeds(
+        list("teacherA", where("teacherId", "==", "teacherA")),
+      );
+      await assertFails(list("teacherA"));
+      await assertFails(list("teacherA", where("teacherId", "==", "teacherB")));
+    });
+
+    it("lets a senior teacher list their own and their department's regular teachers' plans", async () => {
+      await assertSucceeds(
+        list("seniorSame", where("teacherId", "==", "seniorSame")),
+      );
+      await assertSucceeds(
+        list(
+          "seniorSame",
+          where("departmentId", "==", DEPT),
+          where("teacherRole", "==", "regular_teacher"),
+        ),
+      );
+    });
+
+    it("refuses a department list without the role filter, for another department, or with no department", async () => {
+      await assertFails(list("seniorSame", where("departmentId", "==", DEPT)));
+      await assertFails(
+        list(
+          "seniorOther",
+          where("departmentId", "==", DEPT),
+          where("teacherRole", "==", "regular_teacher"),
+        ),
+      );
+      await assertFails(
+        list(
+          "seniorNoDept",
+          where("departmentId", "==", DEPT),
+          where("teacherRole", "==", "regular_teacher"),
+        ),
+      );
+    });
+
+    it("refuses students and parents", async () => {
+      await assertFails(list("studentA"));
+      await assertFails(list("parentA"));
     });
   });
 
@@ -442,6 +518,31 @@ describe("lesson plans", () => {
       batch.delete(doc(db, bodyPath()));
       batch.delete(doc(db, planPath()));
       await assertSucceeds(batch.commit());
+    });
+
+    it("keeps the author from deleting the body or the reflection once the plan is Reviewed or Ready", async () => {
+      for (const status of ["reviewed", "ready"]) {
+        await seedDoc(planPath(), stored({ status }));
+        await seedDoc(bodyPath(), { ...body(), updatedAt: past });
+        await assertFails(deleteDoc(doc(as("teacherA"), bodyPath())));
+        await assertFails(
+          deleteDoc(doc(as("teacherA"), bodyPath(PLAN, "reflection"))),
+        );
+        await assertSucceeds(deleteDoc(doc(as("admin"), bodyPath())));
+      }
+    });
+
+    it("keeps the author from deleting a file once the plan is Reviewed", async () => {
+      const filePath = `${planPath()}/attachment/f1`;
+      await seedDoc(planPath(), stored({ status: "reviewed" }));
+      await seedDoc(filePath, {
+        dataUrl: "data:text/plain;base64,eA==",
+        fileName: "a.txt",
+        mimeType: "text/plain",
+        size: 1,
+      });
+      await assertFails(deleteDoc(doc(as("teacherA"), filePath)));
+      await assertSucceeds(deleteDoc(doc(as("admin"), filePath)));
     });
 
     it("refuses other teachers and the spectator", async () => {
