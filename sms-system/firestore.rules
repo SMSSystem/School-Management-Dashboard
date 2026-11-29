@@ -437,7 +437,8 @@ service cloud.firestore {
         && d.firstLessonDate == d.lessonDates[0]
         && d.week is int && d.week >= 0
         && (!('slotIds' in d) || (d.slotIds is list && d.slotIds.size() <= 10))
-        && (!('slotLabels' in d) || (d.slotLabels is list && d.slotLabels.size() <= 10))
+        && (!('slotLabels' in d)
+            || (d.slotLabels is list && 'slotIds' in d && d.slotLabels.size() == d.slotIds.size()))
         && d.status in ['draft','submitted','returned','reviewed','ready']
         && d.templateVersion is int && d.templateVersion >= 0
         && d.teacherRole in ['regular_teacher','senior_teacher','institution_admin']

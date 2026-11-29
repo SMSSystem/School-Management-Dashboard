@@ -111,7 +111,25 @@ describe("lesson plan slots and homework", () => {
     );
     await assertFails(
       updateDoc(doc(as("teacherA"), planPath()), {
+        slotIds: Array.from({ length: 11 }, (_, i) => `s${i}`),
         slotLabels: Array.from({ length: 11 }, (_, i) => `Slot ${i}`),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it("refuses slot labels that don't match the slots", async () => {
+    await assertFails(
+      updateDoc(doc(as("teacherA"), planPath()), {
+        slotIds: ["s1"],
+        slotLabels: ["Mon 09:00–09:45 · 5A", "Tue 10:00–10:45 · 5A"],
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(as("teacherA"), planPath()), {
+        slotIds: [],
+        slotLabels: ["Mon 09:00–09:45 · 5A"],
         updatedAt: serverTimestamp(),
       }),
     );
