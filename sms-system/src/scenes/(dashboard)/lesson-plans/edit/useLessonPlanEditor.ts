@@ -165,10 +165,12 @@ function usePlanNames(
   templateVersion: number,
 ) {
   const term = options.terms.find((t) => t.id === values.termId);
-  const timing = usePlanTiming(values, {
-    start: term?.startDate,
-    end: term?.endDate,
-  });
+  const saved = savedSlotLabels(plan);
+  const timing = usePlanTiming(
+    values,
+    { start: term?.startDate, end: term?.endDate },
+    saved,
+  );
   const names = {
     ...namesFor(
       values,
@@ -176,7 +178,7 @@ function usePlanNames(
       plan,
       savedTemplateVersion(plan?.templateVersion, templateVersion),
     ),
-    slotLabels: { ...savedSlotLabels(plan), ...timing.slotLabels },
+    slotLabels: { ...saved, ...timing.slotLabels },
   };
   return { timing, names };
 }

@@ -17,6 +17,8 @@ export function useLessonPlan(planId: string | undefined): {
   body: LessonPlanBodyDocument | null;
   /** The author's reflection, when the plan has one (null until it is read). */
   reflection: LessonPlanReflectionDocument | null;
+  /** The plan has a reflection but reading it failed, so it must not be offered as blank to rewrite. */
+  reflectionFailed: boolean;
   loading: boolean;
   /** "missing" when the plan doesn't exist or this person may not read it (the rules give the same answer for both). */
   error: "missing" | "failed" | null;
@@ -81,8 +83,10 @@ export function useLessonPlan(planId: string | undefined): {
   // The reflection, a third read only when the plan says one exists (O2).
   const [reflection, setReflection] =
     useState<LessonPlanReflectionDocument | null>(null);
+  const [reflectionFailed, setReflectionFailed] = useState(false);
   const hasReflection = !!plan?.hasReflection;
   useEffect(() => {
+    setReflectionFailed(false);
     if (!planId || !hasReflection || !institutionId || institutionId === "*") {
       setReflection(null);
       return;
@@ -105,12 +109,16 @@ export function useLessonPlan(planId: string | undefined): {
               : null,
           );
       })
-      .catch(() => !cancelled && setReflection(null));
+      .catch(() => {
+        if (cancelled) return;
+        setReflection(null);
+        setReflectionFailed(true);
+      });
     return () => {
       cancelled = true;
     };
   }, [planId, institutionId, hasReflection, attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
-  return { plan, body, reflection, loading, error, reload };
+  return { plan, body, reflection, reflectionFailed, loading, error, reload };
 }

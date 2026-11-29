@@ -152,6 +152,18 @@ function useReflectionSaver(
   return { busy, error, save };
 }
 
+/** A reflection that exists but didn't load: never offered as blank to write over. */
+function ReflectionLoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
+      <span>The reflection didn't load.</span>
+      <button type="button" className={`${BTN} print:hidden`} onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
 /** The reflection as read, and for its author, when it can be written and the button to write or edit it. */
 function ReflectionView({
   plan,
@@ -190,12 +202,15 @@ function ReflectionView({
 export default function PlanReflection({
   plan,
   reflection,
+  reflectionFailed,
   template,
   actor,
   onSaved,
 }: {
   plan: LessonPlan;
   reflection: LessonPlanReflectionDocument | null;
+  /** The plan has a reflection that didn't load. */
+  reflectionFailed: boolean;
   template: PlanTemplate;
   actor: PlanActor | null;
   onSaved: () => void;
@@ -217,7 +232,9 @@ export default function PlanReflection({
       <h2 className="text-base font-semibold">
         {template.sections.reflection.heading}
       </h2>
-      {editing ? (
+      {reflectionFailed ? (
+        <ReflectionLoadFailed onRetry={onSaved} />
+      ) : editing ? (
         <ReflectionForm
           start={{
             whatWorked: reflection?.whatWorked ?? "",

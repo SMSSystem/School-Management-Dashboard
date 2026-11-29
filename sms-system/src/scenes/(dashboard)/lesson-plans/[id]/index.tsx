@@ -65,7 +65,8 @@ function Facts({
 const LessonPlanDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const auth = useAuth();
-  const { plan, body, reflection, loading, error, reload } = useLessonPlan(id);
+  const { plan, body, reflection, reflectionFailed, loading, error, reload } =
+    useLessonPlan(id);
   usePrintInLightMode();
   const { template } = useLessonPlanTemplate();
   const outdated = useLessonPlanOutdated();
@@ -139,6 +140,7 @@ const LessonPlanDetailPage = () => {
       <PlanReflection
         plan={plan}
         reflection={reflection}
+        reflectionFailed={reflectionFailed}
         template={template}
         actor={actor}
         onSaved={reload}

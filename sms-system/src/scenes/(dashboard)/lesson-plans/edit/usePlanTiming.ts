@@ -6,6 +6,7 @@ import { calendarInputFrom } from "@/lib/schedule/scheduleCalendar";
 import {
   dateWarnings,
   minutesWarning,
+  slotChoiceRows,
   slotLabel,
   type DateWarning,
   type PlanSlotDays,
@@ -89,6 +90,8 @@ function useTermDays(
 export function usePlanTiming(
   values: PlanFormValues,
   termDates?: { start?: string; end?: string },
+  /** The saved plan's slot labels by id, for a chosen slot the timetable no longer offers. */
+  savedLabels: Readonly<Record<string, string>> = {},
 ) {
   const slots = useSlotOptions(values);
   const term = useTermDays(values.termId, termDates);
@@ -103,7 +106,8 @@ export function usePlanTiming(
     return out;
   }, [values.lessonDates, term, chosen]);
   return {
-    slotOptions: slots.options,
+    /** The slots offered, then any chosen slot they no longer include. */
+    slotRows: slotChoiceRows(slots.options, values.slotIds, savedLabels),
     slotsLoading: slots.loading,
     /** Each chosen slot's label by id, saved with the plan. */
     slotLabels: Object.fromEntries(slots.options.map((s) => [s.id, s.label])),

@@ -29,15 +29,15 @@ export const KIND_PLURAL: Record<LinkKind, string> = {
 };
 
 /**
- * Where a linked record opens: its own page for an assignment or an exam; the list for a lesson note or a rubric,
- * which have no page of their own.
+ * Where a linked record opens: its own page for an assignment; the list for a lesson note, a rubric or an exam (an
+ * exam's only page for every exam is its list; the student preview is for online exams and reads their questions).
  */
 export function linkHref(kind: LinkKind, id: string): string {
   switch (kind) {
     case "assignment":
       return `/dashboard/list/assignments/${id}`;
     case "exam":
-      return `/dashboard/list/exams/${id}/preview`;
+      return "/dashboard/list/exams";
     case "lessonNote":
       return "/dashboard/list/lesson-notes";
     case "rubric":
@@ -79,7 +79,7 @@ export type PickableRecord = {
 
 /**
  * The records to offer for this plan: those for its subject and one of its classes, when the record says which (a
- * rubric says neither), matching the search by title. Newest stay first, as listed.
+ * rubric says neither), matching the search by title, in the order given.
  */
 export function pickableFor(
   records: readonly PickableRecord[],

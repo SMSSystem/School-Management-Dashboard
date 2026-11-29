@@ -81,6 +81,31 @@ export function minutesWarning(
     : null;
 }
 
+/** One row of the editor's slot choices; `missing` when the plan has it but the timetable no longer offers it. */
+export type SlotChoiceRow = { id: string; label: string; missing: boolean };
+
+/**
+ * The slots offered, then any chosen slot they no longer include (another term, subject or class, or a slot since
+ * removed from the timetable), with its saved label, so it can still be unticked.
+ */
+export function slotChoiceRows(
+  options: readonly { id: string; label: string }[],
+  chosenIds: readonly string[],
+  savedLabels: Readonly<Record<string, string>>,
+): SlotChoiceRow[] {
+  const offered = new Set(options.map((o) => o.id));
+  return [
+    ...options.map((o) => ({ id: o.id, label: o.label, missing: false })),
+    ...chosenIds
+      .filter((id) => !offered.has(id))
+      .map((id) => ({
+        id,
+        label: savedLabels[id] || "Timetable slot",
+        missing: true,
+      })),
+  ];
+}
+
 const DAY_SHORT: Record<DayKey, string> = {
   mon: "Mon",
   tue: "Tue",

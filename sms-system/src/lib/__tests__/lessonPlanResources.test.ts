@@ -19,6 +19,7 @@ import {
   dateWarnings,
   dateWarningText,
   minutesWarning,
+  slotChoiceRows,
   slotLabel,
   type PlanTermDays,
 } from "../lessonPlanDates";
@@ -97,9 +98,9 @@ describe("links to existing records", () => {
     expect(removeLink(one, note)).toEqual([]);
   });
 
-  it("open the record's page, or its list when it has none", () => {
+  it("open an assignment's page, or the list for the other kinds", () => {
     expect(linkHref("assignment", "x")).toBe("/dashboard/list/assignments/x");
-    expect(linkHref("exam", "e")).toBe("/dashboard/list/exams/e/preview");
+    expect(linkHref("exam", "e")).toBe("/dashboard/list/exams");
     expect(linkHref("lessonNote", "n")).toBe("/dashboard/list/lesson-notes");
     expect(linkHref("rubric", "r")).toBe("/dashboard/list/rubrics");
   });
@@ -149,9 +150,10 @@ describe("the homework assignment, links and slots in the form", () => {
     expect(planBodyFields(emptyPlanForm()).homework).toEqual({ text: "" });
   });
 
-  it("drop the slots and dates on a copy, but keep the links", () => {
+  it("drop the slots, dates and homework assignment on a copy, but keep the links", () => {
     const body = {
       ...planBodyFields(emptyPlanForm()),
+      homework: { text: "Worksheet", assignmentId: "a1", assignmentTitle: "A" },
       linked: [{ kind: "rubric" as const, id: "r", title: "R" }],
     } as LessonPlanBodyDocument;
     const copy = duplicateFormFrom(
@@ -164,6 +166,8 @@ describe("the homework assignment, links and slots in the form", () => {
     );
     expect(copy.slotIds).toEqual([]);
     expect(copy.lessonDates).toEqual([""]);
+    expect(copy.homework).toBe("Worksheet");
+    expect(copy.homeworkAssignment).toBeNull();
     expect(copy.linked).toHaveLength(1);
   });
 
@@ -244,5 +248,19 @@ describe("date and timing warnings", () => {
     expect(slotLabel({ days: ["fri"], startTime: "11:30", duration: 60 })).toBe(
       "Fri 11:30–12:30",
     );
+  });
+
+  it("keep a chosen slot the timetable no longer offers, so it can be unticked", () => {
+    const rows = slotChoiceRows(
+      [{ id: "a", label: "Mon 09:00–09:45 · 5A" }],
+      ["a", "gone", "unknown"],
+      { gone: "Tue 10:00–10:45 · 5B" },
+    );
+    expect(rows).toEqual([
+      { id: "a", label: "Mon 09:00–09:45 · 5A", missing: false },
+      { id: "gone", label: "Tue 10:00–10:45 · 5B", missing: true },
+      { id: "unknown", label: "Timetable slot", missing: true },
+    ]);
+    expect(slotChoiceRows([], [], {})).toEqual([]);
   });
 });

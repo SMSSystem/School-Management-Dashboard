@@ -77,7 +77,10 @@ export default function ScopeFields({
           placeholder="Select a subject"
           options={namedOptions(subjects)}
           value={values.subjectId}
-          onChange={(subjectId) => set({ subjectId, classIds: [] })}
+          // The slots belong to the subject and term they were chosen for.
+          onChange={(subjectId) =>
+            set({ subjectId, classIds: [], slotIds: [] })
+          }
           error={errors.subjectId}
           look={LOOK}
         />
@@ -87,7 +90,7 @@ export default function ScopeFields({
           placeholder={`Select a ${termLabel.toLowerCase()}`}
           options={namedOptions(terms)}
           value={values.termId}
-          onChange={(termId) => set({ termId })}
+          onChange={(termId) => set({ termId, slotIds: [] })}
           error={errors.termId}
           look={LOOK}
         />
@@ -168,7 +171,8 @@ export default function ScopeFields({
 }
 
 // The timetable slots the lesson dates match (L4): this person's slots for the subject and classes in that term or
-// time block, up to 10. Saved with their labels, so the plan shows them without reading the timetable.
+// time block, up to 10. Saved with their labels, so the plan shows them without reading the timetable. A chosen slot
+// the timetable no longer offers stays listed, ticked, so it can be removed.
 function SlotChoices({
   values,
   set,
@@ -192,13 +196,13 @@ function SlotChoices({
       <legend className={LABEL_CLS}>Timetable slots (optional)</legend>
       {timing.slotsLoading ? (
         <p className="text-sm text-gray-600 dark:text-gray-300">Loading…</p>
-      ) : timing.slotOptions.length === 0 ? (
+      ) : timing.slotRows.length === 0 ? (
         <p className="text-sm text-gray-600 dark:text-gray-300">
           You have no timetable slots for this subject and these classes in this{" "}
           {termLabel.toLowerCase()}.
         </p>
       ) : (
-        timing.slotOptions.map((slot) => (
+        timing.slotRows.map((slot) => (
           <label
             key={slot.id}
             className="flex min-h-11 items-center gap-2 text-sm"
@@ -210,6 +214,7 @@ function SlotChoices({
               className="h-4 w-4"
             />
             {slot.label}
+            {slot.missing && " (not in the timetable now)"}
           </label>
         ))
       )}
