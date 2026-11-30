@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Dialog checks</title>
+  </head>
+  <body>
+    <!--
+      A test page for the shared dialog (docs/miscellaneous-specs/DIALOGS_SPEC.md), served only by the dev server for
+      e2e/dialogs/dialogs.spec.ts. It mounts the real components without Firebase, so it costs no Firestore reads and
+      runs in Chromium, Firefox and WebKit. Not part of the app's build.
+    -->
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

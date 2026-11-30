@@ -16,7 +16,10 @@
     // build time (docs/miscellaneous-specs/LANDING_PAGE_SPEC.md). Neither is imported by the app.
     "src/landing/main.tsx",
     "src/landing/entry-server.tsx",
-    "playwright.landing.config.ts"
+    "playwright.landing.config.ts",
+    // The shared dialog's cross-browser checks: a test page the dev server serves (e2e/dialogs/harness/), and its config.
+    "e2e/dialogs/harness/main.tsx",
+    "playwright.dialogs.config.ts"
   ],
 
   "ignorePatterns": [
