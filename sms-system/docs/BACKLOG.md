@@ -93,6 +93,15 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **What:** about 26 modals still draw their own overlay instead of using the shared `DialogShell`, so they sit on the page (z-50) rather than in the browser's top layer, and most have no Escape, focus handling or dialog roles. Move them onto `DialogShell`, adding an `alert` variant (`role="alertdialog"`, for the exam's Submit and the attendance save confirms) and a `fullscreen` one (the PDF viewers). Candidates: the lesson-note view (its bottom sheet then closes with a swipe too), the exam Submit and Import dialogs, the attendance save, fill and scope dialogs, the academic calendar modals, the assignment Conversion and Grade dialogs, the houses delete dialogs, the registrations modals and `AccountDialog`.
 - **Caveat:** the gradebook tour opens the gradebook's column modals, and the tour's cards (nextstepjs, portaled to the page) would end up behind a top-layer dialog. Those move only with a way to draw the tour card inside the dialog (as toasts are, `lib/toastHost.ts`), or stay as they are.
 - **Starts when:** next, as PR 2 of the top-layer work (`docs/miscellaneous-specs/DIALOGS_SPEC.md`), after PR 1 (v2.71.0) merges.
+- **Also then:**
+  - Clear the unsaved-changes prompt (`NavigationGuardProvider`) when the session locks or signs out. Today one left open stays above the lock or sign-in screen, which is inert until **Stay** or **Leave** is pressed.
+  - Drop `OutboxTray`'s portal, which the top layer made unnecessary, and its pin in `outboxWiring.test.ts`.
+
+### Run the dialog checks in CI
+
+- **What:** `npm run test:e2e:dialogs` checks the shared dialog in Chromium, Firefox and WebKit, with no Firebase, but only when someone runs it by hand. A GitHub Actions job on pull requests that touch dialogs (install the three browsers, run `playwright.dialogs.config.ts`) would catch a browser-specific break before merge.
+- **Why it waits:** the owner kept PR 1 (v2.71.0) to the dialogs themselves, and the job adds a few minutes of browser installs to those pull requests.
+- **Starts when:** with PR 2 of the top-layer work, which changes many more dialogs, or sooner if a dialog breaks in one browser after a merge.
 
 ### FormModal on DialogShell
 

@@ -47,11 +47,12 @@ export default function DashboardLayout({
 
   useEffect(() => {
     if (!drawerOpen) return;
+    // An Escape a dialog already handled (components/DialogShell.tsx calls preventDefault) closes only that dialog,
+    // such as the "Start tour" confirm or the unsaved-changes prompt opened from the drawer.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setDrawerOpen(false);
-        menuButtonRef.current?.focus();
-      }
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setDrawerOpen(false);
+      menuButtonRef.current?.focus();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

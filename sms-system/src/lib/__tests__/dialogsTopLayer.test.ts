@@ -15,6 +15,7 @@ import toastRaw from "../ToastContext.tsx?raw";
 import linkRaw from "../../components/OutsideLink.tsx?raw";
 import confirmRaw from "../../components/ConfirmDialog.tsx?raw";
 import leavingRaw from "../../components/LeavingDialog.tsx?raw";
+import dashboardRaw from "../../scenes/(dashboard)/index.tsx?raw";
 import { flat } from "./sourceText";
 
 // Dialogs in the browser's top layer (docs/miscellaneous-specs/DIALOGS_SPEC.md): the native <dialog> frame, toasts
@@ -44,6 +45,15 @@ describe("the dialog frame", () => {
     );
     expect(shell).toContain(flat("if (!busyRef.current) closeRef.current();"));
     expect(shell).not.toContain(flat('addEventListener("keydown"'));
+  });
+
+  it("closes only itself on Escape, not the mobile sidebar drawer it was opened from", () => {
+    // The drawer listens on document, after the dialog has handled the key; it skips what the dialog already took.
+    expect(flat(dashboardRaw)).toContain(
+      flat(
+        'if (e.key !== "Escape" || e.defaultPrevented) return; setDrawerOpen(false);',
+      ),
+    );
   });
 
   it("gives focus back to what had it before showModal moved it", () => {
@@ -108,6 +118,21 @@ describe("toasts while a dialog is open", () => {
     expect(toast).toContain(
       flat('<span aria-hidden="true">{toast.message}</span>'),
     );
+  });
+
+  it("are announced once: moving into or out of a dialog draws them again without reading them again", () => {
+    const toast = flat(toastRaw);
+    expect(toast).toContain(
+      flat("const [announce] = useState(() => !announced.has(toast.id));"),
+    );
+    expect(toast).toContain(flat("announced.add(toast.id);"));
+    expect(toast).toContain(
+      flat(
+        'if (!announce) return <span className="flex-1">{toast.message}</span>;',
+      ),
+    );
+    // a dismissed toast's id is forgotten, so the set doesn't grow for the whole session
+    expect(toast).toContain(flat("announced.current.delete(id);"));
   });
 });
 

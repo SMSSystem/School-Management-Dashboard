@@ -26,6 +26,21 @@ const channel = (c: number) => {
 const luminance = ([r, g, b]: Rgb) =>
   0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 
+/**
+ * Whether a school's colour can stand for the brand at all: not near white or near black, and not a grey. When it
+ * can't, components/BrandApplicator.tsx uses the default sky blue instead. Anything that isn't #rrggbb can't.
+ */
+export function isBrandColorUsable(hex: string): boolean {
+  const rgb = toRgb(hex);
+  if (!rgb) return false;
+  const lum = luminance(rgb);
+  if (lum > 0.85 || lum < 0.02) return false;
+  const max = Math.max(...rgb);
+  const min = Math.min(...rgb);
+  const saturation = max === 0 ? 0 : (max - min) / max;
+  return saturation >= 0.15;
+}
+
 /** The contrast ratio between white text and this colour (1 to 21), or 0 for a value that isn't a #rrggbb colour. */
 export function contrastWithWhite(hex: string): number {
   const rgb = toRgb(hex);

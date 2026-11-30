@@ -447,7 +447,9 @@ select[disabled] {
   height: 0.375em;
 }
 
-/* The page behind an open dialog doesn't scroll (it's inert anyway); phones would otherwise scroll it under a sheet. */
+/* The page behind an open dialog doesn't scroll (it's inert anyway); phones would otherwise scroll it under a sheet.
+   The dashboard's document never scrolls (its panes do), so this hides no scrollbar there and nothing shifts; don't
+   add scrollbar-gutter here, which would reserve an empty strip on such a page. */
 html:has(dialog[open]:modal) {
   overflow: hidden;
 }

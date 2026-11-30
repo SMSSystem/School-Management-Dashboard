@@ -2,7 +2,7 @@
 
 Thank you for helping with the School Management System. This guide explains how to report a problem, how collaborators make changes, and the rules every change follows.
 
-**Last updated:** 2026-11-28
+**Last updated:** 2026-11-30
 
 ## Contents
 
@@ -65,6 +65,8 @@ npm run dev
 | `npm test`                        | Runs the unit tests once.                                                                          |
 | `npm run test:watch`              | Runs the unit tests as you edit.                                                                   |
 | `npm run test:rules`              | Tests the Firestore rules in a local emulator on a demo project (needs the Firebase CLI and Java). |
+| `npm run test:e2e:dialogs`        | Checks the shared dialogs in Chromium, Firefox and WebKit on a test page, with no Firebase.        |
+| `npm run test:e2e:landing`        | Builds the landing page and checks it in Chromium, Firefox and WebKit, with no Firebase.           |
 | `npm run lint`                    | Runs ESLint.                                                                                       |
 | `npm run quality`                 | Checks your changes for new dead code, duplication and complexity.                                 |
 | `npm run quality:report`          | The full Fallow report.                                                                            |
@@ -78,7 +80,7 @@ npm run dev
 
 | Command                                                                                           | Why you don't                                                |
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `test:e2e`, `test:e2e:landing`                                                                    | They use the production project and its daily read quota.    |
+| `test:e2e`                                                                                        | It uses the production project and its daily read quota.     |
 | `firebase:deploy`, `firebase:deploy:rules`, `firebase:deploy:indexes`, `firebase:deploy:database` | They change the live rules and indexes.                      |
 | `seed:bulk`, `teardown:bulk`                                                                      | They create and delete data in production.                   |
 | `format`                                                                                          | It rewrites the whole repository and breaks about 290 tests. |
@@ -225,6 +227,7 @@ When you sign off a commit, you certify the [Developer Certificate of Origin 1.1
 
 When you change this guide, update the **Last updated** date at the top and add a row here. The **Contribution checks** workflow fails a pull request that changes the guide without both.
 
-| Date       | Change         |
-| ---------- | -------------- |
-| 2026-11-28 | First version. |
+| Date       | Change                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| 2026-11-28 | First version.                                                                                       |
+| 2026-11-30 | Listed the dialog and landing page browser checks, which use no Firebase, under the scripts you run. |

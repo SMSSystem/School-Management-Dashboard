@@ -99,6 +99,24 @@ test("a toast shown while a dialog is open is drawn inside it, readable and clic
   await expect(toast).toHaveCount(0);
 });
 
+test("a toast shown before a dialog opens moves into it, still visible, without being announced again", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Page button" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Page toast" }),
+  ).toBeVisible();
+  await openDialog(page);
+  const moved = topDialog(page)
+    .locator("[data-toast-host]")
+    .getByText("Page toast");
+  await expect(moved).toBeVisible();
+  // Read once, on the page: inside the dialog it's plain text, not a second live region.
+  await expect(
+    topDialog(page).getByRole("status").filter({ hasText: "Page toast" }),
+  ).toHaveCount(0);
+});
+
 test("on a phone the dialog fits; on a very wide screen it grows in proportion", async ({
   page,
 }) => {

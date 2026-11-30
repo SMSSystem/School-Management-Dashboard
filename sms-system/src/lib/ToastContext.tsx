@@ -56,9 +56,12 @@ const resolveDurationMs = (options: ToastOptions): number | undefined => {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  // Toasts a screen reader has already been given (see ToastRow).
+  const announced = useRef<Set<string>>(new Set());
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
+    announced.current.delete(id);
     const timer = timers.current.get(id);
     if (timer) {
       clearTimeout(timer);
@@ -100,7 +103,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast, updateToast, dismissToast }}>
       {children}
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} announced={announced.current} />
     </ToastContext.Provider>
   );
 }
@@ -122,9 +125,11 @@ const VARIANT_STYLES: Record<ToastVariant, string> = {
 /**
  * How a toast is announced: errors and warnings interrupt (role="alert"), everything else waits its turn
  * (role="status"). A warning that counts down (the inactivity sign-out) is read once, as it first appeared; its
- * visible text keeps updating without being read out every second.
+ * visible text keeps updating without being read out every second. With `announce` off the toast was read already
+ * and is only being drawn again, so it is plain text.
  */
-function ToastBody({ toast }: { toast: ToastItem }) {
+function ToastBody({ toast, announce }: { toast: ToastItem; announce: boolean }) {
+  if (!announce) return <span className="flex-1">{toast.message}</span>;
   const urgent = toast.variant === "error" || toast.variant === "warning";
   if (toast.variant === "warning") {
     return (
@@ -143,35 +148,56 @@ function ToastBody({ toast }: { toast: ToastItem }) {
   );
 }
 
+// One toast. Opening or closing a dialog moves the toasts into or out of it, which mounts them again; only a toast's
+// first mount announces it (`announced` remembers which were), so a dialog opening doesn't read every toast twice.
+function ToastRow({
+  toast,
+  onDismiss,
+  announced,
+}: {
+  toast: ToastItem;
+  onDismiss: (id: string) => void;
+  announced: Set<string>;
+}) {
+  const [announce] = useState(() => !announced.has(toast.id));
+  useEffect(() => {
+    announced.add(toast.id);
+  }, [announced, toast.id]);
+  return (
+    <div
+      className={`flex items-start gap-2 rounded-md border-l-4 bg-white dark:bg-gray-800 shadow-lg p-3 text-sm text-gray-800 dark:text-gray-100 ${VARIANT_STYLES[toast.variant ?? "info"]}`}
+    >
+      <ToastBody toast={toast} announce={announce} />
+      <button
+        type="button"
+        title="Dismiss"
+        aria-label="Dismiss"
+        onClick={() => onDismiss(toast.id)}
+        className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
+
 // Toasts are drawn in the most recently opened dialog while one is open (lib/toastHost.ts): a dialog in the browser's
 // top layer would otherwise cover them and make them unclickable. With none open they're drawn on the page.
 function ToastContainer({
   toasts,
   onDismiss,
+  announced,
 }: {
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
+  announced: Set<string>;
 }) {
   const host = useSyncExternalStore(subscribeToastHosts, topToastHost, () => null);
   if (toasts.length === 0) return null;
   const list = (
     <div className="print:hidden fixed bottom-4 right-4 z-100 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]">
       {toasts.map((t) => (
-        <div
-          key={t.id}
-          className={`flex items-start gap-2 rounded-md border-l-4 bg-white dark:bg-gray-800 shadow-lg p-3 text-sm text-gray-800 dark:text-gray-100 ${VARIANT_STYLES[t.variant ?? "info"]}`}
-        >
-          <ToastBody toast={t} />
-          <button
-            type="button"
-            title="Dismiss"
-            aria-label="Dismiss"
-            onClick={() => onDismiss(t.id)}
-            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          >
-            ✕
-          </button>
-        </div>
+        <ToastRow key={t.id} toast={t} onDismiss={onDismiss} announced={announced} />
       ))}
     </div>
   );

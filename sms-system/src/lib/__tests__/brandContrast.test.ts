@@ -4,6 +4,7 @@ import {
   MIN_TEXT_CONTRAST,
   buttonColorFor,
   contrastWithWhite,
+  isBrandColorUsable,
 } from "../brandContrast";
 import applicatorRaw from "../../components/BrandApplicator.tsx?raw";
 import { flat } from "./sourceText";
@@ -44,6 +45,37 @@ describe("the brand button colour", () => {
     );
     expect(flat(applicatorRaw)).toContain(
       flat("root.style.setProperty('--brand-accent', brand);"),
+    );
+  });
+
+  it("accepts the same school colours as before it moved here from BrandApplicator", () => {
+    // Answers recorded from BrandApplicator's own copy (v2.70.0) for these colours.
+    const before: Record<string, boolean> = {
+      "#0284c7": true,
+      "#7cc2ec": true,
+      "#16a34a": true,
+      "#facc15": true,
+      "#dc2626": true,
+      "#1e3a8a": true,
+      "#64748b": true,
+      "#7c3aed": true,
+      "0284c7": true,
+      "#ffffff": false,
+      "#f8fafc": false,
+      "#fef9c3": false,
+      "#000000": false,
+      "#111111": false,
+      "#808080": false,
+      "#abc": false,
+    };
+    for (const [colour, usable] of Object.entries(before))
+      expect(isBrandColorUsable(colour), colour).toBe(usable);
+    // The old copy let six letters that aren't hex digits through (NaN failed every comparison); not any more.
+    expect(isBrandColorUsable("#ZZZZZZ")).toBe(false);
+    expect(flat(applicatorRaw)).toContain(
+      flat(
+        "import { buttonColorFor, isBrandColorUsable } from '@/lib/brandContrast';",
+      ),
     );
   });
 
