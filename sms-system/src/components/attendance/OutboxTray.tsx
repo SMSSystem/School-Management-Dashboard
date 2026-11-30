@@ -92,7 +92,9 @@ export default function OutboxTray({
           )}
         </button>
       )}
-      {/* At the page's top level: inside the sticky header (z-30) the dialogs would sit under the connection banner. */}
+      {/* At the page's top level. Since v2.71.0 these are DialogShells in the browser's top layer, above the connection
+          banner wherever they're rendered, so the portal (added when they sat under the banner) is no longer needed;
+          it can go with the hand-rolled modals' move (docs/BACKLOG.md), with its pin in outboxWiring.test.ts. */}
       {createPortal(
         <>
           {open && (

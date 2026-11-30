@@ -1,8 +1,10 @@
 import DialogShell from "@/components/DialogShell";
 import {
-  PRIMARY_BUTTON_CLS,
-  SECONDARY_BUTTON_CLS,
-} from "@/components/exam/builder/builderStyles";
+  DIALOG_ACTIONS_CLS,
+  DIALOG_PRIMARY_CLS,
+  DIALOG_SECONDARY_CLS,
+  DIALOG_TEXT_CLS,
+} from "@/components/dialogStyles";
 import { useSiteName } from "@/hooks/useSiteName";
 import {
   leavingNote,
@@ -18,8 +20,8 @@ import { parseWebUrl } from "@/lib/webUrl";
 // accident; Escape and the X go back too. Continuing opens the site in a new tab with no opener and no referrer, as a
 // plain link would.
 //
-// It's drawn where its link is, on DialogShell's z-50, after anything already open, so it paints on top of a dialog
-// the link sits in (a lesson note). Moving dialogs to the browser's top layer is a separate BACKLOG item.
+// DialogShell opens it in the browser's top layer, so it sits above anything else open, a lesson note's dialog
+// included, and the page behind it is inert until it closes.
 
 export default function LeavingDialog({
   url,
@@ -38,20 +40,16 @@ export default function LeavingDialog({
   const shown = parseWebUrl(url)?.href ?? url;
   return (
     <DialogShell title={leavingText.title(site)} onClose={onClose}>
-      <p className="text-sm text-gray-700 dark:text-gray-300">
-        {leavingText.body(site)}
-      </p>
-      <code className="block select-all break-all rounded-md bg-gray-100 px-3 py-2 text-xs text-gray-800 dark:bg-gray-900 dark:text-gray-200">
+      <p className={DIALOG_TEXT_CLS}>{leavingText.body(site)}</p>
+      <code className="dialog-code block select-all break-all rounded-md bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">
         {shown}
       </code>
-      {note && (
-        <p className="text-sm text-gray-600 dark:text-gray-400">{note}</p>
-      )}
-      <div className="flex flex-wrap justify-end gap-2">
+      {note && <p className={DIALOG_TEXT_CLS}>{note}</p>}
+      <div className={DIALOG_ACTIONS_CLS}>
         <button
           type="button"
           onClick={onClose}
-          className={SECONDARY_BUTTON_CLS}
+          className={DIALOG_SECONDARY_CLS}
         >
           {leavingText.goBack}
         </button>
@@ -61,7 +59,7 @@ export default function LeavingDialog({
             openOutside(shown);
             onClose();
           }}
-          className={PRIMARY_BUTTON_CLS}
+          className={DIALOG_PRIMARY_CLS}
           style={{ backgroundColor: "var(--brand-button-bg, #0284c7)" }}
         >
           {leavingText.continue}

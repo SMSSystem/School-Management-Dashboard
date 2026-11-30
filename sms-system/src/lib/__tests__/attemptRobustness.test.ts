@@ -105,7 +105,12 @@ describe('dialogs', () => {
   });
 
   it('keep Tab inside the results dialogs', () => {
-    expect(norm(shellRaw)).toContain('e.key === "Tab"');
+    // A native <dialog> opened with showModal() makes the page behind it inert, so Tab only reaches the dialog (and
+    // the browser's own controls): the hand-written trap it replaced is no longer needed (DIALOGS_SPEC.md).
+    const shell = norm(shellRaw);
+    expect(shell).toContain('<dialog');
+    expect(shell).toContain('if (!el.open) el.showModal();');
+    expect(shell).not.toContain('document.addEventListener("keydown"');
   });
 
   it('read a chosen file again when it is chosen twice, and ignore a slow earlier read', () => {

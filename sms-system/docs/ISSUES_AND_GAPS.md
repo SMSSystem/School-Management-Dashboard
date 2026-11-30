@@ -400,6 +400,8 @@ The modal renders without `role="dialog"`, `aria-modal="true"`, a focus trap, or
 
 Deferred for post-MVP polish.
 
+**Update (v2.71.0):** the shared `DialogShell` is now a native `<dialog>` in the browser's top layer, with Escape, focus placement and return, and the page behind it inert (`docs/miscellaneous-specs/DIALOGS_SPEC.md`). `FormModal` is not on it yet: the fix is now to rebuild it on `DialogShell` (BACKLOG "FormModal on DialogShell") rather than add the attributes by hand.
+
 ---
 
 ### 29. `/create-user` does not write `students` or `parents` collection documents ⚠️ Partially Resolved

@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.70.0 · **Last updated:** 2026-11-29
+**Current version:** v2.71.0 · **Last updated:** 2026-11-29
 
 ## Unreleased
 
@@ -10,8 +10,31 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.70.0"></a>
+<a id="v2.71.0"></a>
 <details open>
+<summary><strong>v2.71.0</strong> · 2026-11-29 · Dialogs in the Top Layer</summary>
+
+**Added**
+
+- On a phone, a sheet that rises from the bottom (such as an exam's list of questions) closes with a downward swipe on its handle.
+- Dialogs grow in proportion on very wide screens and TVs, and stay within the screen on the narrowest phones.
+- The notice shown when JavaScript is turned off now follows the device's light or dark setting.
+
+**Changed**
+
+- Confirmations, the "You're leaving" check and other shared dialogs now open above everything else, and the page behind them can't be clicked or read by a screen reader until they close. Escape closes only the top one.
+- Animations and fades now run only when the device allows motion; with "reduce motion" on, they stop everywhere in the app.
+- Buttons in the school's colour are darkened just enough to keep their white text readable (4.5:1).
+
+**Fixed**
+
+- Screen readers now announce messages such as errors and the sign-out countdown, and those messages stay visible and clickable while a dialog is open.
+- A checked outside link no longer shows an error page when the check can't load (offline, or just after an update); the link opens as usual.
+
+</details>
+
+<a id="v2.70.0"></a>
+<details>
 <summary><strong>v2.70.0</strong> · 2026-11-29 · Lesson Plans Tours</summary>
 
 - **Added:** a **Take a tour** button on the Lesson Plans list, with steps for each role: teachers, senior teachers, administrators and a short read-only tour for spectators.

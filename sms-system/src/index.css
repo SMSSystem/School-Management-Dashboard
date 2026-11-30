@@ -15,6 +15,9 @@
 
 :root {
   --brand-accent: #7cc2ec; /* default sky-blue — matches current lamaSky source color */
+  /* Brand buttons before BrandApplicator sets the school's (signed-out pages, the dialog test page): the default
+     sky-600 deepened to 4.5:1 with white text (lib/brandContrast.ts, buttonColorFor("#0284c7")). */
+  --brand-button-bg: #027cbb;
 }
 
 body {
@@ -231,8 +234,12 @@ select {
   margin-bottom: 0.3125rem;
 }
 
-* {
-  @apply transition-colors duration-500;
+/* Colour changes (the theme switch, hovers) ease in, but only on devices that allow motion. The backstop at the end
+   of this file stops anything else when the device asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  * {
+    @apply transition-colors duration-500;
+  }
 }
 
 /* ─── Scrollbars ─────────────────────────────────────────────────── */
@@ -292,8 +299,10 @@ select {
   }
 }
 
-.animate-login-card {
-  animation: login-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-login-card {
+    animation: login-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 /* ─── Sidebar nav item stagger ───────────────────────────────────── */
@@ -372,5 +381,123 @@ select[disabled] {
   .exam-slide-back,
   .exam-slide-fade {
     animation: none;
+  }
+}
+
+/* ─── Dialogs (components/DialogShell.tsx, docs/miscellaneous-specs/DIALOGS_SPEC.md) ───────────────────
+   --dialog-unit is the dialog's size step: 16px up to a 1440px-wide screen, then growing with the width and no upper
+   limit (about 1.8x on a 3840px TV), the same curve as the landing page's root size. Box widths, padding, gaps, the
+   title and the close button are multiples of it, and text inside inherits it, so a dialog stays in proportion from
+   the narrowest phone to the widest screen. Rules written in rem inside a dialog don't grow yet (BACKLOG
+   "Proportional scaling across the dashboard"). */
+.dialog-frame {
+  --dialog-unit: max(1rem, calc(0.5rem + 0.556vw));
+  font-size: var(--dialog-unit);
+  padding: var(--dialog-unit);
+}
+.dialog-frame[data-sheet] {
+  padding: 0;
+}
+.dialog-box {
+  gap: var(--dialog-unit);
+  padding: calc(var(--dialog-unit) * 1.25);
+  max-width: calc(var(--dialog-unit) * 28);
+}
+.dialog-box[data-variant="wide"] {
+  max-width: calc(var(--dialog-unit) * 56);
+}
+.dialog-box[data-variant="card"] {
+  max-width: calc(var(--dialog-unit) * 42);
+}
+@media (min-width: 40rem) {
+  .dialog-box[data-variant="card"] {
+    padding: calc(var(--dialog-unit) * 2);
+  }
+}
+/* The sheet rises from the bottom edge; its handle takes the top padding, and the bottom clears a phone's home bar. */
+.dialog-box[data-variant="sheet"] {
+  max-width: calc(var(--dialog-unit) * 36);
+  padding-top: 0;
+  padding-bottom: max(calc(var(--dialog-unit) * 1.25), env(safe-area-inset-bottom));
+}
+.dialog-title {
+  font-size: 1.125em;
+  padding-right: calc(var(--dialog-unit) * 2);
+}
+/* The X: at least 44px (min-h-11 / min-w-11 on the button), larger with the unit. */
+.dialog-close {
+  width: calc(var(--dialog-unit) * 2.75);
+  height: calc(var(--dialog-unit) * 2.75);
+}
+.dialog-close-icon {
+  width: 1.25em;
+  height: 1.25em;
+}
+.sheet-handle {
+  margin-inline: calc(var(--dialog-unit) * -1.25);
+  padding-top: calc(var(--dialog-unit) * 0.75);
+}
+/* An address or code shown in a dialog ("You're leaving"), in em so it grows with the dialog. */
+.dialog-code {
+  padding: 0.5em 0.75em;
+  font-size: 0.75em;
+}
+.sheet-handle-bar {
+  width: 2.5em;
+  height: 0.375em;
+}
+
+/* The page behind an open dialog doesn't scroll (it's inert anyway); phones would otherwise scroll it under a sheet.
+   The dashboard's document never scrolls (its panes do), so this hides no scrollbar there and nothing shifts; don't
+   add scrollbar-gutter here, which would reserve an empty strip on such a page. */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
+}
+
+/* A short fade and lift as a dialog opens (a sheet slides up), only where the device allows motion and the browser
+   supports @starting-style (Safari 17.5 and later; older browsers just open it at once). No closing animation:
+   closing is instant, so nothing has to wait for it. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) {
+    .dialog-frame[open] .dialog-box {
+      transition:
+        opacity 0.15s ease-out,
+        transform 0.15s ease-out;
+    }
+    .dialog-frame[open]::backdrop {
+      transition: background-color 0.15s ease-out;
+    }
+    @starting-style {
+      .dialog-frame[open] .dialog-box {
+        opacity: 0;
+        transform: translateY(0.5rem) scale(0.98);
+      }
+      .dialog-frame[open] .dialog-box[data-variant="sheet"] {
+        opacity: 1;
+        transform: translateY(100%);
+      }
+      .dialog-frame[open]::backdrop {
+        background-color: transparent;
+      }
+    }
+  }
+}
+
+/* ─── Reduced motion backstop ─────────────────────────────────────
+   When the device asks for reduced motion, every animation and transition finishes at once, including any added later
+   without a guard (the same rule as the landing page, src/landing/landing.css). Effects that matter are written for
+   `prefers-reduced-motion: no-preference` (or Tailwind's motion-safe:) in the first place; this only catches the rest.
+   Durations are near zero rather than none, so transitionend/animationend still fire for code that waits for them. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 }
