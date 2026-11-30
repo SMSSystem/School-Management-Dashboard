@@ -70,6 +70,11 @@ type AdminCreateUserFormProps = {
   // Widened from (userName: string) => void — the conversion flow needs the
   // created Firebase Auth uid to link student_parents afterward.
   onSuccess?: (userName: string, uid: string) => void;
+  // For a host dialog (registrations/ConvertToAccountsPanel.tsx): told when an account is being created, so the
+  // dialog can't be closed halfway through, and asked to leave out the form's own "Create Account" heading, which
+  // would repeat the dialog's title.
+  onBusyChange?: (busy: boolean) => void;
+  hideHeading?: boolean;
 };
 
 export default function AdminCreateUserForm({
@@ -79,6 +84,8 @@ export default function AdminCreateUserForm({
   initialValues,
   initialPhotoDataUrl,
   onSuccess,
+  onBusyChange,
+  hideHeading = false,
 }: AdminCreateUserFormProps = {}) {
   const {
     user,
@@ -87,6 +94,9 @@ export default function AdminCreateUserForm({
     institutionId: callerInstitutionId,
   } = useAuth();
   const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    onBusyChange?.(loading);
+  }, [loading, onBusyChange]);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   // A student's additional classes (see lib/studentClasses.ts), validated on submit.
@@ -341,16 +351,10 @@ export default function AdminCreateUserForm({
       className="mt-6 bg-white dark:bg-gray-950 rounded-lg border border-gray-200 dark:border-gray-800 p-4 sm:p-6"
       noValidate
     >
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          Create Account
-        </h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {lockedRole === "institution_admin"
-            ? "Create the administrator account for this institution. They will use these credentials to log in and manage their institution's data."
-            : "Add a login account and matching Firestore user profile."}
-        </p>
-      </div>
+      <FormIntro
+        forAdmin={lockedRole === "institution_admin"}
+        hideHeading={hideHeading}
+      />
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <AccountFields
@@ -414,5 +418,29 @@ export default function AdminCreateUserForm({
         {loading ? "Creating account..." : "Create Account"}
       </button>
     </form>
+  );
+}
+
+// The form's heading and the line under it. A host dialog that has its own title asks for no heading.
+function FormIntro({
+  forAdmin,
+  hideHeading,
+}: {
+  forAdmin: boolean;
+  hideHeading: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      {!hideHeading && (
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          Create Account
+        </h2>
+      )}
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        {forAdmin
+          ? "Create the administrator account for this institution. They will use these credentials to log in and manage their institution's data."
+          : "Add a login account and matching Firestore user profile."}
+      </p>
+    </div>
   );
 }

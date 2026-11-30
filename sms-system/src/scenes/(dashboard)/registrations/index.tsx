@@ -8,6 +8,14 @@ import { canManage } from "@/lib/roleCapabilities";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { computePossibleDuplicates } from "@/lib/registrationDuplicates";
 import Table from "@/components/Table";
+import DialogShell from "@/components/DialogShell";
+import {
+  DIALOG_ACTIONS_CLS,
+  DIALOG_DANGER_CLS,
+  DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
+  DIALOG_SECONDARY_CLS,
+} from "@/components/dialogStyles";
 import Pagination from "@/components/Pagination";
 import { PAGE_SIZE } from "@/lib/utils";
 import { formatDate, LONG_DATE_OPTIONS } from "@/lib/formatDate";
@@ -291,38 +299,42 @@ export default function RegistrationReviewPage() {
       <Table columns={columns} renderRow={renderRow} data={paginated} loading={loading} />
       <Pagination total={filtered.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
 
+      {/* The registration: the shared dialog (components/DialogShell.tsx), titled with the student's name. Escape and the
+          X close it. "Convert to accounts" opens its own dialog above this one (ConvertToAccountsPanel). */}
       {selected && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-md w-full max-w-lg flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
-            <h2 className="text-lg font-semibold">
-              {selected.student.firstName} {selected.student.lastName}
-            </h2>
+        <DialogShell
+          title={`${selected.student.firstName} ${selected.student.lastName}`}
+          onClose={() => setSelectedId(null)}
+        >
 
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              <dt className="text-gray-500">Requested Class</dt>
+              <dt className="text-gray-600 dark:text-gray-400">Requested Class</dt>
               <dd>{selected.student.requestedClass}</dd>
-              <dt className="text-gray-500">Date of Birth</dt>
+              <dt className="text-gray-600 dark:text-gray-400">Date of Birth</dt>
               <dd>{formatDate(selected.student.dateOfBirth)}</dd>
-              <dt className="text-gray-500">Gender</dt>
+              <dt className="text-gray-600 dark:text-gray-400">Gender</dt>
               <dd>{selected.student.gender}</dd>
-              <dt className="text-gray-500">Academic Year</dt>
+              <dt className="text-gray-600 dark:text-gray-400">Academic Year</dt>
               <dd>{selected.academicYearName}</dd>
             </dl>
 
             {selected.mother && <GuardianDetail label="Mother" guardian={selected.mother} />}
             {selected.father && <GuardianDetail label="Father" guardian={selected.father} />}
 
-            <div className="flex flex-wrap gap-2 justify-end pt-3 border-t border-gray-100 dark:border-gray-700">
+            <div className={`${DIALOG_ACTIONS_CLS} pt-3 border-t border-gray-100 dark:border-gray-700`}>
               <button
                 onClick={() => setSelectedId(null)}
-                className="px-4 py-2 rounded-md border border-gray-300 dark:border-gray-600 text-sm"
+                type="button"
+                className={DIALOG_SECONDARY_CLS}
               >
                 Close
               </button>
               {mayEdit && selected.status === "pending" && (
                 <button
                   onClick={() => transition(selected, "reviewed")}
-                  className="px-4 py-2 rounded-md bg-sky-600 text-white text-sm"
+                  type="button"
+                  className={DIALOG_PRIMARY_CLS}
+                  style={DIALOG_PRIMARY_STYLE}
                 >
                   Mark reviewed
                 </button>
@@ -330,7 +342,9 @@ export default function RegistrationReviewPage() {
               {mayEdit && canTransition && (
                 <button
                   onClick={() => setConvertOpen(true)}
-                  className="px-4 py-2 rounded-md bg-green-600 text-white text-sm"
+                  type="button"
+                  className={DIALOG_PRIMARY_CLS}
+                  style={DIALOG_PRIMARY_STYLE}
                 >
                   Convert to accounts
                 </button>
@@ -338,7 +352,8 @@ export default function RegistrationReviewPage() {
               {mayEdit && canTransition && (
                 <button
                   onClick={() => transition(selected, "rejected")}
-                  className="px-4 py-2 rounded-md bg-red-600 text-white text-sm"
+                  type="button"
+                  className={DIALOG_DANGER_CLS}
                 >
                   Reject
                 </button>
@@ -346,14 +361,15 @@ export default function RegistrationReviewPage() {
               {mayEdit && selected.status === "rejected" && (
                 <button
                   onClick={() => transition(selected, "reviewed")}
-                  className="px-4 py-2 rounded-md bg-sky-600 text-white text-sm"
+                  type="button"
+                  className={DIALOG_PRIMARY_CLS}
+                  style={DIALOG_PRIMARY_STYLE}
                 >
                   Un-reject
                 </button>
               )}
             </div>
-          </div>
-        </div>
+        </DialogShell>
       )}
 
       {mayEdit && convertOpen && selected && institutionId && (

@@ -196,6 +196,7 @@ Likely worth fixing before the PR — these touch the app's one public unauthent
   **Status:** Won't fix
   No shared `Modal`/`Wizard` primitive exists in `src/components/` (only `FormModal.tsx`/`PDFPreviewModal.tsx`, neither multi-step). Its overlay opacity/z-index (`bg-black/70 z-[60]`) is also inconsistent with the other modal in this diff (`registrations/index.tsx` uses `bg-black/60 z-50`), a z-index-escalation trick to stack above it.
   **Resolution:** per the clarifying-question decision, kept as-is. The doc's own category note flags this as "lower priority for a single PR" — building a shared Modal/Wizard primitive is a real architectural undertaking affecting other flows across the codebase, not a scoped fix here. The z-index difference (`z-[60]` vs `z-50`) also isn't a bug: `ConvertToAccountsPanel` deliberately stacks on top of the registrations detail modal, so a higher z-index is necessary, not inconsistent.
+  **Update (dialogs PR 2a):** both now use the shared `DialogShell` (`docs/miscellaneous-specs/DIALOGS_SPEC.md`), a native `<dialog>` in the browser's top layer. The panel opens after the detail dialog, so it sits above it with no z-index, and its stages share one dialog whose title changes. It can't be closed while an account is being created (`AdminCreateUserForm`'s `onBusyChange`).
 
 - [ ] **28. `institutionId === "*"` / per-route role-gate boilerplate — not introduced by this diff, but added to it**
   **Files:** `src/scenes/(dashboard)/registrations/index.tsx:190-197`, `src/App.tsx:280-289`
