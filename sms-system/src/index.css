@@ -231,8 +231,12 @@ select {
   margin-bottom: 0.3125rem;
 }
 
-* {
-  @apply transition-colors duration-500;
+/* Colour changes (the theme switch, hovers) ease in, but only on devices that allow motion. The backstop at the end
+   of this file stops anything else when the device asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  * {
+    @apply transition-colors duration-500;
+  }
 }
 
 /* ─── Scrollbars ─────────────────────────────────────────────────── */
@@ -292,8 +296,10 @@ select {
   }
 }
 
-.animate-login-card {
-  animation: login-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-login-card {
+    animation: login-card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 /* ─── Sidebar nav item stagger ───────────────────────────────────── */
@@ -372,5 +378,24 @@ select[disabled] {
   .exam-slide-back,
   .exam-slide-fade {
     animation: none;
+  }
+}
+
+/* ─── Reduced motion backstop ─────────────────────────────────────
+   When the device asks for reduced motion, every animation and transition finishes at once, including any added later
+   without a guard (the same rule as the landing page, src/landing/landing.css). Effects that matter are written for
+   `prefers-reduced-motion: no-preference` (or Tailwind's motion-safe:) in the first place; this only catches the rest.
+   Durations are near zero rather than none, so transitionend/animationend still fire for code that waits for them. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 }
