@@ -13,6 +13,13 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { onLoadError } from "@/lib/reportError";
 import FormModal from "@/components/FormModal";
+import DialogShell from "@/components/DialogShell";
+import {
+  DIALOG_ACTIONS_CLS,
+  DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
+  DIALOG_SECONDARY_CLS,
+} from "@/components/dialogStyles";
 import Table from "@/components/Table";
 import { institutionDoc } from "@/lib/paths";
 import { sortByName } from "@/lib/sortByName";
@@ -251,25 +258,27 @@ const HouseDetailPage = () => {
         )}
       </div>
 
-      {/* Manage Students overlay */}
+      {/* Manage Students: the shared dialog (components/DialogShell.tsx), a roomy card. Escape and the X cancel, except
+          while it saves; the student list scrolls inside it while the heading and buttons stay in view. */}
       {manageOpen && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-md w-full max-w-lg flex flex-col gap-4 max-h-[85dvh]">
-            <div>
-              <h2 className="text-lg font-semibold">Manage Students — {house.name}</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Check a student to assign them to this house. Students in another house will be moved automatically.
-              </p>
-            </div>
+        <DialogShell
+          title={`Manage Students — ${house.name}`}
+          onClose={() => { setManageOpen(false); setSaveError(null); }}
+          busy={saving}
+          card
+        >
+            <p className="text-xs text-gray-600 dark:text-gray-400">
+              Check a student to assign them to this house. Students in another house will be moved automatically.
+            </p>
 
             {allStudentsLoading ? (
-              <p className="text-sm text-center text-gray-500 py-6">Loading students…</p>
+              <p className="text-sm text-center text-gray-600 dark:text-gray-400 py-6">Loading students…</p>
             ) : allStudents.length === 0 ? (
-              <p className="text-sm text-center text-gray-500 py-6">
+              <p className="text-sm text-center text-gray-600 dark:text-gray-400 py-6">
                 No students found in this institution.
               </p>
             ) : (
-              <div className="overflow-y-auto flex-1 flex flex-col divide-y divide-gray-100 dark:divide-gray-700">
+              <div className="min-h-0 overflow-y-auto flex-1 flex flex-col divide-y divide-gray-100 dark:divide-gray-700">
                 {allStudents.map((student) => {
                   const isChecked = selected.has(student.uid);
                   const inOtherHouse = student.houseId && student.houseId !== id;
@@ -294,12 +303,12 @@ const HouseDetailPage = () => {
                       <span className="flex flex-col gap-0.5">
                         <span className="text-sm font-medium">{student.name}</span>
                         {inOtherHouse && isChecked && (
-                          <span className="text-xs text-amber-600 dark:text-amber-400">
+                          <span className="text-xs text-amber-800 dark:text-amber-300">
                             Will be moved from {student.houseName ?? "another house"}.
                           </span>
                         )}
                         {inOtherHouse && !isChecked && (
-                          <span className="text-xs text-gray-400">
+                          <span className="text-xs text-gray-600 dark:text-gray-400">
                             Currently in {student.houseName ?? "another house"}.
                           </span>
                         )}
@@ -311,13 +320,13 @@ const HouseDetailPage = () => {
             )}
 
             {saveError && (
-              <p className="text-sm text-red-500 text-center">{saveError}</p>
+              <p role="alert" className="text-sm text-red-700 dark:text-red-400 text-center">{saveError}</p>
             )}
 
-            <div className="flex gap-3 justify-end pt-2 border-t border-gray-100 dark:border-gray-700">
+            <div className={`${DIALOG_ACTIONS_CLS} pt-2 border-t border-gray-100 dark:border-gray-700`}>
               <button
                 type="button"
-                className="py-2 px-4 rounded-md border border-gray-300 dark:border-gray-600 text-sm"
+                className={DIALOG_SECONDARY_CLS}
                 onClick={() => { setManageOpen(false); setSaveError(null); }}
                 disabled={saving}
               >
@@ -326,14 +335,14 @@ const HouseDetailPage = () => {
               <button
                 type="button"
                 disabled={saving || allStudentsLoading}
-                className="bg-blue-500 text-white py-2 px-4 rounded-md text-sm disabled:opacity-50"
+                className={DIALOG_PRIMARY_CLS}
+                style={DIALOG_PRIMARY_STYLE}
                 onClick={handleSaveAssignments}
               >
                 {saving ? "Saving…" : "Save"}
               </button>
             </div>
-          </div>
-        </div>
+        </DialogShell>
       )}
     </div>
   );
