@@ -2,6 +2,7 @@ import DialogShell from "@/components/DialogShell";
 import {
   DIALOG_ACTIONS_CLS,
   DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
   DIALOG_SECONDARY_CLS,
   DIALOG_TEXT_CLS,
 } from "@/components/dialogStyles";
@@ -60,7 +61,7 @@ export default function LeavingDialog({
             onClose();
           }}
           className={DIALOG_PRIMARY_CLS}
-          style={{ backgroundColor: "var(--brand-button-bg, #0284c7)" }}
+          style={DIALOG_PRIMARY_STYLE}
         >
           {leavingText.continue}
         </button>

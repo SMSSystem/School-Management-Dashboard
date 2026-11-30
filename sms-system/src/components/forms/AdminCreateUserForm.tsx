@@ -305,27 +305,32 @@ export default function AdminCreateUserForm({
       setLoading(false);
       return;
     }
-    setLoading(false);
     const createdUser = created.user;
 
     const createdName = [values.firstName, values.lastName].join(" ");
-    await logAccountCreated({
-      values,
-      createdName,
-      uid: createdUser.uid,
-      creatorUid: user.uid,
-      creatorName: actorName(displayName, user.email),
-      photoAdded: Boolean(photoDataUrl),
-    });
+    // Still busy until the audit entry is written and the host has been told (onSuccess), so a host dialog
+    // (registrations/ConvertToAccountsPanel.tsx) can't be closed between the account and the rest of its step.
+    try {
+      await logAccountCreated({
+        values,
+        createdName,
+        uid: createdUser.uid,
+        creatorUid: user.uid,
+        creatorName: actorName(displayName, user.email),
+        photoAdded: Boolean(photoDataUrl),
+      });
 
-    setPhotoDataUrl(null);
-    // A new person changes the dashboard counts, a class's population and the lists of people.
-    invalidateUserCounts();
-    invalidateUserLists();
+      setPhotoDataUrl(null);
+      // A new person changes the dashboard counts, a class's population and the lists of people.
+      invalidateUserCounts();
+      invalidateUserLists();
 
-    if (onSuccess) {
-      onSuccess(createdName, createdUser.uid);
-    } else {
+      if (onSuccess) onSuccess(createdName, createdUser.uid);
+    } finally {
+      setLoading(false);
+    }
+
+    if (!onSuccess) {
       setSuccess(`${createdName} was created successfully.`);
       reset(defaultValues);
       // reset(defaultValues) clears institutionId back to "" even for an

@@ -19,6 +19,7 @@ import linkRaw from "../../components/OutsideLink.tsx?raw";
 import confirmRaw from "../../components/ConfirmDialog.tsx?raw";
 import leavingRaw from "../../components/LeavingDialog.tsx?raw";
 import dashboardRaw from "../../scenes/(dashboard)/index.tsx?raw";
+import createUserFormRaw from "../../components/forms/AdminCreateUserForm.tsx?raw";
 import { flat } from "./sourceText";
 
 // Dialogs in the browser's top layer (docs/miscellaneous-specs/DIALOGS_SPEC.md): the native <dialog> frame, toasts
@@ -262,6 +263,28 @@ describe("the \"You're leaving\" check when its code can't be downloaded", () =>
     ])
       expect(link).toContain(flat(event));
     expect(link).not.toContain("Suspense");
+  });
+});
+
+describe("a dialog that hosts the account form (Convert to accounts)", () => {
+  it("stays busy until the account's audit entry is written and the host has been told", () => {
+    // The form reports busy through onBusyChange; clearing it only in a finally after onSuccess means the dialog
+    // can't be closed between creating the account and saving the rest of the step.
+    const form = flat(createUserFormRaw);
+    const tail = form.slice(
+      form.indexOf(flat("const createdUser = created.user;")),
+    );
+    expect(tail.indexOf(flat("await logAccountCreated({"))).toBeLessThan(
+      tail.indexOf(
+        flat("if (onSuccess) onSuccess(createdName, createdUser.uid);"),
+      ),
+    );
+    expect(
+      tail.indexOf(
+        flat("if (onSuccess) onSuccess(createdName, createdUser.uid);"),
+      ),
+    ).toBeLessThan(tail.indexOf(flat("} finally { setLoading(false); }")));
+    expect(form).toContain(flat("onBusyChange?.(loading);"));
   });
 });
 
