@@ -1,6 +1,6 @@
 # Lesson Plans Feature — Spec
 
-> **Status (2026-11-29): LP3 built** (LP1 and LP2 shipped as v2.67.0 and v2.68.0). LP3 adds files (12 files, 15 MB, as lesson notes), links to existing lesson notes, assignments, rubrics and exams (loaded one kind at a time when picked), the homework's assignment, timetable slots (saved with their labels), date and timing warnings in the editor (both calendar modes), and the reflection, written on the plan's page from the first lesson date (owner's choices, 2026-11-29). The rules now also refuse rewriting a reviewed or ready plan's files. The tour and guides follow in LP4. Decisions L1–L11 and O1–O9 were made by the owner on 2026-11-28.
+> **Status (2026-11-29): LP4 built; the feature is complete** (LP1 to LP3 shipped as v2.67.0, v2.68.0 and v2.69.0). LP4 adds two page tours, one on the list and one in the editor (owner's choice, 2026-11-29), and the remaining guide and spec updates. LP3 added files, links to existing records, the homework's assignment, timetable slots, date and timing warnings in the editor, and the reflection; LP2 review, the template, duplicating and the outdated check. Decisions L1–L11 and O1–O9 were made by the owner on 2026-11-28.
 >
 > **Feature:** staff write a structured plan for a single lesson (one or more class periods): what students will learn, the key concepts, how it will be taught, what resources are needed and how learning will be assessed. Plans are reviewed by a head of department or an admin.
 >
@@ -375,15 +375,16 @@ The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` 
 
 ## 12. Tour
 
-- **File:** `lib/lessonPlanTourSteps.ts`, built with `pageTourStep`, registered in `useTourSteps.ts`. That file has a text pin, so don't reformat it.
-- **Starting it:** only the **Take a tour** button starts it, once the list has drawn. It never starts by itself (`ROLES_WITH_REAL_TOURS` is unchanged).
-- **Finishing it:** finishing or skipping saves `toursCompleted.lessonPlans`.
+- **Two tours (LP4, owner's choice):** the list's, `lessonPlans` (`lib/lessonPlanTourSteps.ts`), and the editor's, `lessonPlanEditor` (`lib/lessonPlanEditorTourSteps.ts`). Both are built with `pageTourStep` and registered in `useTourSteps.ts`, which has a text pin, so don't reformat it.
+- **Starting them:** only each page's **Take a tour** button (`lesson-plans/TourButton.tsx`) starts its tour: the list's once the list has loaded, the editor's once the form is drawn. Neither starts by itself (`ROLES_WITH_REAL_TOURS` is unchanged), and neither changes page: what lives on a plan's page (Submit, Mark reviewed, Duplicate, the reflection) is a centred step.
+- **Finishing them:** finishing or skipping saves `toursCompleted.lessonPlans` or `toursCompleted.lessonPlanEditor`.
+- **Editor steps:** what the plan is for, lesson dates and their warnings, timetable slots (centred: shown only once a subject and term are chosen), activities and minutes, resources, the homework assignment (centred: Homework can be hidden by the template), and saving (Submit for a teacher, Ready for an admin).
 - **Steps by role:**
   - **Regular teacher:** New plan, filters and weeks, a plan's status, Submit, Duplicate, the reflection.
   - **Senior teacher:** the teacher's steps, plus To review and the badge, Mark reviewed, Return with comment.
   - **Admin:** All, To review, the outdated indicator and the confirm screen, the template settings, Mark Ready.
   - **Spectator:** a short read-only tour of the list and a plan.
-- Targets that are not always shown become centred steps. A targets test checks every target id for each role, as `scheduleTourTargets.test.ts` does.
+- Targets that are not always shown become centred steps. `lessonPlanTourTargets.test.ts` checks every target id for each role, as `scheduleTourTargets.test.ts` does.
 - Cards fit phones (`TourCard` width from #130).
 
 ## 13. Order of work

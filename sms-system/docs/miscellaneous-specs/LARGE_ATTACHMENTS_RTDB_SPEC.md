@@ -78,6 +78,7 @@ The global counter lives under `usage/total`, a branch separate from `usage/inst
 | Document                           | New optional field                                 | Rule                                 |
 | ---------------------------------- | -------------------------------------------------- | ------------------------------------ |
 | `lessonNotes/{id}/attachment/{fileId}` | `blobKey` **instead of** `dataUrl`             | exactly one of `dataUrl` / `blobKey` |
+| `lessonPlans/{id}/attachment/{fileId}` | `blobKey` **instead of** `dataUrl`             | exactly one of `dataUrl` / `blobKey`, written only while the plan is new, a draft or returned (`LESSON_PLANS_FEATURE_SPEC.md` 7.4) |
 | `assignments/{id}`                 | `attachmentBlobKey` instead of `attachmentDataUrl` | at most one                          |
 
 Submissions and attempts are **not** changed.
@@ -202,7 +203,7 @@ The original plan, kept for reference:
 
 - **Dry run unless `--apply`.** The default is off; the report shows counts, sizes and the first 8 characters of a key, never a full key or a file body.
 - **Lists without downloading.** A shallow REST listing of `files` and `files/{institution}`, then only each file's `size` and `uploadedAt`.
-- **References:** every `lessonNotes/*/attachment/*.blobKey`, any file id and not only `data` (one collection-group read of just that field) and every assignment's `attachmentBlobKey` (an ordered query per institution that returns only assignments with one). A file is matched by institution **and** key.
+- **References:** every `lessonNotes/*/attachment/*.blobKey` and `lessonPlans/*/attachment/*.blobKey`, any file id and not only `data` (one collection-group read of just that field) and every assignment's `attachmentBlobKey` (an ordered query per institution that returns only assignments with one). A file is matched by institution **and** key.
 - **Sorting:** referenced (kept); unreferenced and uploaded within the grace period (kept, "recent"); unreferenced with no usable `uploadedAt` (kept, reported); unreferenced and older than the grace period (orphan, deleted with `--apply`). `--grace-days` below 1 is refused.
 - **Safety:** refuses if `--project` is not the key's project; stops before any delete if the Firestore reads fail; refuses to delete when no reference at all was found but orphans exist (a probable failed read) unless `--allow-no-references`; never writes to Firestore; reports "dangling" records (a record whose file is missing) without changing them.
 - **Counters:** compares each counter with the sum of the files that remain and, with `--apply`, corrects it inside a transaction that only commits if the counter is unchanged since it was read (an upload during the run leaves it alone and says to run again). Counters with no files left go to 0.

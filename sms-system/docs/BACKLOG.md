@@ -167,7 +167,7 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 ## Lesson plans and planning
 
-These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`), whose first part (LP1, the pages and the review status) shipped in v2.67.0; LP2 adds review, the template, duplicating and the outdated check; files and the tour follow in LP3 and LP4.
+These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`), whose first part (LP1, the pages and the review status) shipped in v2.67.0; LP2 to LP4 added review, the template, duplicating, the outdated check, files, links, slots, the reflection and the tours (v2.68.0 to v2.70.0).
 
 ### Open one lesson note or rubric from its address
 
