@@ -38,8 +38,13 @@ export default function NavigationGuardProvider({ children }: { children: React.
     watchingRef.current = watching;
   });
 
+  // When the page stops guarding (it saved, or it's gone: the session locked or signed out, which unmounts it), there
+  // is nothing left to lose, so an open "Leave without saving?" goes too. Otherwise it would stay above the lock or
+  // sign-in screen, which a top-layer dialog makes unusable until Stay or Leave is pressed.
   useEffect(() => {
-    if (!active) setReleased(false);
+    if (active) return;
+    setReleased(false);
+    setPending(null);
   }, [active]);
 
   // Clicks on links and closing the tab.

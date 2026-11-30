@@ -81,6 +81,13 @@ describe("the provider", () => {
       "const browser = (): WatchEnv => ({ document, window, here });",
     );
   });
+
+  it("drops an open question when the page stops guarding (it saved, or the session locked or signed out)", () => {
+    // Otherwise the dialog, in the browser's top layer, would sit above the lock or sign-in screen.
+    expect(provider).toContain(
+      "if (active) return;\n    setReleased(false);\n    setPending(null);\n  }, [active]);",
+    );
+  });
 });
 
 describe("the marker entry after the changes are saved", () => {

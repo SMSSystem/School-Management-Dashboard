@@ -14,6 +14,7 @@ import traySrc from "../../components/attendance/OutboxTray.tsx?raw";
 import bannerSrc from "../../components/ConnectionBanner.tsx?raw";
 import panelSrc from "../../components/attendance/OutboxPanel.tsx?raw";
 import expirySrc from "../../components/attendance/OutboxExpiryDialog.tsx?raw";
+import signOutSrc from "../../components/attendance/OutboxSignOutDialog.tsx?raw";
 import layoutSrc from "../../scenes/(dashboard)/index.tsx?raw";
 import offlineStoreSrc from "../offline/offlineStore.ts?raw";
 import purgeSrc from "../sessionPurge.ts?raw";
@@ -96,9 +97,12 @@ describe("outbox wiring", () => {
     );
   });
 
-  it("draws the tray's dialogs at the page's top level, above the connection banner", () => {
-    expect(flat(traySrc)).toContain(flat("createPortal(<>"));
-    expect(flat(traySrc)).toContain(flat("document.body"));
+  it("draws the tray's dialogs above the connection banner: they're top-layer dialogs, so no portal is needed", () => {
+    // The banner is an ordinary fixed element (z-40); a DialogShell is in the browser's top layer, above any z-index,
+    // wherever it is rendered (docs/miscellaneous-specs/DIALOGS_SPEC.md).
+    expect(flat(traySrc)).not.toContain("createPortal");
+    for (const dialogSrc of [panelSrc, signOutSrc, expirySrc])
+      expect(dialogSrc).toContain("<DialogShell");
     expect(bannerSrc).toContain("fixed bottom-0 inset-x-0 z-40");
   });
 
