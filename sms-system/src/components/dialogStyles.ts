@@ -7,6 +7,10 @@ const BUTTON =
 
 /** The main action. Its colour is the school's (--brand-button-bg), set with `style` where it's used. */
 export const DIALOG_PRIMARY_CLS = `${BUTTON} text-white`;
+/** The `style` for a DIALOG_PRIMARY_CLS button: the school's colour, deepened for 4.5:1 (lib/brandContrast.ts). */
+export const DIALOG_PRIMARY_STYLE = {
+  backgroundColor: "var(--brand-button-bg, #027cbb)",
+} as const;
 /** A quiet action (Cancel, Go back). */
 export const DIALOG_SECONDARY_CLS = `${BUTTON} text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50 dark:text-gray-200 dark:ring-gray-600 dark:hover:bg-gray-700`;
 /** An action that destroys something. */

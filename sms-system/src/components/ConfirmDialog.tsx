@@ -3,6 +3,7 @@ import {
   DIALOG_ACTIONS_CLS,
   DIALOG_DANGER_CLS,
   DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
   DIALOG_SECONDARY_CLS,
   DIALOG_TEXT_CLS,
 } from "@/components/dialogStyles";
@@ -41,7 +42,7 @@ export default function ConfirmDialog({
           onClick={onConfirm}
           disabled={busy}
           className={tone === "danger" ? DIALOG_DANGER_CLS : DIALOG_PRIMARY_CLS}
-          style={tone === "danger" ? undefined : { backgroundColor: "var(--brand-button-bg, #0284c7)" }}
+          style={tone === "danger" ? undefined : DIALOG_PRIMARY_STYLE}
         >
           {confirmLabel}
         </button>

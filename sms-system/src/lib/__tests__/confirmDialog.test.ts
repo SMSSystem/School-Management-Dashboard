@@ -38,7 +38,8 @@ describe("ConfirmDialog", () => {
     expect(html.indexOf(">Cancel<")).toBeLessThan(
       html.indexOf(">Delete question<"),
     );
-    expect(norm(dialogShellRaw)).toContain("button:not([aria-label='Close'])");
+    // the first-focus selector skips the X, which is marked data-dialog-close (its label can change)
+    expect(norm(dialogShellRaw)).toContain("button:not([data-dialog-close])");
   });
 
   it("is red for a destructive action and the brand colour otherwise, and can wait while busy", () => {

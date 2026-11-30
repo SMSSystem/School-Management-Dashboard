@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.71.0 · **Last updated:** 2026-11-29
+**Current version:** v2.72.0 · **Last updated:** 2026-11-30
 
 ## Unreleased
 
@@ -10,8 +10,27 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.71.0"></a>
+<a id="v2.72.0"></a>
 <details open>
+<summary><strong>v2.72.0</strong> · 2026-11-30 · Dialogs in the Top Layer: Attendance, Calendar, Houses, Registrations and Accounts</summary>
+
+**Changed**
+
+- More dialogs now open above everything with the page behind them paused: the attendance registers' save, fill and PDF export dialogs, the academic calendar's New Time Block and Edit Session Days, the house delete and Manage Students, a registration and its "Convert to accounts" steps, and the account dialogs (Deactivate, Clear session, Delete).
+- In all of them, Escape and the X close the dialog, the keyboard stays inside it, and focus goes back to the button that opened it. A dialog can't be closed while it saves.
+- Confirmations that delete something or change an account are announced as alerts, and Cancel or Escape backs out.
+- Their buttons, and the session-day and scope toggles, use colours that keep white text readable (4.5:1).
+
+**Fixed**
+
+- A "Leave without saving?" question left open when the session locked or signed out no longer stays over the lock or sign-in screen.
+- "Convert to accounts" can no longer be closed halfway through creating an account.
+- The register's PDF export fields, and the session-day and scope buttons, now have names and states screen readers can read.
+
+</details>
+
+<a id="v2.71.0"></a>
+<details>
 <summary><strong>v2.71.0</strong> · 2026-11-29 · Dialogs in the Top Layer</summary>
 
 **Added**

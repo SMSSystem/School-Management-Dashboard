@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { CloudUpload } from "lucide-react";
 import { useOutboxItems, type OutboxSnapshot } from "@/hooks/useOutboxItems";
 import { useOutboxEnabled } from "@/hooks/useOutboxSender";
@@ -92,37 +91,31 @@ export default function OutboxTray({
           )}
         </button>
       )}
-      {/* At the page's top level. Since v2.71.0 these are DialogShells in the browser's top layer, above the connection
-          banner wherever they're rendered, so the portal (added when they sat under the banner) is no longer needed;
-          it can go with the hand-rolled modals' move (docs/BACKLOG.md), with its pin in outboxWiring.test.ts. */}
-      {createPortal(
-        <>
-          {open && (
-            <OutboxPanel
-              items={items}
-              now={at}
-              sending={sending}
-              onClose={() => setOpen(false)}
-            />
-          )}
-          {askSignOut && (
-            <OutboxSignOutDialog
-              items={items}
-              now={at}
-              sending={sending}
-              onCancel={onCancelSignOut}
-              onSignOut={onSignOut}
-            />
-          )}
-          {expired.length > 0 && !open && !askSignOut && !expiryClosed && (
-            <OutboxExpiryDialog
-              items={expired}
-              sending={sending}
-              onClose={() => setExpiryClosed(true)}
-            />
-          )}
-        </>,
-        document.body,
+      {/* The tray's dialogs are DialogShells, in the browser's top layer, so they sit above the sticky header and
+          the connection banner from where they're rendered here. */}
+      {open && (
+        <OutboxPanel
+          items={items}
+          now={at}
+          sending={sending}
+          onClose={() => setOpen(false)}
+        />
+      )}
+      {askSignOut && (
+        <OutboxSignOutDialog
+          items={items}
+          now={at}
+          sending={sending}
+          onCancel={onCancelSignOut}
+          onSignOut={onSignOut}
+        />
+      )}
+      {expired.length > 0 && !open && !askSignOut && !expiryClosed && (
+        <OutboxExpiryDialog
+          items={expired}
+          sending={sending}
+          onClose={() => setExpiryClosed(true)}
+        />
       )}
     </>
   );

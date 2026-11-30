@@ -1,27 +1,25 @@
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { X } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountDialog, AccountDialogActions } from '../../components/AccountDialog';
 import deleteButtonRaw from '../../components/DeleteUserButton.tsx?raw';
 import sessionButtonRaw from '../../components/SessionResetButton.tsx?raw';
 import statusButtonRaw from '../../components/AccountStatusToggle.tsx?raw';
+import accountDialogRaw from '../../components/AccountDialog.tsx?raw';
+import { flat } from './sourceText';
 
-// DeleteUserButton, SessionResetButton and AccountStatusToggle each wrote out the same confirm dialog: the dark overlay,
-// the card, the Close X, the heading, an error line and a Cancel button. These compare the shared AccountDialog with the
-// markup they wrote (the same capture, byte for byte, was taken in the browser for the Teachers list).
+// DeleteUserButton, SessionResetButton and AccountStatusToggle share one confirm dialog, AccountDialog. Since the
+// dialogs moved to the browser's top layer (docs/miscellaneous-specs/DIALOGS_SPEC.md) it is the shared DialogShell's
+// alert: role="alertdialog", no X, Cancel or Escape to back out, and nothing closes it while the change is saved.
 
 const lf = (s: string) => s.split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
-const x = renderToStaticMarkup(createElement(X, { className: 'w-5 h-5' }));
-const OVERLAY = '<div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4"><div class="bg-white dark:bg-gray-800 p-6 rounded-md relative w-full max-w-md flex flex-col gap-4">';
-const CLOSE = `<button type="button" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200" title="Close" aria-label="Close">${x}</button>`;
-const CANCEL = 'class="py-2 px-4 rounded-md border border-gray-300 dark:border-gray-600 text-sm"';
 
-const dialog = (error: string | null, cancelDisabled?: boolean) =>
+const dialog = (error: string | null, cancelDisabled?: boolean, busy?: boolean) =>
   renderToStaticMarkup(
     createElement(AccountDialog, {
       title: createElement('span', null, 'Heading'),
       onClose: vi.fn(),
+      busy,
       children: createElement(
         Fragment,
         null,
@@ -32,21 +30,26 @@ const dialog = (error: string | null, cancelDisabled?: boolean) =>
   );
 
 describe('AccountDialog', () => {
-  it('renders the overlay, card, Close X and heading the three dialogs wrote out', () => {
-    expect(dialog(null)).toBe(
-      `${OVERLAY}${CLOSE}<h2 class="text-lg font-semibold pr-8"><span>Heading</span></h2><p>Body</p>` +
-        `<div class="flex gap-3 justify-end"><button type="button" ${CANCEL}>Cancel</button><button>Go</button></div></div></div>`,
+  it('is the shared dialog as an alert: titled, with the body, Cancel and the confirm button, and no X', () => {
+    const html = dialog(null);
+    expect(html).toContain('role="alertdialog"');
+    expect(html).toContain('<span>Heading</span></h2><p>Body</p>');
+    expect(html).toContain('>Cancel</button><button>Go</button>');
+    expect(html).not.toContain('aria-label="Close"');
+    expect(flat(accountDialogRaw)).toContain(
+      flat('<DialogShell title={title} onClose={onClose} busy={busy} alert>'),
     );
   });
 
-  it('shows the error line above the buttons, and only when there is one', () => {
-    expect(dialog('It failed')).toContain('<p class="text-sm text-red-500">It failed</p><div class="flex gap-3 justify-end">');
-    expect(dialog(null)).not.toContain('text-red-500');
+  it('shows the error line above the buttons, announced, and only when there is one', () => {
+    expect(dialog('It failed')).toContain('role="alert"');
+    expect(dialog('It failed').indexOf('It failed')).toBeLessThan(dialog('It failed').indexOf('>Cancel<'));
+    expect(dialog(null)).not.toContain('role="alert"');
   });
 
-  it('disables Cancel only when asked (the Delete dialog, while it works)', () => {
-    expect(dialog(null, true)).toContain(`<button type="button" ${CANCEL} disabled="">Cancel</button>`);
-    expect(dialog(null, false)).not.toContain('disabled');
+  it('disables Cancel only when asked', () => {
+    expect(dialog(null, true)).toMatch(/<button type="button" class="[^"]*" disabled="">Cancel<\/button>/);
+    expect(dialog(null, false)).not.toContain('disabled=""');
   });
 });
 
@@ -62,16 +65,15 @@ describe('the three account buttons', () => {
     }
   });
 
-  it('keep their own headings, close handlers and confirm buttons', () => {
-    expect(sources.delete).toContain('<AccountDialog title={<>Delete {name}?</>} onClose={() => !busy && setOpen(false)}>');
+  it('keep their own headings and confirm buttons, and none can be closed while it saves', () => {
+    expect(sources.delete).toContain('<AccountDialog title={<>Delete {name}?</>} onClose={() => setOpen(false)} busy={busy}>');
     expect(sources.delete).toContain('cancelDisabled={busy}');
     expect(sources.delete).toContain('{busy ? "Deleting…" : "Delete permanently"}');
-    expect(sources.session).toContain("<AccountDialog title={<>Clear {name}&apos;s session?</>} onClose={() => setOpen(false)}>");
+    expect(sources.session).toContain("<AccountDialog title={<>Clear {name}&apos;s session?</>} onClose={() => setOpen(false)} busy={saving}>");
+    expect(sources.session).toContain('cancelDisabled={saving}');
     expect(sources.session).toContain('"Yes, clear session"');
-    expect(sources.status).toContain('<AccountDialog title={<>{verb} {name}?</>} onClose={() => setOpen(false)}>');
+    expect(sources.status).toContain('<AccountDialog title={<>{verb} {name}?</>} onClose={() => setOpen(false)} busy={saving}>');
+    expect(sources.status).toContain('cancelDisabled={saving}');
     expect(sources.status).toContain('`Yes, ${verb.toLowerCase()}`');
-    // only the Delete dialog locks Cancel while it works
-    expect(sources.session).not.toContain('cancelDisabled');
-    expect(sources.status).not.toContain('cancelDisabled');
   });
 });

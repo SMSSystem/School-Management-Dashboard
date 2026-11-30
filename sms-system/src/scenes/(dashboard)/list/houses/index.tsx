@@ -12,6 +12,13 @@ import {
 import { subscribeSnapshot } from "@/lib/sharedSnapshot";
 import { db } from "@/lib/firebase";
 import FormModal from "@/components/FormModal";
+import DialogShell from "@/components/DialogShell";
+import {
+  DIALOG_ACTIONS_CLS,
+  DIALOG_DANGER_CLS,
+  DIALOG_SECONDARY_CLS,
+  DIALOG_TEXT_CLS,
+} from "@/components/dialogStyles";
 import { Eye, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { onLoadError } from "@/lib/reportError";
@@ -251,49 +258,54 @@ const HousesListPage = () => {
       {/* PAGINATION */}
       <Pagination total={shownHouses.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
 
-      {/* DELETE DIALOG */}
+      {/* DELETE DIALOG: an alert (components/DialogShell.tsx), since it can't be undone and unassigns students. Cancel
+          has the focus; Escape cancels, except while it deletes. */}
       {deleteTarget && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-md w-full max-w-sm flex flex-col gap-4">
-            <h2 className="text-lg font-semibold text-center">Delete "{deleteTarget.name}"?</h2>
-
+        <DialogShell
+          title={`Delete "${deleteTarget.name}"?`}
+          onClose={() => { setDeleteTarget(null); setDeleteError(null); }}
+          busy={deleting}
+          alert
+          describedBy="house-delete-detail"
+        >
+          <div id="house-delete-detail" aria-live="polite">
             {deleteStudentCount === null ? (
-              <p className="text-sm text-center text-gray-500">Checking assigned students…</p>
+              <p className={DIALOG_TEXT_CLS}>Checking assigned students…</p>
             ) : deleteStudentCount > 0 ? (
-              <p className="text-sm text-center text-amber-700 dark:text-amber-400">
+              <p className="text-[0.875em] text-amber-800 dark:text-amber-300">
                 {deleteStudentCount} student{deleteStudentCount !== 1 ? "s are" : " is"} currently
                 assigned to this house and will be unassigned.
               </p>
             ) : (
-              <p className="text-sm text-center text-gray-600 dark:text-gray-300">
+              <p className={DIALOG_TEXT_CLS}>
                 No students are currently assigned to this house.
               </p>
             )}
-
-            {deleteError && (
-              <p className="text-sm text-center text-red-500">{deleteError}</p>
-            )}
-
-            <div className="flex gap-3 justify-center">
-              <button
-                type="button"
-                className="py-2 px-4 rounded-md border border-gray-300 dark:border-gray-600 text-sm"
-                onClick={() => { setDeleteTarget(null); setDeleteError(null); }}
-                disabled={deleting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={deleting || deleteStudentCount === null}
-                className="bg-red-700 text-white py-2 px-4 rounded-md text-sm disabled:opacity-50"
-                onClick={handleDeleteConfirm}
-              >
-                {deleting ? "Deleting…" : "Delete"}
-              </button>
-            </div>
           </div>
-        </div>
+
+          {deleteError && (
+            <p role="alert" className="text-[0.875em] text-red-700 dark:text-red-400">{deleteError}</p>
+          )}
+
+          <div className={DIALOG_ACTIONS_CLS}>
+            <button
+              type="button"
+              className={DIALOG_SECONDARY_CLS}
+              onClick={() => { setDeleteTarget(null); setDeleteError(null); }}
+              disabled={deleting}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleting || deleteStudentCount === null}
+              className={DIALOG_DANGER_CLS}
+              onClick={handleDeleteConfirm}
+            >
+              {deleting ? "Deleting…" : "Delete"}
+            </button>
+          </div>
+        </DialogShell>
       )}
     </div>
   );

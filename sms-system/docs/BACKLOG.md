@@ -88,14 +88,16 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it is most useful alongside the offline outbox, which changes what counts as unsaved. Pages that join the guard also each need testing.
 - **Starts when:** the outbox's first phase starts, or lost edits are reported sooner.
 
-### Move the remaining hand-rolled modals onto DialogShell
+### Move the remaining hand-rolled modals onto DialogShell (PR 2b)
 
-- **What:** about 26 modals still draw their own overlay instead of using the shared `DialogShell`, so they sit on the page (z-50) rather than in the browser's top layer, and most have no Escape, focus handling or dialog roles. Move them onto `DialogShell`, adding an `alert` variant (`role="alertdialog"`, for the exam's Submit and the attendance save confirms) and a `fullscreen` one (the PDF viewers). Candidates: the lesson-note view (its bottom sheet then closes with a swipe too), the exam Submit and Import dialogs, the attendance save, fill and scope dialogs, the academic calendar modals, the assignment Conversion and Grade dialogs, the houses delete dialogs, the registrations modals and `AccountDialog`.
-- **Caveat:** the gradebook tour opens the gradebook's column modals, and the tour's cards (nextstepjs, portaled to the page) would end up behind a top-layer dialog. Those move only with a way to draw the tour card inside the dialog (as toasts are, `lib/toastHost.ts`), or stay as they are.
-- **Starts when:** next, as PR 2 of the top-layer work (`docs/miscellaneous-specs/DIALOGS_SPEC.md`), after PR 1 (v2.71.0) merges.
-- **Also then:**
-  - Clear the unsaved-changes prompt (`NavigationGuardProvider`) when the session locks or signs out. Today one left open stays above the lock or sign-in screen, which is inert until **Stay** or **Leave** is pressed.
-  - Drop `OutboxTray`'s portal, which the top layer made unnecessary, and its pin in `outboxWiring.test.ts`.
+- **What:** nine modals still draw their own overlay instead of using the shared `DialogShell`, so they sit on the page (z-50) rather than in the browser's top layer, and most have no Escape, focus handling or dialog roles. PR 2a moved the attendance, academic calendar, houses, registrations and account dialogs and added the `alert` look. Left:
+  - the exam's Submit (alert, keeping `role="alertdialog"`, which seven e2e specs find) and Import dialogs;
+  - the assignment Grade and Conversion dialogs;
+  - the gradebook's Add column and Edit column;
+  - the lesson-note view (a sheet with the swipe on phones, a card above; during "Download all" its X stops the download);
+  - the PDF viewers (report cards, progress reports, report builder, the attendance gridsheet), with a new `fullscreen` look.
+- **Caveat:** the gradebook tour opens Add column, and its cards (nextstepjs) would end up behind a top-layer dialog. The owner chose to draw them inside it: the modal steps' `viewportID` names the dialog's `tourHostId` layer, and the tour bridge moves on when the modal opens and back if it closes mid-tour. Check it in a real browser; no e2e covers the tour.
+- **Starts when:** next, after PR 2a merges (`docs/miscellaneous-specs/DIALOGS_SPEC.md`).
 
 ### Run the dialog checks in CI
 

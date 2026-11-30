@@ -163,7 +163,7 @@ test('creates a calendarMode: custom institution with 2 overlapping time blocks'
   if (!(await page.getByText(BLOCK_B_NAME, { exact: true }).isVisible().catch(() => false))) {
     await test.step('create a second, overlapping time block (quick-create)', async () => {
       await page.getByRole('button', { name: '+ New Time Block' }).click();
-      const modal = page.locator('.fixed.inset-0.z-50');
+      const modal = page.getByRole('dialog', { name: 'New Time Block' });
       await expect(modal.getByText('Pre-filled from')).toBeVisible();
 
       await modal.getByLabel('Name').fill(BLOCK_B_NAME);

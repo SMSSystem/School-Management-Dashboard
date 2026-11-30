@@ -6,6 +6,14 @@ import { institutionDoc } from "@/lib/paths";
 import { linkParent } from "@/lib/studentDetailSave";
 import { formatPhone } from "@/lib/phone";
 import AdminCreateUserForm from "@/components/forms/AdminCreateUserForm";
+import DialogShell from "@/components/DialogShell";
+import {
+  DIALOG_ACTIONS_CLS,
+  DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
+  DIALOG_SECONDARY_CLS,
+  DIALOG_TEXT_CLS,
+} from "@/components/dialogStyles";
 import { logRegistrationAudit } from "./registrationAudit";
 
 type Registration = EnrollmentRegistrationDocument & { id: string };
@@ -41,6 +49,8 @@ export default function ConvertToAccountsPanel({
   const uidsRef = useRef<Partial<Record<StepKind, string>>>({});
   const [stepIndex, setStepIndex] = useState(0);
   const [saving, setSaving] = useState(false);
+  // An account being created inside AdminCreateUserForm (it reports it), so the dialog can't close halfway through.
+  const [formBusy, setFormBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   // Kept so "Retry" can re-attempt the exact same step without going back
   // through AdminCreateUserForm — the Firebase Auth account for this step
@@ -127,140 +137,161 @@ export default function ConvertToAccountsPanel({
     void attemptStep(lastAttempt.kind, lastAttempt.uid, lastAttempt.nextUids);
   };
 
-  if (!started) {
-    return (
-      <div className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-md w-full max-w-md flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Convert to accounts</h2>
-          <p className="text-sm text-gray-500">Choose which accounts to create for this registration.</p>
-
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={checked.student}
-              disabled={!!registration.convertedStudentUid}
-              onChange={(e) => setChecked((c) => ({ ...c, student: e.target.checked }))}
-              className="accent-sky-500"
-            />
-            <span className="text-sm">
-              Create student account
-              {registration.convertedStudentUid && <span className="text-gray-400"> (already created)</span>}
-            </span>
-          </label>
-          {registration.mother && (
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={checked.mother}
-                disabled={!!registration.convertedMotherUid}
-                onChange={(e) => setChecked((c) => ({ ...c, mother: e.target.checked }))}
-                className="accent-sky-500"
-              />
-              <span className="text-sm">
-                Create mother's account
-                {registration.convertedMotherUid && <span className="text-gray-400"> (already created)</span>}
-              </span>
-            </label>
-          )}
-          {registration.father && (
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={checked.father}
-                disabled={!!registration.convertedFatherUid}
-                onChange={(e) => setChecked((c) => ({ ...c, father: e.target.checked }))}
-                className="accent-sky-500"
-              />
-              <span className="text-sm">
-                Create father's account
-                {registration.convertedFatherUid && <span className="text-gray-400"> (already created)</span>}
-              </span>
-            </label>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-            <button onClick={onClose} className="px-4 py-2 rounded-md border border-gray-300 dark:border-gray-600 text-sm">
-              Cancel
-            </button>
-            <button
-              onClick={() => setStarted(true)}
-              disabled={steps.length === 0}
-              className="px-4 py-2 rounded-md bg-green-600 text-white text-sm disabled:opacity-50"
-            >
-              Continue
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (saveError) {
-    return (
-      <div className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-md w-full max-w-md flex flex-col gap-4">
-          <h2 className="text-lg font-semibold text-red-600">Couldn't save this step</h2>
-          <p className="text-sm text-gray-500">{saveError}</p>
-          <div className="flex justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
-            <button onClick={onClose} className="px-4 py-2 rounded-md border border-gray-300 dark:border-gray-600 text-sm">
-              Close
-            </button>
-            <button onClick={retry} className="px-4 py-2 rounded-md bg-sky-600 text-white text-sm">
-              Retry
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (saving || !currentStep) {
-    return (
-      <div className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-md text-sm text-gray-500">Saving…</div>
-      </div>
-    );
-  }
-
-  const guardianData = currentStep === "mother" ? registration.mother : currentStep === "father" ? registration.father : null;
+  // One shared dialog (components/DialogShell.tsx) for every stage, so moving between them keeps the same dialog and
+  // focus: choosing the accounts, a failed save, saving, and each account's form. It opens above the registration's
+  // own dialog. Escape and the X cancel, except while an account is being created or a step is being saved.
+  const stage = stageOf({ started, saveError, saving, currentStep });
+  const title = {
+    choose: "Convert to accounts",
+    failed: "Couldn't save this step",
+    saving: "Saving…",
+    form: `Step ${stepIndex + 1} of ${steps.length}: create ${currentStep} account`,
+  }[stage];
 
   return (
-    <div className="fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-gray-900 rounded-md w-full max-w-3xl my-8">
-        <div className="px-6 pt-6 flex items-center justify-between">
-          <h2 className="text-base font-semibold">
-            Step {stepIndex + 1} of {steps.length}: create {currentStep} account
-          </h2>
-          <button onClick={onClose} className="text-sm text-gray-400 hover:text-gray-600">
-            Cancel
-          </button>
-        </div>
+    <DialogShell title={title} onClose={onClose} busy={saving || formBusy} wide={stage === "form"}>
+      {stage === "choose" && (
+        <ChooseAccounts
+          registration={registration}
+          checked={checked}
+          onToggle={(kind, on) => setChecked((c) => ({ ...c, [kind]: on }))}
+          canContinue={steps.length > 0}
+          onCancel={onClose}
+          onContinue={() => setStarted(true)}
+        />
+      )}
+      {stage === "failed" && <SaveFailed error={saveError ?? ""} onClose={onClose} onRetry={retry} />}
+      {stage === "saving" && <p role="status" className={DIALOG_TEXT_CLS}>Saving…</p>}
+      {stage === "form" && currentStep && (
         <AdminCreateUserForm
+          key={currentStep}
           initialInstitutionId={institutionId}
           lockedRole={currentStep === "student" ? "student" : "parent"}
-          initialValues={
-            currentStep === "student"
-              ? {
-                  firstName: registration.student.firstName,
-                  lastName: registration.student.lastName,
-                  email: registration.student.email,
-                  dateOfBirth: registration.student.dateOfBirth,
-                  gender: registration.student.gender,
-                }
-              : guardianData
-                ? {
-                    firstName: guardianData.firstName,
-                    lastName: guardianData.lastName,
-                    email: guardianData.email,
-                    // Masked like the dashboard forms; AdminCreateUserForm canonicalises on save.
-                    phone: formatPhone(guardianData.contact),
-                  }
-                : undefined
-          }
+          initialValues={initialValuesFor(registration, currentStep)}
           initialPhotoDataUrl={currentStep === "student" ? registration.student.photoDataUrl : undefined}
           onSuccess={handleStepSuccess(currentStep)}
+          onBusyChange={setFormBusy}
+          hideHeading
         />
+      )}
+    </DialogShell>
+  );
+}
+
+type Stage = "choose" | "failed" | "saving" | "form";
+
+// Which stage the dialog shows: before Continue, the choice; then a failed save, a save in flight, or the next form.
+function stageOf({
+  started,
+  saveError,
+  saving,
+  currentStep,
+}: {
+  started: boolean;
+  saveError: string | null;
+  saving: boolean;
+  currentStep: StepKind | undefined;
+}): Stage {
+  if (!started) return "choose";
+  if (saveError) return "failed";
+  return saving || !currentStep ? "saving" : "form";
+}
+
+// The account form's prefill for a step: the student's own details, or the guardian's (phone masked like the
+// dashboard forms; AdminCreateUserForm canonicalises it on save).
+function initialValuesFor(registration: Registration, step: StepKind) {
+  if (step === "student") {
+    const { firstName, lastName, email, dateOfBirth, gender } = registration.student;
+    return { firstName, lastName, email, dateOfBirth, gender };
+  }
+  const guardian = step === "mother" ? registration.mother : registration.father;
+  if (!guardian) return undefined;
+  return {
+    firstName: guardian.firstName,
+    lastName: guardian.lastName,
+    email: guardian.email,
+    phone: formatPhone(guardian.contact),
+  };
+}
+
+const CHOICE_LABEL: Record<StepKind, string> = {
+  student: "Create student account",
+  mother: "Create mother's account",
+  father: "Create father's account",
+};
+
+// The first stage: a checkbox for each account the registration can make (the student always; a parent when the
+// registration names one), with the ones already made shown checked off and locked.
+function ChooseAccounts({
+  registration,
+  checked,
+  onToggle,
+  canContinue,
+  onCancel,
+  onContinue,
+}: {
+  registration: Registration;
+  checked: Record<StepKind, boolean>;
+  onToggle: (kind: StepKind, on: boolean) => void;
+  canContinue: boolean;
+  onCancel: () => void;
+  onContinue: () => void;
+}) {
+  const kinds = (["student", "mother", "father"] as StepKind[]).filter(
+    (k) => k === "student" || !!registration[k],
+  );
+  return (
+    <>
+      <p className={DIALOG_TEXT_CLS}>Choose which accounts to create for this registration.</p>
+      {kinds.map((kind) => {
+        const done = !!registration[CONVERTED_FIELD[kind]];
+        return (
+          <label key={kind} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={checked[kind]}
+              disabled={done}
+              onChange={(e) => onToggle(kind, e.target.checked)}
+              className="accent-sky-700"
+            />
+            <span className="text-sm">
+              {CHOICE_LABEL[kind]}
+              {done && <span className="text-gray-600 dark:text-gray-400"> (already created)</span>}
+            </span>
+          </label>
+        );
+      })}
+      <div className={`${DIALOG_ACTIONS_CLS} pt-2 border-t border-gray-100 dark:border-gray-700`}>
+        <button type="button" onClick={onCancel} className={DIALOG_SECONDARY_CLS}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onContinue}
+          disabled={!canContinue}
+          className={DIALOG_PRIMARY_CLS}
+          style={DIALOG_PRIMARY_STYLE}
+        >
+          Continue
+        </button>
       </div>
-    </div>
+    </>
+  );
+}
+
+// A step's save failed after its account was created: Retry saves the same step again (see attemptStep).
+function SaveFailed({ error, onClose, onRetry }: { error: string; onClose: () => void; onRetry: () => void }) {
+  return (
+    <>
+      <p role="alert" className="text-[0.875em] text-red-700 dark:text-red-400">{error}</p>
+      <div className={`${DIALOG_ACTIONS_CLS} pt-2 border-t border-gray-100 dark:border-gray-700`}>
+        <button type="button" onClick={onClose} className={DIALOG_SECONDARY_CLS}>
+          Close
+        </button>
+        <button type="button" onClick={onRetry} className={DIALOG_PRIMARY_CLS} style={DIALOG_PRIMARY_STYLE}>
+          Retry
+        </button>
+      </div>
+    </>
   );
 }

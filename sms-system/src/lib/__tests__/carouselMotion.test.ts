@@ -173,8 +173,10 @@ describe("the swipe", () => {
     expect(swipeHook).not.toContain('"mouse"');
   });
 
-  it("does not count a touch that begins in a dialog, such as the picture zoom", () => {
-    expect(swipeHook).toContain("closest?.('[role=\"dialog\"]')");
+  it("does not count a touch that begins in a dialog, such as the picture zoom or the Submit alert", () => {
+    expect(flat(swipeHook)).toContain(
+      flat(`closest?.( '[role="dialog"], [role="alertdialog"]', );`),
+    );
     expect(swipeHook).toContain("blocked");
   });
 });
