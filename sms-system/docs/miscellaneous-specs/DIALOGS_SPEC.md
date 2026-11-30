@@ -1,6 +1,11 @@
 # Dialogs
 
-**Status:** PR 1 shipped in v2.71.0: the shared `DialogShell` is a native `<dialog>` in the browser's top layer, with toasts drawn inside it, reduced motion respected app-wide, sizes that grow on wide screens, swipe-to-close sheets and the "You're leaving" load fallback. PR 2 (the hand-rolled modals) and the `FormModal` rebuild are in `docs/BACKLOG.md`.
+**Status:**
+
+- **PR 1 (v2.71.0):** the shared `DialogShell` is a native `<dialog>` in the browser's top layer, with toasts drawn inside it, reduced motion respected app-wide, sizes that grow on wide screens, swipe-to-close sheets and the "You're leaving" load fallback.
+- **PR 2a (v2.72.0):** adds the `alert` look and the options below, and moves the attendance, academic calendar, houses, registrations and account dialogs onto it.
+- **Still to do:** PR 2b (exams, assignments, gradebook, lesson notes, the PDF viewers) and the `FormModal` rebuild are in `docs/BACKLOG.md`.
+
 **Scope:** every dialog built on `components/DialogShell.tsx`, which includes every `ConfirmDialog`, the unsaved-changes prompt and the "You're leaving" check.
 
 ## Why
@@ -31,8 +36,26 @@ A native `<dialog>` opened with `showModal()` sits in the browser's **top layer*
   - **plain** (the default, 28 units wide);
   - **`wide`** (56 units, for a picture);
   - **`card`** (42 units, roomier, for reading a rubric);
-  - **`sheet`** (36 units, rising from the bottom on a phone, with a grab handle).
-- **Its own content** should use the looks in `components/dialogStyles.ts` (text, buttons, the button row), which are in `em` so they grow with the dialog. `ConfirmDialog` and `LeavingDialog` do.
+  - **`sheet`** (36 units, rising from the bottom on a phone, with a grab handle);
+  - **`alert`** (plain width) for a consequential choice: deleting, deactivating an account, clearing a session, submitting an exam. It is `role="alertdialog"` with no X, so its own buttons (and Escape, unless busy) are the way out. `AccountDialog` and the house delete use it.
+- **Options:**
+  - **`title`** is any React content (a name in bold, say), not only text;
+  - **`describedBy`**: the id of the text that explains the choice (`aria-describedby`), read after the title;
+  - **`closeLabel`**: what the X says, when closing does something else (stopping a download);
+  - **`tourHostId`**: an id for a full-screen layer inside the dialog that a page tour draws into (a tour step's `viewportID`), so the tour's card sits above the dialog.
+- **First focus:** an element marked `data-autofocus` gets it; otherwise the first field (a `select` counts) or button that isn't the X or disabled.
+- **Its own content** should use the looks in `components/dialogStyles.ts` (text, buttons, the button row), which are in `em` so they grow with the dialog. The main button takes `DIALOG_PRIMARY_CLS` with `style={DIALOG_PRIMARY_STYLE}`, the school's colour deepened for 4.5:1.
+
+### Moving a hand-rolled modal onto it
+
+1. Replace its overlay `div` with `<DialogShell title=… onClose=… busy=…>`, and delete its own heading and X: the shell gives both.
+2. Use `dialogStyles` for the text and buttons; a list that scrolls inside the dialog gets `min-h-0`.
+3. Pass `busy` for its saving or deleting flag, so Escape and the X wait.
+4. Find it in e2e by role and name (`getByRole("dialog", { name })`), never by its classes.
+
+Already moved:
+
+- **PR 2a:** the register's save and fill confirms, its PDF export, the calendar's New Time Block and Edit Session Days, the house delete (alert) and Manage Students (card), the registration and its "Convert to accounts" steps (one dialog whose title changes; it can't close while an account is being created), and `AccountDialog` (alert).
 
 ## How it behaves
 
@@ -82,12 +105,13 @@ Dialogs need JavaScript. With it turned off, `index.html`'s notice says so.
   - Tab, Escape (top dialog only), a search box's first Escape, and busy;
   - focus return and a clickable toast inside the dialog;
   - 375px and 3840px, and reduced motion;
-  - axe (WCAG 2.2 AA) in both themes;
+  - axe (WCAG 2.2 AA) in both themes, for a dialog and an alert;
+  - an alert (role, description, no X, the marked button focused, Escape) and a select as the first field;
   - the swipe, in Chromium and WebKit, since Firefox can't emulate a phone.
 - **The app's own e2e** (production Firebase): the specs that open dialogs are listed in the PR.
 
 ## Still to do
 
-- **PR 2:** move the roughly 26 hand-rolled modals onto `DialogShell`, adding `alert` and `fullscreen` variants. The gradebook tour's modals need a way to draw the tour card inside the dialog first (BACKLOG).
+- **PR 2b:** the remaining hand-rolled modals: exam Submit (alert) and Import, the assignment Grade and Conversion dialogs, the gradebook's column dialogs (with its tour drawn through `tourHostId`), the lesson-note view (a sheet on phones, a card above) and the PDF viewers (a `fullscreen` look). See BACKLOG.
 - **`FormModal`:** rebuild it on `DialogShell` (BACKLOG, ISSUES_AND_GAPS #28).
 - **Scaling the rest of the dashboard** (BACKLOG).
