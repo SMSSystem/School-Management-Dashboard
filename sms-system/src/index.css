@@ -15,6 +15,9 @@
 
 :root {
   --brand-accent: #7cc2ec; /* default sky-blue — matches current lamaSky source color */
+  /* Brand buttons before BrandApplicator sets the school's (signed-out pages, the dialog test page): the default
+     sky-600 deepened to 4.5:1 with white text (lib/brandContrast.ts, buttonColorFor("#0284c7")). */
+  --brand-button-bg: #027cbb;
 }
 
 body {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { buttonColorFor } from '@/lib/brandContrast';
 
 // Returns true if the color is usable as a button background
 // (not too light, not too dark, not near-neutral white/black)
@@ -36,8 +37,11 @@ export function BrandApplicator() {
     const usable = color ? isBrandColorUsable(color) : false;
     // Always set --brand-accent so CSS color-mix() usages (lamaSky, sidebar tints) have a value.
     // Fall back to sky-600 when the brand color is not usable (too light/dark/grey) or absent.
-    root.style.setProperty('--brand-accent', usable ? color! : FALLBACK_BUTTON_BG);
-    root.style.setProperty('--brand-button-bg', usable ? color! : FALLBACK_BUTTON_BG);
+    const brand = usable ? color! : FALLBACK_BUTTON_BG;
+    root.style.setProperty('--brand-accent', brand);
+    // Buttons carry white text, which needs 4.5:1 (WCAG 1.4.3): the colour is deepened just enough when it falls short
+    // (lib/brandContrast.ts). The accent above keeps the school's own colour for tints and the sidebar.
+    root.style.setProperty('--brand-button-bg', buttonColorFor(brand));
   }, [institution?.brandColor]);
 
   return null;
