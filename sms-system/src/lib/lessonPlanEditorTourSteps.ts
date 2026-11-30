@@ -19,7 +19,7 @@ const SCOPE = step(
 
 const DATES = step(
   "Lesson dates",
-  "Add the dates the lesson is taught (up to 10); the week of the term is worked out from the first. A warning appears under a date that is outside the term, on a holiday or on a day the term doesn't meet. Warnings never stop you saving.",
+  "Add the dates the lesson is taught (up to 10); the week is worked out from the first. A warning appears under a date that is outside the term or time block, on a holiday or on a day it doesn't meet. Warnings never stop you saving.",
   "#tour-plan-editor-dates",
   "bottom-left",
 );
@@ -48,10 +48,21 @@ const HOMEWORK = step(
   "Under Homework you can also choose the assignment it is. Your school's template may rename or hide some sections.",
 );
 
+// A regular teacher's plan is reviewed by their head of department or an administrator; a senior teacher's own plan
+// only by an administrator.
+const SUBMIT_TEXT = (reviewer: string) =>
+  `Save draft keeps working on it; Save and submit for review sends it to ${reviewer}. Saving needs the internet, and your typing is kept on this tab if the page reloads.`;
+
 const SAVE = {
-  teacher: step(
+  regular: step(
     "Saving",
-    "Save draft keeps working on it; Save and submit for review sends it to your head of department or an administrator. Saving needs the internet, and your typing is kept on this tab if the page reloads.",
+    SUBMIT_TEXT("your head of department or an administrator"),
+    "#tour-plan-editor-save",
+    "top-left",
+  ),
+  senior: step(
+    "Saving",
+    SUBMIT_TEXT("an administrator"),
     "#tour-plan-editor-save",
     "top-left",
   ),
@@ -67,6 +78,11 @@ const SAVE = {
 export function lessonPlanEditorTourSteps(
   role: Role | null | undefined,
 ): Step[] {
-  const save = role === "institution_admin" ? SAVE.admin : SAVE.teacher;
+  const save =
+    role === "institution_admin"
+      ? SAVE.admin
+      : role === "senior_teacher"
+        ? SAVE.senior
+        : SAVE.regular;
   return [SCOPE, DATES, SLOTS, ACTIVITIES, RESOURCES, HOMEWORK, save];
 }

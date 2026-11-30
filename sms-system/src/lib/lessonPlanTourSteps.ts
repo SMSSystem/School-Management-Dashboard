@@ -62,10 +62,18 @@ const LIST = step(
   "bottom-left",
 );
 
-const STATUSES = step(
-  "From draft to reviewed",
-  "On a plan's page, Save and submit for review sends a draft to your head of department or an administrator, and a submitted plan is locked. Withdraw takes it back before it is reviewed. A returned plan shows the reviewer's comment; edit it and submit it again.",
-);
+// Who reviews: a regular teacher's plan goes to their head of department or an administrator; a senior teacher's own
+// plan only to an administrator (firestore.rules' seniorTeacherMayActOnLessonPlanData covers regular teachers' plans).
+const STATUSES_TEXT = (reviewer: string) =>
+  `On a plan's page, Save and submit for review sends a draft to ${reviewer}, and a submitted plan is locked. Withdraw takes it back before it is reviewed. A returned plan shows the reviewer's comment; edit it and submit it again.`;
+
+const STATUSES = {
+  regular: step(
+    "From draft to reviewed",
+    STATUSES_TEXT("your head of department or an administrator"),
+  ),
+  senior: step("From draft to reviewed", STATUSES_TEXT("an administrator")),
+};
 
 const READY = step(
   "Your own plans",
@@ -74,7 +82,7 @@ const READY = step(
 
 const PLAN_PAGE = step(
   "On a plan's page",
-  "Duplicate starts a new plan from any plan you can open, without its dates or timetable slots. Print prints only the plan, in light colours. Files download one at a time or all together, and linked records open their own pages.",
+  "Duplicate starts a new plan from any plan you can open, without its dates, timetable slots or homework assignment. Print prints only the plan, in light colours. Files download one at a time or all together. A linked assignment opens its own page; linked lesson notes, rubrics and exams open their lists.",
 );
 
 const REFLECTION = step(
@@ -111,6 +119,7 @@ export function lessonPlanTourSteps(role: Role | null | undefined): Step[] {
         REVIEWING,
         OUTDATED,
         PLAN_PAGE,
+        REFLECTION,
       ];
     case "senior_teacher":
       return [
@@ -119,7 +128,7 @@ export function lessonPlanTourSteps(role: Role | null | undefined): Step[] {
         TABS.senior,
         FILTERS,
         LIST,
-        STATUSES,
+        STATUSES.senior,
         REVIEWING,
         PLAN_PAGE,
         REFLECTION,
@@ -130,7 +139,7 @@ export function lessonPlanTourSteps(role: Role | null | undefined): Step[] {
         ACTIONS.author,
         FILTERS,
         LIST,
-        STATUSES,
+        STATUSES.regular,
         PLAN_PAGE,
         REFLECTION,
       ];

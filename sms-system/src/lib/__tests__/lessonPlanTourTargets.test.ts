@@ -208,3 +208,38 @@ describe("the editor steps", () => {
       expect(saveText(role)).toContain("Save and submit for review");
   });
 });
+
+describe("the words match who does what", () => {
+  const allText = (role: Role) =>
+    [...lessonPlanTourSteps(role), ...lessonPlanEditorTourSteps(role)]
+      .map((s) => String(s.content))
+      .join(" ");
+
+  it("sends a senior teacher's own plan to an administrator only (they review regular teachers' plans)", () => {
+    expect(allText("senior_teacher")).not.toContain("head of department");
+    expect(allText("regular_teacher")).toContain(
+      "your head of department or an administrator",
+    );
+  });
+
+  it("says only an assignment link opens its own page (the others open their lists)", () => {
+    const planPage = lessonPlanTourSteps("regular_teacher").find(
+      (s) => s.title === "On a plan's page",
+    );
+    expect(String(planPage?.content)).toContain(
+      "lesson notes, rubrics and exams open their lists",
+    );
+  });
+
+  it("shows the reflection to every author, admins included", () => {
+    for (const role of AUTHORS)
+      expect(listTitles(role).includes("The reflection"), role).toBe(true);
+  });
+
+  it("names time blocks as well as terms in the dates step", () => {
+    const dates = lessonPlanEditorTourSteps("regular_teacher").find(
+      (s) => s.title === "Lesson dates",
+    );
+    expect(String(dates?.content)).toContain("term or time block");
+  });
+});
