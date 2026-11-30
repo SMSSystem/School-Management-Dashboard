@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -5,6 +6,7 @@ import QuestionImage from '../../components/exam/take/QuestionImage';
 import PictureZoom from '../../components/exam/take/PictureZoom';
 import StudentQuestionView from '../../components/exam/take/StudentQuestionView';
 import dialogRaw from '../../components/DialogShell.tsx?raw';
+import { flat } from './sourceText';
 import hookRaw from '../../hooks/useExamPictures.ts?raw';
 import attemptHookRaw from '../../hooks/useExamAttempt.ts?raw';
 import previewHookRaw from '../../hooks/useExamPreview.ts?raw';
@@ -21,6 +23,8 @@ import type { ExamQuestion, ExamQuestionImage } from '@/types/exams';
 
 const norm = (s: string) => s.split('\r\n').join('\n');
 const dialog = norm(dialogRaw);
+// The dialog's sizes live in src/index.css, keyed by data-variant (DIALOGS_SPEC.md).
+const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8');
 const hook = norm(hookRaw);
 const attemptHook = norm(attemptHookRaw);
 const previewHook = norm(previewHookRaw);
@@ -166,7 +170,9 @@ describe('PictureZoom', () => {
   it('opens fitted, with a button to see the actual size', () => {
     const html = renderToStaticMarkup(createElement(PictureZoom, { image: image(1), src: 'data:image/png;base64,AAAA', onClose: noop }));
     expect(html).toContain('role="dialog"');
-    expect(html).toContain('max-w-4xl');
+    // the wide box: 56 dialog units in src/index.css (it was max-w-4xl, 56rem; the unit is 1rem up to 1440px wide)
+    expect(html).toContain('data-variant="wide"');
+    expect(flat(css)).toContain(flat('.dialog-box[data-variant="wide"] { max-width: calc(var(--dialog-unit) * 56); }'));
     expect(html).toContain('Actual size');
     expect(html).toContain('aria-pressed="false"');
     expect(html).toContain('draggable="false"');
@@ -209,7 +215,8 @@ describe('StudentQuestionView with a picture', () => {
 describe('pins', () => {
   it('the shared dialog keeps its width unless asked for a wide one', () => {
     expect(dialog).toContain('wide = false');
-    expect(dialog).toContain('max-w-md');
+    // the usual box: 28 dialog units (it was max-w-md, 28rem)
+    expect(flat(css)).toContain(flat('max-width: calc(var(--dialog-unit) * 28);'));
   });
 
   it('a pack is read by its id with one document read, never listed, on the student path', () => {

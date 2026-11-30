@@ -171,8 +171,9 @@ describe('the timeline of leaving the page', () => {
 
 describe('the close button of a dialog and the notice', () => {
   it('has a 44 px target around the same icon', () => {
-    expect(shell).toContain('absolute right-1 top-1 flex h-11 w-11 items-center justify-center');
-    expect(shell).toContain('<X className="h-5 w-5" aria-hidden="true" />');
+    // At least 44 px, and larger with the dialog on wide screens (.dialog-close in src/index.css, --dialog-unit).
+    expect(shell).toContain('dialog-close absolute right-1 top-1 flex min-h-11 min-w-11 items-center justify-center');
+    expect(shell).toContain('<X className="dialog-close-icon" aria-hidden="true" />');
   });
 
   it('has a Dismiss button of 44 px on a phone', () => {

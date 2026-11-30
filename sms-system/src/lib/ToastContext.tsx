@@ -5,9 +5,12 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { setErrorNotifier } from "./reportError";
+import { subscribeToastHosts, topToastHost } from "./toastHost";
 
 type ToastVariant = "info" | "warning" | "error" | "success";
 
@@ -25,7 +28,8 @@ type ToastOptions = {
   durationMs?: number;
 };
 
-type ToastItem = ToastOptions & { id: string };
+/** `spoken`: what screen readers hear, fixed when the toast appears (a countdown's later updates aren't re-read). */
+type ToastItem = ToastOptions & { id: string; spoken: string };
 
 type ToastContextValue = {
   showToast: (options: ToastOptions) => string;
@@ -66,7 +70,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (options: ToastOptions) => {
       const id = crypto.randomUUID();
       const durationMs = resolveDurationMs(options);
-      setToasts((prev) => [...prev, { ...options, id }]);
+      setToasts((prev) => [...prev, { ...options, id, spoken: options.message }]);
       if (durationMs) {
         timers.current.set(id, setTimeout(() => dismissToast(id), durationMs));
       }
@@ -115,6 +119,32 @@ const VARIANT_STYLES: Record<ToastVariant, string> = {
   success: "border-emerald-500",
 };
 
+/**
+ * How a toast is announced: errors and warnings interrupt (role="alert"), everything else waits its turn
+ * (role="status"). A warning that counts down (the inactivity sign-out) is read once, as it first appeared; its
+ * visible text keeps updating without being read out every second.
+ */
+function ToastBody({ toast }: { toast: ToastItem }) {
+  const urgent = toast.variant === "error" || toast.variant === "warning";
+  if (toast.variant === "warning") {
+    return (
+      <span className="flex-1">
+        <span role="alert" className="sr-only">
+          {toast.spoken}
+        </span>
+        <span aria-hidden="true">{toast.message}</span>
+      </span>
+    );
+  }
+  return (
+    <span role={urgent ? "alert" : "status"} className="flex-1">
+      {toast.message}
+    </span>
+  );
+}
+
+// Toasts are drawn in the most recently opened dialog while one is open (lib/toastHost.ts): a dialog in the browser's
+// top layer would otherwise cover them and make them unclickable. With none open they're drawn on the page.
 function ToastContainer({
   toasts,
   onDismiss,
@@ -122,21 +152,22 @@ function ToastContainer({
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
 }) {
+  const host = useSyncExternalStore(subscribeToastHosts, topToastHost, () => null);
   if (toasts.length === 0) return null;
-  return (
+  const list = (
     <div className="print:hidden fixed bottom-4 right-4 z-100 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]">
       {toasts.map((t) => (
         <div
           key={t.id}
           className={`flex items-start gap-2 rounded-md border-l-4 bg-white dark:bg-gray-800 shadow-lg p-3 text-sm text-gray-800 dark:text-gray-100 ${VARIANT_STYLES[t.variant ?? "info"]}`}
         >
-          <span className="flex-1">{t.message}</span>
+          <ToastBody toast={t} />
           <button
             type="button"
             title="Dismiss"
             aria-label="Dismiss"
             onClick={() => onDismiss(t.id)}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           >
             ✕
           </button>
@@ -144,4 +175,5 @@ function ToastContainer({
       ))}
     </div>
   );
+  return host ? createPortal(list, host) : list;
 }

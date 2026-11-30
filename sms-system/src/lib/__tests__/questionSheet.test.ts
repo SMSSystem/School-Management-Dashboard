@@ -74,8 +74,9 @@ describe("what the sheet says", () => {
       'aria-label="Question 2, not answered, flagged" aria-current="true"',
     );
     expect(html).toContain('aria-label="Question 4, answered, flagged"');
-    // Four numbers and the dialog's close button, which has a 44 px target too.
-    expect(html.match(/h-11 w-11/g)).toHaveLength(5);
+    // Four numbers in 44 px buttons, and the dialog's close button, which is at least 44 px too.
+    expect(html.match(/h-11 w-11/g)).toHaveLength(4);
+    expect(html).toContain("min-h-11 min-w-11");
     expect(html).not.toContain("h-9 w-9");
   });
 });
@@ -159,8 +160,10 @@ describe("how it is wired", () => {
   });
 
   it("leaves the other dialogs as they were: the sheet is one more way to lay out the shell", () => {
-    expect(shell).toContain("items-center p-4");
-    expect(shell).toContain("rounded-md bg-white p-5 dark:bg-gray-800");
+    expect(shell).toContain('sheet ? "items-end" : "items-center"');
+    expect(shell).toContain(
+      "overflow-y-auto rounded-md bg-white dark:bg-gray-800",
+    );
     expect(shell).toContain("sheet = false");
   });
 });
