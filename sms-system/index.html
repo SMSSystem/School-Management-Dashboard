@@ -8,6 +8,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#0284c7" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Built-in controls and scrollbars follow the device's light or dark setting. -->
+    <meta name="color-scheme" content="light dark" />
     <!--
       The first Firebase calls go to these hosts as soon as the app's JavaScript runs. App Check
       comes first and every other call waits for it: a reCAPTCHA script from google.com and
@@ -33,6 +35,11 @@
   </head>
   <body>
     <noscript>
+      <!--
+        Shown only with JavaScript turned off. It follows the device's light or dark setting (the app's own theme
+        switch needs JavaScript), keeps text contrast above 4.5:1 in both, and grows with very wide screens on the same
+        curve as the app's dialogs (src/index.css, --dialog-unit). Pinned by src/lib/__tests__/noscriptNotice.test.ts.
+      -->
       <style>
         .ns-overlay {
           position: fixed;
@@ -47,25 +54,42 @@
           font-family: system-ui, -apple-system, sans-serif;
         }
         .ns-card {
+          font-size: max(1rem, calc(0.5rem + 0.556vw));
           background: #ffffff;
-          border-radius: 12px;
-          padding: 2rem 2.5rem;
-          max-width: 420px;
+          border-radius: 0.75em;
+          padding: 2em 2.5em;
+          max-width: 26.25em;
           width: 90%;
+          box-sizing: border-box;
           text-align: center;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+          box-shadow: 0 1.25em 3.75em rgba(0, 0, 0, 0.3);
         }
         .ns-card h1 {
-          font-size: 1.25rem;
+          font-size: 1.25em;
           font-weight: 700;
           color: #0f172a;
-          margin: 0 0 0.75rem;
+          margin: 0 0 0.6em;
         }
         .ns-card p {
-          font-size: 0.9rem;
-          color: #64748b;
+          font-size: 0.9em;
+          color: #475569;
           line-height: 1.6;
           margin: 0;
+        }
+        @media (prefers-color-scheme: dark) {
+          .ns-overlay {
+            background: rgba(0, 0, 0, 0.7);
+          }
+          .ns-card {
+            background: #1f2937;
+            box-shadow: 0 1.25em 3.75em rgba(0, 0, 0, 0.6);
+          }
+          .ns-card h1 {
+            color: #f1f5f9;
+          }
+          .ns-card p {
+            color: #cbd5e1;
+          }
         }
       </style>
       <div class="ns-overlay">
