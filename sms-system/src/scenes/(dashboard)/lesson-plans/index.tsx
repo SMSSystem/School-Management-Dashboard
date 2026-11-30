@@ -96,7 +96,11 @@ const LessonPlansPage = () => {
 
   return (
     <div className="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-md flex-1 m-2 sm:m-4 flex flex-col min-w-0">
-      <PlanListHeader role={role} outdatedShown={outdatedShown} />
+      <PlanListHeader
+        role={role}
+        outdatedShown={outdatedShown}
+        showTour={!loading}
+      />
       <PlanTabs
         tabs={tabs}
         tab={tab}
@@ -131,15 +135,17 @@ const LessonPlansPage = () => {
           {error}
         </p>
       )}
-      <PlanPanel
-        tab={tab}
-        labelledByTab={tabs.length > 1}
-        plans={paginated}
-        loading={loading}
-        empty={shown.length === 0}
-        anyInTab={total > 0}
-        outdated={outdated}
-      />
+      <div id="tour-lesson-plans-list">
+        <PlanPanel
+          tab={tab}
+          labelledByTab={tabs.length > 1}
+          plans={paginated}
+          loading={loading}
+          empty={shown.length === 0}
+          anyInTab={total > 0}
+          outdated={outdated}
+        />
+      </div>
       <Pagination
         total={shown.length}
         page={page}

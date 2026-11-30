@@ -47,6 +47,7 @@ function Activities(
       title={heading(template, "activities")}
       hint="How the lesson will be taught, in order, with the minutes each takes."
       error={errors.activities}
+      tourId="tour-plan-editor-activities"
     >
       <RowList
         rows={values.activities}
@@ -129,6 +130,7 @@ function Resources(
       title={heading(template, "resources")}
       hint="Books, handouts, technology, manipulatives and web links."
       error={errors.materials ?? errors.links}
+      tourId="tour-plan-editor-resources"
     >
       <TextRows
         label="Material"

@@ -51,7 +51,7 @@ export default function ScopeFields({
         : [...chosen, id],
     });
   return (
-    <SectionFieldset title="The lesson">
+    <SectionFieldset title="The lesson" tourId="tour-plan-editor-scope">
       <div className="flex flex-col gap-1">
         <label htmlFor={titleId} className={LABEL_CLS}>
           Title
@@ -114,7 +114,7 @@ export default function ScopeFields({
           </p>
         )}
       </div>
-      <div className="flex flex-col gap-1">
+      <div id="tour-plan-editor-dates" className="flex flex-col gap-1">
         <span className={LABEL_CLS}>Lesson dates (up to {L.lessonDates})</span>
         <RowList
           rows={values.lessonDates}

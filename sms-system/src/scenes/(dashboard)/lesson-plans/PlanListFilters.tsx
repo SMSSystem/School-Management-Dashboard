@@ -22,7 +22,7 @@ export default function PlanListFilters({
   onChange: (next: Partial<PlanFilters>) => void;
 }) {
   return (
-    <div className="mt-4 flex flex-col gap-3">
+    <div id="tour-lesson-plans-filters" className="mt-4 flex flex-col gap-3">
       <SearchBox
         label="Search lesson plans"
         placeholder="Search by title, subject, class or teacher…"

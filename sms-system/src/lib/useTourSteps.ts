@@ -6,6 +6,8 @@ import { fetchAcademicYears } from '@/hooks/useInstitutionAcademicCalendar';
 import { REFERENCE_STALE_MS } from '@/lib/queryPolicies';
 import { rubricTourSteps } from '@/lib/rubricTourSteps';
 import { scheduleTourSteps } from '@/lib/scheduleTourSteps';
+import { lessonPlanTourSteps } from '@/lib/lessonPlanTourSteps';
+import { lessonPlanEditorTourSteps } from '@/lib/lessonPlanEditorTourSteps';
 
 const stub: Step[] = [
   {
@@ -373,6 +375,8 @@ export function useTourSteps(institutionId: string | null | undefined): {
       { tour: 'report_builder', steps: reportBuilderSteps },
       { tour: 'rubrics', steps: rubricTourSteps(role) },
       { tour: 'schedule', steps: scheduleTourSteps(role) },
+      { tour: 'lessonPlans', steps: lessonPlanTourSteps(role) },
+      { tour: 'lessonPlanEditor', steps: lessonPlanEditorTourSteps(role) },
       { tour: 'super_admin', steps: stub },
       { tour: 'senior_teacher', steps: stub },
       { tour: 'regular_teacher', steps: stub },

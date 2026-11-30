@@ -30,6 +30,7 @@ export default function PlanTabs({
   };
   return (
     <div
+      id="tour-lesson-plans-tabs"
       role="tablist"
       aria-label="Which plans"
       className="mt-4 flex gap-2 overflow-x-auto border-b border-gray-200 dark:border-gray-700"

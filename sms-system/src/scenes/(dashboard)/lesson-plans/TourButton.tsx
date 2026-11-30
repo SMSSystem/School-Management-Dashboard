@@ -1,0 +1,27 @@
+import { useNextStep } from "nextstepjs";
+import { useSidebar } from "@/lib/SidebarContext";
+
+// "Take a tour" on the Lesson Plans list ("lessonPlans", lib/lessonPlanTourSteps.ts) and in the editor
+// ("lessonPlanEditor", lib/lessonPlanEditorTourSteps.ts): each page tour starts only from this button, never by
+// itself, and only once the page has drawn what it spotlights.
+
+export default function TourButton({
+  tour,
+}: {
+  tour: "lessonPlans" | "lessonPlanEditor";
+}) {
+  const { startNextStep } = useNextStep();
+  const { collapseForTour } = useSidebar();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        collapseForTour();
+        startNextStep(tour);
+      }}
+      className="inline-flex min-h-11 items-center rounded-md border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700 print:hidden"
+    >
+      Take a tour
+    </button>
+  );
+}

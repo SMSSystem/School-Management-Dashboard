@@ -27,6 +27,7 @@
   - [2.11 Academic Calendar](#211-academic-calendar)
   - [2.12 Schedule](#212-schedule)
   - [2.13 Lessons](#213-lessons)
+  - [2.13a Lesson Plans](#213a-lesson-plans)
   - [2.14 Exams](#214-exams)
   - [2.15 Assignments](#215-assignments)
   - [2.16 Results](#216-results)
@@ -42,6 +43,7 @@
   - [3.2 People Directory](#32-people-directory)
   - [3.3 Schedule](#33-schedule)
   - [3.4 Lessons](#34-lessons)
+  - [3.4a Lesson Plans](#34a-lesson-plans)
   - [3.5 Exams and Assignments](#35-exams-and-assignments)
   - [3.6 Recording Results](#36-recording-results)
   - [3.7 Submitting Feedback Comments](#37-submitting-feedback-comments)
@@ -395,7 +397,11 @@ In the sidebar, under **CURRICULUM**, click **Lesson Plans**. A lesson plan is y
 - **To review** lists the plans waiting for review, and its count shows on the sidebar and on Home. Open one and choose **Mark reviewed** (with an optional note) or **Return with comment**, which needs a comment telling the author what to change.
 - **School template** renames the sections of every plan and hides the optional ones (prior knowledge, differentiation, homework, notes, reflection). Saving it marks plans written with the older template as possibly outdated.
 - An **Outdated** label shows on a plan whose term has ended, that was written with an older template, or that hasn't been updated for a year. **Outdated plans** checks one term at a time: tick the plans that are still current and confirm them. Nothing else about them changes.
-- **Duplicate** on any plan opens a new plan filled from it, without its dates; save it as your own.
+- **Duplicate** on any plan opens a new plan filled from it, without its dates, timetable slots or homework assignment; save it as your own.
+- Under **Resources**, add **files** (up to 12, 15 MB in all, as for lesson notes) and **link** lesson notes, assignments, rubrics or exams; under **Homework**, choose the assignment it is. Choose the **timetable slots** the dates match: the editor warns, without stopping you, when a date is outside the term or time block, on a holiday or a day it doesn't meet, not on a chosen slot's day, or when the activities run longer than the slot.
+- From the first lesson date, the author writes a **reflection** at the end of the plan's page; you can read it.
+- **Take a tour** (beside the heading) walks you through the list, and the editor has its own **Take a tour** for the form. Each appears once its page has loaded.
+- **Spectator accounts** see every plan under **All plans** and can open and print any plan and read its reflection, but cannot write, review, confirm or change anything. Their tour is a short read-only one.
 
 ### 2.14 Exams
 
@@ -733,7 +739,7 @@ You see your own notes. A Senior Teacher also sees the notes of Regular Teachers
 
 In the sidebar, under **CURRICULUM**, click **Lesson Plans** and then **New plan**. Fill in the subject, your classes (up to 5), the term and the lesson dates (up to 10), at least one learning objective, and whichever other sections help: key concepts, prior knowledge, activities with their minutes, materials and web links, assessment, differentiation, homework and notes.
 
-- **Save draft** to keep working on it; **Save and submit for review** sends it to your head of department or an administrator. A submitted plan is locked; **Withdraw** takes it back to a draft before it is reviewed. A returned plan shows the reviewer's comment, and you can edit and submit it again.
+- **Save draft** to keep working on it; **Save and submit for review** sends it to your head of department or an administrator (a senior teacher's own plans go to an administrator). A submitted plan is locked; **Withdraw** takes it back to a draft before it is reviewed. A returned plan shows the reviewer's comment, and you can edit and submit it again.
 - Your typing is kept on this tab if the page reloads or locks while offline. Saving needs the internet.
 - A senior teacher also sees **My department**: the plans of the regular teachers in their department.
 - You can delete your own plan until it is reviewed.
@@ -742,6 +748,7 @@ In the sidebar, under **CURRICULUM**, click **Lesson Plans** and then **New plan
 - Choose the **timetable slots** the lesson dates match. The editor warns you, without stopping you, when a date is outside the term or time block, on a holiday or a day it doesn't meet, not on a chosen slot's day, or when the activities run longer than the slot.
 - From the first lesson date, write a **reflection** at the end of the plan's page: what worked and what to change next time. Reviewers and administrators can read it.
 - A senior teacher also reviews: **To review** lists their department's submitted plans, with **Mark reviewed** or **Return with comment** (a comment is required to return a plan).
+- **Take a tour** (beside the heading) walks you through the list; the editor has its own **Take a tour** for the form.
 
 ### 3.5 Exams and Assignments
 
