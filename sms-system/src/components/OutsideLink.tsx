@@ -1,14 +1,20 @@
-import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
+import { createModuleLoader } from "@/lib/moduleLoader";
 import {
   leavingText,
+  openOutside,
   shouldConfirmLeaving,
   type LeavingSource,
 } from "@/lib/outsideLinks";
 
-// Loaded only when a `leaving` link is clicked. The dialog reads the signed-in site name (hooks/useSiteName.ts ->
-// AuthContext -> Firebase), so a static import would put Firebase into every page that shows an outside link,
-// including the public landing page (src/landing/), which must never load it.
-const LeavingDialog = lazy(() => import("@/components/LeavingDialog"));
+// Loaded only around a `leaving` link (lib/moduleLoader.ts). The dialog reads the signed-in site name
+// (hooks/useSiteName.ts -> AuthContext -> Firebase), so a static import would put Firebase into every page that shows
+// an outside link, including the public landing page (src/landing/), which must never load it. It starts loading when
+// the pointer comes over the link, the link gets focus or a finger touches it, so it's normally ready by the click.
+// If it can't be downloaded, the link works as a plain one (below) rather than showing the page's error screen.
+const leavingDialog = createModuleLoader(
+  () => import("@/components/LeavingDialog"),
+);
 
 // Every link to another site goes through this component, so they all open in a new tab cut off from this page
 // (rel="noopener noreferrer"), and screen readers hear that they open a new tab. Add new outside links here, never as a
@@ -38,13 +44,24 @@ export default function OutsideLink({
   children: ReactNode;
 }) {
   const [asking, setAsking] = useState(false);
+  const preload = leaving ? () => void leavingDialog.load() : undefined;
 
   const ask = (e: MouseEvent<HTMLAnchorElement>) => {
     if (!leaving || !shouldConfirmLeaving(e)) return;
+    // The check couldn't be downloaded: let the browser follow the link itself, as an unchecked link does.
+    if (leavingDialog.state() === "failed") return;
     // Stop the browser following the link (in this tab, a new tab or a new window); the dialog decides.
     e.preventDefault();
-    setAsking(true);
+    if (leavingDialog.state() === "ready") return setAsking(true);
+    // Still downloading: show the check once it's here. If it fails now, open the site while the click still counts
+    // as the person's own; a browser that blocks that leaves the next click to go straight through (state "failed").
+    void leavingDialog.load().then((dialog) => {
+      if (dialog) setAsking(true);
+      else openOutside(href);
+    });
   };
+
+  const Dialog = asking ? leavingDialog.value() : null;
 
   return (
     <>
@@ -55,19 +72,20 @@ export default function OutsideLink({
         aria-label={ariaLabel}
         onClick={ask}
         onAuxClick={ask}
+        onPointerEnter={preload}
+        onFocus={preload}
+        onTouchStart={preload}
         className={className}
       >
         {children}
         {!ariaLabel && <span className="sr-only"> {leavingText.newTab}</span>}
       </a>
-      {asking && leaving && (
-        <Suspense fallback={null}>
-          <LeavingDialog
-            url={href}
-            source={leaving}
-            onClose={() => setAsking(false)}
-          />
-        </Suspense>
+      {Dialog && leaving && (
+        <Dialog
+          url={href}
+          source={leaving}
+          onClose={() => setAsking(false)}
+        />
       )}
     </>
   );
