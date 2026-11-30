@@ -739,7 +739,7 @@ You see your own notes. A Senior Teacher also sees the notes of Regular Teachers
 
 In the sidebar, under **CURRICULUM**, click **Lesson Plans** and then **New plan**. Fill in the subject, your classes (up to 5), the term and the lesson dates (up to 10), at least one learning objective, and whichever other sections help: key concepts, prior knowledge, activities with their minutes, materials and web links, assessment, differentiation, homework and notes.
 
-- **Save draft** to keep working on it; **Save and submit for review** sends it to your head of department or an administrator. A submitted plan is locked; **Withdraw** takes it back to a draft before it is reviewed. A returned plan shows the reviewer's comment, and you can edit and submit it again.
+- **Save draft** to keep working on it; **Save and submit for review** sends it to your head of department or an administrator (a senior teacher's own plans go to an administrator). A submitted plan is locked; **Withdraw** takes it back to a draft before it is reviewed. A returned plan shows the reviewer's comment, and you can edit and submit it again.
 - Your typing is kept on this tab if the page reloads or locks while offline. Saving needs the internet.
 - A senior teacher also sees **My department**: the plans of the regular teachers in their department.
 - You can delete your own plan until it is reviewed.

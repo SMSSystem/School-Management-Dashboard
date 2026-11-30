@@ -17,6 +17,7 @@ _Nothing yet._
 - **Added:** a **Take a tour** button on the Lesson Plans list, with steps for each role: teachers, senior teachers, administrators and a short read-only tour for spectators.
 - **Added:** a **Take a tour** button in the lesson plan editor, walking through the dates and their warnings, timetable slots, activities, resources, homework and saving.
 - **Changed:** the user guide now covers lesson plan files, links, slots, warnings and reflections for administrators, and what spectators can see.
+- **Fixed:** finishing or skipping any tour no longer logs an error when the app can't record that it was seen.
 
 </details>
 
