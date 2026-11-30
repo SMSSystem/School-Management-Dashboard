@@ -88,32 +88,32 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it is most useful alongside the offline outbox, which changes what counts as unsaved. Pages that join the guard also each need testing.
 - **Starts when:** the outbox's first phase starts, or lost edits are reported sooner.
 
-### Move confirm dialogs to the top layer
+### Move the remaining hand-rolled modals onto DialogShell
 
-- **What:** change the shared `DialogShell` to a native `<dialog>` opened with `showModal()`, so every `ConfirmDialog`, the unsaved-changes prompt and the "You're leaving" dialog (`components/LeavingDialog.tsx`) sit above everything and make the page behind them inert. `FormModal` stays as it is for now.
-- **Why it waits:** toasts sit above dialogs today (the connection banner has sat below them since v2.57.0) and would end up behind an open one, so each flow that shows a toast while a dialog is open needs checking. Tests that pin dialog source need updating with the same checks.
-- **Starts when:** next, as its own pull request. The owner kept it out of the "You're leaving" dialog work (v2.63.0), which is built on today's `DialogShell`.
+- **What:** about 26 modals still draw their own overlay instead of using the shared `DialogShell`, so they sit on the page (z-50) rather than in the browser's top layer, and most have no Escape, focus handling or dialog roles. Move them onto `DialogShell`, adding an `alert` variant (`role="alertdialog"`, for the exam's Submit and the attendance save confirms) and a `fullscreen` one (the PDF viewers). Candidates: the lesson-note view (its bottom sheet then closes with a swipe too), the exam Submit and Import dialogs, the attendance save, fill and scope dialogs, the academic calendar modals, the assignment Conversion and Grade dialogs, the houses delete dialogs, the registrations modals and `AccountDialog`.
+- **Caveat:** the gradebook tour opens the gradebook's column modals, and the tour's cards (nextstepjs, portaled to the page) would end up behind a top-layer dialog. Those move only with a way to draw the tour card inside the dialog (as toasts are, `lib/toastHost.ts`), or stay as they are.
+- **Starts when:** next, as PR 2 of the top-layer work (`docs/miscellaneous-specs/DIALOGS_SPEC.md`), after PR 1 (v2.71.0) merges.
 
-### Fallback when the "You're leaving" dialog fails to load
+### FormModal on DialogShell
 
-- **What:** `OutsideLink` loads the "You're leaving" dialog only when a checked link is clicked (since v2.64.0, to keep Firebase off public pages). If that download fails, for example offline or just after a deploy, the page's error screen shows instead. Catch the failure and open the link directly, as an unchecked link does.
-- **Why it waits:** only lesson-note links and Settings use the check, and neither works offline, so a failure is rare.
-- **Starts when:** together with "Move confirm dialogs to the top layer", which changes the same dialog, or when someone reports the error screen after clicking a link.
+- **What:** `FormModal` (26 files, 67 uses) has no dialog semantics at all: no role, no Escape, no focus placement or return (ISSUES_AND_GAPS #28). Rebuild it on `DialogShell` so every create and edit form gets the same top layer, keyboard and screen-reader behaviour.
+- **Why it waits:** it is the largest single change of the three, and many tests pin its markup.
+- **Starts when:** after the hand-rolled modals have moved (above).
 
 ## Accessibility
 
 ### Names for the remaining form fields, and button contrast
 
-- **What:** the axe check of the Result and Feedback Comment forms (clean-up C3, 2026-11-28) found fields screen readers can't name, because their labels aren't tied to them: the shared `InputField` in its plain look (Assessment Name, Score, Max Score, Date) and the Assessment Type and Conduct dropdowns. It also found low contrast on the forms' `bg-blue-400` Create and Submit buttons and on the grey "(select up to 5)" hint. C3 fixed only the Term, Subject, Class, Teacher and Student pickers.
+- **What:** the axe check of the Result and Feedback Comment forms (clean-up C3, 2026-11-28) found fields screen readers can't name, because their labels aren't tied to them: the shared `InputField` in its plain look (Assessment Name, Score, Max Score, Date) and the Assessment Type and Conduct dropdowns. It also found low contrast on the forms' `bg-blue-400` Create and Submit buttons and on the grey "(select up to 5)" hint. C3 fixed only the Term, Subject, Class, Teacher and Student pickers. Buttons in the school's colour were fixed separately in v2.71.0: they are deepened to 4.5:1 with white text (`lib/brandContrast.ts`).
 - **Why it waits:** `InputField` is used by most forms, so tying its labels changes many pinned tests at once, and the button colours are a design choice.
 - **Needs:** `InputField` giving every label a `for` (as its roomy look does), the two dropdowns moved onto `PickerField` or given labels, darker button and hint colours, and an axe run across the forms in both themes.
 - **Starts when:** the owner schedules an accessibility pass, or before the app is offered more widely.
 
-### Reduced motion across the whole app
+### Proportional scaling across the dashboard
 
-- **What:** check every transition and animation outside the landing page (modals, tours, toasts, loaders, sidebar) so each runs only when the device allows motion (`prefers-reduced-motion: no-preference`, or Tailwind's `motion-safe:`), add a final rule that stops anything left, and add an end-to-end check with reduced motion on. The landing page already does all of this (`src/landing/landing.css`).
-- **Why it waits:** the landing page came first; the app has many more screens, and each change needs its own check and review.
-- **Starts when:** the accessibility lint (`eslint-plugin-jsx-a11y-x`, now on `src/landing/**` only) is widened to the rest of the app, or someone reports trouble with motion.
+- **What:** dialogs grow in proportion on very wide screens since v2.71.0 (their sizes are multiples of `--dialog-unit` in `src/index.css`, the landing page's curve: 16px up to 1440px wide, then growing with no upper limit). The rest of the dashboard, and text written in `rem` inside dialogs, stays at 16px. Grow it all the way the landing page does: the root font size `max(100%, calc(50% + 0.556vw))` with sizes in `rem`, then check every page from a narrow phone to a 3840px screen.
+- **Why it waits:** it changes the size of every page at once, so each needs a look on a wide screen, and fixed pixel sizes (charts, tables, the register grids) need converting first.
+- **Starts when:** the owner schedules it, or the app is used on large classroom screens.
 
 ### Feature list tab stop on desktop
 
