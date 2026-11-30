@@ -407,6 +407,49 @@ test.describe('resources and reflection', () => {
   });
 });
 
+// LP4 (LESSON_PLANS_FEATURE_SPEC.md section 12): both page tours on a phone and on a desktop, each card kept on screen.
+test.describe('tours', () => {
+  test.beforeEach(() => {
+    test.skip(!TEACHER.email || !TEACHER.password, 'QA_LESSONS_TEACHER_* missing from .env.qa');
+  });
+
+  async function walkTour(page: Page, steps: number, width: number) {
+    await page.getByRole('button', { name: 'Take a tour' }).click();
+    for (let i = 0; i < steps; i++) {
+      const next = page.getByRole('button', { name: i === steps - 1 ? 'Finish Tour' : 'Next →' });
+      await expect(next).toBeVisible();
+      // The card fits the screen: its buttons are inside its width.
+      for (const button of [next, page.getByRole('button', { name: 'Skip Tour' })]) {
+        const box = await button.boundingBox();
+        expect(box, `step ${i + 1}`).not.toBeNull();
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      }
+      if (i === 0) await expectNoViolations(page);
+      await next.click();
+    }
+    await expect(page.getByRole('button', { name: 'Skip Tour' })).toBeHidden();
+  }
+
+  for (const [label, width, height] of [
+    ['a phone', 375, 812],
+    ['a desktop', 1280, 800],
+  ] as const) {
+    test(`a teacher takes the list's tour and the editor's on ${label}`, async ({ page, context }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize({ width, height });
+      await forceLiveData(context);
+      await signIn(page, TEACHER);
+      await page.goto(LIST);
+      await expect(page.getByRole('heading', { level: 1, name: 'Lesson Plans' })).toBeVisible({ timeout: 30_000 });
+      await walkTour(page, 7, width);
+      await page.goto(`${LIST}/new`);
+      await expect(page.getByRole('heading', { level: 1, name: 'New lesson plan' })).toBeVisible({ timeout: 30_000 });
+      await walkTour(page, 7, width);
+    });
+  }
+});
+
 test.describe('spectator', () => {
   test.beforeEach(() => {
     test.skip(!SPECTATOR.email || !SPECTATOR.password, 'QA_SPECTATOR_* missing from .env.qa');
