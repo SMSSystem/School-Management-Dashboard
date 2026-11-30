@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
+import DialogShell from '@/components/DialogShell';
+import { DIALOG_PRIMARY_CLS, DIALOG_PRIMARY_STYLE, DIALOG_SECONDARY_CLS } from '@/components/dialogStyles';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db, GeneralAttendanceDocument } from '@/lib/firebase';
 import { useInstitutionAcademicCalendar } from '@/hooks/useInstitutionAcademicCalendar';
@@ -59,6 +61,7 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
   const isCustomMode = institution?.calendarMode === 'custom';
 
   const { data: classes = [] } = useInstitutionClasses();
+  const fieldId = useId();
   const [selectedClassId, setSelectedClassId] = useState(defaultClassId ?? '');
   // Time Block selector (§3.2, custom-mode only). No persistence — this is a
   // one-shot per-open modal, not a page-level filter. Re-derived (not reset
@@ -206,21 +209,10 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
 
   if (!open) return null;
 
+  // The shared dialog (components/DialogShell.tsx): Escape and the X close it, except while the PDF data is being
+  // fetched; focus starts on the first select.
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6 max-w-md w-full mx-4 shadow-xl">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">Export Attendance Register</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xl leading-none"
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </div>
-
+    <DialogShell title="Export Attendance Register" onClose={onClose} busy={generating}>
         {USE_MOCK ? (
           <p className="text-sm text-gray-500 dark:text-gray-400">PDF export is not available in demo mode.</p>
         ) : calTimedOut ? (
@@ -232,8 +224,9 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
             {/* Time Block (§3.2, custom-mode only) — scopes the class list below */}
             {isCustomMode && (
               <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Time Block</label>
+                <label htmlFor={`${fieldId}-block`} className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Time Block</label>
                 <select
+                  id={`${fieldId}-block`}
                   value={selectedBlock?.term.id ?? ''}
                   onChange={(e) => {
                     const newTermId = e.target.value;
@@ -254,8 +247,9 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
 
             {/* Class */}
             <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Class</label>
+              <label htmlFor={`${fieldId}-class`} className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Class</label>
               <select
+                id={`${fieldId}-class`}
                 value={selectedClassId}
                 onChange={(e) => { setSelectedClassId(e.target.value); setPdfData(null); }}
                 className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
@@ -269,16 +263,17 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
 
             {/* Scope */}
             <div>
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Scope</label>
-              <div className="flex rounded-md border border-gray-300 dark:border-gray-700 overflow-hidden">
+              <span id={`${fieldId}-scope`} className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Scope</span>
+              <div role="group" aria-labelledby={`${fieldId}-scope`} className="flex rounded-md border border-gray-300 dark:border-gray-700 overflow-hidden">
                 {(['week', 'term', 'summary'] as Scope[]).map((s, i) => (
                   <button
                     key={s}
                     type="button"
+                    aria-pressed={scope === s}
                     onClick={() => { setScope(s); setPdfData(null); }}
                     className={`flex-1 py-2 text-sm font-medium transition-colors ${
                       scope === s
-                        ? 'bg-sky-500 text-white'
+                        ? 'bg-sky-700 text-white'
                         : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
                     } ${i < 2 ? 'border-r border-gray-300 dark:border-gray-700' : ''}`}
                   >
@@ -296,8 +291,8 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
             {/* Sessions — hidden for summary (always AM + PM) */}
             {scope !== 'summary' && (
               <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Sessions</label>
-                <div className="flex gap-4">
+                <span id={`${fieldId}-sessions`} className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Sessions</span>
+                <div role="group" aria-labelledby={`${fieldId}-sessions`} className="flex gap-4">
                   {(['AM', 'PM'] as Session[]).map((s) => (
                     <label key={s} className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
                       <input
@@ -322,7 +317,8 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-md border border-gray-300 dark:border-gray-700 px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
+                disabled={generating}
+                className={DIALOG_SECONDARY_CLS}
               >
                 Cancel
               </button>
@@ -332,7 +328,8 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
                   type="button"
                   onClick={generate}
                   disabled={generating || !selectedClassId || (scope !== 'summary' && sessions.length === 0)}
-                  className="rounded-md bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600 disabled:bg-sky-300 dark:disabled:bg-sky-800"
+                  className={DIALOG_PRIMARY_CLS}
+                  style={DIALOG_PRIMARY_STYLE}
                 >
                   {generating ? 'Generating…' : 'Generate'}
                 </button>
@@ -362,7 +359,6 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
             )}
           </div>
         )}
-      </div>
-    </div>
+    </DialogShell>
   );
 }
