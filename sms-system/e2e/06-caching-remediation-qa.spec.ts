@@ -106,7 +106,7 @@ test('Staleness: a newly-created time block appears immediately, without a reloa
   if (!alreadyExists) {
     await test.step('create a third time block via the quick-create modal', async () => {
       await page.getByRole('button', { name: '+ New Time Block' }).click();
-      const modal = page.locator('.fixed.inset-0.z-50');
+      const modal = page.getByRole('dialog', { name: 'New Time Block' });
       await expect(modal.getByText('Pre-filled from')).toBeVisible();
       await modal.getByLabel('Name').fill(THIRD_BLOCK_NAME);
       await modal.getByRole('button', { name: 'Create' }).click();

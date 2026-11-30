@@ -2,6 +2,14 @@ import { useState } from 'react';
 import type { ActiveTimeBlock } from '@/hooks/useInstitutionAcademicCalendar';
 import { findAttendanceOnRemovedDays, updateSessionDays } from '@/lib/academicCalendarSave';
 import { ALL_WEEK_DAYS, computeRemovedDays } from '@/lib/academicCalendarLogic';
+import DialogShell from '@/components/DialogShell';
+import {
+  DIALOG_ACTIONS_CLS,
+  DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
+  DIALOG_SECONDARY_CLS,
+} from '@/components/dialogStyles';
+import { SessionDayToggles } from './CalendarFields';
 
 // ─── Edit Time Block — session days only ───────────────────────────────────────
 //
@@ -66,61 +74,34 @@ export function EditTimeBlockDaysModal({
     }
   }
 
+  // The shared dialog (components/DialogShell.tsx): Escape and the X cancel, except while it checks or saves.
+  const busy = checking || submitting;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6 max-w-sm w-full mx-4 shadow-xl">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">Edit Session Days</h3>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{block.year.name}</p>
+    <DialogShell title="Edit Session Days" onClose={onClose} busy={busy}>
+        <p className="text-xs text-gray-600 dark:text-gray-400">{block.year.name}</p>
 
         {error && (
-          <div className="mb-3 rounded-md bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300">
+          <div role="alert" className="rounded-md bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
 
-        <div>
-          <span className="text-xs font-medium text-gray-700 dark:text-gray-200">Session days</span>
-          <div className="mt-1.5 flex gap-1.5 flex-wrap">
-            {ALL_WEEK_DAYS.map(({ label, value }) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() =>
-                  setSchoolWeekDays((prev) =>
-                    prev.includes(value) ? prev.filter((d) => d !== value) : [...prev, value].sort()
-                  )
-                }
-                className={`px-2.5 py-1 rounded-md text-xs font-medium border ${
-                  schoolWeekDays.includes(value)
-                    ? 'bg-sky-500 text-white border-sky-500'
-                    : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-700'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <SessionDayToggles value={schoolWeekDays} onChange={setSchoolWeekDays} />
 
-        <div className="mt-5 flex gap-3 justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={checking || submitting}
-            className="rounded-md border border-gray-300 dark:border-gray-700 px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
-          >
+        <div className={DIALOG_ACTIONS_CLS}>
+          <button type="button" onClick={onClose} disabled={busy} className={DIALOG_SECONDARY_CLS}>
             Cancel
           </button>
           <button
             type="button"
             onClick={save}
-            disabled={checking || submitting}
-            className="rounded-md bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-600 disabled:bg-sky-300"
+            disabled={busy}
+            className={DIALOG_PRIMARY_CLS}
+            style={DIALOG_PRIMARY_STYLE}
           >
             {checking ? 'Checking…' : submitting ? 'Saving…' : 'Save'}
           </button>
         </div>
-      </div>
-    </div>
+    </DialogShell>
   );
 }
