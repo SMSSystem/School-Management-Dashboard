@@ -29,7 +29,9 @@ export function useSwipe<T extends HTMLElement>(
       if (!byFinger(e)) return;
       const blocked =
         !insideDialog &&
-        !!(e.target as Element | null)?.closest?.('[role="dialog"]');
+        !!(e.target as Element | null)?.closest?.(
+          '[role="dialog"], [role="alertdialog"]',
+        );
       tracker.down({
         id: e.pointerId,
         x: e.clientX,

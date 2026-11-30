@@ -7,7 +7,7 @@ import { useToast } from "../../../src/lib/ToastContext";
 // The test page behind e2e/dialogs/dialogs.spec.ts: the real DialogShell, ConfirmDialog, SearchBox and toasts, with
 // buttons to open each case.
 
-type Open = null | "plain" | "busy" | "sheet";
+type Open = null | "plain" | "busy" | "sheet" | "alert" | "select";
 
 function PlainDialog({ onClose }: { onClose: () => void }) {
   const [nested, setNested] = useState(false);
@@ -65,6 +65,12 @@ export default function Harness() {
       <button type="button" onClick={() => setOpen("sheet")}>
         Open sheet
       </button>
+      <button type="button" onClick={() => setOpen("alert")}>
+        Open alert
+      </button>
+      <button type="button" onClick={() => setOpen("select")}>
+        Open select dialog
+      </button>
       <button
         type="button"
         onClick={() => showToast({ message: "Page toast" })}
@@ -75,6 +81,35 @@ export default function Harness() {
       {open === "busy" && (
         <DialogShell title="Saving" onClose={close} busy>
           <p>Saving…</p>
+        </DialogShell>
+      )}
+      {open === "alert" && (
+        <DialogShell
+          title="Delete this house?"
+          onClose={close}
+          alert
+          describedBy="alert-detail"
+        >
+          <p id="alert-detail">It can&apos;t be undone.</p>
+          <button type="button" onClick={close}>
+            Cancel
+          </button>
+          <button type="button" data-autofocus="" onClick={close}>
+            Keep it
+          </button>
+        </DialogShell>
+      )}
+      {open === "select" && (
+        <DialogShell title="Export" onClose={close}>
+          <label className="flex flex-col gap-1">
+            Class
+            <select>
+              <option>Form 1</option>
+            </select>
+          </label>
+          <button type="button" onClick={close}>
+            Generate
+          </button>
         </DialogShell>
       )}
       {open === "sheet" && (

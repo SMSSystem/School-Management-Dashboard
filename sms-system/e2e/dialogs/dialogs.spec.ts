@@ -86,6 +86,26 @@ test("Escape doesn't close a busy dialog", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Close" })).toBeDisabled();
 });
 
+test("an alert is an alertdialog with no X, its marked button has focus, and Escape cancels it", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Open alert" }).click();
+  const alert = page.getByRole("alertdialog", { name: "Delete this house?" });
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveAccessibleDescription("It can't be undone.");
+  await expect(alert.getByRole("button", { name: "Close" })).toHaveCount(0);
+  await expect(alert.getByRole("button", { name: "Keep it" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
+
+test("a dialog whose first field is a select puts the focus on it", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Open select dialog" }).click();
+  await expect(page.getByLabel("Class")).toBeFocused();
+});
+
 test("a toast shown while a dialog is open is drawn inside it, readable and clickable", async ({
   page,
 }) => {
@@ -167,6 +187,17 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await openDialog(page);
     await page.getByRole("button", { name: "Open nested" }).click();
+    const result = await new AxeBuilder({ page })
+      .withTags(WCAG_TAGS)
+      .include("dialog[open]")
+      .analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+
+  test(`an open alert passes axe (WCAG 2.2 AA), ${theme}`, async ({ page }) => {
+    await page.goto(`${HARNESS}?theme=${theme}`);
+    await page.emulateMedia({ colorScheme: theme });
+    await page.getByRole("button", { name: "Open alert" }).click();
     const result = await new AxeBuilder({ page })
       .withTags(WCAG_TAGS)
       .include("dialog[open]")

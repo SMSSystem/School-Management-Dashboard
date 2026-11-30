@@ -424,6 +424,10 @@ select[disabled] {
   font-size: 1.125em;
   padding-right: calc(var(--dialog-unit) * 2);
 }
+/* An alert has no X, so its title needs no room for one. Its box is the plain width. */
+.dialog-box[data-variant="alert"] .dialog-title {
+  padding-right: 0;
+}
 /* The X: at least 44px (min-h-11 / min-w-11 on the button), larger with the unit. */
 .dialog-close {
   width: calc(var(--dialog-unit) * 2.75);

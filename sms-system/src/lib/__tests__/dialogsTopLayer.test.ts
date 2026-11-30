@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import DialogShell from "../../components/DialogShell";
 import { pushToastHost, subscribeToastHosts, topToastHost } from "../toastHost";
 import {
   FLICK_MIN_PX,
@@ -29,11 +32,72 @@ describe("the dialog frame", () => {
   it("is a native <dialog> opened with showModal while mounted, keeping an explicit role for code that finds dialogs by it", () => {
     expect(shell).toContain(
       flat(
-        '<dialog ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}',
+        '<dialog ref={dialog} role={alert ? "alertdialog" : "dialog"} aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy}',
       ),
     );
     expect(shell).toContain(flat("if (!el.open) el.showModal();"));
     expect(shell).toContain(flat("if (el.open) el.close();"));
+  });
+
+  it("as an alert, is an alertdialog with no X; otherwise its X can carry another label", () => {
+    const render = (props: Record<string, unknown>) =>
+      renderToStaticMarkup(
+        createElement(DialogShell, {
+          title: "Delete this?",
+          onClose: () => {},
+          children: createElement("p", { id: "why" }, "It can't be undone."),
+          ...props,
+        }),
+      );
+    const alert = render({ alert: true, describedBy: "why" });
+    expect(alert).toContain('role="alertdialog"');
+    expect(alert).toContain('aria-describedby="why"');
+    expect(alert).toContain('data-variant="alert"');
+    expect(alert).not.toContain("data-dialog-close");
+    const plain = render({ closeLabel: "Stop the download" });
+    expect(plain).toContain('role="dialog"');
+    expect(plain).toContain('aria-label="Stop the download"');
+    expect(plain).toContain("data-dialog-close");
+    expect(flat(css)).toContain(
+      flat(
+        '.dialog-box[data-variant="alert"] .dialog-title { padding-right: 0; }',
+      ),
+    );
+  });
+
+  it("focuses what is marked data-autofocus, else the first field (a select counts) or button that isn't the X", () => {
+    expect(shell).toContain(
+      flat('box.current?.querySelector<HTMLElement>("[data-autofocus]") ??'),
+    );
+    expect(shell).toContain(flat("select:not(:disabled)"));
+    expect(shell).toContain(
+      flat(
+        "button:not([data-dialog-close]):not(:disabled):not([aria-disabled='true'])",
+      ),
+    );
+  });
+
+  it("offers a page tour a layer above its contents when asked (a tour step's viewportID)", () => {
+    const html = renderToStaticMarkup(
+      createElement(DialogShell, {
+        title: "Add column",
+        onClose: () => {},
+        tourHostId: "column-tour",
+        children: null,
+      }),
+    );
+    expect(html).toContain(
+      '<div id="column-tour" class="pointer-events-none fixed inset-0"></div>',
+    );
+    expect(
+      renderToStaticMarkup(
+        createElement(DialogShell, {
+          title: "x",
+          onClose: () => {},
+          children: null,
+        }),
+      ),
+    ).not.toContain("pointer-events-none fixed inset-0");
   });
 
   it("handles Escape through React's events, after anything inside it, and respects busy", () => {
