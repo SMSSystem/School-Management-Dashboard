@@ -1,34 +1,29 @@
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import DialogShell from "@/components/DialogShell";
+import {
+  DIALOG_ACTIONS_CLS,
+  DIALOG_SECONDARY_CLS,
+} from "@/components/dialogStyles";
 
-// The confirm dialog of the three account buttons (Deactivate / Reactivate, Clear sign-in session, Delete): the dark
-// overlay, the card, the Close X and the heading. The body goes in `children`; AccountDialogActions closes it with the
-// error line and the Cancel / confirm buttons.
+// The confirm dialog of the three account buttons (Deactivate / Reactivate, Clear sign-in session, Delete). Each is a
+// consequential choice, so it's the shared dialog's alert (components/DialogShell.tsx): role="alertdialog", above
+// everything, no X; Cancel or Escape backs out, except while `busy` (the change is being saved). The body goes in
+// `children`; AccountDialogActions closes it with the error line and the Cancel / confirm buttons.
 export function AccountDialog({
   title,
   onClose,
+  busy = false,
   children,
 }: {
   title: ReactNode;
   onClose: () => void;
+  busy?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-md relative w-full max-w-md flex flex-col gap-4">
-        <button
-          type="button"
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200"
-          onClick={onClose}
-          title="Close"
-          aria-label="Close"
-        >
-          <X className="w-5 h-5" />
-        </button>
-        <h2 className="text-lg font-semibold pr-8">{title}</h2>
-        {children}
-      </div>
-    </div>
+    <DialogShell title={title} onClose={onClose} busy={busy} alert>
+      {children}
+    </DialogShell>
   );
 }
 
@@ -46,11 +41,18 @@ export function AccountDialogActions({
 }) {
   return (
     <>
-      {error && <p className="text-sm text-red-500">{error}</p>}
-      <div className="flex gap-3 justify-end">
+      {error && (
+        <p
+          role="alert"
+          className="text-[0.875em] text-red-700 dark:text-red-400"
+        >
+          {error}
+        </p>
+      )}
+      <div className={DIALOG_ACTIONS_CLS}>
         <button
           type="button"
-          className="py-2 px-4 rounded-md border border-gray-300 dark:border-gray-600 text-sm"
+          className={DIALOG_SECONDARY_CLS}
           disabled={cancelDisabled}
           onClick={onCancel}
         >

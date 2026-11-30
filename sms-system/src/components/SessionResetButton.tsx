@@ -78,12 +78,12 @@ const SessionResetButton = ({
       </button>
 
       {open && (
-        <AccountDialog title={<>Clear {name}&apos;s session?</>} onClose={() => setOpen(false)}>
+        <AccountDialog title={<>Clear {name}&apos;s session?</>} onClose={() => setOpen(false)} busy={saving}>
           <p className="text-sm text-gray-700 dark:text-gray-300">
             Use this if {name} is told their account is already signed in but they are not. The next sign-in will
             work, and if they really are signed in somewhere, that session is signed out. Their records are kept.
           </p>
-          <AccountDialogActions error={error} onCancel={() => setOpen(false)}>
+          <AccountDialogActions error={error} onCancel={() => setOpen(false)} cancelDisabled={saving}>
             <button
               type="button"
               disabled={saving}

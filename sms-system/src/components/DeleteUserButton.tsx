@@ -106,7 +106,7 @@ const DeleteUserButton = ({
       </button>
 
       {open && (
-        <AccountDialog title={<>Delete {name}?</>} onClose={() => !busy && setOpen(false)}>
+        <AccountDialog title={<>Delete {name}?</>} onClose={() => setOpen(false)} busy={busy}>
           <p className="text-sm text-gray-700 dark:text-gray-300">
             This permanently removes the account and cannot be undone. To stop someone using the app without losing
             anything, deactivate them instead.

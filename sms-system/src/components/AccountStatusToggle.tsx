@@ -117,13 +117,13 @@ const AccountStatusToggle = ({
       </button>
 
       {open && (
-        <AccountDialog title={<>{verb} {name}?</>} onClose={() => setOpen(false)}>
+        <AccountDialog title={<>{verb} {name}?</>} onClose={() => setOpen(false)} busy={saving}>
           <p className="text-sm text-gray-700 dark:text-gray-300">
             {inactive
               ? "They will be able to sign in and use the app again."
               : "They will be signed out and will not be able to sign in or use the app until you reactivate the account. Their records are kept."}
           </p>
-          <AccountDialogActions error={error} onCancel={() => setOpen(false)}>
+          <AccountDialogActions error={error} onCancel={() => setOpen(false)} cancelDisabled={saving}>
             <button
               type="button"
               disabled={saving}
