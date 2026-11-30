@@ -10,6 +10,7 @@ import SectionFields from "./SectionFields";
 import { useLessonPlanEditor } from "./useLessonPlanEditor";
 import ReviewNote from "../ReviewNote";
 import PlanResources, { HomeworkAssignment } from "./PlanResources";
+import TourButton from "../TourButton";
 
 // The lesson plan editor, a full page for a new plan or an edit (LESSON_PLANS_FEATURE_SPEC.md section 11.4). Saving needs
 // the internet and waits while offline; unsaved typing is kept on this tab and offered back after a reload or a lock, and
@@ -64,7 +65,10 @@ function SaveBar({
 }) {
   const disabled = editor.saving || !online;
   return (
-    <div className="sticky bottom-0 -mx-3 flex flex-col gap-2 border-t border-gray-200 bg-white px-3 py-3 sm:-mx-6 sm:px-6 dark:border-gray-700 dark:bg-gray-800">
+    <div
+      id="tour-plan-editor-save"
+      className="sticky bottom-0 -mx-3 flex flex-col gap-2 border-t border-gray-200 bg-white px-3 py-3 sm:-mx-6 sm:px-6 dark:border-gray-700 dark:bg-gray-800"
+    >
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -138,7 +142,8 @@ const pageTitle = (editor: { editing: boolean; copying: boolean }) => {
   return editor.copying ? "Copy of a lesson plan" : "New lesson plan";
 };
 
-// The page's heading, a note on a copy, and a returned plan's review comment above the form.
+// The page's heading with Take a tour (shown only once the form is drawn, so every part the tour spotlights is there),
+// a note on a copy, and a returned plan's review comment above the form.
 function EditorIntro({
   editor,
 }: {
@@ -146,7 +151,10 @@ function EditorIntro({
 }) {
   return (
     <>
-      <h1 className="text-xl font-semibold">{pageTitle(editor)}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">{pageTitle(editor)}</h1>
+        <TourButton tour="lessonPlanEditor" />
+      </div>
       {editor.copying && (
         <p className="text-sm text-gray-600 dark:text-gray-300">
           A copy of another plan. Add the lesson dates, check the classes, and

@@ -20,16 +20,20 @@ export function SectionFieldset({
   title,
   hint,
   error,
+  tourId,
   children,
 }: {
   title: string;
   hint?: string;
   error?: string;
+  /** The id the editor's tour spotlights (lib/lessonPlanEditorTourSteps.ts). */
+  tourId?: string;
   children: ReactNode;
 }) {
   const errorId = useId();
   return (
     <fieldset
+      id={tourId}
       className="flex flex-col gap-3 rounded-lg border border-gray-200 p-3 sm:p-4 dark:border-gray-700"
       aria-describedby={error ? errorId : undefined}
     >
