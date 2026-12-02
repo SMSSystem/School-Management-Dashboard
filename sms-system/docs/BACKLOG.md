@@ -27,7 +27,7 @@ Move an entry out when the work starts or the owner drops it. Keep school data o
 
 ### Run tests and lint in CI
 
-- **What:** a workflow that runs `npm test` and `npm run lint` on every pull request. Today they run by hand, and once a day inside the Dependency security workflow when it has an update to make, which tests only its own updates.
+- **What:** a workflow that runs `npm test` and `npm run lint` on every pull request. Today they run by hand, and in the daily Dependency security workflow, which tests only its own updates.
 - **Why it waits:** nobody has needed it yet. Cost is no longer a reason: the repository is public, so Actions minutes are free. To stop a failing pull request from merging, it would also need to be a required status check in a ruleset on `main`.
 - **Starts when:** a broken test or lint error reaches `main`, or more people start contributing.
 

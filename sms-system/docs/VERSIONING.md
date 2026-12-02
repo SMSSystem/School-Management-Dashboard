@@ -122,7 +122,7 @@ This section is the source of truth for what the workflow does, its rules and it
 - **Rules:**
   - if npm can't produce an audit report (its advisory service is down), the run fails, so it never reads as "nothing to fix";
   - if a check fails, the pull request is a draft;
-  - an open pull request from the `deps/security` branch is updated rather than duplicated. A daily run pushes to it only when the packages or `main`'s version changed; otherwise it updates just the draft state, and the description if its text differs. A run started by hand always rebuilds the branch;
+  - an open pull request from the `deps/security` branch is updated rather than duplicated. A daily run pushes to it only when the packages, `main`'s version or the changelog's text (not its date) changed; otherwise it updates just the draft state, and the description if its text differs. A run started by hand always rebuilds the branch;
   - it **never merges**. Review and merge it as any other pull request. It ships, and is a patch.
 - **The logic** is in `.github/scripts/` (`depsSecurityLogic.mjs`, tested by `src/lib/__tests__/depsSecurityLogic.test.ts`). It sits outside `sms-system/scripts/` because files there ship.
 - **Setup, once:**
