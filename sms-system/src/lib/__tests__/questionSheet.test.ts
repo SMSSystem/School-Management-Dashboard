@@ -160,7 +160,8 @@ describe("how it is wired", () => {
   });
 
   it("leaves the other dialogs as they were: the sheet is one more way to lay out the shell", () => {
-    expect(shell).toContain('sheet ? "items-end" : "items-center"');
+    // a sheet, or sheetOnPhone on a phone (asSheet), sits at the bottom; the rest are centred
+    expect(shell).toContain('asSheet ? "items-end" : "items-center"');
     expect(shell).toContain(
       "overflow-y-auto rounded-md bg-white dark:bg-gray-800",
     );

@@ -31,6 +31,14 @@ export default function ExportMenu({ formats, disabled, onExport, label = 'Expor
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
+  // Escape closes the open menu, on the menu itself: inside a dialog (the gridsheet's PDF preview,
+  // components/DialogShell.tsx) it is handled before the dialog's own Escape, and preventDefault keeps the dialog open.
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape' || !open) return;
+    e.preventDefault();
+    setOpen(false);
+  };
+
   const trigger = async (format: ExportFormat) => {
     if (disabled) return;
     setOpen(false);
@@ -59,7 +67,7 @@ export default function ExportMenu({ formats, disabled, onExport, label = 'Expor
     // width — a plain block div in a non-flex parent stretches to fill the
     // row, which pushes the dropdown to the far right of that row instead
     // of under the button.
-    <div className="relative inline-block" ref={ref}>
+    <div className="relative inline-block" ref={ref} onKeyDown={onKeyDown}>
       <button type="button" disabled={disabled || loading} onClick={() => setOpen((o) => !o)} className={BTN_CLASS}>
         {loading ? 'Preparing…' : `${label} ▾`}
       </button>

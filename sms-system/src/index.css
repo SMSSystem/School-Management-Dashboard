@@ -395,8 +395,15 @@ select[disabled] {
   font-size: var(--dialog-unit);
   padding: var(--dialog-unit);
 }
-.dialog-frame[data-sheet] {
+.dialog-frame[data-sheet],
+.dialog-frame[data-fullscreen] {
   padding: 0;
+}
+/* The fullscreen look (the PDF viewers) fills the screen: its header bar and body set their own spacing. */
+.dialog-box[data-variant="fullscreen"] {
+  max-width: none;
+  padding: 0;
+  gap: 0;
 }
 .dialog-box {
   gap: var(--dialog-unit);

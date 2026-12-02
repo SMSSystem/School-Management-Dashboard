@@ -5,10 +5,12 @@ import {
   useRef,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { X } from "lucide-react";
 import { pushToastHost } from "@/lib/toastHost";
 import SheetHandle from "@/components/SheetHandle";
+import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 
 // The frame every app dialog shares (docs/miscellaneous-specs/DIALOGS_SPEC.md): a native <dialog> opened with
 // showModal(), so it sits in the browser's top layer, above everything (headers, banners, other overlays), and the
@@ -44,18 +46,24 @@ const BOX_CLS = {
   card: "dialog-box relative flex max-h-[90dvh] w-full flex-col overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800",
   alert:
     "dialog-box relative flex max-h-[90dvh] w-full flex-col overflow-y-auto rounded-md bg-white dark:bg-gray-800",
+  fullscreen:
+    "dialog-box relative flex h-full w-full flex-col overflow-hidden bg-gray-100 dark:bg-gray-900",
 };
 
-const variantOf = (
-  sheet: boolean,
-  card: boolean,
-  wide: boolean,
-  alert: boolean,
-): keyof typeof BOX_CLS => {
-  if (sheet) return "sheet";
-  if (card) return "card";
-  if (alert) return "alert";
-  return wide ? "wide" : "plain";
+type Variant = keyof typeof BOX_CLS;
+
+const variantOf = (look: {
+  sheet: boolean;
+  card: boolean;
+  wide: boolean;
+  alert: boolean;
+  fullscreen: boolean;
+}): Variant => {
+  if (look.fullscreen) return "fullscreen";
+  if (look.sheet) return "sheet";
+  if (look.card) return "card";
+  if (look.alert) return "alert";
+  return look.wide ? "wide" : "plain";
 };
 
 // What gets focus on opening: an element the dialog marks data-autofocus, else the first field or button that isn't
@@ -78,6 +86,10 @@ export default function DialogShell({
   describedBy,
   closeLabel = "Close",
   tourHostId,
+  sheetOnPhone = false,
+  swipe = true,
+  fullscreen = false,
+  headerActions,
   children,
 }: {
   title: ReactNode;
@@ -100,10 +112,25 @@ export default function DialogShell({
    * tour's card sits above the dialog instead of behind it (the gradebook's Add column).
    */
   tourHostId?: string;
+  /** A sheet on a phone (below 768px, with the swipe handle), a card on anything wider (the lesson-note view). */
+  sheetOnPhone?: boolean;
+  /** Whether the sheet's handle closes it with a swipe; off while closing would do something else (a download runs). */
+  swipe?: boolean;
+  /** Fills the screen under a dark header bar holding the title, `headerActions` and the X (the PDF viewers). */
+  fullscreen?: boolean;
+  /** Buttons for the fullscreen header bar, before the X (Download PDF). */
+  headerActions?: ReactNode;
   children: ReactNode;
 }) {
   const titleId = useId();
-  const variant = variantOf(sheet, card, wide, alert);
+  const { variant, asSheet, frame } = useDialogLook({
+    sheet,
+    card,
+    wide,
+    alert,
+    fullscreen,
+    sheetOnPhone,
+  });
   const dialog = useRef<HTMLDialogElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const toastHost = useRef<HTMLDivElement>(null);
@@ -150,10 +177,13 @@ export default function DialogShell({
 
   // Escape, through React's own events so anything inside handles it first (a search box clearing itself, an inner
   // dialog): if that stopped the event or called preventDefault, this one stays open. Otherwise preventDefault here
-  // stops the browser's own cancel, and this dialog decides.
+  // stops the browser's own cancel, and this dialog decides. stopPropagation keeps the key from listeners on window
+  // and document: this Escape was the dialog's. Closing re-renders at once, so a page tour that moves on because the
+  // dialog closed (the gradebook's) would otherwise see the same Escape on window, as a skip.
   const onKeyDown = (e: KeyboardEvent<HTMLDialogElement>) => {
     if (e.key !== "Escape" || e.defaultPrevented) return;
     e.preventDefault();
+    e.stopPropagation();
     if (!busyRef.current) closeRef.current();
   };
 
@@ -170,28 +200,24 @@ export default function DialogShell({
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       onKeyDown={onKeyDown}
-      data-sheet={sheet || undefined}
-      className={`${FRAME_CLS} ${sheet ? "items-end" : "items-center"}`}
+      {...frame}
     >
       <div ref={box} data-variant={variant} className={BOX_CLS[variant]}>
-        {sheet && <SheetHandle boxRef={box} onClose={onClose} busy={busy} />}
-        {!alert && (
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            aria-label={closeLabel}
-            title={closeLabel}
-            data-dialog-close=""
-            className="dialog-close absolute right-1 top-1 flex min-h-11 min-w-11 items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-          >
-            <X className="dialog-close-icon" aria-hidden="true" />
-          </button>
-        )}
-        <h2 id={titleId} className="dialog-title font-semibold">
-          {title}
-        </h2>
-        {children}
+        <DialogBody
+          box={box}
+          titleId={titleId}
+          title={title}
+          onClose={onClose}
+          busy={busy}
+          closeLabel={closeLabel}
+          withX={!alert}
+          handle={asSheet}
+          swipe={swipe}
+          fullscreen={fullscreen}
+          headerActions={headerActions}
+        >
+          {children}
+        </DialogBody>
       </div>
       {/* Toasts shown while this is the top dialog are drawn here (lib/toastHost.ts). */}
       <div ref={toastHost} data-toast-host="" />
@@ -200,5 +226,143 @@ export default function DialogShell({
         <div id={tourHostId} className="pointer-events-none fixed inset-0" />
       )}
     </dialog>
+  );
+}
+
+// Which look the box takes: sheetOnPhone is the sheet below 768px (MOBILE_QUERY) and the card above it.
+function useDialogLook(look: {
+  sheet: boolean;
+  card: boolean;
+  wide: boolean;
+  alert: boolean;
+  fullscreen: boolean;
+  sheetOnPhone: boolean;
+}) {
+  const { sheet, card, sheetOnPhone } = look;
+  const onPhone = useMediaQuery(MOBILE_QUERY);
+  const asSheet = sheet || (sheetOnPhone && onPhone);
+  const variant = variantOf({
+    ...look,
+    sheet: asSheet,
+    card: card || (sheetOnPhone && !onPhone),
+  });
+  // The <dialog>'s own attributes: a sheet sits at the bottom edge, everything else in the middle.
+  const frame = {
+    "data-sheet": asSheet || undefined,
+    "data-fullscreen": look.fullscreen || undefined,
+    className: `${FRAME_CLS} ${asSheet ? "items-end" : "items-center"}`,
+  };
+  return { variant, asSheet, frame };
+}
+
+type BodyProps = {
+  box: RefObject<HTMLDivElement | null>;
+  titleId: string;
+  title: ReactNode;
+  onClose: () => void;
+  busy: boolean;
+  closeLabel: string;
+  withX: boolean;
+  handle: boolean;
+  swipe: boolean;
+  children: ReactNode;
+};
+
+// What the box holds: the fullscreen look's dark bar over its content, or the standard title and content.
+function DialogBody({
+  fullscreen,
+  headerActions,
+  ...body
+}: BodyProps & { fullscreen: boolean; headerActions: ReactNode }) {
+  if (!fullscreen) return <StandardBody {...body} />;
+  return (
+    <>
+      <FullscreenBar
+        titleId={body.titleId}
+        title={body.title}
+        actions={headerActions}
+        closeLabel={body.closeLabel}
+        onClose={body.onClose}
+        busy={body.busy}
+      />
+      <div className="min-h-0 flex-1">{body.children}</div>
+    </>
+  );
+}
+
+// Every look but fullscreen: a sheet's grab handle, the X (not on an alert), the title, then the dialog's content.
+function StandardBody({
+  box,
+  titleId,
+  title,
+  onClose,
+  busy,
+  closeLabel,
+  withX,
+  handle,
+  swipe,
+  children,
+}: BodyProps) {
+  return (
+    <>
+      {handle && (
+        <SheetHandle boxRef={box} onClose={onClose} busy={busy || !swipe} />
+      )}
+      {withX && (
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={busy}
+          aria-label={closeLabel}
+          title={closeLabel}
+          data-dialog-close=""
+          className="dialog-close absolute right-1 top-1 flex min-h-11 min-w-11 items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+        >
+          <X className="dialog-close-icon" aria-hidden="true" />
+        </button>
+      )}
+      <h2 id={titleId} className="dialog-title font-semibold">
+        {title}
+      </h2>
+      {children}
+    </>
+  );
+}
+
+// The fullscreen look's header: a dark bar in both themes, as a document viewer's is, with the title, the page's own
+// buttons (Download PDF) and the X. The X is at least 44px for touch.
+function FullscreenBar({
+  titleId,
+  title,
+  actions,
+  closeLabel,
+  onClose,
+  busy,
+}: {
+  titleId: string;
+  title: ReactNode;
+  actions: ReactNode;
+  closeLabel: string;
+  onClose: () => void;
+  busy: boolean;
+}) {
+  return (
+    <div className="dialog-fullscreen-bar flex shrink-0 items-center gap-3 bg-gray-900 px-4 py-2 text-white">
+      <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-medium">
+        {title}
+      </h2>
+      {actions}
+      <button
+        type="button"
+        onClick={onClose}
+        disabled={busy}
+        aria-label={closeLabel}
+        title={closeLabel}
+        data-dialog-close=""
+        className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-gray-300 hover:bg-gray-700 hover:text-white"
+      >
+        <X className="h-5 w-5" aria-hidden="true" />
+      </button>
+    </div>
   );
 }
