@@ -13,6 +13,8 @@ import { columnSchema, type ColumnFormData } from './columnSchema';
 import { addDoc, serverTimestamp } from 'firebase/firestore';
 import type { GradebookColumnDocument } from '@/lib/firebase';
 import { institutionSubcollection } from '@/lib/paths';
+import { useDialogWrite } from '@/hooks/useDialogWrite';
+import { ColumnOfflineNote } from './ColumnOfflineNote';
 
 type Props = {
   gradebookId: string;
@@ -21,7 +23,10 @@ type Props = {
   userId: string;
   existingWeightTotal: number;
   existingColumnCount: number;
+  /** The column exists on the server; also called if the dialog was closed before the server answered. */
   onCreated: (col: GradebookColumnDocument & { id: string }) => void;
+  /** Saved with the dialog still open: the page closes it. */
+  onSaved: () => void;
   onClose: () => void;
 };
 
@@ -33,9 +38,14 @@ const ColumnCreationModal = ({
   existingWeightTotal,
   existingColumnCount,
   onCreated,
+  onSaved,
   onClose,
 }: Props) => {
-  const [submitting, setSubmitting] = useState(false);
+  const { saving: submitting, offline, locked, run } = useDialogWrite({
+    pending: "The new column isn't confirmed yet. Check the gradebook before adding it again.",
+    done: 'Column added.',
+    failed: 'Failed to create column. Please try again.',
+  });
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
@@ -50,10 +60,9 @@ const ColumnCreationModal = ({
   const wouldExceed = watchedWeight + existingWeightTotal > 100;
 
   const onSubmit = handleSubmit(async (data) => {
-    if (submitting) return;
-    setSubmitting(true);
+    if (submitting || offline) return;
     setSubmitError(null);
-    try {
+    const result = await run(async () => {
       const colPayload = {
         label: data.label,
         assessmentType: data.assessmentType,
@@ -71,23 +80,19 @@ const ColumnCreationModal = ({
         colPayload,
       );
       onCreated({ id: ref.id, ...colPayload } as GradebookColumnDocument & { id: string });
-      onClose();
-    } catch (err) {
-      console.error('ColumnCreationModal error:', err);
-      setSubmitError('Failed to create column. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
+    });
+    if (result === 'done') onSaved();
+    else if (result === 'failed') setSubmitError('Failed to create column. Please try again.');
   });
 
-  // The shared dialog (components/DialogShell.tsx): Escape and the X cancel, except while the column is created, and
-  // the focus starts on Label. The gradebook tour draws its card for these fields into the dialog's tour layer
-  // (lib/useTourSteps.ts GRADEBOOK_COLUMN_TOUR_HOST), so the card sits above the dialog.
+  // The shared dialog (components/DialogShell.tsx): Escape and the X cancel, except while the column is created with a
+  // connection (hooks/useDialogWrite.ts), and the focus starts on Label. The gradebook tour draws its card for these
+  // fields into the dialog's tour layer (lib/useTourSteps.ts GRADEBOOK_COLUMN_TOUR_HOST), so it sits above the dialog.
   return (
     <DialogShell
       title="Add column"
       onClose={onClose}
-      busy={submitting}
+      busy={locked}
       tourHostId={GRADEBOOK_COLUMN_TOUR_HOST}
     >
         <form className="flex flex-col gap-4" onSubmit={onSubmit}>
@@ -169,11 +174,17 @@ const ColumnCreationModal = ({
 
           {submitError && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{submitError}</p>}
 
+          <ColumnOfflineNote
+            offline={offline}
+            saving={submitting}
+            waiting="You're offline. Your entries stay here; add the column when you're back online."
+          />
+
           <div className={DIALOG_ACTIONS_CLS}>
-            <button type="button" onClick={onClose} disabled={submitting} className={DIALOG_SECONDARY_CLS}>
+            <button type="button" onClick={onClose} disabled={locked} className={DIALOG_SECONDARY_CLS}>
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className={DIALOG_PRIMARY_CLS} style={DIALOG_PRIMARY_STYLE}>
+            <button type="submit" disabled={submitting || offline} className={DIALOG_PRIMARY_CLS} style={DIALOG_PRIMARY_STYLE}>
               {submitting ? 'Creating…' : 'Add Column'}
             </button>
           </div>

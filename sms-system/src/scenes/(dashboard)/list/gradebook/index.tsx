@@ -96,11 +96,17 @@ const GradebookPage = () => {
   // Keyboard nav refs
   const inputRefs = useRef<(HTMLInputElement | null)[][]>([]);
 
+  // The gradebook on screen, for a column write that finishes after another one was chosen.
+  const shownGradebookRef = useRef(gradebookId);
+  useEffect(() => {
+    shownGradebookRef.current = gradebookId;
+  }, [gradebookId]);
+
   // Refs for auto-save
   const isDirtyRef = useRef(false);
   const saveRef = useRef<() => Promise<void>>(() => Promise.resolve());
 
-  useGradebookTourBridge({
+  const { noteColumnSaved } = useGradebookTourBridge({
     showColumnModal,
     setShowColumnModal,
     selectedTermId,
@@ -259,8 +265,16 @@ const GradebookPage = () => {
 
   const handleColumnCreated = (
     col: GradebookColumnDocument & { id: string },
+    createdIn: string | null,
   ) => {
-    setColumns((prev) => [...prev, col].sort((a, b) => a.order - b.order));
+    // The dialog can be closed while the server hasn't answered, so this may come late: after another gradebook was
+    // chosen, or after a reload already listed the column.
+    if (shownGradebookRef.current !== createdIn) return;
+    setColumns((prev) =>
+      prev.some((c) => c.id === col.id)
+        ? prev
+        : [...prev, col].sort((a, b) => a.order - b.order),
+    );
   };
 
   const handleColumnEditSave = (
@@ -300,12 +314,17 @@ const GradebookPage = () => {
       termName: selectedTerm?.name ?? "",
     });
 
+    // As above, this may come late: another gradebook's columns are left alone, and a reload that already dropped the
+    // column isn't renumbered again.
+    if (shownGradebookRef.current !== gradebookId) return;
     setColumns((prev) =>
-      prev
-        .filter((c) => c.id !== colId)
-        .map((c) =>
-          c.order > deletedOrder ? { ...c, order: c.order - 1 } : c,
-        ),
+      prev.some((c) => c.id === colId)
+        ? prev
+            .filter((c) => c.id !== colId)
+            .map((c) =>
+              c.order > deletedOrder ? { ...c, order: c.order - 1 } : c,
+            )
+        : prev,
     );
     setResults((prev) => prev.filter((r) => r.gradebookColumnId !== colId));
     setDirtyScores((prev) => {
@@ -460,7 +479,11 @@ const GradebookPage = () => {
           userId={user?.uid ?? ""}
           existingWeightTotal={weightTotal}
           existingColumnCount={effectiveColumns.length}
-          onCreated={handleColumnCreated}
+          onCreated={(col) => handleColumnCreated(col, gradebookId)}
+          onSaved={() => {
+            noteColumnSaved();
+            setShowColumnModal(false);
+          }}
           onClose={() => setShowColumnModal(false)}
         />
       )}

@@ -154,8 +154,8 @@ const gradebookSteps: Step[] = [
 ];
 
 // Indices computed from the array above so they stay correct if steps are reordered.
-// Consumed by tourValidation.ts (gates the entry step) and GradebookPage (auto-closes
-// the "Add column" modal once the tour steps outside this range).
+// Consumed by tourValidation.ts (gates the entry step) and GradebookPage (hooks/useGradebookTourBridge.ts closes
+// the "Add column" modal once the tour steps outside this range, and moves on to the grid when a column is saved).
 export const GRADEBOOK_TERM_STEP_INDEX = gradebookSteps.findIndex(
   (s) => s.selector === '#tour-gradebook-term',
 );
@@ -167,6 +167,9 @@ export const GRADEBOOK_SUBJECT_STEP_INDEX = gradebookSteps.findIndex(
 );
 export const GRADEBOOK_ADD_COLUMN_STEP_INDEX = gradebookSteps.findIndex(
   (s) => s.selector === '#tour-gradebook-add-column',
+);
+export const GRADEBOOK_GRID_STEP_INDEX = gradebookSteps.findIndex(
+  (s) => s.selector === '#tour-gradebook-grid-header',
 );
 // The field steps that need the Add column modal open (hooks/useGradebookTourBridge.ts).
 export const GRADEBOOK_COLUMN_MODAL_STEP_INDICES = gradebookSteps

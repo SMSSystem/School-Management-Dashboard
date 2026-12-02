@@ -9,6 +9,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { columnSchema, type ColumnFormData } from './columnSchema';
 import type { GradebookColumnDocument } from '@/lib/firebase';
+import { useDialogWrite } from '@/hooks/useDialogWrite';
+import { ColumnOfflineNote } from './ColumnOfflineNote';
 
 type PendingWarning = {
   field: 'assessmentType' | 'maxScore' | 'columnWeight';
@@ -38,7 +40,11 @@ const ColumnEditModal = ({
   const [pendingWarning, setPendingWarning] = useState<PendingWarning | null>(null);
   const [prevFieldValue, setPrevFieldValue] = useState<number | string | null>(null);
   const [deleteConfirming, setDeleteConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const { saving: deleting, offline, locked, run } = useDialogWrite({
+    pending: "The column's deletion isn't confirmed yet. Check the gradebook before trying again.",
+    done: 'Column deleted.',
+    failed: 'Failed to delete column. Please try again.',
+  });
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const {
@@ -122,21 +128,17 @@ const ColumnEditModal = ({
   });
 
   const handleConfirmDelete = async () => {
-    setDeleting(true);
+    if (offline) return;
     setDeleteError(null);
-    try {
-      await onDelete(column.id);
-      onClose();
-    } catch (err) {
-      console.error('Column delete error:', err);
-      setDeleteError('Failed to delete column. Please try again.');
-      setDeleting(false);
-    }
+    const result = await run(() => onDelete(column.id));
+    if (result === 'done') onClose();
+    else if (result === 'failed') setDeleteError('Failed to delete column. Please try again.');
   };
 
-  // The shared dialog (components/DialogShell.tsx): Escape and the X cancel, except while the column is deleted.
+  // The shared dialog (components/DialogShell.tsx): Escape and the X cancel, except while the column is deleted
+  // with a connection (hooks/useDialogWrite.ts).
   return (
-    <DialogShell title="Edit column" onClose={onClose} busy={deleting}>
+    <DialogShell title="Edit column" onClose={onClose} busy={locked}>
         <form className="flex flex-col gap-4" onSubmit={onSubmit}>
 
           {/* Edit warning panel */}
@@ -179,10 +181,17 @@ const ColumnEditModal = ({
               {deleteError && (
                 <p role="alert" className="text-xs text-red-700 dark:text-red-400 mb-2">{deleteError}</p>
               )}
+              <div className="mb-2 empty:hidden">
+                <ColumnOfflineNote
+                  offline={offline}
+                  saving={deleting}
+                  waiting="You're offline. Delete the column when you're back online."
+                />
+              </div>
               <div className="flex gap-2">
                 <button
                   type="button"
-                  disabled={deleting}
+                  disabled={deleting || offline}
                   onClick={handleConfirmDelete}
                   className="px-3 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50 cursor-pointer"
                 >
@@ -289,7 +298,7 @@ const ColumnEditModal = ({
               <div />
             )}
             <div className="flex gap-2">
-              <button type="button" onClick={onClose} disabled={deleting} className={DIALOG_SECONDARY_CLS}>
+              <button type="button" onClick={onClose} disabled={locked} className={DIALOG_SECONDARY_CLS}>
                 Cancel
               </button>
               <button
