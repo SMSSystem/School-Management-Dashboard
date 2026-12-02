@@ -373,13 +373,14 @@ describe.each([
     expect(publish).toContain('if [ "$current" != "$(cat "$body")" ]; then');
   });
 
-  it("pushes to an open pull request on a schedule only when the packages or the version changed", () => {
+  it("pushes to an open pull request on a schedule only when the packages, the version or the changelog changed", () => {
     expect(publish).toContain(
       [
         "          push=true",
         '          if [ -n "$existing" ] && [ "$GITHUB_EVENT_NAME" = "schedule" ] \\',
         '            && git fetch --depth=1 origin "$BRANCH" \\',
-        "            && git diff --quiet FETCH_HEAD -- sms-system/package.json sms-system/package-lock.json; then",
+        "            && git diff --quiet FETCH_HEAD -- sms-system/package.json sms-system/package-lock.json \\",
+        "            && git diff --quiet -I '^\\*\\*Current version:' -I '^<summary>' FETCH_HEAD -- CHANGELOG.md; then",
         "            push=false",
         "          fi",
       ].join("\n"),

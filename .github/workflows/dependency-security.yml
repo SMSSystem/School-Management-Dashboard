@@ -6,7 +6,8 @@
 # runs the tests, lint, tsc and the build, writes Security bullets in CHANGELOG.md, bumps the patch version and opens
 # one pull request, "SMS-<n> | Dependency Security Updates". If a check fails, the pull request is a draft. It never
 # merges. An open pull request from the deps/security branch is updated instead of opening a second one: a scheduled run
-# pushes only when the packages or main's version changed, and a run started by hand always rebuilds the branch.
+# pushes only when the packages, the version or the changelog changed, and a run started by hand always rebuilds the
+# branch.
 #
 # Two jobs, so package code never runs where the token is:
 #  - prepare has no secrets. It installs and updates packages, whose install scripts run there and could write to
@@ -181,12 +182,14 @@ jobs:
           body="$RUNNER_TEMP/bundle/body.md"
           existing=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
 
-          # A scheduled run leaves the branch of an open pull request alone when the packages are the same. The lockfile
-          # holds the version, so this covers main's version too. CHANGELOG.md is left out: its date changes every day.
+          # A scheduled run leaves the branch of an open pull request alone when nothing in it would change. The lockfile
+          # holds the version, so main's version counts too. In CHANGELOG.md, the two lines that hold the date of the run
+          # (and the version) don't count, or every day would differ.
           push=true
           if [ -n "$existing" ] && [ "$GITHUB_EVENT_NAME" = "schedule" ] \
             && git fetch --depth=1 origin "$BRANCH" \
-            && git diff --quiet FETCH_HEAD -- sms-system/package.json sms-system/package-lock.json; then
+            && git diff --quiet FETCH_HEAD -- sms-system/package.json sms-system/package-lock.json \
+            && git diff --quiet -I '^\*\*Current version:' -I '^<summary>' FETCH_HEAD -- CHANGELOG.md; then
             push=false
           fi
 
@@ -213,7 +216,7 @@ jobs:
             if [ "$push" = "true" ]; then
               echo "Refreshed pull request #$existing." >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "Packages unchanged: left the branch of pull request #$existing alone." >> "$GITHUB_STEP_SUMMARY"
+              echo "Nothing changed: left the branch of pull request #$existing alone." >> "$GITHUB_STEP_SUMMARY"
             fi
           else
             # The project's own counter (AGENTS.md): the highest SMS number in any pull request title, plus one.
