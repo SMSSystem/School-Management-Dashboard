@@ -1,5 +1,12 @@
 import type { Assignment, RosterStudent, Submission } from "@/lib/assignmentDetailLogic";
 import { useOffline } from "@/hooks/useOffline";
+import DialogShell from "@/components/DialogShell";
+import {
+  DIALOG_ACTIONS_CLS,
+  DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
+  DIALOG_SECONDARY_CLS,
+} from "@/components/dialogStyles";
 import { rubricFill, scoreState, type RubricPicks } from "@/lib/rubricScoring";
 import type { RubricCriterion } from "@/types/assessment";
 import { RubricScorePicker } from "./RubricScorePicker";
@@ -119,16 +126,16 @@ function GradeActions({
   const offline = useOffline();
   return (
     <>
-      {gradingError && <p className="text-xs text-red-400">{gradingError}</p>}
+      {gradingError && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{gradingError}</p>}
       {offline && (
         <p className="text-xs text-amber-700 dark:text-amber-300" role="status">
           You're offline. Your picks stay here; save when you're back online.
         </p>
       )}
-      <div className="flex gap-3 justify-end pt-2 border-t border-gray-100 dark:border-gray-700">
+      <div className={`${DIALOG_ACTIONS_CLS} pt-2 border-t border-gray-100 dark:border-gray-700`}>
         <button
           type="button"
-          className="py-2 px-4 rounded-md border border-gray-300 dark:border-gray-600 text-sm"
+          className={DIALOG_SECONDARY_CLS}
           onClick={onCancel}
           disabled={gradingLoading}
         >
@@ -137,7 +144,8 @@ function GradeActions({
         <button
           type="button"
           disabled={gradingLoading || offline}
-          className="bg-blue-500 text-white py-2 px-4 rounded-md text-sm disabled:opacity-50"
+          className={DIALOG_PRIMARY_CLS}
+          style={DIALOG_PRIMARY_STYLE}
           onClick={onSave}
         >
           {gradingLoading ? "Saving…" : "Save Grade"}
@@ -216,22 +224,26 @@ function RubricAndScore(
 }
 
 // Grade one student's submission: the file, the rubric's levels when it has a grid, the score and maximum, and
-// feedback. Saving needs the server, so Save Grade waits while offline and the picks stay in the dialog.
+// feedback. Saving needs the server, so Save Grade waits while offline and the picks stay in the dialog. The shared
+// dialog (components/DialogShell.tsx): Escape and the X cancel, except while the grade saves.
 export function GradeDialog(props: GradeDialogProps) {
   const { gradingTarget, gradeFeedback, setGradeFeedback } = props;
   const submission = props.submissionsByStudent[gradingTarget.uid];
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-md w-full max-w-md max-h-full overflow-y-auto flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Grade — {gradingTarget.name}</h2>
+    <DialogShell
+      title={`Grade — ${gradingTarget.name}`}
+      onClose={() => props.setGradingTarget(null)}
+      busy={props.gradingLoading}
+    >
 
         {submission && <SubmissionFile submission={submission} />}
 
         <RubricAndScore {...props} />
 
         <div className="flex flex-col gap-2">
-          <label className="text-xs text-gray-500 dark:text-gray-300">Feedback (optional)</label>
+          <label htmlFor="grade-feedback" className="text-xs text-gray-600 dark:text-gray-300">Feedback (optional)</label>
           <textarea
+            id="grade-feedback"
             value={gradeFeedback}
             onChange={(e) => setGradeFeedback(e.target.value)}
             rows={3}
@@ -245,7 +257,6 @@ export function GradeDialog(props: GradeDialogProps) {
           onCancel={() => props.setGradingTarget(null)}
           onSave={props.handleGradeSubmit}
         />
-      </div>
-    </div>
+    </DialogShell>
   );
 }

@@ -1,4 +1,10 @@
 import { useState } from 'react';
+import DialogShell from '@/components/DialogShell';
+import {
+  DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
+  DIALOG_SECONDARY_CLS,
+} from '@/components/dialogStyles';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { columnSchema, type ColumnFormData } from './columnSchema';
@@ -128,10 +134,9 @@ const ColumnEditModal = ({
     }
   };
 
+  // The shared dialog (components/DialogShell.tsx): Escape and the X cancel, except while the column is deleted.
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md shadow-xl">
-        <h2 className="text-lg font-semibold mb-4 dark:text-white">Edit column</h2>
+    <DialogShell title="Edit column" onClose={onClose} busy={deleting}>
         <form className="flex flex-col gap-4" onSubmit={onSubmit}>
 
           {/* Edit warning panel */}
@@ -146,7 +151,7 @@ const ColumnEditModal = ({
                 <button
                   type="button"
                   onClick={confirmWarning}
-                  className="px-3 py-1 text-xs bg-amber-500 text-white rounded hover:bg-amber-600 cursor-pointer"
+                  className="px-3 py-1 text-xs bg-amber-700 text-white rounded hover:bg-amber-800 cursor-pointer"
                 >
                   Continue
                 </button>
@@ -172,7 +177,7 @@ const ColumnEditModal = ({
                 This cannot be undone.
               </p>
               {deleteError && (
-                <p className="text-xs text-red-600 dark:text-red-400 mb-2">{deleteError}</p>
+                <p role="alert" className="text-xs text-red-700 dark:text-red-400 mb-2">{deleteError}</p>
               )}
               <div className="flex gap-2">
                 <button
@@ -197,20 +202,22 @@ const ColumnEditModal = ({
 
           {/* Label */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500 dark:text-gray-300">Label</label>
+            <label htmlFor="edit-column-label" className="text-xs text-gray-600 dark:text-gray-300">Label</label>
             <input
+              id="edit-column-label"
               type="text"
               autoComplete="off"
               {...register('label')}
               className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
             />
-            {errors.label && <p className="text-xs text-red-400">{errors.label.message}</p>}
+            {errors.label && <p className="text-xs text-red-700 dark:text-red-400">{errors.label.message}</p>}
           </div>
 
           {/* Type */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500 dark:text-gray-300">Type</label>
+            <label htmlFor="edit-column-type" className="text-xs text-gray-600 dark:text-gray-300">Type</label>
             <select
+              id="edit-column-type"
               value={watch('assessmentType')}
               onChange={handleTypeChange}
               className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100 cursor-pointer"
@@ -219,27 +226,29 @@ const ColumnEditModal = ({
               <option value="exam">Exam</option>
             </select>
             {errors.assessmentType && (
-              <p className="text-xs text-red-400">{errors.assessmentType.message}</p>
+              <p className="text-xs text-red-700 dark:text-red-400">{errors.assessmentType.message}</p>
             )}
           </div>
 
           {/* Max Score */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500 dark:text-gray-300">Max Score</label>
+            <label htmlFor="edit-column-maxscore" className="text-xs text-gray-600 dark:text-gray-300">Max Score</label>
             <input
+              id="edit-column-maxscore"
               type="number"
               {...register('maxScore', { valueAsNumber: true })}
               min={1}
               onBlur={handleMaxScoreBlur}
               className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
             />
-            {errors.maxScore && <p className="text-xs text-red-400">{errors.maxScore.message}</p>}
+            {errors.maxScore && <p className="text-xs text-red-700 dark:text-red-400">{errors.maxScore.message}</p>}
           </div>
 
           {/* Weight */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500 dark:text-gray-300">Weight (%)</label>
+            <label htmlFor="edit-column-weight" className="text-xs text-gray-600 dark:text-gray-300">Weight (%)</label>
             <input
+              id="edit-column-weight"
               type="number"
               min={0}
               max={100}
@@ -248,17 +257,18 @@ const ColumnEditModal = ({
               className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
             />
             {errors.columnWeight && (
-              <p className="text-xs text-red-400">{errors.columnWeight.message}</p>
+              <p className="text-xs text-red-700 dark:text-red-400">{errors.columnWeight.message}</p>
             )}
-            <p className={`text-xs ${weightIsOff ? 'text-red-500' : 'text-gray-400 dark:text-gray-500'}`}>
+            <p className={`text-xs ${weightIsOff ? 'text-red-700 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'}`}>
               Total: {totalWeight}%{weightIsOff ? ' — weight total is not 100%' : ''}
             </p>
           </div>
 
           {/* Date (optional) */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500 dark:text-gray-300">Date (optional)</label>
+            <label htmlFor="edit-column-date" className="text-xs text-gray-600 dark:text-gray-300">Date (optional)</label>
             <input
+              id="edit-column-date"
               type="date"
               {...register('date')}
               className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
@@ -279,26 +289,21 @@ const ColumnEditModal = ({
               <div />
             )}
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={deleting}
-                className="px-4 py-2 text-sm rounded-md bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 disabled:opacity-50 cursor-pointer"
-              >
+              <button type="button" onClick={onClose} disabled={deleting} className={DIALOG_SECONDARY_CLS}>
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={pendingWarning !== null || deleteConfirming || deleting}
-                className="px-4 py-2 text-sm rounded-md bg-blue-500 text-white hover:bg-blue-600 disabled:opacity-50 cursor-pointer"
+                className={DIALOG_PRIMARY_CLS}
+                style={DIALOG_PRIMARY_STYLE}
               >
                 Update
               </button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
+    </DialogShell>
   );
 };
 
