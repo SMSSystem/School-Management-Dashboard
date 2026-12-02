@@ -88,6 +88,13 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it is most useful alongside the offline outbox, which changes what counts as unsaved. Pages that join the guard also each need testing.
 - **Starts when:** the outbox's first phase starts, or lost edits are reported sooner.
 
+### Let the other dialogs close when the connection drops mid-save
+
+- **What:** a dialog that passes `busy` to `DialogShell` can't be closed while it saves, and a Firestore write waits for the server, so losing the connection mid-save leaves the person stuck until it returns or they reload. The gradebook's Add column and Edit column were fixed in v2.73.0 with `hooks/useDialogWrite.ts`: they can be closed while offline, a note and a toast say the write isn't confirmed, and a second toast says how it ended. Go through every other dialog whose `busy` covers an online-only save (Grade, Convert to Gradebook, the house, account, calendar, registration, rubric, exam-result and lesson-plan dialogs) one by one.
+- **Decide separately:** the exam's Submit. Closing it mid-submit could make a student think the exam wasn't handed in.
+- **Why it waits:** each dialog's write can settle late in its own way (a list that has moved on, a dialog reopened for someone else), so each needs its own check.
+- **Starts when:** with the `FormModal` rebuild, or sooner if someone reports a dialog that won't close.
+
 ### Run the dialog checks in CI
 
 - **What:** `npm run test:e2e:dialogs` checks the shared dialog in Chromium, Firefox and WebKit, with no Firebase, but only when someone runs it by hand. A GitHub Actions job on pull requests that touch dialogs (install the three browsers, run `playwright.dialogs.config.ts`) would catch a browser-specific break before merge.

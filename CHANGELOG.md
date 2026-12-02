@@ -16,15 +16,19 @@ _Nothing yet._
 
 **Changed**
 
-- The last of the app's dialogs now open above everything with the page behind them paused: the exam's Submit and Import, an assignment's Grade and Convert to Gradebook, the gradebook's Add column and Edit column, the lesson-note view, and the report card, progress report, report builder and attendance gridsheet PDF previews.
-- In all of them, Escape closes the dialog, and so does the X where there is one (the exam's Submit has Go back instead), the keyboard stays inside it, and focus goes back to the button that opened it. A dialog can't be closed while it saves.
-- On a phone, a lesson note is a sheet you can swipe down to close. During **Download all** its X stops the download instead.
+- More dialogs, all but the create and edit forms, now open above everything with the page behind them paused: the exam's Submit and Import, an assignment's Grade and Convert to Gradebook, the gradebook's Add column and Edit column, the lesson-note view, and the report card, progress report, report builder and attendance gridsheet PDF previews.
+- In all of them, Escape closes the dialog, and so does the X where there is one (the exam's Submit has Go back instead), the keyboard stays inside it, and focus goes back to the button that opened it. A dialog can't be closed while it saves, except as below.
+- On a phone, a lesson note is a sheet you can swipe down to close.
+- While **Download all** runs, a lesson note's X and Escape stop the download instead of closing it.
+- If the connection drops while a gradebook column is being added or deleted, the dialog can be closed, and messages say the change isn't confirmed and, later, how it ended. Neither can be started while offline.
 - The PDF previews fill the screen under a dark bar with the title, **Download PDF** and the X.
 
 **Fixed**
 
-- The gradebook's tour now shows its card above the Add column dialog, moves on when the dialog opens, and steps back if the dialog is closed mid-tour.
+- The gradebook's tour now shows its card above the Add column dialog, moves on when the dialog opens and when a column is saved, and steps back if the dialog is closed without saving.
 - Escape in a menu inside a dialog (the exam import's Download template, the gridsheet preview's Export) closes only the menu.
+- The exam import's Download template menu has its width and rounded corners back.
+- The Export button's colour is deeper, so its white text is readable (4.5:1).
 - Several of these dialogs' labels are now tied to their fields, their errors are announced, and their buttons keep white text readable (4.5:1).
 
 </details>
