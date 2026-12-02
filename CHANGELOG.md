@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.73.0 · **Last updated:** 2026-12-02
+**Current version:** v2.73.1 · **Last updated:** 2026-12-02
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.73.0"></a>
+<a id="v2.73.1"></a>
 <details open>
+<summary><strong>v2.73.1</strong> · 2026-12-02 · Dependency Security Updates</summary>
+
+**Security**
+
+- Updated websocket-driver to 0.8.3, fixing a critical-severity security issue.
+- Updated react-router to 7.18.7, fixing a high-severity security issue.
+- Updated build and test tools to fix known security issues: cross-spawn 7.1.2, ws 8.23.1.
+
+</details>
+
+<a id="v2.73.0"></a>
+<details>
 <summary><strong>v2.73.0</strong> · 2026-12-02 · Dialogs in the Top Layer: Exams, Grading, Gradebook, Lesson Notes and PDF Previews</summary>
 
 **Changed**
