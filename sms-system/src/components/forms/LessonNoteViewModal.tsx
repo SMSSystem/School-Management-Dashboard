@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Download, Eye, ExternalLink, X } from "lucide-react";
+import { Download, Eye, ExternalLink } from "lucide-react";
+import DialogShell from "@/components/DialogShell";
 import { useAuth } from "@/lib/AuthContext";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
@@ -25,7 +26,8 @@ const SEQUENTIAL_DOWNLOADS_ON = import.meta.env.VITE_SEQUENTIAL_DOWNLOADS === "t
 //
 // LessonNoteViewDialog is the controlled dialog (the Lessons page opens it from
 // a tapped card on phones); the default export below is the original eye-icon
-// button + dialog used in the table. Below md the dialog is a bottom sheet.
+// button + dialog used in the table. It's the shared dialog (components/DialogShell.tsx) as sheetOnPhone: a bottom
+// sheet with a swipe handle below md, a card above.
 export const LessonNoteViewDialog = ({
   note,
   open,
@@ -85,39 +87,21 @@ export const LessonNoteViewDialog = ({
     }
   };
 
-  // During a run the dialog stays open: a tap outside does nothing, and the X stops the run instead of closing.
+  // During a run the dialog stays open: the X and Escape stop the run instead of closing ("Stop the download"), and
+  // the sheet's swipe is off. There's no backdrop to tap.
   const runFetching = downloadAll.run !== null && downloadAll.run.phase !== "paused";
   const closeOrStop = downloadAll.active ? downloadAll.stop : onClose;
 
   return (
-    <div
-      className="fixed inset-0 bg-black/60 z-50 flex items-end md:items-center justify-center md:p-4"
-      onClick={downloadAll.active ? undefined : onClose}
+    <DialogShell
+      title={note.name}
+      onClose={closeOrStop}
+      closeLabel={downloadAll.active ? "Stop the download" : "Close"}
+      swipe={!downloadAll.active}
+      sheetOnPhone
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={note.name}
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full md:max-w-xl max-h-[85dvh] md:max-h-[90dvh] overflow-y-auto rounded-t-2xl md:rounded-2xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-8 md:py-10"
-      >
-        {/* Grab handle (phones) */}
-        <div className="md:hidden mx-auto mb-3 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true" />
-
-        <button
-          className="absolute top-2 right-2 md:top-4 md:right-4 w-10 h-10 md:w-auto md:h-auto flex items-center justify-center text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200 transition-colors"
-          onClick={closeOrStop}
-          title={downloadAll.active ? "Stop the download" : "Close"}
-          aria-label={downloadAll.active ? "Stop the download" : "Close"}
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-gray-100 leading-tight mb-1.5 pr-8 wrap-break-word">
-          {note.name}
-        </h1>
         {details.length > 0 && (
-          <ul className="text-sm text-slate-500 dark:text-gray-400 mb-5 md:mb-6 flex flex-col gap-0.5">
+          <ul className="text-sm text-slate-600 dark:text-gray-400 flex flex-col gap-0.5">
             {details.map((d) => (
               <li key={d.label}>
                 · {d.label}: {d.value}
@@ -127,10 +111,10 @@ export const LessonNoteViewDialog = ({
         )}
 
         {files.length > 0 && (
-          <div className="mb-6 flex flex-col gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300">
+          <div className="flex flex-col gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
               {files.length === 1 ? "File" : `${files.length} files, ${formatFileSize(totalBytes)}`}
-            </h2>
+            </h3>
             {showDownloadAll && <DownloadAllPanel download={downloadAll} mode={mode} />}
             <ul className="flex flex-col gap-3">
               {files.map((file) => {
@@ -160,15 +144,15 @@ export const LessonNoteViewDialog = ({
                 );
               })}
             </ul>
-            {error && <p className="text-xs text-red-400">{error}</p>}
+            {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>}
           </div>
         )}
 
         {note.resourceLinks.length > 0 && (
           <div className="flex flex-col gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
               Links
-            </h2>
+            </h3>
             <ul className="flex flex-col gap-2">
               {note.resourceLinks.map((link, i) => (
                 <li key={i} className="text-sm">
@@ -192,8 +176,7 @@ export const LessonNoteViewDialog = ({
             </ul>
           </div>
         )}
-      </div>
-    </div>
+    </DialogShell>
   );
 };
 

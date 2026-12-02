@@ -326,7 +326,10 @@ test.describe('phone: schedule, lessons, profile (390x844)', () => {
       await cardA.click();
       const sheet = page.getByRole('dialog', { name: NOTE_A });
       await expect(sheet).toBeVisible();
-      const box = (await sheet.boundingBox())!;
+      // The dialog itself covers the whole screen (a native <dialog>); the sheet is its box.
+      const panel = sheet.locator('.dialog-box');
+      await expect(panel).toHaveAttribute('data-variant', 'sheet');
+      const box = (await panel.boundingBox())!;
       expect(box.width, 'sheet spans the screen').toBeGreaterThanOrEqual(388);
       expect(Math.abs(box.y + box.height - 844), 'sheet is anchored to the bottom').toBeLessThanOrEqual(2);
       await expect(sheet.getByRole('link', { name: 'Mobile link' })).toHaveAttribute('target', '_blank');

@@ -209,9 +209,12 @@ describe("LessonNoteViewModal: Download all", () => {
     expect(view).toContain('touchDevice ? "sequential" : "zip"');
   });
 
-  it("stays open during a run: a tap outside does nothing and the X stops it", () => {
-    expect(view).toContain(
-      "onClick={downloadAll.active ? undefined : onClose}",
+  it("stays open during a run: the X and Escape stop it, and the sheet's swipe is off", () => {
+    // DialogShell has no backdrop to tap; its X and Escape call onClose, which is the stop during a run
+    expect(flat(view)).toContain(
+      flat(
+        'onClose={closeOrStop} closeLabel={downloadAll.active ? "Stop the download" : "Close"} swipe={!downloadAll.active} sheetOnPhone',
+      ),
     );
     expect(view).toContain(
       "const closeOrStop = downloadAll.active ? downloadAll.stop : onClose;",
