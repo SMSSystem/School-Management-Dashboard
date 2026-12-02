@@ -88,28 +88,17 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it is most useful alongside the offline outbox, which changes what counts as unsaved. Pages that join the guard also each need testing.
 - **Starts when:** the outbox's first phase starts, or lost edits are reported sooner.
 
-### Move the remaining hand-rolled modals onto DialogShell (PR 2b)
-
-- **What:** nine modals still draw their own overlay instead of using the shared `DialogShell`, so they sit on the page (z-50) rather than in the browser's top layer, and most have no Escape, focus handling or dialog roles. PR 2a moved the attendance, academic calendar, houses, registrations and account dialogs and added the `alert` look. Left:
-  - the exam's Submit (alert, keeping `role="alertdialog"`, which seven e2e specs find) and Import dialogs;
-  - the assignment Grade and Conversion dialogs;
-  - the gradebook's Add column and Edit column;
-  - the lesson-note view (a sheet with the swipe on phones, a card above; during "Download all" its X stops the download);
-  - the PDF viewers (report cards, progress reports, report builder, the attendance gridsheet), with a new `fullscreen` look.
-- **Caveat:** the gradebook tour opens Add column, and its cards (nextstepjs) would end up behind a top-layer dialog. The owner chose to draw them inside it: the modal steps' `viewportID` names the dialog's `tourHostId` layer, and the tour bridge moves on when the modal opens and back if it closes mid-tour. Check it in a real browser; no e2e covers the tour.
-- **Starts when:** next, after PR 2a merges (`docs/miscellaneous-specs/DIALOGS_SPEC.md`).
-
 ### Run the dialog checks in CI
 
 - **What:** `npm run test:e2e:dialogs` checks the shared dialog in Chromium, Firefox and WebKit, with no Firebase, but only when someone runs it by hand. A GitHub Actions job on pull requests that touch dialogs (install the three browsers, run `playwright.dialogs.config.ts`) would catch a browser-specific break before merge.
 - **Why it waits:** the owner kept PR 1 (v2.71.0) to the dialogs themselves, and the job adds a few minutes of browser installs to those pull requests.
-- **Starts when:** with PR 2 of the top-layer work, which changes many more dialogs, or sooner if a dialog breaks in one browser after a merge.
+- **Starts when:** with the `FormModal` rebuild, which changes every create and edit form, or sooner if a dialog breaks in one browser after a merge.
 
 ### FormModal on DialogShell
 
 - **What:** `FormModal` (26 files, 67 uses) has no dialog semantics at all: no role, no Escape, no focus placement or return (ISSUES_AND_GAPS #28). Rebuild it on `DialogShell` so every create and edit form gets the same top layer, keyboard and screen-reader behaviour.
 - **Why it waits:** it is the largest single change of the three, and many tests pin its markup.
-- **Starts when:** after the hand-rolled modals have moved (above).
+- **Starts when:** next. Every other modal is on `DialogShell` since PR 2b of the top-layer work (`docs/miscellaneous-specs/DIALOGS_SPEC.md`).
 
 ## Accessibility
 
