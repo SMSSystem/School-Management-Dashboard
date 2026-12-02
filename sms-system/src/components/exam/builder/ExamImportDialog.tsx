@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
 import { EXAM_IMPORT_HEADERS, warningPrefix, type ImportResult } from "@/lib/examImport";
 import type { ImportPicture } from "@/lib/examImportPictures";
 import { applyKeys, toggleChoice, type KeyChoices } from "@/lib/examImportKey";
@@ -18,11 +17,21 @@ import {
 } from "@/lib/examImportReview";
 import type { ExamAnswerMode } from "@/types/exams";
 import { PRIMARY_BUTTON_CLS, SECONDARY_BUTTON_CLS } from "./builderStyles";
+import DialogShell from "@/components/DialogShell";
+import { DIALOG_PRIMARY_STYLE } from "@/components/dialogStyles";
 import ImportImageReview from "./ImportImageReview";
 import ImportKeyEntry from "./ImportKeyEntry";
 import PdfSnapshot from "./PdfSnapshot";
 import TemplateMenu from "./TemplateMenu";
 import WordPdfGuide from "./WordPdfGuide";
+
+// Each step's title, read by screen readers as the dialog's name.
+const STEP_TITLES = {
+  file: "Import questions from a file",
+  pictures: "Pictures in the file",
+  snapshot: "Add a snapshot of a figure",
+  key: "Choose the right answers",
+} as const;
 
 export type ImportMode = "replace" | "append";
 
@@ -55,34 +64,16 @@ export default function ExamImportDialog({
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const [mode, setMode] = useState<ImportMode>("append");
-  const box = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
   // Counts the files chosen: a slow read of an earlier file must not replace the result of a later one.
   const reads = useRef(0);
   // Counts the runs of the picture check: going back, choosing another file or closing the dialog ends the one running.
   const checks = useRef(0);
-  useEffect(() => {
-    closeRef.current = onClose;
-  });
   useEffect(
     () => () => {
       checks.current += 1;
     },
     [],
   );
-
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    box.current?.querySelector<HTMLElement>("input[type='file']")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      before?.focus?.();
-    };
-  }, []);
 
   const handleFile = async (file: File) => {
     const mine = (reads.current += 1);
@@ -165,37 +156,11 @@ export default function ExamImportDialog({
     void checkPictures(list, all);
   };
 
+  // The shared dialog (components/DialogShell.tsx): above everything, Escape and the X close it, and the focus starts
+  // on the file field and goes back to the button that opened it. The file step is the card size (about 672px); the
+  // pictures, snapshot and answer steps are the wide size (about 896px) for the grid and the page.
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="exam-import-title"
-        className={
-          step !== "file"
-            ? "relative flex max-h-[90dvh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-md bg-white p-5 dark:bg-gray-800"
-            : "relative flex max-h-[90dvh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-md bg-white p-5 dark:bg-gray-800"
-        }
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          title="Close"
-          className="absolute right-4 top-4 text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-        <h2 id="exam-import-title" className="pr-8 text-lg font-semibold">
-          {step === "pictures"
-            ? "Pictures in the file"
-            : step === "snapshot"
-              ? "Add a snapshot of a figure"
-              : step === "key"
-                ? "Choose the right answers"
-                : "Import questions from a file"}
-        </h2>
+    <DialogShell title={STEP_TITLES[step]} onClose={onClose} card={step === "file"} wide={step !== "file"}>
 
         {step === "key" && result ? (
           <ImportKeyEntry
@@ -269,6 +234,7 @@ export default function ExamImportDialog({
           <input
             id="exam-import-file"
             type="file"
+            data-autofocus=""
             accept=".csv,.xlsx,.docx,.pdf,.md,.markdown"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -349,14 +315,13 @@ export default function ExamImportDialog({
               } else finish([]);
             }}
             className={PRIMARY_BUTTON_CLS}
-            style={{ backgroundColor: "var(--brand-button-bg, #0284c7)" }}
+            style={DIALOG_PRIMARY_STYLE}
           >
             {hasPictures ? "Review the pictures" : needsKey ? "Choose the answers" : "Review in the builder"}
           </button>
         </div>
           </>
         )}
-      </div>
-    </div>
+    </DialogShell>
   );
 }

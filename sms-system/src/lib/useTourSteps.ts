@@ -19,6 +19,11 @@ const stub: Step[] = [
   },
 ];
 
+// The Add column dialog is in the browser's top layer (components/DialogShell.tsx), above the page, so the tour's card
+// and spotlight for its five fields are drawn into a layer inside it (the dialog's tourHostId), not into
+// main-viewport behind it. Arrow keys typed in its fields must not change the step, so those steps don't take them.
+export const GRADEBOOK_COLUMN_TOUR_HOST = 'gradebook-column-tour';
+
 const gradebookSteps: Step[] = [
   {
     icon: null,
@@ -82,7 +87,8 @@ const gradebookSteps: Step[] = [
       "Give this assessment a clear name — e.g. \"Week 3 Test\" or \"Homework 1.\" This label becomes the column header in the grid.",
     selector: '#tour-columnmodal-label',
     side: 'bottom',
-    viewportID: 'main-viewport',
+    viewportID: GRADEBOOK_COLUMN_TOUR_HOST,
+    blockKeyboardControl: true,
     showControls: true,
     showSkip: true,
   },
@@ -93,7 +99,8 @@ const gradebookSteps: Step[] = [
       'Mark the assessment as Coursework or Exam. This shows as a small label under the column header in the grid.',
     selector: '#tour-columnmodal-type',
     side: 'bottom',
-    viewportID: 'main-viewport',
+    viewportID: GRADEBOOK_COLUMN_TOUR_HOST,
+    blockKeyboardControl: true,
     showControls: true,
     showSkip: true,
   },
@@ -104,7 +111,8 @@ const gradebookSteps: Step[] = [
       'Enter the highest possible score for this assessment. Every score entered in the grid is checked against this ceiling.',
     selector: '#tour-columnmodal-maxscore',
     side: 'bottom',
-    viewportID: 'main-viewport',
+    viewportID: GRADEBOOK_COLUMN_TOUR_HOST,
+    blockKeyboardControl: true,
     showControls: true,
     showSkip: true,
   },
@@ -115,7 +123,8 @@ const gradebookSteps: Step[] = [
       "Assign this column's percentage weight toward the final grade. All columns in a gradebook must sum to exactly 100% before a report card can be generated for this subject.",
     selector: '#tour-columnmodal-weight',
     side: 'top',
-    viewportID: 'main-viewport',
+    viewportID: GRADEBOOK_COLUMN_TOUR_HOST,
+    blockKeyboardControl: true,
     showControls: true,
     showSkip: true,
   },
@@ -126,7 +135,8 @@ const gradebookSteps: Step[] = [
       "Add the date this assessment was given, if that's useful for your records. This field is optional and doesn't affect grading.",
     selector: '#tour-columnmodal-date',
     side: 'top',
-    viewportID: 'main-viewport',
+    viewportID: GRADEBOOK_COLUMN_TOUR_HOST,
+    blockKeyboardControl: true,
     showControls: true,
     showSkip: true,
   },
@@ -144,8 +154,8 @@ const gradebookSteps: Step[] = [
 ];
 
 // Indices computed from the array above so they stay correct if steps are reordered.
-// Consumed by tourValidation.ts (gates the entry step) and GradebookPage (auto-closes
-// the "Add column" modal once the tour steps outside this range).
+// Consumed by tourValidation.ts (gates the entry step) and GradebookPage (hooks/useGradebookTourBridge.ts closes
+// the "Add column" modal once the tour steps outside this range, and moves on to the grid when a column is saved).
 export const GRADEBOOK_TERM_STEP_INDEX = gradebookSteps.findIndex(
   (s) => s.selector === '#tour-gradebook-term',
 );
@@ -158,14 +168,13 @@ export const GRADEBOOK_SUBJECT_STEP_INDEX = gradebookSteps.findIndex(
 export const GRADEBOOK_ADD_COLUMN_STEP_INDEX = gradebookSteps.findIndex(
   (s) => s.selector === '#tour-gradebook-add-column',
 );
-const GRADEBOOK_COLUMN_MODAL_STEP_INDICES = gradebookSteps
+export const GRADEBOOK_GRID_STEP_INDEX = gradebookSteps.findIndex(
+  (s) => s.selector === '#tour-gradebook-grid-header',
+);
+// The field steps that need the Add column modal open (hooks/useGradebookTourBridge.ts).
+export const GRADEBOOK_COLUMN_MODAL_STEP_INDICES = gradebookSteps
   .map((s, i) => (s.selector?.startsWith('#tour-columnmodal-') ? i : -1))
   .filter((i) => i !== -1);
-// Entry step (where the modal is opened) plus the field steps that need it open.
-export const GRADEBOOK_COLUMN_MODAL_OPEN_STEP_INDICES = [
-  GRADEBOOK_ADD_COLUMN_STEP_INDEX,
-  ...GRADEBOOK_COLUMN_MODAL_STEP_INDICES,
-];
 
 const reportBuilderSteps: Step[] = [
   {

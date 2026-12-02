@@ -7,7 +7,15 @@ import { useToast } from "../../../src/lib/ToastContext";
 // The test page behind e2e/dialogs/dialogs.spec.ts: the real DialogShell, ConfirmDialog, SearchBox and toasts, with
 // buttons to open each case.
 
-type Open = null | "plain" | "busy" | "sheet" | "alert" | "select";
+type Open =
+  | null
+  | "plain"
+  | "busy"
+  | "sheet"
+  | "alert"
+  | "select"
+  | "note"
+  | "viewer";
 
 function PlainDialog({ onClose }: { onClose: () => void }) {
   const [nested, setNested] = useState(false);
@@ -71,6 +79,12 @@ export default function Harness() {
       <button type="button" onClick={() => setOpen("select")}>
         Open select dialog
       </button>
+      <button type="button" onClick={() => setOpen("note")}>
+        Open note
+      </button>
+      <button type="button" onClick={() => setOpen("viewer")}>
+        Open viewer
+      </button>
       <button
         type="button"
         onClick={() => showToast({ message: "Page toast" })}
@@ -97,6 +111,28 @@ export default function Harness() {
           <button type="button" data-autofocus="" onClick={close}>
             Keep it
           </button>
+        </DialogShell>
+      )}
+      {open === "note" && (
+        <DialogShell title="A lesson note" onClose={close} sheetOnPhone>
+          <p>Files and links.</p>
+          <button type="button" onClick={close}>
+            Done
+          </button>
+        </DialogShell>
+      )}
+      {open === "viewer" && (
+        <DialogShell
+          title="Report card"
+          onClose={close}
+          fullscreen
+          headerActions={
+            <button type="button" className="text-sm text-white">
+              Download PDF
+            </button>
+          }
+        >
+          <p className="p-4">The document.</p>
         </DialogShell>
       )}
       {open === "select" && (

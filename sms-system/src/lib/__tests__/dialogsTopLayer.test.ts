@@ -20,6 +20,7 @@ import confirmRaw from "../../components/ConfirmDialog.tsx?raw";
 import leavingRaw from "../../components/LeavingDialog.tsx?raw";
 import dashboardRaw from "../../scenes/(dashboard)/index.tsx?raw";
 import createUserFormRaw from "../../components/forms/AdminCreateUserForm.tsx?raw";
+import exportMenuRaw from "../../components/ExportMenu.tsx?raw";
 import { flat } from "./sourceText";
 
 // Dialogs in the browser's top layer (docs/miscellaneous-specs/DIALOGS_SPEC.md): the native <dialog> frame, toasts
@@ -78,6 +79,58 @@ describe("the dialog frame", () => {
     );
   });
 
+  it("as sheetOnPhone, is a sheet below 768px and a card above (the lesson-note view)", () => {
+    expect(shell).toContain(
+      flat("const onPhone = useMediaQuery(MOBILE_QUERY);"),
+    );
+    expect(shell).toContain(
+      flat("const asSheet = sheet || (sheetOnPhone && onPhone);"),
+    );
+    expect(shell).toContain(flat("card: card || (sheetOnPhone && !onPhone)"));
+    // without a window (this test) it renders as the card
+    const html = renderToStaticMarkup(
+      createElement(DialogShell, {
+        title: "A note",
+        onClose: () => {},
+        sheetOnPhone: true,
+        children: null,
+      }),
+    );
+    expect(html).toContain('data-variant="card"');
+    expect(html).not.toContain("data-sheet");
+  });
+
+  it("as fullscreen, fills the screen under a dark bar with the title, the page's buttons and the X", () => {
+    const html = renderToStaticMarkup(
+      createElement(DialogShell, {
+        title: "Report card",
+        onClose: () => {},
+        fullscreen: true,
+        headerActions: createElement(
+          "button",
+          { type: "button" },
+          "Download PDF",
+        ),
+        children: createElement("p", null, "The PDF"),
+      }),
+    );
+    expect(html).toContain("data-fullscreen");
+    expect(html).toContain('data-variant="fullscreen"');
+    const bar = html.slice(html.indexOf("dialog-fullscreen-bar"));
+    expect(bar.indexOf("Report card</h2>")).toBeLessThan(
+      bar.indexOf(">Download PDF<"),
+    );
+    expect(bar.indexOf(">Download PDF<")).toBeLessThan(
+      bar.indexOf('aria-label="Close"'),
+    );
+    expect(html).toContain('<div class="min-h-0 flex-1"><p>The PDF</p></div>');
+    expect(flat(css)).toContain(
+      flat(
+        '.dialog-box[data-variant="fullscreen"] { max-width: none; padding: 0; gap: 0; }',
+      ),
+    );
+  });
+
   it("offers a page tour a layer above its contents when asked (a tour step's viewportID)", () => {
     const html = renderToStaticMarkup(
       createElement(DialogShell, {
@@ -109,6 +162,12 @@ describe("the dialog frame", () => {
       flat('if (e.key !== "Escape" || e.defaultPrevented) return;'),
     );
     expect(shell).toContain(flat("if (!busyRef.current) closeRef.current();"));
+    // the dialog's Escape goes no further: a window listener (the gradebook tour's) must not take it as well
+    expect(shell).toContain(
+      flat(
+        "e.preventDefault(); e.stopPropagation(); if (!busyRef.current) closeRef.current();",
+      ),
+    );
     expect(shell).not.toContain(flat('addEventListener("keydown"'));
   });
 
@@ -219,7 +278,9 @@ describe("swipe down to close a sheet", () => {
     expect(handle).toContain(flat("if (!box || !motion) return;"));
     expect(handle).toContain(flat('aria-hidden="true"'));
     expect(shell).toContain(
-      flat("<SheetHandle boxRef={box} onClose={onClose} busy={busy} />"),
+      flat(
+        "<SheetHandle boxRef={box} onClose={onClose} busy={busy || !swipe} />",
+      ),
     );
   });
 });
@@ -285,6 +346,27 @@ describe("a dialog that hosts the account form (Convert to accounts)", () => {
       ),
     ).toBeLessThan(tail.indexOf(flat("} finally { setLoading(false); }")));
     expect(form).toContain(flat("onBusyChange?.(loading);"));
+  });
+});
+
+describe("menus inside a dialog", () => {
+  it("close on their own Escape first, and keep the dialog open (the gridsheet preview's Export menu)", () => {
+    const menu = flat(exportMenuRaw);
+    expect(menu).toContain(flat("onKeyDown={onKeyDown}"));
+    expect(menu).toContain(
+      flat(
+        "if (e.key !== 'Escape' || !open) return; e.preventDefault(); setOpen(false);",
+      ),
+    );
+  });
+});
+
+describe("a long title", () => {
+  it("breaks instead of overflowing the box (a lesson note's name)", () => {
+    const at = css.indexOf(".dialog-title {");
+    expect(css.slice(at, css.indexOf("}", at))).toContain(
+      "overflow-wrap: anywhere;",
+    );
   });
 });
 

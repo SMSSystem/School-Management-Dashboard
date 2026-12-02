@@ -38,16 +38,17 @@ export default function TemplateMenu() {
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
     document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("mousedown", onDown);
   }, [open]);
+
+  // Escape closes the open menu, on the menu itself, so it is handled before the Import dialog around it
+  // (components/DialogShell.tsx), and preventDefault tells that dialog to stay open: one Escape, one thing closed.
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Escape" || !open) return;
+    e.preventDefault();
+    setOpen(false);
+  };
 
   const choose = async (key: Template["key"]) => {
     setOpen(false);
@@ -64,12 +65,12 @@ export default function TemplateMenu() {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="relative inline-block" ref={ref}>
+      <div className="relative inline-block" ref={ref} onKeyDown={onKeyDown}>
         <button type="button" disabled={busy} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} className={BTN_CLASS}>
           {busy ? "Preparing…" : "Download template ▾"}
         </button>
         {open && (
-          <div role="menu" className="absolute bottom-full left-0 z-20 mb-1 w-48rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+          <div role="menu" className="absolute bottom-full left-0 z-20 mb-1 w-48 rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
             {TEMPLATES.map((t) => (
               <button
                 key={t.key}

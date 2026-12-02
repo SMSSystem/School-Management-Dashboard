@@ -382,7 +382,7 @@ Lesson Notes are the teaching material (a file and/or links) that teachers share
 
 Only the 100 most recently created notes are listed (editing a note does not move it up); a message appears when older ones are hidden. Use **Sort** to switch between **Newest first** and **A–Z**.
 
-**Downloading all of a note's files.** On a computer, a note with two or more files has **Download all**, which saves one zip. Keep the window open until it finishes; **Stop** asks whether to save what was fetched so far. Afterwards the button becomes **Download remaining**, or **All files downloaded** with **Save again from this device**, which uses no internet data for the files. Until you sign out, a note cannot be fetched in full twice. Phones and tablets use each file's own **Download** button for now. Download all can be switched off for the rest of a month when the system's monthly download allowance is running out; each file's own button keeps working until a later limit.
+**Downloading all of a note's files.** On a computer, a note with two or more files has **Download all**, which saves one zip. Keep the window open until it finishes; **Stop**, the **X** or **Escape** asks whether to save what was fetched so far. Afterwards the button becomes **Download remaining**, or **All files downloaded** with **Save again from this device**, which uses no internet data for the files. Until you sign out, a note cannot be fetched in full twice. Phones and tablets use each file's own **Download** button for now. Download all can be switched off for the rest of a month when the system's monthly download allowance is running out; each file's own button keeps working until a later limit.
 
 ---
 
@@ -538,7 +538,7 @@ The Report Cards page is where you generate, view, and download student report c
 
 1. In the sidebar, click **Report Cards** (under **REPORTS**).
 2. The table lists all generated report cards for your institution, showing student name, term, class, GPA, and date generated.
-3. Click the **PDF icon** on a row to open the PDF preview modal. From there you can download the PDF.
+3. Click the **PDF icon** on a row to open the PDF preview, which fills the screen. From there you can download the PDF; the **X** at the top closes it.
 
 #### Generating a single report card
 
@@ -816,7 +816,7 @@ All teacher roles can view and download generated report cards.
 
 1. In the sidebar, click **Report Cards** (under **REPORTS**).
 2. The table shows all report cards for students accessible to your role.
-3. Click the **PDF icon** on a row to open the PDF preview and download the report card.
+3. Click the **PDF icon** on a row to open the PDF preview and download the report card; the **X** at the top closes it.
 
 > Only Institution Admins can generate report cards.
 
@@ -884,7 +884,7 @@ Your home dashboard shows:
 
 In the sidebar, click **Lessons** (or use **View My Lessons** on your dashboard) to see the notes your teachers have shared with your class. Notes are read-only, and you see the notes shared with any class you are in (your own class and any additional class).
 
-On a phone each note is a card showing its subject, class, teacher, and whether it has a file or links; tap a card to open it. Open notes slide up from the bottom of the screen with large **Download** and link buttons; tap **Close** or tap outside it to dismiss. Use the **search box** to find a note by name, and the **Subject** menu to show one subject at a time (pick **All subjects** to clear it; on a wider screen, subject chips do the same).
+On a phone each note is a card showing its subject, class, teacher, and whether it has a file or links; tap a card to open it. Open notes slide up from the bottom of the screen with large **Download** and link buttons; swipe the note's handle down or tap the **X** to close it. Use the **search box** to find a note by name, and the **Subject** menu to show one subject at a time (pick **All subjects** to clear it; on a wider screen, subject chips do the same).
 
 ---
 

@@ -96,11 +96,16 @@ describe('a sign-out the person did not ask for', () => {
 
 describe('dialogs', () => {
   it('take the focus once, give it back, and read the close handler through a ref (no stealing focus on a parent re-render)', () => {
-    for (const source of [norm(shellRaw), norm(submitDialogRaw), norm(importDialogRaw)]) {
-      expect(source).toContain('const before = document.activeElement as HTMLElement | null;');
-      expect(source).toContain('before?.focus?.()');
-      expect(source).toMatch(/closeRef|cancelRef/);
-      expect(source).not.toMatch(/\[onClose[,\]]|\[onCancel[,\]]/);
+    const shell = norm(shellRaw);
+    expect(shell).toContain('const before = document.activeElement as HTMLElement | null;');
+    expect(shell).toContain('before?.focus?.()');
+    expect(shell).toMatch(/closeRef|cancelRef/);
+    expect(shell).not.toMatch(/\[onClose[,\]]|\[onCancel[,\]]/);
+    // Submit and Import are DialogShells now, so the shell does this for them; each marks where the focus starts.
+    for (const source of [norm(submitDialogRaw), norm(importDialogRaw)]) {
+      expect(source).toContain('<DialogShell');
+      expect(source).toContain('data-autofocus=""');
+      expect(source).not.toContain('addEventListener("keydown"');
     }
   });
 

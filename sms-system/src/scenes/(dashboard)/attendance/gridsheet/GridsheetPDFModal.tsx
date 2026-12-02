@@ -5,6 +5,7 @@ import ExportMenu from "@/components/ExportMenu";
 import { exportGridsheetCSV, exportGridsheetXLSX } from "@/lib/gridsheetExports";
 import { GridsheetPDF } from "./GridsheetPDF";
 import { useKeepAliveWhileOpen } from "@/hooks/useKeepAliveWhileOpen";
+import DialogShell from "@/components/DialogShell";
 
 // The "Preview Gridsheet" modal. It lives in its own file, loaded with React.lazy by the page,
 // because it is the only thing on the page that needs the PDF engine (@react-pdf/renderer is
@@ -37,90 +38,59 @@ export default function GridsheetPDFModal({
   onClose,
 }: GridsheetPDFModalProps) {
   useKeepAliveWhileOpen();
+  // The shared dialog's fullscreen look (components/DialogShell.tsx), like the report viewers: a dark bar with the
+  // title, Download PDF, the CSV/Excel export and the X, and the document below. Escape and the X close it.
   return (
-    <div className="fixed -top-8 inset-0 z-50 bg-gray-900/80 backdrop-blur-sm">
-      <div
-        className="absolute flex flex-col rounded-lg overflow-hidden shadow-xl"
-        style={{
-          width: "92vw",
-          height: "90vh",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-        }}
-      >
-        {/* Modal header */}
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900">
-          <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            Attendance Summary Register
-            {effectiveClassName ? ` — ${effectiveClassName}` : ""}
-            {` — ${fmtTermRange(selectedTerm.startDate, selectedTerm.endDate)}`}
-            {" — PDF Preview"}
-          </span>
-          <div className="flex items-center gap-3">
-            <div className="flex gap-2">
-              <PDFDownloadLink
-                document={
-                  <GridsheetPDF
-                    data={gridData}
-                    termEndDate={selectedTerm.endDate}
-                    className={effectiveClassName}
-                  />
-                }
-                fileName={`attendance-register-${effectiveClassName || "class"}-${selectedTerm.name}.pdf`}
-              >
-                {({ loading }) => (
-                  <button
-                    type="button"
-                    disabled={loading}
-                    className="rounded-md border border-sky-500 bg-sky-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-600 disabled:opacity-50"
-                  >
-                    {loading ? "Preparing…" : "Download PDF"}
-                  </button>
-                )}
-              </PDFDownloadLink>
-              <ExportMenu
-                formats={["csv", "xlsx"]}
-                onExport={(format) => {
-                  const pdfRows = computeGridsheetPDF(gridData);
-                  if (format === "csv") {
-                    exportGridsheetCSV(
-                      pdfRows,
-                      gridData.monthKeys,
-                      selectedTerm,
-                      effectiveClassName,
-                    );
-                  } else {
-                    exportGridsheetXLSX(
-                      pdfRows,
-                      gridData.monthKeys,
-                      selectedTerm,
-                      effectiveClassName,
-                    );
-                  }
-                }}
+    <DialogShell
+      title={`Attendance Summary Register${effectiveClassName ? ` — ${effectiveClassName}` : ""} — ${fmtTermRange(selectedTerm.startDate, selectedTerm.endDate)} — PDF Preview`}
+      onClose={onClose}
+      fullscreen
+      headerActions={
+        <div className="flex items-center gap-2">
+          <PDFDownloadLink
+            document={
+              <GridsheetPDF
+                data={gridData}
+                termEndDate={selectedTerm.endDate}
+                className={effectiveClassName}
               />
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-              >
-                Close
-              </button>
-            </div>
-          </div>
+            }
+            fileName={`attendance-register-${effectiveClassName || "class"}-${selectedTerm.name}.pdf`}
+            className="inline-flex min-h-11 items-center rounded-md bg-sky-700 px-3 text-sm font-medium text-white hover:bg-sky-800"
+          >
+            {({ loading }) => (loading ? "Preparing…" : "Download PDF")}
+          </PDFDownloadLink>
+          <ExportMenu
+            formats={["csv", "xlsx"]}
+            onExport={(format) => {
+              const pdfRows = computeGridsheetPDF(gridData);
+              if (format === "csv") {
+                exportGridsheetCSV(
+                  pdfRows,
+                  gridData.monthKeys,
+                  selectedTerm,
+                  effectiveClassName,
+                );
+              } else {
+                exportGridsheetXLSX(
+                  pdfRows,
+                  gridData.monthKeys,
+                  selectedTerm,
+                  effectiveClassName,
+                );
+              }
+            }}
+          />
         </div>
-        {/* PDF viewer */}
-        <div className="min-h-0 flex-1">
-          <PDFViewer width="100%" height="100%" showToolbar={false}>
-            <GridsheetPDF
-              data={gridData}
-              termEndDate={selectedTerm.endDate}
-              className={effectiveClassName}
-            />
-          </PDFViewer>
-        </div>
-      </div>
-    </div>
+      }
+    >
+      <PDFViewer width="100%" height="100%" showToolbar={false}>
+        <GridsheetPDF
+          data={gridData}
+          termEndDate={selectedTerm.endDate}
+          className={effectiveClassName}
+        />
+      </PDFViewer>
+    </DialogShell>
   );
 }

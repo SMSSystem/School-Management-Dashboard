@@ -15,7 +15,7 @@ const FORMAT_LABEL: Record<ExportFormat, string> = {
 };
 
 const BTN_CLASS =
-  'rounded-md border border-sky-500 bg-sky-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50 disabled:cursor-not-allowed';
+  'rounded-md border border-sky-700 bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50 disabled:cursor-not-allowed';
 
 export default function ExportMenu({ formats, disabled, onExport, label = 'Export' }: ExportMenuProps) {
   const [loading, setLoading] = useState(false);
@@ -30,6 +30,14 @@ export default function ExportMenu({ formats, disabled, onExport, label = 'Expor
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
+
+  // Escape closes the open menu, on the menu itself: inside a dialog (the gridsheet's PDF preview,
+  // components/DialogShell.tsx) it is handled before the dialog's own Escape, and preventDefault keeps the dialog open.
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape' || !open) return;
+    e.preventDefault();
+    setOpen(false);
+  };
 
   const trigger = async (format: ExportFormat) => {
     if (disabled) return;
@@ -59,8 +67,8 @@ export default function ExportMenu({ formats, disabled, onExport, label = 'Expor
     // width — a plain block div in a non-flex parent stretches to fill the
     // row, which pushes the dropdown to the far right of that row instead
     // of under the button.
-    <div className="relative inline-block" ref={ref}>
-      <button type="button" disabled={disabled || loading} onClick={() => setOpen((o) => !o)} className={BTN_CLASS}>
+    <div className="relative inline-block" ref={ref} onKeyDown={onKeyDown}>
+      <button type="button" disabled={disabled || loading} onClick={() => setOpen((o) => !o)} aria-expanded={open} className={BTN_CLASS}>
         {loading ? 'Preparing…' : `${label} ▾`}
       </button>
       {open && !disabled && (

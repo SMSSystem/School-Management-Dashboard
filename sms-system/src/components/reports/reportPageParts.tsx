@@ -3,7 +3,7 @@
 /** Shown while a page's PDF renderer chunk loads. */
 export function PdfModalFallback() {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 text-white text-sm">
+    <div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 text-white text-sm">
       Loading PDF renderer…
     </div>
   );

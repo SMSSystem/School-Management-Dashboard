@@ -1,4 +1,14 @@
-// Convert a standalone assignment to a gradebook column: pick the column; one-way and retroactive.
+import DialogShell from "@/components/DialogShell";
+import {
+  DIALOG_ACTIONS_CLS,
+  DIALOG_PRIMARY_CLS,
+  DIALOG_PRIMARY_STYLE,
+  DIALOG_SECONDARY_CLS,
+} from "@/components/dialogStyles";
+
+// Convert a standalone assignment to a gradebook column: pick the column; one-way and retroactive. The shared dialog
+// (components/DialogShell.tsx): the focus starts on Cancel, since the column list is off while it loads, and
+// Escape and the X cancel, except while converting.
 export function ConversionDialog({
   conversionColumnsLoading,
   conversionColumnId,
@@ -19,18 +29,17 @@ export function ConversionDialog({
   handleConversionSubmit: () => Promise<void>;
 }) {
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-md w-full max-w-md flex flex-col gap-4">
-        <h2 className="text-lg font-semibold">Convert to Gradebook</h2>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+    <DialogShell title="Convert to Gradebook" onClose={() => setConversionOpen(false)} busy={conversionLoading}>
+        <p className="text-xs text-gray-600 dark:text-gray-400">
           This is one-way and applies retroactively: every student already graded on this
           assignment will have their result rescaled to the chosen column's max score and
           moved into that column. This can't be undone from here.
         </p>
 
         <div className="flex flex-col gap-2">
-          <label className="text-xs text-gray-500 dark:text-gray-300">Gradebook column</label>
+          <label htmlFor="conversion-column" className="text-xs text-gray-600 dark:text-gray-300">Gradebook column</label>
           <select
+            id="conversion-column"
             value={conversionColumnId}
             onChange={(e) => setConversionColumnId(e.target.value)}
             disabled={conversionColumnsLoading}
@@ -51,12 +60,12 @@ export function ConversionDialog({
           </select>
         </div>
 
-        {conversionError && <p className="text-xs text-red-400">{conversionError}</p>}
+        {conversionError && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{conversionError}</p>}
 
-        <div className="flex gap-3 justify-end pt-2 border-t border-gray-100 dark:border-gray-700">
+        <div className={`${DIALOG_ACTIONS_CLS} pt-2 border-t border-gray-100 dark:border-gray-700`}>
           <button
             type="button"
-            className="py-2 px-4 rounded-md border border-gray-300 dark:border-gray-600 text-sm"
+            className={DIALOG_SECONDARY_CLS}
             onClick={() => setConversionOpen(false)}
             disabled={conversionLoading}
           >
@@ -65,13 +74,13 @@ export function ConversionDialog({
           <button
             type="button"
             disabled={conversionLoading || !conversionColumnId}
-            className="bg-blue-500 text-white py-2 px-4 rounded-md text-sm disabled:opacity-50"
+            className={DIALOG_PRIMARY_CLS}
+            style={DIALOG_PRIMARY_STYLE}
             onClick={handleConversionSubmit}
           >
             {conversionLoading ? "Converting…" : "Convert"}
           </button>
         </div>
-      </div>
-    </div>
+    </DialogShell>
   );
 }

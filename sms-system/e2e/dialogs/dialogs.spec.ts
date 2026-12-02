@@ -194,6 +194,19 @@ for (const theme of ["light", "dark"] as const) {
     expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
+  test(`an open fullscreen viewer passes axe (WCAG 2.2 AA), ${theme}`, async ({
+    page,
+  }) => {
+    await page.goto(`${HARNESS}?theme=${theme}`);
+    await page.emulateMedia({ colorScheme: theme });
+    await page.getByRole("button", { name: "Open viewer" }).click();
+    const result = await new AxeBuilder({ page })
+      .withTags(WCAG_TAGS)
+      .include("dialog[open]")
+      .analyze();
+    expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+
   test(`an open alert passes axe (WCAG 2.2 AA), ${theme}`, async ({ page }) => {
     await page.goto(`${HARNESS}?theme=${theme}`);
     await page.emulateMedia({ colorScheme: theme });
@@ -205,6 +218,33 @@ for (const theme of ["light", "dark"] as const) {
     expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 }
+
+test("a sheetOnPhone dialog is a card on a wide screen", async ({ page }) => {
+  await openDialog(page, "Open note");
+  await expect(topDialog(page).locator(".dialog-box")).toHaveAttribute(
+    "data-variant",
+    "card",
+  );
+  await expect(topDialog(page)).not.toHaveAttribute("data-sheet", "true");
+});
+
+test("a fullscreen dialog fills the screen under a bar with its buttons, and Escape closes it", async ({
+  page,
+}) => {
+  await openDialog(page, "Open viewer");
+  const box = await topDialog(page).locator(".dialog-box").boundingBox();
+  const size = page.viewportSize()!;
+  expect(Math.round(box!.width)).toBe(size.width);
+  expect(Math.round(box!.height)).toBe(size.height);
+  await expect(
+    topDialog(page).getByRole("button", { name: "Download PDF" }),
+  ).toBeVisible();
+  await expect(
+    topDialog(page).getByRole("button", { name: "Close" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+});
 
 // Tagged @touch: Firefox can't emulate a phone (isMobile), so its project leaves these out (playwright.dialogs.config.ts).
 test.describe("on a touch screen @touch", () => {
@@ -259,5 +299,36 @@ test.describe("on a touch screen @touch", () => {
       clientY: at!.y + 25,
     });
     await expect(page.locator("dialog[open]")).toHaveCount(1);
+  });
+
+  test("a sheetOnPhone dialog is a sheet on a phone, and its handle swipes it closed", async ({
+    page,
+  }) => {
+    await openDialog(page, "Open note");
+    await expect(topDialog(page).locator(".dialog-box")).toHaveAttribute(
+      "data-variant",
+      "sheet",
+    );
+    const handle = topDialog(page).locator(".sheet-handle");
+    const at = await handle.boundingBox();
+    const pointer = {
+      pointerId: 9,
+      pointerType: "touch",
+      isPrimary: true,
+      clientX: at!.x + at!.width / 2,
+    };
+    await handle.dispatchEvent("pointerdown", {
+      ...pointer,
+      clientY: at!.y + 10,
+    });
+    await handle.dispatchEvent("pointermove", {
+      ...pointer,
+      clientY: at!.y + 70,
+    });
+    await handle.dispatchEvent("pointerup", {
+      ...pointer,
+      clientY: at!.y + 170,
+    });
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
   });
 });

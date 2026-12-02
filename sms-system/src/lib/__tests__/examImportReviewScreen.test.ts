@@ -107,7 +107,8 @@ describe('the dialog', () => {
     expect(dialog).toContain('finish(chosen(items))');
     expect(dialog).toContain('finish([])');
     expect(dialog).toContain('hasPictures ? "Review the pictures" : needsKey ? "Choose the answers" : "Review in the builder"');
-    expect(dialog).toContain('max-w-4xl');
+    // the file step is the card size, the later steps the wide size (DialogShell, about 896px), as max-w-4xl was
+    expect(dialog).toContain('card={step === "file"} wide={step !== "file"}');
   });
 
   it('puts the chosen pictures on the surviving imported questions in one pass', () => {

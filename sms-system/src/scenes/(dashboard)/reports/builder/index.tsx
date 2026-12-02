@@ -614,7 +614,7 @@ const ReportBuilderPage = () => {
       {showPDF && result && (
         <Suspense
           fallback={
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 text-white text-sm">
+            <div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 text-white text-sm">
               Loading PDF renderer…
             </div>
           }

@@ -138,3 +138,13 @@ describe('the builder page and the import', () => {
     expect(dialog).not.toMatch(/^import .*(examImportFile|examImportRead|examDocx|examPdf|exampleDocx)/m);
   });
 });
+
+describe('the Download template menu inside the Import dialog', () => {
+  it('closes on its own Escape before the dialog does, and tells the dialog to stay open', () => {
+    const menu = menuRaw.split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
+    expect(menu).toContain('onKeyDown={onKeyDown}');
+    expect(menu).toContain('if (e.key !== "Escape" || !open) return;\n    e.preventDefault();');
+    // a document listener would run after the dialog's own Escape, which closes the whole dialog first
+    expect(menu).not.toContain('addEventListener("keydown"');
+  });
+});

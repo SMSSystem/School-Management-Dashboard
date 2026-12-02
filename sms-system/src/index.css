@@ -395,8 +395,15 @@ select[disabled] {
   font-size: var(--dialog-unit);
   padding: var(--dialog-unit);
 }
-.dialog-frame[data-sheet] {
+.dialog-frame[data-sheet],
+.dialog-frame[data-fullscreen] {
   padding: 0;
+}
+/* The fullscreen look (the PDF viewers) fills the screen: its header bar and body set their own spacing. */
+.dialog-box[data-variant="fullscreen"] {
+  max-width: none;
+  padding: 0;
+  gap: 0;
 }
 .dialog-box {
   gap: var(--dialog-unit);
@@ -423,6 +430,8 @@ select[disabled] {
 .dialog-title {
   font-size: 1.125em;
   padding-right: calc(var(--dialog-unit) * 2);
+  /* a long name (a lesson note's) breaks instead of overflowing the box */
+  overflow-wrap: anywhere;
 }
 /* An alert has no X, so its title needs no room for one. Its box is the plain width. */
 .dialog-box[data-variant="alert"] .dialog-title {

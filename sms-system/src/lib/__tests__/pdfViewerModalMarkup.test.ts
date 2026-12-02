@@ -2,11 +2,11 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-// The Report Card, Progress Report and Report Builder modals were three copies of one dark full-screen viewer;
-// they now render through components/reports/PdfViewerModal.tsx. The QA institution has no report cards, so
-// they cannot be opened in a browser there, and this test is the check that the markup came through unchanged:
-// each modal is rendered to HTML with the PDF engine and the document components stubbed, and compared with the
-// markup the earlier code produced (the same classes, text and order).
+// The Report Card, Progress Report and Report Builder modals render through components/reports/PdfViewerModal.tsx,
+// which is the shared dialog's fullscreen look (components/DialogShell.tsx). The QA institution has no report cards,
+// so they can't be opened in a browser there; this renders each modal to HTML, with the PDF engine and the document
+// components stubbed, and checks what each puts in the viewer: the title in the dark bar, the download link with its
+// file name, and the document filling the rest.
 
 vi.mock('@react-pdf/renderer', async () => {
   const { createElement: h } = await import('react');
@@ -25,29 +25,33 @@ const { default: ReportCardPDFModal } = await import('../../components/reportCar
 const { default: ProgressReportPDFModal } = await import('../../components/progressReport/ProgressReportPDFModal');
 const { default: ReportBuilderPDFModal } = await import('../../components/reportCard/ReportBuilderPDFModal');
 
-const expected = (title: string, file: string) =>
-  '<div class="fixed inset-0 z-50 flex flex-col bg-black/80">' +
-  '<div class="flex items-center justify-between px-4 py-2 bg-gray-900 text-white text-sm">' +
-  `<span>${title}</span>` +
-  '<div class="flex items-center gap-3">' +
-  `<a data-file="${file}" class="text-sky-400 hover:underline text-xs">Download PDF</a>` +
-  '<button class="text-gray-300 hover:text-white px-2">✕ Close</button>' +
-  '</div></div>' +
-  '<div class="flex-1"><div data-viewer="100% 100% false"></div></div></div>';
+const expectViewer = (html: string, title: string, file: string) => {
+  expect(html).toContain('role="dialog"');
+  expect(html).toContain('data-fullscreen="true"');
+  expect(html).toContain('data-variant="fullscreen"');
+  const bar = html.slice(html.indexOf('dialog-fullscreen-bar'));
+  // the title, then the download link, then the X, in the dark bar
+  expect(bar.indexOf(`${title}</h2>`)).toBeGreaterThan(-1);
+  expect(bar.indexOf(`<a data-file="${file}" class="text-sky-300 hover:underline text-xs">Download PDF</a>`)).toBeGreaterThan(
+    bar.indexOf(`${title}</h2>`),
+  );
+  expect(bar.indexOf('aria-label="Close"')).toBeGreaterThan(bar.indexOf('Download PDF'));
+  expect(html).toContain('<div class="min-h-0 flex-1"><div data-viewer="100% 100% false"></div></div>');
+};
 
-describe('the three PDF modals render the markup they always did', () => {
+describe('the three PDF modals open in the fullscreen viewer', () => {
   it('Report Card', () => {
     const html = renderToStaticMarkup(
       createElement(ReportCardPDFModal, { data: { studentName: 'Lee, Ann', termName: 'Term 1' } as never, onClose: () => undefined }),
     );
-    expect(html).toBe(expected('Report Card — Lee, Ann · Term 1', 'report-card-Lee-Ann-Term-1.pdf'));
+    expectViewer(html, 'Report Card — Lee, Ann · Term 1', 'report-card-Lee-Ann-Term-1.pdf');
   });
 
   it('Progress Report', () => {
     const html = renderToStaticMarkup(
       createElement(ProgressReportPDFModal, { data: { studentName: 'Ann Lee', termName: 'Easter Term' } as never, onClose: () => undefined }),
     );
-    expect(html).toBe(expected('Progress Report — Ann Lee · Easter Term', 'progress-report-Ann-Lee-Easter-Term.pdf'));
+    expectViewer(html, 'Progress Report — Ann Lee · Easter Term', 'progress-report-Ann-Lee-Easter-Term.pdf');
   });
 
   it('Report Builder, with and without a term', () => {
@@ -55,10 +59,10 @@ describe('the three PDF modals render the markup they always did', () => {
     const withTerm = renderToStaticMarkup(
       createElement(ReportBuilderPDFModal, { ...(base as object), config: { name: 'Honour Roll!' }, termName: 'Term 2' } as never),
     );
-    expect(withTerm).toBe(expected('Honour Roll! · Term 2', 'honour-roll-term-2.pdf'));
+    expectViewer(withTerm, 'Honour Roll! · Term 2', 'honour-roll-term-2.pdf');
     const noTerm = renderToStaticMarkup(
       createElement(ReportBuilderPDFModal, { ...(base as object), config: { name: 'Honour Roll!' }, termName: '' } as never),
     );
-    expect(noTerm).toBe(expected('Honour Roll!', 'honour-roll.pdf'));
+    expectViewer(noTerm, 'Honour Roll!', 'honour-roll.pdf');
   });
 });
