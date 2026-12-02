@@ -31,7 +31,7 @@ The full guide to the **Dependency security** GitHub Actions workflow: what it i
 
 Each part below is summarised. The full wording is in VERSIONING.md.
 
-**When it runs.** By hand (Actions → **Dependency security** → **Run workflow**), and every Monday at 06:23 UTC (off the hour, GitHub's busiest time for scheduled runs). A scheduled run can start late, or occasionally not at all, when GitHub is busy ([edge cases](#edge-cases-and-outages)).
+**When it runs.** By hand (Actions → **Dependency security** → **Run workflow**), and every day at 06:23 UTC, weekends included (off the hour, GitHub's busiest time for scheduled runs). A scheduled run can start late, or occasionally not at all, when GitHub is busy ([edge cases](#edge-cases-and-outages)): the first two started 12 to 13 hours late.
 Authoritative: [VERSIONING.md → Dependency security updates](../VERSIONING.md#dependency-security-updates).
 
 **What it does.** In `sms-system/`:
@@ -43,21 +43,29 @@ Authoritative: [VERSIONING.md → Dependency security updates](../VERSIONING.md#
 
 Authoritative: [VERSIONING.md → Dependency security updates](../VERSIONING.md#dependency-security-updates).
 
-**The rules.** If a check fails, the pull request is a draft. An open pull request from the `deps/security` branch is updated, never duplicated. It never merges: the owner reviews and merges it like any other. It ships, as a patch.
+**The rules.** If a check fails, the pull request is a draft. An open pull request from the `deps/security` branch is updated, never duplicated: a daily run pushes to it only when the packages, `main`'s version or the changelog's text changed, and a run started by hand always rebuilds it. It never merges: the owner reviews and merges it like any other. It ships, as a patch.
 Authoritative: [VERSIONING.md → Dependency security updates](../VERSIONING.md#dependency-security-updates).
 
-**Setup, once.** Create a **classic** personal access token with only the `public_repo` scope and an expiry, and save it as the Actions secret `DEPS_PR_TOKEN`. It's classic because GitHub doesn't let an outside collaborator use a fine-grained token on an organization's repository ([why classic](#why-a-classic-token)). The token is needed because a pull request opened with the built-in token doesn't start the other checks on its own. It's only ever given to a separate job that never runs package code ([why](#why-two-jobs)). Protecting `main` with a ruleset is recommended too.
+**Setup, once.** Create a **classic** personal access token with only the `public_repo` scope and an expiry, and save it as the Actions secret `DEPS_PR_TOKEN`. It's classic because GitHub doesn't let an outside collaborator use a fine-grained token on an organization's repository ([why classic](#why-a-classic-token)). The token is needed because a pull request opened with the built-in token doesn't start the other checks on its own. It's only ever given to a separate job that never runs package code ([why](#why-two-jobs)). `main` is protected by a ruleset ([details](#protecting-main)).
 Authoritative: [VERSIONING.md → Dependency security updates](../VERSIONING.md#dependency-security-updates).
 
 ## Runbook
 
 ### Running it by hand
 
-1. On GitHub, open **Actions**, then **Dependency security** in the left-hand list.
-2. Select **Run workflow** → branch `main` → **Run workflow**.
-3. Open the run that appears. It takes about 5 to 8 minutes when there is something to fix, and about 1 when there isn't.
+Run it by hand after Dependabot reports something new and serious, rather than waiting for the next daily run, or to rebuild an open pull request that has conflicts or an old failed check.
 
-Run it by hand after Dependabot reports something new and serious, rather than waiting for Monday.
+1. **Check for an open pull request** titled "Dependency Security Updates". A run by hand rebuilds its branch from `main` and replaces any commits you added to `deps/security`.
+2. **Start the run.** On GitHub, open **Actions**, then **Dependency security** in the left-hand list, and select **Run workflow** → branch `main` → **Run workflow**. Or, from a terminal signed in to the GitHub CLI:
+
+   ```powershell
+   gh workflow run dependency-security.yml --ref main
+   ```
+
+3. **Open the run that appears** and wait. It takes about 4 minutes when there is something to fix, and about 1 when there isn't.
+4. **Read its Summary** ([Reading a run](#reading-a-run)) and open the pull request it names. No pull request means there was nothing it could fix.
+5. **Review the pull request** ([below](#reviewing-its-pull-request)), including the rules tests when a Firebase package changed, then merge it.
+6. **Check afterwards** that the Release workflow published the new version and that the alerts closed ([After merging](#after-merging)).
 
 ### Reading a run
 
@@ -66,7 +74,7 @@ The run's **Summary** page shows:
 - how many packages had an advisory;
 - whether `npm audit fix` changed anything;
 - the pull request's description (fixed, still open, checks);
-- which pull request it opened or updated.
+- which pull request it opened or refreshed, or that it left the branch alone because nothing changed.
 
 A green run with "npm audit fix changed nothing" means everything left needs a fix by hand ([below](#fixing-what-the-workflow-cant)).
 
@@ -84,41 +92,43 @@ Treat it like any other pull request, with these extra checks:
 
 4. **The end-to-end tests aren't run.** They use the production project's quota. Run a spec only if a change touches something it covers.
 5. **Open the Vercel preview,** sign in, and click through a page or two. A broken dependency usually shows at once.
-6. **A draft** means a check failed. Open the workflow run, find the red check, and fix it on the branch by hand, or fix the cause and run the workflow again.
+6. **A draft** means a check failed. Open the workflow run and find the red check. Put the fix on your own branch, merge it to `main`, then [run the workflow by hand](#running-it-by-hand). Don't fix it on `deps/security`: every run tests `main` plus the updated packages, without your commits there, so the next daily run would make the pull request a draft again.
 
 ### After merging
 
 - **The pull request's author is you** (the token's owner), not a bot. If branch protection ever requires another person's approval, you can't approve it yourself.
 - The **Release** workflow tags the new patch version and publishes the GitHub Release, as for any merge.
+- **Open feature pull requests** now have a version that isn't above `main`, or a conflict in `CHANGELOG.md`. Merge `main` into each and bump its version again.
 - Dependabot scans the default branch again when its lockfile changes, and the fixed alerts should close within minutes to hours. If they don't, use **Refresh Dependabot alerts** on the Dependabot page. GitHub's docs describe the re-scan, but don't promise exactly when alerts close after a change not made by Dependabot itself.
 
 ## Incident checklist
 
-| Symptom                                                                                     | Likely cause                                                                                                                                                                                             | What to do                                                                                                                      |
-| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| The run fails at once: "Add the DEPS_PR_TOKEN secret first"                                 | The secret is missing, or was renamed                                                                                                                                                                    | Add it ([setup](#the-short-version)), then run again                                                                            |
-| The **publish** job fails with 401, 403, "Bad credentials" or "Authentication failed"       | The token expired, was revoked, was deleted after a year unused, or lacks the `public_repo` scope                                                                                                        | Create a new classic token with `public_repo` only, replace the secret, and run again. Put the next expiry in your calendar     |
-| The **publish** job fails with 403 "…forbids access via a personal access token (classic)…" | The SMSSystem organization restricts classic tokens                                                                                                                                                      | Ask an SMSSystem owner to allow them for this repository, or see [Why a classic token](#why-a-classic-token) for the other ways |
-| The **Audit** step is red: "npm audit couldn't produce a report"                            | npm's advisory service is down or slow                                                                                                                                                                   | Check [status.npmjs.org](https://status.npmjs.org), then run again later. Nothing was changed                                   |
-| `npm ci` fails                                                                              | The npm registry is down, or the lockfile doesn't match `package.json` on `main`                                                                                                                         | Check status.npmjs.org. If npm is up, run `npm ci` locally on `main` to find the mismatch                                       |
-| No run on a Monday, or it started an hour or more late                                      | GitHub Actions was busy or having an incident; scheduled runs can be delayed or dropped at busy times                                                                                                    | Check [githubstatus.com](https://www.githubstatus.com) (Actions), then run it by hand                                           |
-| Scheduled runs stopped altogether                                                           | GitHub disables scheduled workflows in a public repository after 60 days with no activity in it                                                                                                          | Actions → Dependency security → **Enable workflow**                                                                             |
-| The pull request is a draft                                                                 | A check failed after the update                                                                                                                                                                          | Read the run's log; see [Reviewing](#reviewing-its-pull-request), point 6                                                       |
-| **Version check** fails on its pull request: "version … not above main"                     | `main` got a newer version after the run                                                                                                                                                                 | Run the workflow again: it starts from the current `main`, bumps again and updates the same pull request                        |
-| **Version check** fails: "SMS number already used"                                          | Someone opened another pull request with the same number at about the same time                                                                                                                          | Rename the pull request's title to the next free number (the command in AGENTS.md)                                              |
-| Merge conflicts in `CHANGELOG.md` or the package files                                      | `main` changed them after the run                                                                                                                                                                        | Run the workflow again: it rebuilds the branch from `main`                                                                      |
-| "npm audit fix changed nothing", yet Dependabot shows alerts                                | What's left needs a breaking change or has no fix                                                                                                                                                        | [Fix it by hand](#fixing-what-the-workflow-cant), or wait for a release                                                         |
-| Alerts still open after merging                                                             | Dependabot hasn't scanned again yet                                                                                                                                                                      | Wait, or use **Refresh Dependabot alerts**                                                                                      |
-| **Upload** or **download** of the `deps-security` artifact fails                            | GitHub's artifact storage or Actions is having trouble                                                                                                                                                   | Check githubstatus.com, then run again. Nothing was pushed                                                                      |
-| "The upload holds unexpected files" or "Unexpected changes" in the **publish** job          | Something in the **prepare** job wrote files it shouldn't, possibly a compromised package                                                                                                                | **Stop.** Don't rerun until you've read the prepare job's log and the packages it updated. Nothing was pushed                   |
-| No email about a failed run                                                                 | GitHub notifies the user who created the workflow (or last changed its cron line, or re-enabled it) about scheduled runs, and whoever started a manual run, only if their notification settings allow it | GitHub → Settings → Notifications → Actions: choose **Only notify for failed workflows**                                        |
-| Commits you added to `deps/security` disappeared                                            | The workflow force-pushes that branch on every run                                                                                                                                                       | Don't commit there. Copy the change to your own branch, or merge the pull request first                                         |
+| Symptom                                                                                     | Likely cause                                                                                                                                                                                             | What to do                                                                                                                                |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| The run fails at once: "Add the DEPS_PR_TOKEN secret first"                                 | The secret is missing, or was renamed                                                                                                                                                                    | Add it ([setup](#the-short-version)), then run again                                                                                      |
+| The **publish** job fails with 401, 403, "Bad credentials" or "Authentication failed"       | The token expired, was revoked, was deleted after a year unused, or lacks the `public_repo` scope                                                                                                        | Create a new classic token with `public_repo` only, replace the secret, and run again. Put the next expiry in your calendar               |
+| The **publish** job fails with 403 "…forbids access via a personal access token (classic)…" | The SMSSystem organization restricts classic tokens                                                                                                                                                      | Ask an SMSSystem owner to allow them for this repository, or see [Why a classic token](#why-a-classic-token) for the other ways           |
+| The **Audit** step is red: "npm audit couldn't produce a report"                            | npm's advisory service is down or slow                                                                                                                                                                   | Check [status.npmjs.org](https://status.npmjs.org), then run again later. Nothing was changed                                             |
+| `npm ci` fails                                                                              | The npm registry is down, or the lockfile doesn't match `package.json` on `main`                                                                                                                         | Check status.npmjs.org. If npm is up, run `npm ci` locally on `main` to find the mismatch                                                 |
+| No run on a day, or it started hours late                                                   | GitHub Actions was busy or having an incident; scheduled runs can be delayed or dropped at busy times                                                                                                    | The next day's run makes up for it. If it's urgent, check [githubstatus.com](https://www.githubstatus.com) (Actions), then run it by hand |
+| Scheduled runs stopped altogether                                                           | GitHub disables scheduled workflows in a public repository after 60 days with no activity in it                                                                                                          | Actions → Dependency security → **Enable workflow**                                                                                       |
+| The **publish** job fails with "Your token has not been granted the required scopes"        | A `gh` command asks GitHub for more than `public_repo` allows. `gh pr edit` did, for `read:org`, until it was replaced                                                                                   | Don't widen the token. Use `gh api` for that call, as the pull request's description does                                                 |
+| The pull request is a draft                                                                 | A check failed after the update                                                                                                                                                                          | Read the run's log; see [Reviewing](#reviewing-its-pull-request), point 6                                                                 |
+| **Version check** fails on its pull request: "version … not above main"                     | `main` got a newer version after the run                                                                                                                                                                 | Run the workflow again: it starts from the current `main`, bumps again and updates the same pull request                                  |
+| **Version check** fails: "SMS number already used"                                          | Someone opened another pull request with the same number at about the same time                                                                                                                          | Rename the pull request's title to the next free number (the command in AGENTS.md)                                                        |
+| Merge conflicts in `CHANGELOG.md` or the package files                                      | `main` changed them after the run                                                                                                                                                                        | The next daily run rebuilds the branch from `main`. If it's urgent, run the workflow by hand                                              |
+| "npm audit fix changed nothing", yet Dependabot shows alerts                                | What's left needs a breaking change or has no fix                                                                                                                                                        | [Fix it by hand](#fixing-what-the-workflow-cant), or wait for a release                                                                   |
+| Alerts still open after merging                                                             | Dependabot hasn't scanned again yet                                                                                                                                                                      | Wait, or use **Refresh Dependabot alerts**                                                                                                |
+| **Upload** or **download** of the `deps-security` artifact fails                            | GitHub's artifact storage or Actions is having trouble                                                                                                                                                   | Check githubstatus.com, then run again. Nothing was pushed                                                                                |
+| "The upload holds unexpected files" or "Unexpected changes" in the **publish** job          | Something in the **prepare** job wrote files it shouldn't, possibly a compromised package                                                                                                                | **Stop.** Don't rerun until you've read the prepare job's log and the packages it updated. Nothing was pushed                             |
+| No email about a failed run                                                                 | GitHub notifies the user who created the workflow (or last changed its cron line, or re-enabled it) about scheduled runs, and whoever started a manual run, only if their notification settings allow it | GitHub → Settings → Notifications → Actions: choose **Only notify for failed workflows**                                                  |
+| Commits you added to `deps/security` disappeared                                            | The workflow force-pushes that branch whenever it rebuilds it: a run by hand, or a daily run when the packages, the version or the changelog's text changed                                              | Don't commit there. Copy the change to your own branch, or merge the pull request first                                                   |
 
 ## Edge cases and outages
 
 **GitHub is down, or Actions is.**
 
-- If Actions can't start runs, a scheduled run is late or skipped. It doesn't catch up on its own, so run it by hand once GitHub is back.
+- If Actions can't start runs, a scheduled run is late or skipped. A skipped run isn't made up for that day; the next day's run picks up the same alerts. Run it by hand if that's too long to wait.
 - If GitHub fails partway through a run (for example the push worked but `gh pr create` failed), the `deps/security` branch exists with no pull request. Running the workflow again rebuilds the branch from `main`, force-pushes it, and opens the pull request.
 - Nothing is half-merged: the workflow never writes to `main`.
 
@@ -146,7 +156,17 @@ Treat it like any other pull request, with these extra checks:
 
 **Two runs at once.** They queue (`concurrency: dependency-security`) and never overlap. The second rebuilds from `main` and updates the same pull request.
 
-**An open pull request already exists.** The workflow updates its branch and description rather than opening another. If a check fails on the rerun, it turns the pull request back into a draft.
+**An open pull request already exists.** The workflow updates it rather than opening another:
+
+- **A daily run** pushes only when `package.json`, the lockfile or `CHANGELOG.md` would differ on the branch. The lockfile holds the version, so a new version on `main` counts. In `CHANGELOG.md`, the "Current version" line and the entries' title lines don't count, because they hold the date of the run. If nothing differs, the branch is left alone, so no checks or previews start again because of a push.
+- **A run by hand** always rebuilds the branch. Re-running a scheduled run from its page still counts as scheduled, so it follows the daily rule.
+- **Both** follow the checks: a failed check makes the pull request a draft, and a passing rerun makes it ready again, even if you set that by hand. The description is replaced when its text differs, so edits to it don't last. An edit starts the Version check again.
+
+**`main` no longer needs the update.** If someone fixes the packages on `main` by hand, the next run has nothing to push and doesn't touch the open pull request. Close it yourself.
+
+**You close its pull request without merging.** The next daily run opens a new one, with a new SMS number, as long as there is still something to fix. Leave it open instead, or turn the workflow off (Actions → Dependency security → **Disable workflow**) while you decide. Dismissing the alerts on GitHub doesn't stop it: `npm audit` doesn't read Dependabot's dismissals.
+
+**Very new releases.** A daily run can pick up a version published the day before. npm's `min-release-age` setting would prevent that, and it works with `npm audit fix` (checked with npm 11.19.1): npm keeps the vulnerable version, warns and exits with an error, and the workflow would list the package under "Still open". It's off on purpose: the owner accepts day-old versions, and the lockfile review is the safeguard.
 
 **The token's owner** leaves, loses access to the repository, or has their account suspended: the token stops working (401/403), so replace it with someone else's. GitHub also notes that a cron workflow can stop running when the account tied to it is suspended or removed; committing any change to the cron line starts it again.
 
@@ -154,7 +174,7 @@ Treat it like any other pull request, with these extra checks:
 
 **Node or npm upgrades** can change `npm audit --json`'s shape. The workflow pins Node 24. If npm changes the format, the tests in `depsSecurityLogic.test.ts` still pass (they use saved reports), but a real run may report odd numbers. Check the first run after a Node upgrade.
 
-**Timeout.** The **prepare** job stops after 30 minutes, **publish** after 10. A normal run takes 5 to 8 minutes in all.
+**Timeout.** The **prepare** job stops after 30 minutes, **publish** after 10. A normal run takes about 4 minutes in all.
 
 **A compromised package.** The workflow fetches newer package versions, which is exactly when a hijacked release would arrive. Its install script runs in the **prepare** job, which has no secrets, and can at worst change what goes into the upload. **publish** accepts only the three expected files, so a bad change can only reach the pull request, where you see it in the lockfile diff ([review step 2](#reviewing-its-pull-request)).
 
@@ -165,11 +185,11 @@ The repository belongs to the SMSSystem organization, and its maintainer is an o
 - **A fine-grained token:** the best fit (one repository, exact permissions), but not available to an outside collaborator. Switch to one if the maintainer joins the organization: Contents and Pull requests read and write, this repository only, with SMSSystem as the resource owner. The organization may need to approve it.
 - **The built-in token:** no personal token at all, but a pull request it opens runs its checks only after someone clicks **Approve workflows to run**, on every update. It also needs the repository setting "Allow GitHub Actions to create and approve pull requests", which is off.
 - **A GitHub App:** precise and with no expiry, but installing one on an organization's repository needs an SMSSystem owner.
-- **A classic token, chosen:** works for an outside collaborator. Its cost is reach: `public_repo` can write to every public repository the token's owner can push to. That's why it lives in one secret, goes only to the `publish` job (which runs no package code), and `main` should have a ruleset.
+- **A classic token, chosen:** works for an outside collaborator. Its cost is reach: `public_repo` can write to every public repository the token's owner can push to. That's why it lives in one secret, goes only to the `publish` job (which runs no package code), and `main` has a ruleset.
 
 ### Protecting `main`
 
-`main` has no branch protection today, so anyone with write access, or a leaked token, could push or force-push to it. A ruleset fixes that at no cost on a public repository: Settings → Rules → Rulesets → New branch ruleset, targeting `main`, with **block force pushes**, **restrict deletions**, and **require a pull request before merging** with 0 required approvals, so the maintainer can still merge their own pull requests. The workflow only ever pushes to `deps/security`, so the ruleset doesn't get in its way.
+The `protect-main` ruleset (Settings → Rules → Rulesets) is on: it **blocks force pushes**, **restricts deletions**, and **requires a pull request before merging** with 0 required approvals, so the maintainer can still merge their own pull requests. Without it, anyone with write access, or a leaked token, could push to `main`. The workflow only ever pushes to `deps/security`, so the ruleset doesn't get in its way.
 
 ## Fixing what the workflow can't
 
@@ -265,12 +285,12 @@ The job's outputs, `changed` and `failed`, tell `publish` whether to run and whe
 
 #### `publish` (only when `changed`)
 
-| #   | Step                            | What it does                                                                                                                                                                                                                                                                                  |
-| --- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Checkout                        | A fresh `main`, with `persist-credentials: false`. No Node set-up and no install                                                                                                                                                                                                              |
-| 2   | Download                        | The `deps-security` artifact into `$RUNNER_TEMP/bundle`                                                                                                                                                                                                                                       |
-| 3   | Check the upload                | Exactly `CHANGELOG.md`, `body.md`, `package-lock.json` and `package.json`: nothing else, no symbolic links, each under 5 MB. It copies the three tracked files into place, then `git status` must show only those paths changed                                                               |
-| 4   | Open or update the pull request | The only step with the token (`GH_TOKEN`). It commits as `github-actions[bot]` with git hooks off (`core.hooksPath=/dev/null`, `--no-verify`), force-pushes `deps/security` over https with the token, then edits the open pull request (a draft if `failed`, otherwise ready) or creates one |
+| #   | Step                            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Checkout                        | A fresh `main`, with `persist-credentials: false`. No Node set-up and no install                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2   | Download                        | The `deps-security` artifact into `$RUNNER_TEMP/bundle`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 3   | Check the upload                | Exactly `CHANGELOG.md`, `body.md`, `package-lock.json` and `package.json`: nothing else, no symbolic links, each under 5 MB. It copies the three tracked files into place, then `git status` must show only those paths changed                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 4   | Open or update the pull request | The only step with the token (`GH_TOKEN`). It looks for an open pull request from `deps/security`. On a schedule, if there is one and its `package.json`, lockfile and `CHANGELOG.md` (apart from the dated lines) match, it skips the push. Otherwise it commits as `github-actions[bot]` with git hooks off (`core.hooksPath=/dev/null`, `--no-verify`) and force-pushes `deps/security` over https with the token. Then it creates the pull request, or updates the open one: the description through `gh api` (not `gh pr edit`, which also reads review requests and needs `read:org`), and draft if `failed`, otherwise ready |
 
 npm's exit codes aren't used to decide anything, because `npm audit` and `npm audit fix` both exit non-zero whenever vulnerabilities remain. The reports decide: an error report fails the run, and a report with nothing in it means nothing to fix.
 
@@ -359,8 +379,10 @@ Run from `sms-system/`. Each command exits 1 if a report is an error.
 - the token only in the `token` and `publish` jobs; `prepare` has no secrets; `publish` sets up no Node and runs no `npm`, `npx` or `node`;
 - `publish` accepts only the four expected files and commits only the three tracked ones, with git hooks off;
 - checkout with `persist-credentials: false` in both jobs;
-- a passing rerun marks a draft pull request ready again;
-- the cron off the hour (`23 6 * * 1`);
+- a passing rerun marks a draft pull request ready again, and a failure to do so shows;
+- an open pull request's description is updated through `gh api`, never `gh pr edit`;
+- a scheduled run skips the push when the packages, the version and the changelog's text are unchanged, and a run by hand doesn't;
+- the cron daily and off the hour (`23 6 * * *`);
 - an error report fails the run (the `count` calls are never followed by `|| true`);
 - actions pinned by commit SHA, as in the other workflows.
 
@@ -403,7 +425,7 @@ Run from `sms-system/`. Each command exits 1 if a report is an error.
 ## Cost
 
 - **Firebase:** none. It doesn't touch Firebase or its free-tier quotas.
-- **GitHub Actions:** free on a public repository. A run takes about 1 minute with nothing to fix, and 5 to 8 minutes otherwise.
+- **GitHub Actions:** free on a public repository. A run takes about 1 minute with nothing to fix, and about 4 minutes otherwise.
 - **The token:** free; renew it at least once a year.
 
 ## Sources
@@ -426,3 +448,9 @@ Checked on 2026-11-21:
 - Status pages: [githubstatus.com](https://www.githubstatus.com) and [status.npmjs.org](https://status.npmjs.org)
 
 **Not confirmed in the docs** (behaviour observed or assumed): exactly when Dependabot closes alerts after a lockfile change not made by Dependabot, and npm's exact exit codes when the audit service fails. The workflow doesn't rely on either.
+
+Checked on 2026-12-02:
+
+- npm 11.19.1's own documentation and source, `min-release-age` (a blocked `npm audit fix` keeps the vulnerable version, warns and exits with an error)
+- GitHub CLI source: [`pr edit`](https://github.com/cli/cli/blob/trunk/pkg/cmd/pr/edit/edit.go) and its [queries](https://github.com/cli/cli/blob/trunk/api/query_builder.go) (it reads review requests, including a team's organization), and [`pr ready`](https://github.com/cli/cli/blob/trunk/pkg/cmd/pr/ready/ready.go) (it succeeds when nothing has to change)
+- This repository's rulesets (`protect-main`) and the workflow's own runs (start times and durations)

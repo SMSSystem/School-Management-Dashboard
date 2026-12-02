@@ -357,12 +357,46 @@ describe.each([
   it("pins every action by commit, and marks a passing rerun ready again", () => {
     for (const line of workflow.split("\n").filter((l) => /uses:/.test(l)))
       expect(line).toMatch(/uses: actions\/[\w-]+@[0-9a-f]{40} # v\d/);
-    expect(publish).toContain('else gh pr ready "$existing" || true; fi');
+    expect(publish).toContain('else gh pr ready "$existing"; fi');
+    // It already succeeds when nothing has to change, so a failure must show.
+    expect(publish).not.toMatch(/gh pr ready[^\n]*\|\| true/);
     // A second upload in the same run (Re-run all jobs) replaces the first instead of failing.
     expect(prepare).toContain("overwrite: true");
   });
 
-  it("runs on Mondays off the hour, when GitHub is less busy", () => {
-    expect(workflow).toContain('cron: "23 6 * * 1"');
+  it("updates an open pull request with the token's own scope: gh pr edit would need read:org", () => {
+    expect(publish).not.toMatch(/^\s*gh pr edit/m);
+    expect(publish).toContain(
+      'gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$existing" -F body=@"$body" --silent',
+    );
+    // An edit starts the Version check again, so an unchanged description isn't sent.
+    expect(publish).toContain('if [ "$current" != "$(cat "$body")" ]; then');
+  });
+
+  it("pushes to an open pull request on a schedule only when the packages, the version or the changelog changed", () => {
+    expect(publish).toContain(
+      [
+        "          push=true",
+        '          if [ -n "$existing" ] && [ "$GITHUB_EVENT_NAME" = "schedule" ] \\',
+        '            && git fetch --depth=1 origin "$BRANCH" \\',
+        "            && git diff --quiet FETCH_HEAD -- sms-system/package.json sms-system/package-lock.json \\",
+        "            && git diff --quiet -I '^\\*\\*Current version:' -I '^<summary>' FETCH_HEAD -- CHANGELOG.md; then",
+        "            push=false",
+        "          fi",
+      ].join("\n"),
+    );
+    // The open pull request is looked up, and the push decided, before the branch is touched.
+    const order = [
+      "existing=$(gh pr list",
+      "push=true",
+      'if [ "$push" = "true" ]; then\n            git config',
+      "push --no-verify --force",
+    ].map((text) => publish.indexOf(text));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("runs every day off the hour, when GitHub is less busy", () => {
+    expect(workflow.match(/cron: .*/g)).toEqual(['cron: "23 6 * * *"']);
   });
 });
