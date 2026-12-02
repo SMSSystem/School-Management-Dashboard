@@ -21,10 +21,11 @@ describe('reportPdfFileName', () => {
 });
 
 describe('the shared viewer', () => {
-  it('shows the title, a download link and a Close button over the document', () => {
-    expect(viewer).toContain('<span>{title}</span>');
+  it('shows the title, a download link and the X over the document, in the shared fullscreen dialog', () => {
+    expect(viewer).toContain('title={title}');
+    expect(viewer).toContain('fullscreen');
+    expect(viewer).toContain('headerActions={');
     expect(viewer).toContain("{({ loading }) => (loading ? 'Preparing…' : 'Download PDF')}");
-    expect(viewer).toContain('✕ Close');
     expect(viewer).toContain('<PDFViewer width="100%" height="100%" showToolbar={false}>');
     expect(viewer).toContain('Loading PDF renderer…');
   });
