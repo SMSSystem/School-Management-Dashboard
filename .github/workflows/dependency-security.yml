@@ -1,11 +1,12 @@
 # Dependency security updates (sms-system/docs/VERSIONING.md, "Dependency security updates"; the full guide is
 # sms-system/docs/maintenance/DEPENDENCY_SECURITY_WORKFLOW.md).
 #
-# Run it from Actions → "Dependency security" → "Run workflow", or wait for Monday 06:23 UTC. In sms-system/ it runs
+# Run it from Actions → "Dependency security" → "Run workflow", or wait for 06:23 UTC, every day. In sms-system/ it runs
 # `npm audit fix`, which updates vulnerable packages only within the version ranges in package.json (never forced),
 # runs the tests, lint, tsc and the build, writes Security bullets in CHANGELOG.md, bumps the patch version and opens
 # one pull request, "SMS-<n> | Dependency Security Updates". If a check fails, the pull request is a draft. It never
-# merges. An open pull request from the deps/security branch is updated instead of opening a second one.
+# merges. An open pull request from the deps/security branch is updated instead of opening a second one: a scheduled run
+# pushes only when the packages or main's version changed, and a run started by hand always rebuilds the branch.
 #
 # Two jobs, so package code never runs where the token is:
 #  - prepare has no secrets. It installs and updates packages, whose install scripts run there and could write to
@@ -21,7 +22,7 @@ on:
   workflow_dispatch:
   schedule:
     # Off the hour: the start of every hour is GitHub's busiest time for scheduled runs.
-    - cron: "23 6 * * 1"
+    - cron: "23 6 * * *"
 
 permissions:
   contents: read
@@ -178,21 +179,42 @@ jobs:
           FAILED: ${{ needs.prepare.outputs.failed }}
         run: |
           body="$RUNNER_TEMP/bundle/body.md"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$BRANCH"
-          git add CHANGELOG.md sms-system/package.json sms-system/package-lock.json
-          git -c core.hooksPath=/dev/null commit --no-verify -m "chore(deps): security updates" \
-            -m "Made by the Dependency security workflow: npm audit fix within the version ranges, a patch bump and Security changelog bullets."
-          git -c core.hooksPath=/dev/null push --no-verify --force \
-            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
-
           existing=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+
+          # A scheduled run leaves the branch of an open pull request alone when the packages are the same. The lockfile
+          # holds the version, so this covers main's version too. CHANGELOG.md is left out: its date changes every day.
+          push=true
+          if [ -n "$existing" ] && [ "$GITHUB_EVENT_NAME" = "schedule" ] \
+            && git fetch --depth=1 origin "$BRANCH" \
+            && git diff --quiet FETCH_HEAD -- sms-system/package.json sms-system/package-lock.json; then
+            push=false
+          fi
+
+          if [ "$push" = "true" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$BRANCH"
+            git add CHANGELOG.md sms-system/package.json sms-system/package-lock.json
+            git -c core.hooksPath=/dev/null commit --no-verify -m "chore(deps): security updates" \
+              -m "Made by the Dependency security workflow: npm audit fix within the version ranges, a patch bump and Security changelog bullets."
+            git -c core.hooksPath=/dev/null push --no-verify --force \
+              "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          fi
+
           if [ -n "$existing" ]; then
-            gh pr edit "$existing" --body-file "$body"
-            # A failed check makes it a draft; a passing rerun makes it ready again.
-            if [ "$FAILED" = "true" ]; then gh pr ready "$existing" --undo || true; else gh pr ready "$existing" || true; fi
-            echo "Updated pull request #$existing." >> "$GITHUB_STEP_SUMMARY"
+            # Not `gh pr edit`: it also reads review requests, which needs read:org, and the token has only public_repo.
+            # An edit starts the Version check again, so only a changed description is sent.
+            current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$existing" --jq '.body // ""' | tr -d '\r')
+            if [ "$current" != "$(cat "$body")" ]; then
+              gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$existing" -F body=@"$body" --silent
+            fi
+            # A failed check makes it a draft; a passing rerun makes it ready again. Both do nothing if it already is.
+            if [ "$FAILED" = "true" ]; then gh pr ready "$existing" --undo; else gh pr ready "$existing"; fi
+            if [ "$push" = "true" ]; then
+              echo "Refreshed pull request #$existing." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Packages unchanged: left the branch of pull request #$existing alone." >> "$GITHUB_STEP_SUMMARY"
+            fi
           else
             # The project's own counter (AGENTS.md): the highest SMS number in any pull request title, plus one.
             n=$(gh pr list --state all --search "SMS in:title" --limit 1000 --json title --jq '.[].title' \
