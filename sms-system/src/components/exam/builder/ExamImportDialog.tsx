@@ -19,6 +19,11 @@ import type { ExamAnswerMode } from "@/types/exams";
 import { PRIMARY_BUTTON_CLS, SECONDARY_BUTTON_CLS } from "./builderStyles";
 import DialogShell from "@/components/DialogShell";
 import { DIALOG_PRIMARY_STYLE } from "@/components/dialogStyles";
+import ImportImageReview from "./ImportImageReview";
+import ImportKeyEntry from "./ImportKeyEntry";
+import PdfSnapshot from "./PdfSnapshot";
+import TemplateMenu from "./TemplateMenu";
+import WordPdfGuide from "./WordPdfGuide";
 
 // Each step's title, read by screen readers as the dialog's name.
 const STEP_TITLES = {
@@ -27,11 +32,6 @@ const STEP_TITLES = {
   snapshot: "Add a snapshot of a figure",
   key: "Choose the right answers",
 } as const;
-import ImportImageReview from "./ImportImageReview";
-import ImportKeyEntry from "./ImportKeyEntry";
-import PdfSnapshot from "./PdfSnapshot";
-import TemplateMenu from "./TemplateMenu";
-import WordPdfGuide from "./WordPdfGuide";
 
 export type ImportMode = "replace" | "append";
 

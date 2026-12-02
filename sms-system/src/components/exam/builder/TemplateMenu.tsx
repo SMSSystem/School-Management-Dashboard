@@ -70,7 +70,7 @@ export default function TemplateMenu() {
           {busy ? "Preparing…" : "Download template ▾"}
         </button>
         {open && (
-          <div role="menu" className="absolute bottom-full left-0 z-20 mb-1 w-48rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+          <div role="menu" className="absolute bottom-full left-0 z-20 mb-1 w-48 rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
             {TEMPLATES.map((t) => (
               <button
                 key={t.key}

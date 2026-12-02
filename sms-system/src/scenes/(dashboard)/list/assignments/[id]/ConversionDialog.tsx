@@ -7,7 +7,8 @@ import {
 } from "@/components/dialogStyles";
 
 // Convert a standalone assignment to a gradebook column: pick the column; one-way and retroactive. The shared dialog
-// (components/DialogShell.tsx): the column list gets the focus, and Escape and the X cancel, except while converting.
+// (components/DialogShell.tsx): the focus starts on Cancel, since the column list is off while it loads, and
+// Escape and the X cancel, except while converting.
 export function ConversionDialog({
   conversionColumnsLoading,
   conversionColumnId,

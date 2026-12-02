@@ -219,7 +219,6 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-// Tagged @touch: Firefox can't emulate a phone (isMobile), so its project leaves these out (playwright.dialogs.config.ts).
 test("a sheetOnPhone dialog is a card on a wide screen", async ({ page }) => {
   await openDialog(page, "Open note");
   await expect(topDialog(page).locator(".dialog-box")).toHaveAttribute(
@@ -247,6 +246,7 @@ test("a fullscreen dialog fills the screen under a bar with its buttons, and Esc
   await expect(page.locator("dialog[open]")).toHaveCount(0);
 });
 
+// Tagged @touch: Firefox can't emulate a phone (isMobile), so its project leaves these out (playwright.dialogs.config.ts).
 test.describe("on a touch screen @touch", () => {
   test.use({
     hasTouch: true,

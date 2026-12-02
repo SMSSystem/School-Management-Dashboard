@@ -15,7 +15,7 @@ const FORMAT_LABEL: Record<ExportFormat, string> = {
 };
 
 const BTN_CLASS =
-  'rounded-md border border-sky-500 bg-sky-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50 disabled:cursor-not-allowed';
+  'rounded-md border border-sky-700 bg-sky-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-400 disabled:opacity-50 disabled:cursor-not-allowed';
 
 export default function ExportMenu({ formats, disabled, onExport, label = 'Export' }: ExportMenuProps) {
   const [loading, setLoading] = useState(false);
@@ -68,7 +68,7 @@ export default function ExportMenu({ formats, disabled, onExport, label = 'Expor
     // row, which pushes the dropdown to the far right of that row instead
     // of under the button.
     <div className="relative inline-block" ref={ref} onKeyDown={onKeyDown}>
-      <button type="button" disabled={disabled || loading} onClick={() => setOpen((o) => !o)} className={BTN_CLASS}>
+      <button type="button" disabled={disabled || loading} onClick={() => setOpen((o) => !o)} aria-expanded={open} className={BTN_CLASS}>
         {loading ? 'Preparing…' : `${label} ▾`}
       </button>
       {open && !disabled && (

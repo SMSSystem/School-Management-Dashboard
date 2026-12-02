@@ -361,6 +361,15 @@ describe("menus inside a dialog", () => {
   });
 });
 
+describe("a long title", () => {
+  it("breaks instead of overflowing the box (a lesson note's name)", () => {
+    const at = css.indexOf(".dialog-title {");
+    expect(css.slice(at, css.indexOf("}", at))).toContain(
+      "overflow-wrap: anywhere;",
+    );
+  });
+});
+
 describe("scaling and motion", () => {
   it("sizes dialogs from --dialog-unit, which grows past 1440px-wide screens with no upper limit", () => {
     expect(flat(css)).toContain(

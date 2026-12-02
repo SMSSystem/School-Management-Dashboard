@@ -58,8 +58,9 @@ function ScoreFields({
     <>
       <div className="flex gap-4">
         <div className="flex flex-col gap-2 flex-1">
-          <label className="text-xs text-gray-500 dark:text-gray-300">Score</label>
+          <label htmlFor="grade-score" className="text-xs text-gray-600 dark:text-gray-300">Score</label>
           <input
+            id="grade-score"
             type="number"
             min={0}
             value={gradeScore}
@@ -68,8 +69,9 @@ function ScoreFields({
           />
         </div>
         <div className="flex flex-col gap-2 flex-1">
-          <label className="text-xs text-gray-500 dark:text-gray-300">Max Score</label>
+          <label htmlFor="grade-max-score" className="text-xs text-gray-600 dark:text-gray-300">Max Score</label>
           <input
+            id="grade-max-score"
             type="number"
             min={1}
             value={gradeMaxScore}
@@ -80,7 +82,7 @@ function ScoreFields({
         </div>
       </div>
       {assignment.gradingMode === "gradebook" && (
-        <p className="text-xs text-gray-400 -mt-2">
+        <p className="text-xs text-gray-600 dark:text-gray-400 -mt-2">
           Max score is fixed to the linked Gradebook column.
           {rubricScore !== null && " The rubric total is scaled to it."}
         </p>

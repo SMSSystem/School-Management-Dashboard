@@ -430,6 +430,8 @@ select[disabled] {
 .dialog-title {
   font-size: 1.125em;
   padding-right: calc(var(--dialog-unit) * 2);
+  /* a long name (a lesson note's) breaks instead of overflowing the box */
+  overflow-wrap: anywhere;
 }
 /* An alert has no X, so its title needs no room for one. Its box is the plain width. */
 .dialog-box[data-variant="alert"] .dialog-title {

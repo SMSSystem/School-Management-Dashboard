@@ -138,7 +138,7 @@ export const LessonNoteViewDialog = ({
                       </span>
                     </div>
                     {downloading && file.size && needsBlobStore(file.size) ? (
-                      <p className="text-xs text-gray-400">This is a large file and may take a moment.</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400">This is a large file and may take a moment.</p>
                     ) : null}
                   </li>
                 );
