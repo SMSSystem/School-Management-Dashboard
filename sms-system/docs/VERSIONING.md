@@ -112,7 +112,7 @@ Dependabot lists vulnerable packages on the repository's Security tab. The **Dep
 
 This section is the source of truth for what the workflow does, its rules and its setup. The full guide covers running and reviewing it, failures and outages, fixing what it can't, and how it works inside: [docs/maintenance/DEPENDENCY_SECURITY_WORKFLOW.md](maintenance/DEPENDENCY_SECURITY_WORKFLOW.md).
 
-- **When:** by hand (Actions → "Dependency security" → "Run workflow"), and every Monday at 06:23 UTC.
+- **When:** by hand (Actions → "Dependency security" → "Run workflow"), and every day at 06:23 UTC, weekends included.
 - **What it does,** in `sms-system/`:
   1. runs `npm audit fix`, which updates packages only within the version ranges in `package.json`, never forced;
   2. runs the tests, lint, `tsc` and the build;
@@ -122,13 +122,13 @@ This section is the source of truth for what the workflow does, its rules and it
 - **Rules:**
   - if npm can't produce an audit report (its advisory service is down), the run fails, so it never reads as "nothing to fix";
   - if a check fails, the pull request is a draft;
-  - an open pull request from the `deps/security` branch is updated rather than duplicated;
+  - an open pull request from the `deps/security` branch is updated rather than duplicated. A daily run pushes to it only when the packages or `main`'s version changed; otherwise it updates just the draft state, and the description if its text differs. A run started by hand always rebuilds the branch;
   - it **never merges**. Review and merge it as any other pull request. It ships, and is a patch.
 - **The logic** is in `.github/scripts/` (`depsSecurityLogic.mjs`, tested by `src/lib/__tests__/depsSecurityLogic.test.ts`). It sits outside `sms-system/scripts/` because files there ship.
 - **Setup, once:**
   1. On GitHub: Settings → Developer settings → **Personal access tokens (classic)** → Generate new token (classic). Name it "SMS dependency security", give it an expiry (a year at most; renew it before then), and tick **only `public_repo`**.
   2. In this repository: Settings → Secrets and variables → Actions, as a new repository secret named `DEPS_PR_TOKEN`.
-  3. **Recommended:** protect `main` with a ruleset (Settings → Rules → Rulesets → New branch ruleset, targeting `main`): block force pushes, restrict deletions, and require a pull request before merging with 0 required approvals, so you can still merge your own. It's free on public repositories, and it means no token can push to `main` directly.
+  3. Protect `main` with a ruleset. **Done:** the `protect-main` ruleset blocks force pushes, restricts deletions, and requires a pull request before merging with 0 required approvals, so you can still merge your own. It's free on public repositories. Keep it on.
 
   **Why a classic token:** the repository belongs to the SMSSystem organization, and GitHub doesn't let an outside collaborator use a fine-grained token on an organization's repository. `public_repo` can write to **every public repository the token's owner can push to**, not just this one, so keep it in this one secret and nowhere else. The workflow needs a personal token at all because a pull request opened with the built-in token doesn't start the other checks (Version check, Fallow) on its own. The token goes only to a separate job that never installs or runs project or package code; the job that installs and updates packages has no secrets, since a package's install script could otherwise reach it.
 - **Dependabot's own security pull requests** stay off (repository settings), so the same fix doesn't arrive twice.
