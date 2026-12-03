@@ -138,8 +138,9 @@ The first offline release keeps a teacher's unsent work safe when the connection
   - search that also matches email;
   - an institution picker so super_admin can use the Students, Teachers and Parents lists (today they are empty: institution `"*"`);
   - a rule that checks gender values on `users` writes;
-  - Parents and Spectators name cells on the shared `PersonCell`.
-- **Why it waits:** the owner kept PR A to the agreed filters (P7, P8); each item above is its own decision.
+  - Parents and Spectators name cells on the shared `PersonCell`;
+  - an Edit spectator form (name, phone, gender): since PR B a spectator's gender can only be set on Create Account.
+- **Why it waits:** the owner kept PR A and PR B to the agreed scope (P7, P8, and the PR B answers of 2026-12-03); each item above is its own decision.
 - **Starts when:** the owner picks one, or after PR B and PR C ship.
 
 ## Schedule and timetable

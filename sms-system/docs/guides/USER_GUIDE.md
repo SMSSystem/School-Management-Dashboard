@@ -190,6 +190,7 @@ New accounts for teachers, students, and parents must be created by an Instituti
    - Teachers: additional fields for staff information, including **Department** (required whenever your institution has at least one department — see Section 2.7)
    - Students: additional fields for student information. To put a student in more classes than their home class, type in the **Additional classes** search box and pick each class from the list that appears (arrow keys and Enter work too). Each chosen class shows under the box with a **Remove** button and a choice of **All subjects** or **Chosen subjects**. A student's page then shows these classes in an **Additional Classes** card under the student card.
    - Parents: link to their child's student account
+   - **Gender:** required for students. For teachers, parents and spectators it is optional: leave it on **Not recorded** if you don't know it. Administrator accounts have no gender field.
 4. Click **Create** to create the account. The user can now sign in using the email and password you set.
 
 > **Note:** Email addresses must be unique across the platform. Passwords should be communicated securely to the new user, who should change their password on first sign-in.
@@ -203,17 +204,19 @@ The Teachers list shows all teacher accounts registered to your institution.
 1. In the sidebar, click **Teachers** (under **PEOPLE**).
 2. Use the **search bar** at the top to find a teacher by name.
 3. Use the **Subject** menu to show only the teachers on one subject (or **No subjects** for teachers who are on none).
-4. Use the **Signed in** menu to show only the teachers who have signed in and set their own password (**Signed in**), those who have not yet (**Not signed in yet**), or older accounts the app cannot tell about (**Unknown**). Only administrators see this menu.
-5. Use the **letter chips** (**All**, **A** to **Z**, and **#** for names that start with anything else) to show only the teachers whose first name starts with that letter. Letters nobody matches are dimmed. Press the chosen letter again to go back to **All**. On a phone the chips are one row: swipe it sideways to see more.
-6. Every menu, the letters and the search work together. A line above the table shows how many teachers match, for example _Showing 1-20 of 42 teachers (240 total)_; it updates with every change. While anything is narrowed, **Clear all filters** next to it resets them all. Your choices are remembered until you sign out; the search is not.
-7. The list is paginated — click the page numbers at the bottom to navigate.
+4. Use the **Gender** menu (**Male**, **Female**, or **Not recorded**) to show only the teachers of one gender. A teacher's gender is optional, so many may be **Not recorded**. On a tablet or wider screen the table also has a **Gender** column (a dash when not recorded).
+5. Use the **Signed in** menu to show only the teachers who have signed in and set their own password (**Signed in**), those who have not yet (**Not signed in yet**), or older accounts the app cannot tell about (**Unknown**). Only administrators see this menu.
+6. Use the **letter chips** (**All**, **A** to **Z**, and **#** for names that start with anything else) to show only the teachers whose first name starts with that letter. Letters nobody matches are dimmed. Press the chosen letter again to go back to **All**. On a phone the chips are one row: swipe it sideways to see more.
+7. Every menu, the letters and the search work together. A line above the table shows how many teachers match, for example _Showing 1-20 of 42 teachers (240 total)_; it updates with every change. While anything is narrowed, **Clear all filters** next to it resets them all. Your choices are remembered until you sign out; the search is not.
+8. The list is paginated — click the page numbers at the bottom to navigate.
+9. Click a teacher's name to open their page, which shows their email, phone, **Gender** (or _Not recorded_), department and homeroom.
 
 **To create a teacher**, use **Create User** (see Section 2.2) rather than the Teachers list directly.
 
 **To edit a teacher's details:**
 
 1. Click the **pencil (edit) icon** on the teacher's row.
-2. Update the fields in the modal and click **Update**.
+2. Update the fields in the modal and click **Update**. The **Gender (optional)** menu is here too; choose **Not recorded** to clear it.
 
 > **"No department" badge:** a teacher without a department shows an amber **No department** badge under their name. Senior Teachers can only see and edit notes and assignments written by Regular Teachers in _their own department_, so a teacher with no department is invisible to them. Open the teacher's edit form and choose a **Department** — it is required whenever your institution has departments, so you cannot save any other change to that teacher until you do. Assignments and exams the teacher saved earlier pick up the department the next time they are saved again.
 
@@ -255,7 +258,7 @@ To create a new student account, use **Create User** (see Section 2.2).
 1. In the sidebar, click **Parents** (under **PEOPLE**).
 2. Parent records are created via **Create User** (see Section 2.2), where you link the parent to their child's student account.
 3. Edit and delete controls follow the same pattern as Sections 2.3 and 2.4.
-4. The search, the **Signed in** menu, the letter chips and **Clear all filters** work as on the Teachers list (Section 2.3). The Spectators list has the same filters.
+4. The search, the **Gender** and **Signed in** menus, the letter chips and **Clear all filters** work as on the Teachers list (Section 2.3), and the table has the same **Gender** column. A parent's gender is optional; set or clear it with the **Gender (optional)** menu when you edit the parent. The Spectators list has the same filters and column, but a spectator's gender can only be chosen when the account is created.
 
 ---
 

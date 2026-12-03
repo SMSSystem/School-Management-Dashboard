@@ -1322,14 +1322,14 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 - **Deploy:** `npm run firebase:deploy:rules` before the build ships.
 - **Privacy:** a senior teacher can read the whole profile of their department's teachers, not only names (rules can't limit fields). Accepted.
 
-### 89. People lists: Gender, Signed in and first-letter filters, stacked ✅ Resolved (PR A)
+### 89. People lists: Gender, Signed in and first-letter filters, stacked ✅ Resolved (PR A and PR B)
 
 **Files:** `src/lib/peopleFilters.ts`, `src/hooks/usePeopleListFilters.ts`, `src/components/PeopleFilterBar.tsx`, `src/components/LetterFilter.tsx`, `src/components/AddPersonLink.tsx`, the Students, Teachers, Parents and Spectators list pages, `src/routes/peopleRoutes.tsx`. Spec: [`PEOPLE_LIST_FILTERS_SPEC.md`](miscellaneous-specs/PEOPLE_LIST_FILTERS_SPEC.md).
 
 - **Filters.** The four people lists share one filter bar and one pipeline. It covers:
   - search;
   - Class (Students) or Subject (Teachers);
-  - **Gender** (Students; the other lists get it with PR B);
+  - **Gender** (all four lists since PR B: teachers, parents and spectators may now have an optional gender, recorded on Create Account and on the teacher and parent edit forms, and shown in a Gender column);
   - **Signed in** (Signed in / Not signed in yet / Unknown, for admins only);
   - **first-letter chips** (A–Z, # for anything else).
 
@@ -1340,6 +1340,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - the "+" is one 44 px link, not a button inside a link;
   - the Subject chips' pressed colour is sky-700 (sky-600 with white text was about 4.1:1).
 - **Teachers redirected.** A teacher who types `/dashboard/list/teachers` or `/dashboard/list/parents` is sent to the dashboard. The sidebar already hid both (#60, `TEACHER_TEMPORARILY_HIDDEN`), and those lists were always empty for teachers.
+- **Gender for staff, parents and spectators (PR B).** Optional, Male or Female, blank stored as `null` and shown as "Not recorded". Admins get none. A spectator's gender can only be set on Create Account (an Edit spectator form is in BACKLOG). Head counts still count students only. Spec section 17.
 - **Known gap, not fixed:** super_admin's institution is `"*"`, which turns off the users query, so their Students, Teachers and Parents lists are empty. The new filters are hidden there. An institution picker is in BACKLOG.
 
 **Deploy:** none beyond merging.

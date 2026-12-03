@@ -6,7 +6,19 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+**Added**
+
+- Admins can record an optional gender (Male or Female) for teachers, parents and spectators when creating the account, and later for teachers and parents in their edit forms. Leaving it blank shows as "Not recorded". Students' gender stays required, and admin accounts have none.
+- The Teachers, Parents and Spectators lists now have the **Gender** filter and a Gender column, as Students already did.
+- A teacher's page shows their gender.
+
+**Changed**
+
+- The demo and test data now give staff, parents and spectators a gender too.
+
+**Fixed**
+
+- On tablets, the Parents list's Phone and Address cells no longer sit under the wrong headings.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

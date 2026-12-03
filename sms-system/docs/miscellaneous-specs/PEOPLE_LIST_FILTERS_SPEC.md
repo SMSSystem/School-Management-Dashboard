@@ -1,6 +1,6 @@
 # People List Filters: Spec
 
-> **Status (2026-12-03): PR A built** (the filter bar and stacked filters, section 16); PR B (gender for every role) and PR C (tours) not started. The owner made decisions P1–P12 (section 2) on 2026-12-03. The spec was merged as SMS-057 (#146). The work ships as three pull requests (section 11).
+> **Status (2026-12-03): PR A merged** as SMS-058 (#147, v2.74.0; section 16). **PR B built** (optional gender for teachers, parents and spectators, section 17). PR C (tours) not started. The owner made decisions P1–P12 (section 2) on 2026-12-03. The spec was merged as SMS-057 (#146). The work ships as three pull requests (section 11).
 > **Base:** app v2.73.1. Where this spec says "today", it means the app as of that version.
 > **Scope of this document:** what the filters do and why, for every role, plus the accessibility contract, the read cost, the tours and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -242,6 +242,8 @@ The design needs only well-supported features: native `<select>` and `<button>`,
 
 ## 8. Gender for teachers, parents and spectators (PR B)
 
+> As built, with the owner's answers of 2026-12-03, in section 17. Where they differ, section 17 wins: spectators get gender on Create Account only, admins get none, and there is no rule.
+
 **Type:** `gender?: 'Male' | 'Female' | null` moves from the student type to the shared user type in `src/types/people.ts`.
 
 **Create Account (`src/lib/createUserSchema.ts`):**
@@ -410,6 +412,7 @@ Each PR follows `docs/VERSIONING.md`:
 - An institution picker so super_admin can use the Students, Teachers and Parents lists (P8).
 - A rule that checks gender values on `users` writes (section 4).
 - Parents and Spectators name cells on the shared `PersonCell`.
+- An Edit spectator form (name, phone, gender). Today a spectator's gender can only be set on Create Account (section 17).
 - A "Prefer not to say" gender value. This would need head counts, imports, rules and seeds to learn a third value. It was considered and not chosen (P2).
 
 ## 16. As built: PR A (2026-12-03)
@@ -445,3 +448,24 @@ Each PR follows `docs/VERSIONING.md`:
 - **Phones:** the chip row sets no `touch-action`. An earlier `pan-x` stopped a finger on the row from scrolling the page up and down or pinch-zooming; `overscroll-behavior-x: contain` alone keeps a sideways swipe inside the row.
 - **Docs:** USER_GUIDE (2.3 to 2.5, 3.2) and ROLE_PRIVILEGE_ANALYSIS describe the filters and the teachers' redirect.
 - **Not done in PR A:** the e2e people-list spec and the cross-browser run, moved to PR C; hand checks at 768 and 2560 px, reduced motion and axe; a signed-in check on the real pages.
+
+## 17. As built: PR B (2026-12-03)
+
+- **Owner answers (2026-12-03):**
+  - a Gender column on Teachers, Parents and Spectators, and gender on the teacher detail page;
+  - spectators get gender on Create Account only; an Edit spectator form is in BACKLOG;
+  - no Firestore rule for gender values (still in BACKLOG), so nothing to deploy;
+  - both seeds write gender for every role but the admin.
+- **Create Account:**
+  - `src/components/forms/createUser/GenderField.tsx` is the one Gender select (it keeps `id="tour-create-user-gender"`). It shows for the roles in `ROLES_WITH_GENDER` (`src/lib/createUserSchema.ts`): students, both teacher roles, parents and spectators.
+  - Required for students ("Select gender"); otherwise labelled "(optional)", with the blank choice reading "Not recorded".
+  - Admins (super_admin, institution_admin) get no field and no `gender` key: they are not on the people lists.
+  - `createUserDocument.ts` writes `gender: values.gender ?? null` for every role in `ROLES_WITH_GENDER`. The schema is unchanged: blank is sent as `undefined`, and its student-only rule still says "Gender is required."
+- **Edit forms:** `TeacherForm.tsx` and `ParentForm.tsx` share `src/lib/optionalGender.ts` (the zod field and the stored/form conversions) and `src/components/forms/OptionalGenderSelect.tsx` (a labelled select). Blank saves `null`. `profileEditDiff.ts` now audits `gender` on both.
+- **Lists:** Teachers, Parents and Spectators rows carry `gender` and show a Gender column (`hidden md:table-cell`, "—" when blank). The Gender filter shows on all four lists, still hidden for super_admin on Students, Teachers and Parents (P8).
+- **Teacher detail:** a "Gender: Male / Female / Not recorded" line under Phone.
+- **Fixed in passing:** on Parents the Phone and Address cells were `md:table-cell` under `lg:table-cell` headers, so on tablets the cells sat under the wrong headings. They now match.
+- **Head counts:** untouched. `classPopulationWriters.test.ts` now lists `TeacherForm.tsx` and `ParentForm.tsx` as exempt (staff and parent gender; head counts are students only). The guard still checks every student writer.
+- **Seeds:** `seed-bulk-institution.mjs` and `seedDemoPrimaryLogic.mjs` write gender for every role but the admins. `mustChangePassword` in the demo seed is unchanged (all `false`).
+- **Tests:** `optionalGender.test.ts` (new: helpers, `GenderField` per role, `OptionalGenderSelect`), new cases in `createUserSchema.test.ts`, `createUserDocument.test.ts` and `seedDemoPrimaryRoster.test.ts`; `peopleFilterBar.test.ts` re-pinned from "Gender on Students only" to Gender on all four lists, plus the column cells.
+- **Reads, rules, indexes:** none added. No deploy.
