@@ -447,6 +447,8 @@ function userData(p, institutionId) {
     idNumber: null,
     role: p.role,
     institutionId,
+    // Every role but the admin, as Create Account does (PEOPLE_LIST_FILTERS_SPEC.md, section 8).
+    ...(p.role !== 'institution_admin' && { gender: p.gender ?? null }),
     status: 'active',
     // false for everyone: the people who cannot sign in should not show as "awaiting first sign-in".
     mustChangePassword: false,
