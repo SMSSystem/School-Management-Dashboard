@@ -37,6 +37,7 @@ type Teacher = {
   homeroomRoom?: string;
   homeroomBuilding?: string;
   departmentId?: string;
+  gender?: string;
   status?: string;
   userRole?: string;
   loginState?: LoginLinkState;
@@ -56,6 +57,11 @@ const columns = [
   {
     header: "Homeroom",
     accessor: "classes",
+    className: "hidden md:table-cell",
+  },
+  {
+    header: "Gender",
+    accessor: "gender",
     className: "hidden md:table-cell",
   },
   {
@@ -116,6 +122,7 @@ const TeacherListPage = () => {
           homeroomBuilding: u.homeroomBuilding as string | undefined,
           // TeacherForm has written null for "no department"; the type here is string | undefined.
           departmentId: (u.departmentId as string | null | undefined) ?? undefined,
+          gender: (u.gender as string | null | undefined) ?? undefined,
           status: u.status as string | undefined,
           userRole: u.role as string,
           loginState: loginLinkState({
@@ -130,13 +137,12 @@ const TeacherListPage = () => {
   const allTeachers: Teacher[] = USE_MOCK ? (teachersData as unknown as Teacher[]) : liveTeachers;
   const institutionFiltered = filterByInstitution(allTeachers, USE_MOCK ? null : institutionId);
 
-  // Search, Subject, Signed in (admins) and the first letter, stacked; remembered for the session
-  // (hooks/usePeopleListFilters.ts). Gender follows once teachers can have one recorded (PR B of
-  // PEOPLE_LIST_FILTERS_SPEC.md). A super admin's list is empty (institution "*"), so the new filters are
-  // not offered there (P8). A subject matches its assistants too (filterTeachersBySubject).
+  // Search, Subject, Gender, Signed in (admins) and the first letter, stacked; remembered for the session
+  // (hooks/usePeopleListFilters.ts). A teacher's gender is optional, so "Not recorded" is common. A super
+  // admin's list is empty (institution "*"), so the new filters are not offered there (P8). A subject matches its assistants too (filterTeachersBySubject).
   const isAdmin = canManage(role);
   const newFilters = role !== "super_admin";
-  const show = { gender: false, signIn: isAdmin && newFilters, letters: newFilters };
+  const show = { gender: newFilters, signIn: isAdmin && newFilters, letters: newFilters };
   const subjectIds = useMemo(() => (liveSubjects.length === 0 ? null : liveSubjects.map((s) => s.id)), [liveSubjects]);
   const extra = useMemo(
     () => ({
@@ -190,6 +196,7 @@ const TeacherListPage = () => {
           "N/A"
         )}
       </td>
+      <td className="hidden md:table-cell">{item.gender || "—"}</td>
       <td>
         <div className="flex items-center gap-2">
           <ViewDetailsLink to={`/dashboard/list/teachers/${item.id}`} name={item.name} />

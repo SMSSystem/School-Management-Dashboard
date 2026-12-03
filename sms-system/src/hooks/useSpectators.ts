@@ -15,6 +15,8 @@ export type SpectatorRow = {
   phone: string;
   institutionId: string;
   institutionName: string;
+  /** Optional; set on Create Account (there is no spectator edit form yet). */
+  gender?: string | null;
   status?: string;
   /** True until they sign in and choose their own password; undefined on an older account. */
   mustChangePassword?: boolean;
@@ -28,6 +30,7 @@ const toRow = (id: string, data: Record<string, unknown>): SpectatorRow => ({
   phone: (data.phone as string) ?? "—",
   institutionId: (data.institutionId as string) ?? "",
   institutionName: "",
+  gender: (data.gender as string | null | undefined) ?? null,
   status: data.status as string | undefined,
   mustChangePassword:
     typeof data.mustChangePassword === "boolean"

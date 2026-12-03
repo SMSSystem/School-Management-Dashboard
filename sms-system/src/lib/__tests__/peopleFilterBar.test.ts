@@ -133,22 +133,21 @@ describe("the bar and the hook", () => {
     );
   });
 
-  it("gives Signed in to admins only, and Gender to Students only until PR B", () => {
-    expect(flat(studentsRaw)).toContain(
-      flat(
-        "const show = { gender: newFilters, signIn: isAdmin && newFilters, letters: newFilters };",
-      ),
-    );
-    for (const raw of [teachersRaw, parentsRaw]) {
+  it("gives Signed in to admins only, and Gender on all four lists (PR B)", () => {
+    for (const raw of [studentsRaw, teachersRaw, parentsRaw]) {
       expect(flat(raw)).toContain(
         flat(
-          "const show = { gender: false, signIn: isAdmin && newFilters, letters: newFilters };",
+          "const show = { gender: newFilters, signIn: isAdmin && newFilters, letters: newFilters };",
         ),
       );
     }
     expect(flat(spectatorsRaw)).toContain(
-      flat("const show = { gender: false, signIn: true, letters: true };"),
+      flat("const show = { gender: true, signIn: true, letters: true };"),
     );
+    // Each list also shows the column the filter reads, blank as "—".
+    for (const raw of [teachersRaw, parentsRaw, spectatorsRaw]) {
+      expect(flat(raw)).toContain(flat('{item.gender || "—"}'));
+    }
     for (const raw of [studentsRaw, teachersRaw, parentsRaw]) {
       expect(raw).toContain("const isAdmin = canManage(role);");
       expect(raw).toContain('const newFilters = role !== "super_admin";');
