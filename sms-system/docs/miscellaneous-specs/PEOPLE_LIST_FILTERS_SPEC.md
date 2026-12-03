@@ -200,7 +200,7 @@ New components:
 - Disabled letters stay focusable, so the arrow keys never skip unpredictably. This follows the WAI-ARIA Authoring Practices advice for toolbars.
 
 **Phones (below `md`):**
-- One row with `overflow-x: auto`, `scroll-snap-type: x proximity`, `overscroll-behavior-x: contain` and `touch-action: pan-x`, so a sideways swipe scrolls the chips and does not move the page.
+- One row with `overflow-x: auto`, `scroll-snap-type: x proximity`, and `overscroll-behavior-x: contain`, so a sideways swipe scrolls the chips and does not move the page. The row sets no `touch-action`: `pan-x` would stop a finger that starts on the row from scrolling the page up or down or pinch-zooming (WCAG 1.4.4).
 - A soft fade at whichever edge has more chips, using a CSS mask, shown only when that edge can scroll.
 - A thin, visible scrollbar (`scrollbar-width: thin` in Firefox, `::-webkit-scrollbar` in Chrome and Safari). It is not hidden, so people can tell the row scrolls.
 - When the page loads with a remembered letter, that chip is scrolled into view. The scroll uses `behavior: 'smooth'` only under `prefers-reduced-motion: no-preference`, and `'auto'` otherwise.
@@ -379,11 +379,11 @@ Each PR follows `docs/VERSIONING.md`:
 - Reduced motion turned on.
 - Contrast with axe.
 
-**e2e:** run only the specs that are needed, because they use the production project's daily read quota.
+**e2e:** moved to PR C (owner, 2026-12-03), so one run covers the filters and the tours. Run only the specs that are needed, because they use the production project's daily read quota.
 - One people-list spec: filters stack, Clear all works, and a teacher is redirected from the Teachers and Parents pages.
 - The tour walks with axe.
 
-**Cross-browser:** Chromium, Firefox and WebKit through Playwright, following the dialogs test-page pattern (`playwright.dialogs.config.ts`).
+**Cross-browser (with PR C):** Chromium, Firefox and WebKit through Playwright, following the dialogs test-page pattern (`playwright.dialogs.config.ts`).
 
 **Before each handoff:** `npm test`, `npm run lint`, `npm run quality`, and `npm run build` when files are split.
 
@@ -394,6 +394,8 @@ Each PR follows `docs/VERSIONING.md`:
 | This spec | each PR | Status line and a short "as built" note |
 | `docs/ISSUES_AND_GAPS.md` | PR A | A new entry for the filters, linked to #54 and #55; super_admin's empty lists (9.1); the teachers' sidebar change (P10) |
 | `docs/miscellaneous-specs/FIRESTORE_READ_CACHING_CALL_SITE_INVENTORY.md` | PR A | No new reads; the photo-read effect is bounded (4.1) |
+| `docs/guides/USER_GUIDE.md` | PR A | Sections 2.3 to 2.5: the new filters and Clear all; 3.2: teachers see Students only |
+| `docs/project-overview/ROLE_PRIVILEGE_ANALYSIS.md` | PR A | Teachers and Parents lists hidden from and redirected for teachers |
 | `docs/BACKLOG.md` | PR A | Filters in the URL, letter counts, search by email, Parents and Spectators on `PersonCell`, the optional gender rule, super_admin institution picker |
 | `docs/compliance/PRIVACY_NOTICE.md`, `LEGAL_REQUIREMENTS_MATRIX.md` | PR B | Optional gender for staff, parents and spectators |
 | `docs/backend/PII_SPLIT_DESIGN.md` | PR B | Gender now on every role; who can read it |
@@ -439,3 +441,7 @@ Each PR follows `docs/VERSIONING.md`:
     - `searchBox.test.ts`: the bar holds the box and the placeholder.
     - `spectatorPages.test.ts`: the "+" is `AddPersonLink`.
     - `routeTable.test.ts`: teachers and parents are now 'guarded'.
+  - Also new: `usePeopleListFilters.test.ts`, the hook rendered once with a stubbed session store: restored choices, fallbacks to All, a class kept while classes load, hidden filters ignored, one page of rows, and Clear all forgetting every key. The setters' return to page 1 stays a source pin (no DOM in the tests).
+- **Phones:** the chip row sets no `touch-action`. An earlier `pan-x` stopped a finger on the row from scrolling the page up and down or pinch-zooming; `overscroll-behavior-x: contain` alone keeps a sideways swipe inside the row.
+- **Docs:** USER_GUIDE (2.3 to 2.5, 3.2) and ROLE_PRIVILEGE_ANALYSIS describe the filters and the teachers' redirect.
+- **Not done in PR A:** the e2e people-list spec and the cross-browser run, moved to PR C; hand checks at 768 and 2560 px, reduced motion and axe; a signed-in check on the real pages.

@@ -49,9 +49,9 @@ The route `/create-user` is the only hard-guarded route in the router — it is 
 | ---------------------------- | :---------: | :---------------: | :------------: | :-------------: | :-----: | :----: |
 | Home (`/`)                   |     ✅      |        ✅         |       ✅       |       ✅        |   ✅    |   ✅   |
 | Create User (`/create-user`) |     ✅      |        ✅         |       ❌       |       ❌        |   ❌    |   ❌   |
-| Teachers                     |     ✅      |        ✅         |       ✅       |       ✅        |   ❌    |   ❌   |
+| Teachers                     |     ✅      |        ✅         |      ❌ ¹      |      ❌ ¹       |   ❌    |   ❌   |
 | Students                     |     ✅      |        ✅         |       ✅       |       ✅        |   ❌    |   ❌   |
-| Parents                      |     ✅      |        ✅         |       ✅       |       ✅        |   ❌    |   ❌   |
+| Parents                      |     ✅      |        ✅         |      ❌ ¹      |      ❌ ¹       |   ❌    |   ❌   |
 | Subjects                     |     ✅      |        ✅         |       ❌       |       ❌        |   ❌    |   ❌   |
 | Classes                      |     ✅      |        ✅         |       ✅       |       ✅        |   ❌    |   ❌   |
 | Lessons                      |     ✅      |        ✅         |       ✅       |       ✅        |   ❌    |   ❌   |
@@ -65,6 +65,8 @@ The route `/create-user` is the only hard-guarded route in the router — it is 
 | Profile                      |     ✅      |        ✅         |       ✅       |       ✅        |   ✅    |   ✅   |
 | Settings                     |     ✅      |        ✅         |       ✅       |       ✅        |   ✅    |   ✅   |
 
+> ¹ Hidden from teachers (`TEACHER_TEMPORARILY_HIDDEN` in `lib/sidebarNav.ts`, ISSUES_AND_GAPS #60): a teacher's users query returns students only, so both lists were always empty. Since v2.74.0 a typed address redirects a teacher to the dashboard (`routes/peopleRoutes.tsx`, ISSUES_AND_GAPS #89, PEOPLE_LIST_FILTERS_SPEC.md P10).
+
 > ⚠️ **Attendance** (`/list/attendance`) and **Messages** (`/list/messages`) appear in the sidebar for every role but have **no registered route** — clicking either link renders a blank view (ISSUES_AND_GAPS #1).
 
 ---
@@ -77,7 +79,7 @@ This reflects what the current component code actually renders on screen. Where 
 
 | Action                             |                     super_admin                      | institution_admin | senior_teacher | regular_teacher | student | parent |
 | ---------------------------------- | :--------------------------------------------------: | :---------------: | :------------: | :-------------: | :-----: | :----: |
-| View list                          |                          ✅                          |        ✅         |       ✅       |       ✅        |   ❌    |   ❌   |
+| View list                          |                          ✅                          |        ✅         |      ❌ ¹      |      ❌ ¹       |   ❌    |   ❌   |
 | View detail (`/list/teachers/:id`) |                          ✅                          |        ✅         |       ✅       |       ✅        |   ❌    |   ❌   |
 | Create (→ `/create-user`)          |                          ✅                          |        ✅         |       ❌       |       ❌        |   ❌    |   ❌   |
 | Delete (FormModal)                 |                          ✅                          |        ✅         |       ❌       |       ❌        |   ❌    |   ❌   |
@@ -130,7 +132,7 @@ Full matrix: `RUBRICS_UPLOAD_SPEC.md` section 11. Admins and both teacher roles 
 
 | Action                           | super_admin | institution_admin | senior_teacher | regular_teacher | student | parent |
 | -------------------------------- | :---------: | :---------------: | :------------: | :-------------: | :-----: | :----: |
-| View list                        |     ✅      |        ✅         |       ✅       |       ✅        |   ❌    |   ❌   |
+| View list                        |     ✅      |        ✅         |      ❌ ¹      |      ❌ ¹       |   ❌    |   ❌   |
 | Create (→ `/create-user`)        |     ✅      |        ✅         |       ❌       |       ❌        |   ❌    |   ❌   |
 | Update phone/address (FormModal) |     ✅      |        ✅         |       ❌       |       ❌        |   ❌    |   ❌   |
 | Delete (FormModal)               |     ✅      |        ✅         |       ❌       |       ❌        |   ❌    |   ❌   |

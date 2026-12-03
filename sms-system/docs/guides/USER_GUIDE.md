@@ -201,9 +201,12 @@ New accounts for teachers, students, and parents must be created by an Instituti
 The Teachers list shows all teacher accounts registered to your institution.
 
 1. In the sidebar, click **Teachers** (under **PEOPLE**).
-2. Use the **search bar** at the top to filter by name or other fields.
-3. Use the **Subject** menu to show only the teachers on one subject (or **No subjects** for teachers who are on none). Your choice is remembered until you sign out. A line above the table shows how many teachers match, for example _Showing 1-20 of 42 teachers (240 total)_; it updates as you change the menu or the search.
-4. The list is paginated — click the page numbers at the bottom to navigate.
+2. Use the **search bar** at the top to find a teacher by name.
+3. Use the **Subject** menu to show only the teachers on one subject (or **No subjects** for teachers who are on none).
+4. Use the **Signed in** menu to show only the teachers who have signed in and set their own password (**Signed in**), those who have not yet (**Not signed in yet**), or older accounts the app cannot tell about (**Unknown**). Only administrators see this menu.
+5. Use the **letter chips** (**All**, **A** to **Z**, and **#** for names that start with anything else) to show only the teachers whose first name starts with that letter. Letters nobody matches are dimmed. Press the chosen letter again to go back to **All**. On a phone the chips are one row: swipe it sideways to see more.
+6. Every menu, the letters and the search work together. A line above the table shows how many teachers match, for example _Showing 1-20 of 42 teachers (240 total)_; it updates with every change. While anything is narrowed, **Clear all filters** next to it resets them all. Your choices are remembered until you sign out; the search is not.
+7. The list is paginated — click the page numbers at the bottom to navigate.
 
 **To create a teacher**, use **Create User** (see Section 2.2) rather than the Teachers list directly.
 
@@ -234,7 +237,7 @@ A deactivated account shows a red **Inactive** badge. Its owner is signed out an
 
 ### 2.4 Managing Students
 
-The Students list works identically to the Teachers list, with a **Class** menu (including **No class**) in place of the Subject menu.
+The Students list works identically to the Teachers list, with a **Class** menu (including **No class**) in place of the Subject menu, and a **Gender** menu (**Male**, **Female**, or **Not recorded**).
 
 On the other lists, **Subjects** has a **Teacher** menu (including **No teacher**), **Houses** has a **Class** menu (houses with a student in that class), and **Lessons** has a **Subject** menu next to its search box and a **Sort** menu (**Newest first** or **A–Z**). **Assignments** and **Exams** have a **Subject** menu too when the list holds two or more subjects; on a wider screen, subject chips under the menu do the same job. The first column of **Subjects**, **Classes** and **Houses** is in natural order (1A, 2B, 10A; numbers before letters).
 
@@ -252,6 +255,7 @@ To create a new student account, use **Create User** (see Section 2.2).
 1. In the sidebar, click **Parents** (under **PEOPLE**).
 2. Parent records are created via **Create User** (see Section 2.2), where you link the parent to their child's student account.
 3. Edit and delete controls follow the same pattern as Sections 2.3 and 2.4.
+4. The search, the **Signed in** menu, the letter chips and **Clear all filters** work as on the Teachers list (Section 2.3). The Spectators list has the same filters.
 
 ---
 
@@ -697,11 +701,13 @@ Senior Teachers additionally see departmental overview widgets (check back as th
 
 ### 3.2 People Directory
 
-Teachers can view lists of teachers, students, and parents at their institution.
+Teachers can view the list of students at their institution.
 
-1. In the sidebar, click **Teachers**, **Students**, or **Parents** (under **PEOPLE**).
-2. Use the search bar to find specific individuals.
+1. In the sidebar, click **Students** (under **PEOPLE**).
+2. Use the search bar, the **Class** and **Gender** menus and the letter chips to find specific students (see Section 2.3).
 3. Click on a name to view their detail page.
+
+The Teachers and Parents lists are not shown to teachers; opening their address takes you to the dashboard.
 
 > Teachers have read-only access to these lists. Only admins can create, edit, or delete accounts.
 
