@@ -12,7 +12,7 @@ _Nothing yet._
 
 <a id="v2.74.0"></a>
 <details open>
-<summary><strong>v2.74.0</strong> · 2026-12-03 · People Pages Filters</summary>
+<summary><strong>v2.74.0</strong> · 2026-12-03 · People Pages Filters (<a href="https://github.com/SMSSystem/School-Management-Dashboard/pull/147">#147</a>)</summary>
 
 **Added**
 
