@@ -1,19 +1,19 @@
-import { useState, useMemo } from "react";
-import SearchBox from "@/components/SearchBox";
+import { useMemo } from "react";
 import FormModal from "@/components/FormModal";
 import AccountStatusToggle from "@/components/AccountStatusToggle";
 import SessionResetButton from "@/components/SessionResetButton";
 import InactiveBadge from "@/components/InactiveBadge";
-import type { CreateUserLocationState } from "@/components/forms/AdminCreateUserForm";
+import PeopleFilterBar from "@/components/PeopleFilterBar";
+import AddPersonLink from "@/components/AddPersonLink";
+import { loginLinkState, toMillis, type LoginLinkState } from "@/lib/loginLinkStatus";
+import { canManage } from "@/lib/roleCapabilities";
 import { useAuth } from "@/lib/AuthContext";
 import { useInstitutionUsers } from "@/hooks/useInstitutionUsers";
+import { usePeopleListFilters } from "@/hooks/usePeopleListFilters";
 import Pagination from "@/components/Pagination";
-import ResultCount from "@/components/ResultCount";
-import { Plus } from "lucide-react";
 import Table from "@/components/Table";
 import { parentsData, USE_MOCK } from "@/lib/data";
 import { filterByInstitution, PAGE_SIZE } from "@/lib/utils";
-import { Link } from "react-router-dom";
 import { formatPhoneForDisplay } from "@/lib/phone";
 
 type Parent = {
@@ -28,6 +28,8 @@ type Parent = {
   address: string;
   institutionId?: string;
   status?: string;
+  // For the Signed in filter only: parents are never emailed a sign-in link (ISSUES_AND_GAPS #54), so no badge.
+  loginState?: LoginLinkState;
 };
 
 const columns = [
@@ -58,9 +60,6 @@ const columns = [
 
 const ParentListPage = () => {
   const { role, institutionId } = useAuth();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-
   const { data: allUsers, isLoading: loading } = useInstitutionUsers();
   const liveParents = useMemo<Parent[]>(
     () =>
@@ -78,6 +77,10 @@ const ParentListPage = () => {
           address: (u.address as string) ?? "—",
           institutionId: u.institutionId as string,
           status: u.status as string | undefined,
+          loginState: loginLinkState({
+            mustChangePassword: u.mustChangePassword as boolean | undefined,
+            emailedAtMs: toMillis(u.credentialsEmailedAt),
+          }) ?? undefined,
         })),
     [allUsers],
   );
@@ -85,16 +88,15 @@ const ParentListPage = () => {
   const allParents: Parent[] = USE_MOCK ? (parentsData as unknown as Parent[]) : liveParents;
   const institutionFiltered = filterByInstitution(allParents, USE_MOCK ? null : institutionId);
 
-  const filteredData = useMemo(() => {
-    let data = institutionFiltered;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      data = data.filter((p) => p.name.toLowerCase().includes(q));
-    }
-    return [...data].sort((a, b) => a.name.localeCompare(b.name));
-  }, [institutionFiltered, search]);
-
-  const paginatedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // Search, Signed in (admins) and the first letter, stacked; remembered for the session
+  // (hooks/usePeopleListFilters.ts). Gender follows once parents can have one recorded (PR B of
+  // PEOPLE_LIST_FILTERS_SPEC.md). A super admin's list is empty (institution "*"), so the new filters are
+  // not offered there (P8).
+  const isAdmin = canManage(role);
+  const newFilters = role !== "super_admin";
+  const show = { gender: false, signIn: isAdmin && newFilters, letters: newFilters };
+  const list = usePeopleListFilters<Parent>({ page: "parents", rows: institutionFiltered, show });
+  const { filteredData, paginatedData, page, setPage } = list;
 
   const renderRow = (item: Parent) => (
     <tr
@@ -113,7 +115,7 @@ const ParentListPage = () => {
       <td className="hidden md:table-cell">{item.address}</td>
       <td>
         <div className="flex items-center gap-2">
-          {(role === "institution_admin" || role === "super_admin") && (
+          {isAdmin && (
             <>
               <FormModal table="parent" type="update" data={item} />
               <AccountStatusToggle uid={item.uid} name={item.name} status={item.status} institutionId={item.institutionId} />
@@ -128,34 +130,15 @@ const ParentListPage = () => {
   return (
     <div className="bg-white dark:bg-gray-800 p-4 rounded-md flex-1 m-4">
       {/* TOP */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="hidden md:block text-lg font-semibold">All Parents</h1>
-        <SearchBox
-          label="Search by name"
-          placeholder="Search by name…"
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
-          className="flex-1 min-w-40 max-w-xs"
-        />
-        <div className="flex items-center gap-4">
-          {(role === "institution_admin" || role === "super_admin") && (
-            <Link to="/dashboard/create-user" state={{ initialRole: "parent" } satisfies CreateUserLocationState}>
-              <button
-                className="w-8 h-8 flex items-center justify-center rounded-full"
-                style={{ backgroundColor: 'var(--brand-button-bg, #0284c7)' }}
-                title="Add new parent"
-                aria-label="Add new parent"
-              >
-                <Plus className="w-4 h-4 text-white" />
-              </button>
-            </Link>
-          )}
-        </div>
-        <ResultCount matching={filteredData.length} total={institutionFiltered.length} page={page} singular="parent" plural="parents" loading={loading} />
-      </div>
+      <PeopleFilterBar
+        list={list}
+        heading="All Parents"
+        singular="parent"
+        plural="parents"
+        loading={loading}
+        show={show}
+        action={isAdmin && <AddPersonLink state={{ initialRole: "parent" }} label="Add new parent" />}
+      />
       {/* LIST */}
       <Table columns={columns} renderRow={renderRow} data={paginatedData} loading={loading} />
       {/* PAGINATION */}

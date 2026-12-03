@@ -1,17 +1,14 @@
-import { useMemo, useState } from "react";
-import SearchBox from "@/components/SearchBox";
-import { Link } from "react-router-dom";
-import { Plus } from "lucide-react";
 import AccountStatusToggle from "@/components/AccountStatusToggle";
 import SessionResetButton from "@/components/SessionResetButton";
 import InactiveBadge from "@/components/InactiveBadge";
 import SignedInBadge from "@/components/SignedInBadge";
 import Pagination from "@/components/Pagination";
-import ResultCount from "@/components/ResultCount";
+import PeopleFilterBar from "@/components/PeopleFilterBar";
+import AddPersonLink from "@/components/AddPersonLink";
 import Table from "@/components/Table";
-import type { CreateUserLocationState } from "@/components/forms/AdminCreateUserForm";
 import { useAuth } from "@/lib/AuthContext";
 import { useSpectators, type SpectatorRow } from "@/hooks/useSpectators";
+import { usePeopleListFilters } from "@/hooks/usePeopleListFilters";
 import { PAGE_SIZE } from "@/lib/utils";
 import { formatPhoneForDisplay } from "@/lib/phone";
 
@@ -36,22 +33,17 @@ const institutionColumn = {
 const SpectatorListPage = () => {
   const { role } = useAuth();
   const isSuper = role === "super_admin";
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
   const { spectators, loading } = useSpectators();
+  // Search, Signed in and the first letter, stacked; remembered for the session
+  // (hooks/usePeopleListFilters.ts). Only admins reach this page, so Signed in is always offered. Gender
+  // follows once spectators can have one recorded (PR B of PEOPLE_LIST_FILTERS_SPEC.md).
+  const show = { gender: false, signIn: true, letters: true };
+  const list = usePeopleListFilters({ page: "spectators", rows: spectators, show });
+  const { filteredData, paginatedData, page, setPage } = list;
 
   const columns = isSuper
     ? [baseColumns[0], institutionColumn, ...baseColumns.slice(1)]
     : baseColumns;
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return q
-      ? spectators.filter((s) => s.name.toLowerCase().includes(q))
-      : spectators;
-  }, [spectators, search]);
-
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const renderRow = (item: SpectatorRow) => (
     <tr
@@ -93,46 +85,15 @@ const SpectatorListPage = () => {
   return (
     <div className="bg-white dark:bg-gray-800 p-4 rounded-md flex-1 m-4">
       {/* TOP */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="hidden md:block text-lg font-semibold">
-          All Spectators
-        </h1>
-        <SearchBox
-          label="Search by name"
-          placeholder="Search by name…"
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
-          className="flex-1 min-w-40 max-w-xs"
-        />
-        <div className="flex items-center gap-4">
-          <Link
-            to="/dashboard/create-user"
-            state={
-              { initialRole: "spectator" } satisfies CreateUserLocationState
-            }
-          >
-            <button
-              className="w-8 h-8 flex items-center justify-center rounded-full"
-              style={{ backgroundColor: "var(--brand-button-bg, #0284c7)" }}
-              title="Add new spectator"
-              aria-label="Add new spectator"
-            >
-              <Plus className="w-4 h-4 text-white" />
-            </button>
-          </Link>
-        </div>
-        <ResultCount
-          matching={filtered.length}
-          total={spectators.length}
-          page={page}
-          singular="spectator"
-          plural="spectators"
-          loading={loading}
-        />
-      </div>
+      <PeopleFilterBar
+        list={list}
+        heading="All Spectators"
+        singular="spectator"
+        plural="spectators"
+        loading={loading}
+        show={show}
+        action={<AddPersonLink state={{ initialRole: "spectator" }} label="Add new spectator" />}
+      />
       <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
         A spectator can view everything an administrator can, including personal
         details, but cannot change anything.
@@ -141,12 +102,12 @@ const SpectatorListPage = () => {
       <Table
         columns={columns}
         renderRow={renderRow}
-        data={paginated}
+        data={paginatedData}
         loading={loading}
       />
       {/* PAGINATION */}
       <Pagination
-        total={filtered.length}
+        total={filteredData.length}
         page={page}
         pageSize={PAGE_SIZE}
         onPageChange={setPage}

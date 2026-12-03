@@ -11,6 +11,7 @@ import disciplinaryRaw from "../../scenes/(dashboard)/disciplinary-actions/index
 import lessonNotesRaw from "../../scenes/(dashboard)/list/lesson-notes/index.tsx?raw";
 import rubricFiltersRaw from "../../components/rubric/RubricListFilters.tsx?raw";
 import registerRaw from "../../scenes/(auth)/register/index.tsx?raw";
+import peopleBarRaw from "../../components/PeopleFilterBar.tsx?raw";
 
 // The one search box every list uses (components/SearchBox.tsx, LESSON_PLANS_FEATURE_SPEC.md clean-up C2): a labelled
 // search field in a search landmark, 44 px tall, with its own Clear button and Escape to clear.
@@ -72,11 +73,22 @@ describe("the Escape key", () => {
 });
 
 describe("every list uses it", () => {
-  const pages: Record<string, string> = {
+  // The four people lists draw their search box through the shared PeopleFilterBar
+  // (PEOPLE_LIST_FILTERS_SPEC.md): each page must use the bar, and the bar the shared box.
+  const peopleLists: Record<string, string> = {
     teachers: teachersRaw,
     students: studentsRaw,
     parents: parentsRaw,
     spectators: spectatorsRaw,
+  };
+
+  it.each(Object.entries(peopleLists))("%s draws its search through the shared people filter bar", (_name, raw) => {
+    expect(raw).toContain("<PeopleFilterBar");
+    expect(raw).not.toContain("<input");
+  });
+
+  const pages: Record<string, string> = {
+    peopleFilterBar: peopleBarRaw,
     disciplinary: disciplinaryRaw,
     lessonNotes: lessonNotesRaw,
     rubrics: rubricFiltersRaw,
@@ -95,9 +107,8 @@ describe("every list uses it", () => {
   );
 
   it("keeps each placeholder that the end-to-end tests look for", () => {
-    for (const raw of [teachersRaw, studentsRaw, parentsRaw, spectatorsRaw]) {
-      expect(raw).toContain('placeholder="Search by name…"');
-    }
+    // One bar for the four people lists, so one placeholder covers Teachers, Students, Parents and Spectators.
+    expect(peopleBarRaw).toContain('placeholder="Search by name…"');
     expect(rubricFiltersRaw).toContain('label="Search rubrics"');
     expect(registerRaw).toContain('tone="public"');
   });
