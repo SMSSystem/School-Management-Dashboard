@@ -1,5 +1,5 @@
 import type { FieldValue } from "firebase/firestore";
-import type { CreateUserFormValues } from "@/lib/createUserSchema";
+import { ROLES_WITH_GENDER, type CreateUserFormValues } from "@/lib/createUserSchema";
 import type { normaliseMembership } from "@/lib/studentClasses";
 import type { UserStatus } from "@/types/people";
 
@@ -69,8 +69,10 @@ export function buildUserDocument({
     ...(values.role === "student" && {
       dateOfBirth: values.dateOfBirth || null,
       institutionStudentId: values.institutionStudentId || null,
-      gender: values.gender ?? null,
     }),
+    // Required for a student, optional (null when left blank) for a teacher, parent or spectator, never on an
+    // administrator (lib/createUserSchema.ts ROLES_WITH_GENDER). Only a student's gender is counted anywhere.
+    ...(ROLES_WITH_GENDER.includes(values.role) && { gender: values.gender ?? null }),
     ...(values.role === "senior_teacher" && {
       assignedClassId: values.assignedClassId || null,
       assignedClassName: values.assignedClassId

@@ -142,6 +142,16 @@ describe('createUserSchema: student', () => {
   it('does not ask a non-student for either', () => {
     expect(issues({ role: 'parent', dateOfBirth: '', gender: undefined })).toEqual([]);
   });
+
+  it('lets a teacher, parent or spectator record a gender or leave it blank, but only Male or Female', () => {
+    for (const role of ['senior_teacher', 'regular_teacher', 'parent', 'spectator'] as const) {
+      const base = role === 'senior_teacher' || role === 'regular_teacher' ? { departmentId: 'dep1' } : {};
+      for (const gender of [undefined, 'Male', 'Female'] as const) {
+        expect(issues({ role, ...base, gender }).filter((i) => i.path === 'gender')).toEqual([]);
+      }
+      expect(messageAt({ role, ...base, gender: 'Other' as never }, 'gender')).toBe('Please select a gender.');
+    }
+  });
 });
 
 describe('getFirebaseMessage', () => {

@@ -1,6 +1,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import formRaw from '../../components/forms/AdminCreateUserForm.tsx?raw';
+import { GenderField } from '../../components/forms/createUser/GenderField';
 import { RoleFields } from '../../components/forms/createUser/RoleFields';
 import { StudentFields } from '../../components/forms/createUser/StudentFields';
 import { TeacherFields } from '../../components/forms/createUser/TeacherFields';
@@ -126,9 +128,13 @@ const student = (over: Record<string, unknown>) =>
 describe('StudentFields', () => {
   it('gives a student a class, additional classes, date of birth, student ID and gender', () => {
     const out = student({});
-    for (const id of ['class', 'dob', 'student-id', 'gender']) expect(out, id).toContain(`id="tour-create-user-${id}"`);
+    for (const id of ['class', 'dob', 'student-id']) expect(out, id).toContain(`id="tour-create-user-${id}"`);
     expect(out).toContain('id="extra-classes"');
-    expect(out).toContain('<option value="">Select gender</option>');
+    // Gender moved to GenderField (every role with a gender; required for students), rendered next to StudentFields.
+    const gender = html(createElement(GenderField, { register, errors, selectedRole: 'student' }));
+    expect(gender).toContain('id="tour-create-user-gender"');
+    expect(gender).toContain('<option value="">Select gender</option>');
+    expect(formRaw).toContain('<GenderField register={register} errors={errors} selectedRole={selectedRole} />');
   });
 
   it('leaves out the class pickers when the institution has no classes or none is chosen yet', () => {

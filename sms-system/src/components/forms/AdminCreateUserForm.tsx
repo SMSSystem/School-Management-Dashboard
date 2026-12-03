@@ -30,6 +30,7 @@ import { AccountFields } from "@/components/forms/createUser/AccountFields";
 import { RoleFields } from "@/components/forms/createUser/RoleFields";
 import { StudentFields } from "@/components/forms/createUser/StudentFields";
 import { TeacherFields } from "@/components/forms/createUser/TeacherFields";
+import { GenderField } from "@/components/forms/createUser/GenderField";
 
 type FormValues = CreateUserFormValues;
 
@@ -401,6 +402,8 @@ export default function AdminCreateUserForm({
           extras={extras}
           onExtrasChange={setExtras}
         />
+
+        <GenderField register={register} errors={errors} selectedRole={selectedRole} />
       </div>
 
       {error && (
