@@ -28,6 +28,8 @@ import InputField from "../InputField";
 import { formatPhone } from "@/lib/phone";
 import { phonePattern } from "@/lib/fieldPatterns";
 import { usePhoneCanonicalizer } from "@/hooks/usePhoneCanonicalizer";
+import { genderFormValue, genderToStore, optionalGenderField } from "@/lib/optionalGender";
+import OptionalGenderSelect from "./OptionalGenderSelect";
 
 const schema = z.object({
   firstName: z.string().min(1, "First name is required."),
@@ -37,6 +39,7 @@ const schema = z.object({
     .string()
     .refine((v) => v === "" || phonePattern.test(v), "Enter a valid phone number.")
     .optional(),
+  gender: optionalGenderField,
 });
 
 type Inputs = z.infer<typeof schema>;
@@ -124,6 +127,7 @@ const ParentForm = ({
       lastName: (data?.lastName as string) ?? "",
       email: (data?.email as string) ?? "",
       phone: (data?.phone as string) ?? "",
+      gender: genderFormValue(data?.gender),
     },
   });
 
@@ -148,6 +152,7 @@ const ParentForm = ({
         name: parentName,
         ...(formData.email !== undefined && { email: formData.email || null }),
         ...(formData.phone !== undefined && { phone: canonicalizePhone(formData.phone) }),
+        gender: genderToStore(formData.gender),
       },
       { merge: true },
     );
@@ -227,6 +232,7 @@ const ParentForm = ({
           formatter={formatPhone}
           onBlurFormatter={canonicalizePhone}
         />
+        <OptionalGenderSelect id="parent-gender" registration={register("gender")} error={errors.gender?.message} />
         <div className="flex flex-col gap-2 w-full">
           <label className="text-xs text-gray-500 dark:text-gray-300">Linked Students</label>
           {allStudents.length === 0 ? (
