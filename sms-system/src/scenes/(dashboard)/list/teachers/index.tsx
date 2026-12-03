@@ -1,5 +1,4 @@
-import { useState, useMemo } from "react";
-import SearchBox from "@/components/SearchBox";
+import { useMemo } from "react";
 import FormModal from "@/components/FormModal";
 import AccountStatusToggle from "@/components/AccountStatusToggle";
 import SessionResetButton from "@/components/SessionResetButton";
@@ -8,26 +7,26 @@ import { usePagePhotos } from "@/hooks/usePagePhotos";
 import { PersonCell, ViewDetailsLink } from "@/components/PersonListParts";
 import DeleteUserButton from "@/components/DeleteUserButton";
 import FilterSelect from "@/components/FilterSelect";
-import ResultCount from "@/components/ResultCount";
-import { NONE, filterTeachersBySubject, validChoice } from "@/lib/listFilters";
-import { getPersistedFilter, setPersistedFilter } from "@/lib/filterPersistence";
+import PeopleFilterBar from "@/components/PeopleFilterBar";
+import AddPersonLink from "@/components/AddPersonLink";
+import { NONE, filterTeachersBySubject } from "@/lib/listFilters";
 import { sortByNameNatural } from "@/lib/sortByName";
 import { loginLinkState, toMillis, type LoginLinkState } from "@/lib/loginLinkStatus";
-import type { CreateUserLocationState } from "@/components/forms/AdminCreateUserForm";
+import { canManage } from "@/lib/roleCapabilities";
 import { useAuth } from "@/lib/AuthContext";
 import { useInstitutionUsers } from "@/hooks/useInstitutionUsers";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 import { useInstitutionDepartments } from "@/hooks/useInstitutionDepartments";
-import { Plus } from "lucide-react";
+import { usePeopleListFilters } from "@/hooks/usePeopleListFilters";
 import Pagination from "@/components/Pagination";
 import Table from "@/components/Table";
 import { teachersData, USE_MOCK } from "@/lib/data";
 import { filterByInstitution, PAGE_SIZE } from "@/lib/utils";
-import { Link } from "react-router-dom";
 
 type Teacher = {
   id: string;
+  firstName?: string;
   name: string;
   email?: string;
   photo: string;
@@ -71,17 +70,10 @@ const rowInstitutionId = (t: Teacher) => t.institutionId;
 
 const TeacherListPage = () => {
   const { role, institutionId } = useAuth();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
   const { data: allUsers, isLoading: loading } = useInstitutionUsers();
   const { data: liveClasses = [] } = useInstitutionClasses();
   const { data: liveSubjects = [] } = useAllInstitutionSubjects();
   const { data: departments = [] } = useInstitutionDepartments();
-  // Subject filter: remembered for the browser session; an id that no longer exists (or a
-  // subject list that has not loaded yet) never hides everyone (lib/listFilters.ts).
-  const [subjectChoice, setSubjectChoice] = useState(() => getPersistedFilter("teachers", "subject"));
-  const subjectFilter =
-    liveSubjects.length === 0 ? subjectChoice : validChoice(subjectChoice, liveSubjects.map((s) => s.id));
   const subjectOptions = useMemo(
     () => sortByNameNatural(liveSubjects, (s) => s.name).map((s) => ({ value: s.id, label: s.name })),
     [liveSubjects],
@@ -112,6 +104,7 @@ const TeacherListPage = () => {
         .filter((u) => u.role === "senior_teacher" || u.role === "regular_teacher")
         .map((u) => ({
           id: u.id,
+          firstName: u.firstName as string | undefined,
           name: (u.name as string) ?? "—",
           email: u.email as string | undefined,
           photo: "/avatar.png",
@@ -137,16 +130,24 @@ const TeacherListPage = () => {
   const allTeachers: Teacher[] = USE_MOCK ? (teachersData as unknown as Teacher[]) : liveTeachers;
   const institutionFiltered = filterByInstitution(allTeachers, USE_MOCK ? null : institutionId);
 
-  const filteredData = useMemo(() => {
-    let data = filterTeachersBySubject(institutionFiltered, liveSubjects, subjectFilter);
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      data = data.filter((t) => t.name.toLowerCase().includes(q));
-    }
-    return [...data].sort((a, b) => a.name.localeCompare(b.name));
-  }, [institutionFiltered, search, liveSubjects, subjectFilter]);
-
-  const paginatedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // Search, Subject, Signed in (admins) and the first letter, stacked; remembered for the session
+  // (hooks/usePeopleListFilters.ts). Gender follows once teachers can have one recorded (PR B of
+  // PEOPLE_LIST_FILTERS_SPEC.md). A super admin's list is empty (institution "*"), so the new filters are
+  // not offered there (P8). A subject matches its assistants too (filterTeachersBySubject).
+  const isAdmin = canManage(role);
+  const newFilters = role !== "super_admin";
+  const show = { gender: false, signIn: isAdmin && newFilters, letters: newFilters };
+  const subjectIds = useMemo(() => (liveSubjects.length === 0 ? null : liveSubjects.map((s) => s.id)), [liveSubjects]);
+  const extra = useMemo(
+    () => ({
+      key: "subject",
+      validIds: subjectIds,
+      apply: (rows: Teacher[], choice: string) => filterTeachersBySubject(rows, liveSubjects, choice),
+    }),
+    [subjectIds, liveSubjects],
+  );
+  const list = usePeopleListFilters<Teacher>({ page: "teachers", rows: institutionFiltered, extra, show });
+  const { filteredData, paginatedData, page, setPage } = list;
 
   const { photoCache, refreshPhoto } = usePagePhotos(paginatedData, rowUserId, rowInstitutionId, allUsers);
 
@@ -192,7 +193,7 @@ const TeacherListPage = () => {
       <td>
         <div className="flex items-center gap-2">
           <ViewDetailsLink to={`/dashboard/list/teachers/${item.id}`} name={item.name} />
-          {(role === "institution_admin" || role === "super_admin") && (
+          {isAdmin && (
             <>
               <FormModal table="teacher" type="update" data={item} onClose={() => refreshPhoto(item.id, item.institutionId)} />
               <AccountStatusToggle uid={item.id} name={item.name} status={item.status} institutionId={item.institutionId} />
@@ -212,46 +213,25 @@ const TeacherListPage = () => {
   return (
     <div className="bg-white dark:bg-gray-800 p-4 rounded-md flex-1 m-4">
       {/* TOP */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="hidden md:block text-lg font-semibold">All Teachers</h1>
-        <SearchBox
-          label="Search by name"
-          placeholder="Search by name…"
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
-          className="flex-1 min-w-40 max-w-xs"
-        />
-        <FilterSelect
-          label="Subject"
-          allLabel="All subjects"
-          noneOption={{ value: NONE, label: "No subjects" }}
-          options={subjectOptions}
-          value={subjectFilter}
-          onChange={(v) => {
-            setSubjectChoice(v);
-            setPersistedFilter("teachers", "subject", v);
-            setPage(1);
-          }}
-        />
-        <div className="flex items-center gap-4">
-          {(role === "institution_admin" || role === "super_admin") && (
-            <Link to="/dashboard/create-user" state={{ initialRole: "senior_teacher" } satisfies CreateUserLocationState}>
-              <button
-                className="w-8 h-8 flex items-center justify-center rounded-full"
-                style={{ backgroundColor: 'var(--brand-button-bg, #0284c7)' }}
-                title="Add new teacher"
-                aria-label="Add new teacher"
-              >
-                <Plus className="w-4 h-4 text-white" />
-              </button>
-            </Link>
-          )}
-        </div>
-        <ResultCount matching={filteredData.length} total={institutionFiltered.length} page={page} singular="teacher" plural="teachers" loading={loading} />
-      </div>
+      <PeopleFilterBar
+        list={list}
+        heading="All Teachers"
+        singular="teacher"
+        plural="teachers"
+        loading={loading}
+        show={show}
+        extra={
+          <FilterSelect
+            label="Subject"
+            allLabel="All subjects"
+            noneOption={{ value: NONE, label: "No subjects" }}
+            options={subjectOptions}
+            value={list.extra}
+            onChange={list.setExtra}
+          />
+        }
+        action={isAdmin && <AddPersonLink state={{ initialRole: "senior_teacher" }} label="Add new teacher" />}
+      />
       {/* LIST */}
       <Table columns={columns} renderRow={renderRow} data={paginatedData} loading={loading} />
       {/* PAGINATION */}

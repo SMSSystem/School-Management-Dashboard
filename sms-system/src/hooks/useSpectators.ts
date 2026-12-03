@@ -8,6 +8,8 @@ import { useAllInstitutions } from "@/hooks/useAllInstitutions";
 
 export type SpectatorRow = {
   id: string;
+  /** For the first-letter filter; the name's first word stands in when it is missing. */
+  firstName?: string;
   name: string;
   email?: string;
   phone: string;
@@ -20,6 +22,7 @@ export type SpectatorRow = {
 
 const toRow = (id: string, data: Record<string, unknown>): SpectatorRow => ({
   id,
+  firstName: (data.firstName as string | undefined) || undefined,
   name: (data.name as string) ?? "—",
   email: data.email as string | undefined,
   phone: (data.phone as string) ?? "—",

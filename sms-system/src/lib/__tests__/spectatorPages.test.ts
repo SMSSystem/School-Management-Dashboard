@@ -17,6 +17,7 @@ import rubrics from "../../scenes/(dashboard)/list/rubrics/index.tsx?raw";
 import { createUserFormSource as createUserForm } from "./createUserFormSource";
 import spectatorsPage from "../../scenes/(dashboard)/list/spectators/index.tsx?raw";
 import spectatorsHook from "../../hooks/useSpectators.ts?raw";
+import addPersonLinkRaw from "../../components/AddPersonLink.tsx?raw";
 import { appSource } from "./appSource";
 
 // Page-level checks for the spectator role (docs/miscellaneous-specs/
@@ -258,9 +259,12 @@ describe("spectators management page", () => {
   });
 
   it("adds a spectator through Create Account with the role pre-selected", () => {
+    // The "+" is the shared AddPersonLink (one link to Create Account, no button inside it).
     expect(flat(spectatorsPage)).toContain(
-      flat('to="/dashboard/create-user" state={{ initialRole: "spectator" }'),
+      flat('<AddPersonLink state={{ initialRole: "spectator" }}'),
     );
+    expect(flat(addPersonLinkRaw)).toContain(flat('to="/dashboard/create-user"'));
+    expect(flat(addPersonLinkRaw)).toContain(flat("state={state}"));
   });
 
   it("shows a super admin every institution, an institution admin only their own", () => {

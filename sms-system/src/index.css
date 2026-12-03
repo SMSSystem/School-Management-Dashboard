@@ -496,6 +496,44 @@ html:has(dialog[open]:modal) {
   }
 }
 
+/* ─── People list letter chips (components/LetterFilter.tsx) ──────
+   Below md the chips are one row you swipe sideways: a thin scrollbar stays visible so the row reads as scrollable,
+   and the far edge fades out. A finger gets 44 px targets; a mouse 36 px. Sizes are in rem and follow the dialogs'
+   fluid unit, so they grow on very wide screens. From md up the row wraps and nothing scrolls or fades. */
+.letter-filter {
+  scrollbar-width: thin;
+}
+.letter-filter[data-more="true"] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+}
+.letter-filter::-webkit-scrollbar {
+  height: 4px;
+}
+.letter-filter::-webkit-scrollbar-thumb {
+  background-color: rgb(156 163 175 / 0.8);
+  border-radius: 9999px;
+}
+.letter-chip {
+  min-width: max(2.25rem, calc(1.6rem + 0.5vw));
+  min-height: max(2.25rem, calc(1.6rem + 0.5vw));
+  padding-inline: 0.75rem;
+  font-size: max(0.875rem, calc(0.6rem + 0.3vw));
+}
+@media (pointer: coarse) {
+  .letter-chip {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+@media (min-width: 768px) {
+  .letter-filter,
+  .letter-filter[data-more="true"] {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 /* ─── Reduced motion backstop ─────────────────────────────────────
    When the device asks for reduced motion, every animation and transition finishes at once, including any added later
    without a guard (the same rule as the landing page, src/landing/landing.css). Effects that matter are written for

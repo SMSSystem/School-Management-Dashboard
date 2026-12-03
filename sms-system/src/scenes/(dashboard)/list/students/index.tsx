@@ -1,6 +1,5 @@
 import { classIdsOf, type ClassMembership } from "@/lib/studentClasses";
-import SearchBox from "@/components/SearchBox";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import FormModal from "@/components/FormModal";
 import AccountStatusToggle from "@/components/AccountStatusToggle";
 import SessionResetButton from "@/components/SessionResetButton";
@@ -9,21 +8,20 @@ import { usePagePhotos } from "@/hooks/usePagePhotos";
 import { PersonCell, ViewDetailsLink } from "@/components/PersonListParts";
 import DeleteUserButton from "@/components/DeleteUserButton";
 import FilterSelect from "@/components/FilterSelect";
-import ResultCount from "@/components/ResultCount";
-import { NONE, filterStudentsByClass, validChoice } from "@/lib/listFilters";
-import { getPersistedFilter, setPersistedFilter } from "@/lib/filterPersistence";
+import PeopleFilterBar from "@/components/PeopleFilterBar";
+import AddPersonLink from "@/components/AddPersonLink";
+import { NONE, filterStudentsByClass } from "@/lib/listFilters";
 import { sortByNameNatural } from "@/lib/sortByName";
 import { loginLinkState, toMillis, type LoginLinkState } from "@/lib/loginLinkStatus";
-import type { CreateUserLocationState } from "@/components/forms/AdminCreateUserForm";
+import { canManage } from "@/lib/roleCapabilities";
 import { useAuth } from "@/lib/AuthContext";
 import { useInstitutionUsers } from "@/hooks/useInstitutionUsers";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
+import { usePeopleListFilters } from "@/hooks/usePeopleListFilters";
 import Pagination from "@/components/Pagination";
-import { Plus } from "lucide-react";
 import Table from "@/components/Table";
 import { studentsData, USE_MOCK } from "@/lib/data";
 import { filterByInstitution, PAGE_SIZE } from "@/lib/utils";
-import { Link } from "react-router-dom";
 
 type Student = {
   id: string;
@@ -84,14 +82,8 @@ const rowInstitutionId = (s: Student) => s.institutionId;
 
 const StudentListPage = () => {
   const { role, institutionId } = useAuth();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
   const { data: allUsers, isLoading: loading } = useInstitutionUsers();
   const { data: liveClasses = [] } = useInstitutionClasses();
-  // Class filter: remembered for the browser session; an id that no longer exists (or a
-  // class list that has not loaded yet) never hides everyone (lib/listFilters.ts).
-  const [classChoice, setClassChoice] = useState(() => getPersistedFilter("students", "class"));
-  const classFilter = liveClasses.length === 0 ? classChoice : validChoice(classChoice, liveClasses.map((c) => c.id));
   const classOptions = useMemo(
     () => sortByNameNatural(liveClasses, (c) => c.name).map((c) => ({ value: c.id, label: c.name })),
     [liveClasses],
@@ -141,16 +133,16 @@ const StudentListPage = () => {
   const allStudents: Student[] = USE_MOCK ? (studentsData as unknown as Student[]) : liveStudents;
   const institutionFiltered = filterByInstitution(allStudents, USE_MOCK ? null : institutionId);
 
-  const filteredData = useMemo(() => {
-    let data = filterStudentsByClass(institutionFiltered, classFilter);
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      data = data.filter((s) => s.name.toLowerCase().includes(q));
-    }
-    return [...data].sort((a, b) => a.name.localeCompare(b.name));
-  }, [institutionFiltered, search, classFilter]);
-
-  const paginatedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // Search, Class, Gender, Signed in (admins) and the first letter, stacked; remembered for the session
+  // (hooks/usePeopleListFilters.ts). A super admin's list is empty (institution "*"), so the new filters
+  // are not offered there (PEOPLE_LIST_FILTERS_SPEC.md, P8).
+  const isAdmin = canManage(role);
+  const newFilters = role !== "super_admin";
+  const show = { gender: newFilters, signIn: isAdmin && newFilters, letters: newFilters };
+  const classIds = useMemo(() => (liveClasses.length === 0 ? null : liveClasses.map((c) => c.id)), [liveClasses]);
+  const extra = useMemo(() => ({ key: "class", validIds: classIds, apply: filterStudentsByClass }), [classIds]);
+  const list = usePeopleListFilters<Student>({ page: "students", rows: institutionFiltered, extra, show });
+  const { filteredData, paginatedData, page, setPage } = list;
 
   const { photoCache, refreshPhoto } = usePagePhotos(paginatedData, rowUserId, rowInstitutionId, allUsers);
 
@@ -176,7 +168,7 @@ const StudentListPage = () => {
       <td>
         <div className="flex items-center gap-2">
           <ViewDetailsLink to={`/dashboard/list/students/${item.id}`} name={item.name} />
-          {(role === "institution_admin" || role === "super_admin") && (
+          {isAdmin && (
             <>
               <FormModal table="student" type="update" data={item} onClose={() => refreshPhoto(item.uid, item.institutionId)} />
               <AccountStatusToggle uid={item.uid} name={item.name} status={item.status} institutionId={item.institutionId} student />
@@ -194,46 +186,25 @@ const StudentListPage = () => {
   return (
     <div className="bg-white dark:bg-gray-800 p-4 rounded-md flex-1 m-4">
       {/* TOP */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="hidden md:block text-lg font-semibold">All Students</h1>
-        <SearchBox
-          label="Search by name"
-          placeholder="Search by name…"
-          value={search}
-          onChange={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
-          className="flex-1 min-w-40 max-w-xs"
-        />
-        <FilterSelect
-          label="Class"
-          allLabel="All classes"
-          noneOption={{ value: NONE, label: "No class" }}
-          options={classOptions}
-          value={classFilter}
-          onChange={(v) => {
-            setClassChoice(v);
-            setPersistedFilter("students", "class", v);
-            setPage(1);
-          }}
-        />
-        <div className="flex items-center gap-4">
-          {(role === "institution_admin" || role === "super_admin") && (
-            <Link to="/dashboard/create-user" state={{ initialRole: "student" } satisfies CreateUserLocationState}>
-              <button
-                className="w-8 h-8 flex items-center justify-center rounded-full"
-                style={{ backgroundColor: 'var(--brand-button-bg, #0284c7)' }}
-                title="Add new student"
-                aria-label="Add new student"
-              >
-                <Plus className="w-4 h-4 text-white" />
-              </button>
-            </Link>
-          )}
-        </div>
-        <ResultCount matching={filteredData.length} total={institutionFiltered.length} page={page} singular="student" plural="students" loading={loading} />
-      </div>
+      <PeopleFilterBar
+        list={list}
+        heading="All Students"
+        singular="student"
+        plural="students"
+        loading={loading}
+        show={show}
+        extra={
+          <FilterSelect
+            label="Class"
+            allLabel="All classes"
+            noneOption={{ value: NONE, label: "No class" }}
+            options={classOptions}
+            value={list.extra}
+            onChange={list.setExtra}
+          />
+        }
+        action={isAdmin && <AddPersonLink state={{ initialRole: "student" }} label="Add new student" />}
+      />
       {/* LIST */}
       <Table columns={columns} renderRow={renderRow} data={paginatedData} loading={loading} />
       {/* PAGINATION */}

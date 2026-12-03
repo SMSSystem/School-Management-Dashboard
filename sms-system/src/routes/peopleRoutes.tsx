@@ -5,6 +5,7 @@
 import { Navigate, Route } from "react-router-dom";
 import type { Role } from "@/lib/firebase";
 import { canManage } from "@/lib/roleCapabilities";
+import { isTeacherRole } from "@/lib/departmentRequirement";
 import {
   TeacherListPage,
   SingleTeacherPage,
@@ -20,9 +21,18 @@ import {
 export function peopleRoutes(role: Role | null) {
   return (
     <>
+      {/* A teacher's users query returns students only (the rules allow no more), so the Teachers and
+          Parents lists would always be empty: the sidebar hides them (TEACHER_TEMPORARILY_HIDDEN in
+          lib/sidebarNav.ts) and a typed address is redirected (PEOPLE_LIST_FILTERS_SPEC.md, P10). */}
       <Route
         path="/dashboard/list/teachers"
-        element={<TeacherListPage />}
+        element={
+          isTeacherRole(role) ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <TeacherListPage />
+          )
+        }
       />
       <Route
         path="/dashboard/list/teachers/:id"
@@ -38,7 +48,13 @@ export function peopleRoutes(role: Role | null) {
       />
       <Route
         path="/dashboard/list/parents"
-        element={<ParentListPage />}
+        element={
+          isTeacherRole(role) ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <ParentListPage />
+          )
+        }
       />
       {/* Managing spectator accounts is an admin job; a spectator is
           redirected. */}

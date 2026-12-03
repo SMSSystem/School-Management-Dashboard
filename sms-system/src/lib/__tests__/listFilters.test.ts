@@ -27,6 +27,8 @@ import subjectBarRaw from "../../components/SubjectFilterBar.tsx?raw";
 import assignmentsRaw from "../../scenes/(dashboard)/list/assignments/index.tsx?raw";
 import examsRaw from "../../scenes/(dashboard)/list/exams/index.tsx?raw";
 import studentExamsRaw from "../../components/exam/StudentExamList.tsx?raw";
+import peopleHookRaw from "../../hooks/usePeopleListFilters.ts?raw";
+import peopleBarRaw from "../../components/PeopleFilterBar.tsx?raw";
 import { flat } from "./sourceText";
 
 // The dropdown filters and natural ordering on the list pages. The helpers are pure and
@@ -186,18 +188,20 @@ describe("the pages", () => {
   const lessons = norm(lessonNotesRaw);
 
   it("Students and Teachers filter, validate and remember their choice, and reset the page", () => {
-    expect(students).toContain(
-      "filterStudentsByClass(institutionFiltered, classFilter)",
-    );
-    expect(students).toContain('getPersistedFilter("students", "class")');
-    expect(students).toContain('setPersistedFilter("students", "class", v);');
-    expect(teachers).toContain(
-      "filterTeachersBySubject(institutionFiltered, liveSubjects, subjectFilter)",
-    );
-    expect(teachers).toContain('getPersistedFilter("teachers", "subject")');
-    for (const page of [students, teachers]) {
-      expect(page).toContain("validChoice(");
-      expect(page).toMatch(/setPersistedFilter\([^)]*\);\s*setPage\(1\);/);
+    // The pages hand their Class / Subject dropdown to the shared people filter hook
+    // (hooks/usePeopleListFilters.ts), which remembers it under the page's own key, checks it with
+    // validChoice, and goes back to page 1 on every change.
+    const hook = norm(peopleHookRaw);
+    expect(flat(students)).toContain(flat('key: "class", validIds: classIds, apply: filterStudentsByClass'));
+    expect(flat(students)).toContain(flat('usePeopleListFilters<Student>({ page: "students", rows: institutionFiltered, extra, show })'));
+    expect(flat(teachers)).toContain(flat('key: "subject"'));
+    expect(flat(teachers)).toContain(flat("filterTeachersBySubject(rows, liveSubjects, choice)"));
+    expect(flat(teachers)).toContain(flat('usePeopleListFilters<Teacher>({ page: "teachers", rows: institutionFiltered, extra, show })'));
+    expect(hook).toContain("getPersistedFilter(list, extra.key)");
+    expect(hook).toContain("validChoice(extraChoice, extra.validIds)");
+    expect(hook).toMatch(/setPersistedFilter\(list, extra\.key, v\);\s*setPage\(1\);/);
+    for (const key of ["gender", "signin", "letter"]) {
+      expect(hook).toMatch(new RegExp(`setPersistedFilter\\(list, "${key}", v\\);\\s*setPage\\(1\\);`));
     }
   });
 
@@ -372,16 +376,6 @@ describe("countLabel", () => {
 describe("the count on every list page", () => {
   const pages: [string, string, string][] = [
     [
-      "students",
-      norm(studentsRaw),
-      "matching={filteredData.length} total={institutionFiltered.length}",
-    ],
-    [
-      "teachers",
-      norm(teachersRaw),
-      "matching={filteredData.length} total={institutionFiltered.length}",
-    ],
-    [
       "subjects",
       norm(subjectsRaw),
       "matching={filteredData.length} total={institutionSubjects.length}",
@@ -396,15 +390,11 @@ describe("the count on every list page", () => {
       norm(classesRaw),
       "matching={filteredData.length} total={institutionClasses.length}",
     ],
+    // The four people lists draw their count in the shared PeopleFilterBar (checked just below).
     [
-      "parents",
-      norm(parentsRaw),
-      "matching={filteredData.length} total={institutionFiltered.length}",
-    ],
-    [
-      "spectators",
-      norm(spectatorsRaw),
-      "matching={filtered.length} total={spectators.length}",
+      "people filter bar",
+      norm(peopleBarRaw),
+      "matching={filteredData.length} total={total} page={page}",
     ],
   ];
 
@@ -416,6 +406,21 @@ describe("the count on every list page", () => {
       expect(src).toContain("page={page}");
     },
   );
+
+  it.each([
+    ["students", studentsRaw, "institutionFiltered"],
+    ["teachers", teachersRaw, "institutionFiltered"],
+    ["parents", parentsRaw, "institutionFiltered"],
+    ["spectators", spectatorsRaw, "spectators"],
+  ])("%s counts and paginates the rows the people filter hook returns", (_n, raw, rows) => {
+    // The bar's count is the hook's filteredData out of `total` (the rows the page passed in), and the
+    // pagination uses the same filteredData, so the two always agree.
+    expect(flat(raw)).toContain(flat(`rows: ${rows}`));
+    expect(flat(raw)).toContain(flat("<PeopleFilterBar list={list}"));
+    expect(flat(raw)).toContain(flat("loading={loading}"));
+    expect(flat(raw)).toContain(flat("<Pagination total={filteredData.length} page={page}"));
+    expect(norm(peopleHookRaw)).toContain("total: rows.length");
+  });
 
   it("Lesson Notes counts the filtered notes out of all loaded, and notes the 100 cap", () => {
     const lessons = norm(lessonNotesRaw);
