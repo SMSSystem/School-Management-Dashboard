@@ -70,9 +70,9 @@ describe("the letter toolbar", () => {
     expect(letterRaw).toContain('"(prefers-reduced-motion: no-preference)"');
     expect(letterRaw).toContain("box.scrollTo(");
     expect(letterRaw).not.toContain("scrollIntoView");
-    expect(css).toMatch(
-      /\.letter-filter \{\s*touch-action: pan-x;\s*scrollbar-width: thin;/,
-    );
+    expect(css).toMatch(/\.letter-filter \{\s*scrollbar-width: thin;/);
+    // pan-x would block scrolling the page up and down, and pinch-zoom, from a touch on the row.
+    expect(css).not.toContain("touch-action: pan-x");
     expect(css).toMatch(
       /@media \(pointer: coarse\) \{\s*\.letter-chip \{\s*min-width: 2\.75rem;\s*min-height: 2\.75rem;/,
     );

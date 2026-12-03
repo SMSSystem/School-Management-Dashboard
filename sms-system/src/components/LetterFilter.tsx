@@ -11,9 +11,10 @@ import { LETTERS, letterChip, moveLetterFocus } from "@/lib/peopleFilters";
 // focusable, so the arrow keys never skip unpredictably (WAI-ARIA toolbar practice). A pressed letter
 // that loses its matches because another filter changed stays pressed; the count line then says so.
 //
-// Phones: one row you swipe sideways (scroll-snap, touch-action pan-x, a thin visible scrollbar and an
+// Phones: one row you swipe sideways (scroll-snap, overscroll contained, a thin visible scrollbar and an
 // edge fade, styled by .letter-filter in src/index.css). From md up the chips wrap. Targets are 44 px
-// on a touch screen. The pressed chip is scrolled into view, smoothly only without reduced motion.
+// on a touch screen. No touch-action is set, so a finger on the row can still scroll the page up and down and
+// pinch-zoom. The pressed chip is scrolled into view, smoothly only without reduced motion.
 
 const CHIPS = [ALL, ...LETTERS];
 

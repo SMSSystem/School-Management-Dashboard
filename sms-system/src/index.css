@@ -501,7 +501,6 @@ html:has(dialog[open]:modal) {
    and the far edge fades out. A finger gets 44 px targets; a mouse 36 px. Sizes are in rem and follow the dialogs'
    fluid unit, so they grow on very wide screens. From md up the row wraps and nothing scrolls or fades. */
 .letter-filter {
-  touch-action: pan-x;
   scrollbar-width: thin;
 }
 .letter-filter[data-more="true"] {
@@ -530,7 +529,6 @@ html:has(dialog[open]:modal) {
 @media (min-width: 768px) {
   .letter-filter,
   .letter-filter[data-more="true"] {
-    touch-action: auto;
     -webkit-mask-image: none;
     mask-image: none;
   }
