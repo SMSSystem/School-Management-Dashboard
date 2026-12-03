@@ -1,6 +1,6 @@
 # People List Filters: Spec
 
-> **Status (2026-12-03): designed, not built.** The owner made decisions P1–P12 (section 2) on 2026-12-03. The work ships as three pull requests (section 11).
+> **Status (2026-12-03): PR A built** (the filter bar and stacked filters, section 16); PR B (gender for every role) and PR C (tours) not started. The owner made decisions P1–P12 (section 2) on 2026-12-03. The spec was merged as SMS-057 (#146). The work ships as three pull requests (section 11).
 > **Base:** app v2.73.1. Where this spec says "today", it means the app as of that version.
 > **Scope of this document:** what the filters do and why, for every role, plus the accessibility contract, the read cost, the tours and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -48,7 +48,7 @@ Each page holds its own copy of the same steps: map users to rows, filter, searc
 | P7 | A **Clear all filters** button. Choices are **remembered for the browser session**. Filters are not kept in the URL, and chips show no counts; both are in BACKLOG. |
 | P8 | super_admin sees empty Students, Teachers and Parents lists today (section 9.1). That is **out of scope**: it is logged in ISSUES_AND_GAPS, and the new filter bar and tour are hidden there. |
 | P9 | The Signed in filter is for **admins only**: institution_admin on all four pages, and super_admin on Spectators. |
-| P10 | **Teachers and Parents are taken out of teachers' sidebar**, with a route guard. A teacher's users query returns students only, so those lists are always empty for teachers. |
+| P10 | **Teachers and Parents are taken out of teachers' sidebar**, with a route guard. A teacher's users query returns students only, so those lists are always empty for teachers. The sidebar part already existed (`TEACHER_TEMPORARILY_HIDDEN`, commit `2773a8c`, ISSUES #60); PR A adds the route guard. |
 | P11 | People-page tours start **only from a "Take a tour" button**, as on Schedule and Lesson Plans. |
 | P12 | **Three pull requests.** A adds the filters, B adds gender for every role, C adds the tours (section 11). |
 
@@ -130,7 +130,7 @@ Chip rules:
 4. search;
 5. letter.
 
-It then sorts with `naturalCompare` (`src/lib/sortByName.ts`), so "Grade 10" sorts after "Grade 9" in the same way as the rest of the app. Search still matches `name` only, case-insensitively. Matching email as well is in BACKLOG; it is the owner's call.
+It then sorts in **plain A–Z order** of the displayed name with `byName` (`src/lib/sortByName.ts`). People lists keep `localeCompare`, not `naturalCompare`, as ISSUES #55 decided (owner, 2026-12-03); natural order is for classes, houses and subjects. Search still matches `name` only, case-insensitively. Matching email as well is in BACKLOG; it is the owner's call.
 
 `ResultCount`'s `total` stays the whole list before any filter, and `matching` is the length after all of them.
 
@@ -160,8 +160,8 @@ It then sorts with `naturalCompare` (`src/lib/sortByName.ts`), so "Grade 10" sor
 - **Signed in** is admin-only (P9). For other roles its control is not drawn and its remembered value is ignored.
 - Row action buttons are unchanged: edit, status, session reset, login email and delete still render only for institution_admin and super_admin.
 - **P10 in detail:**
-  - Remove the Teachers and Parents items for `senior_teacher` and `regular_teacher` in `src/lib/sidebarNav.ts`.
-  - Guard both routes in `src/routes/peopleRoutes.tsx`, the same way the Spectators route is guarded. Teacher roles get `<Navigate to="/dashboard" replace />`.
+  - The Teachers and Parents items are already hidden from `senior_teacher` and `regular_teacher` in `src/lib/sidebarNav.ts` (`TEACHER_TEMPORARILY_HIDDEN`, commit `2773a8c`). Nothing changes there.
+  - PR A guards both routes in `src/routes/peopleRoutes.tsx` with `isTeacherRole(role)` (`src/lib/departmentRequirement.ts`). Teacher roles get `<Navigate to="/dashboard" replace />`. The detail routes (`/dashboard/list/teachers/:id`) stay open.
   - A typed URL must not show an empty page that looks broken.
   - The senior-teacher rule that allows reading department colleagues (`firestore.rules`) stays. It serves the Schedule page, not these lists.
 
@@ -173,7 +173,7 @@ Rows from top to bottom:
 
 1. **Heading.** "All Students" and so on. Today it is `hidden md:block`, which leaves phones with no heading at all, for screen readers too. Make it visible at every width, or at least `sr-only` below `md`.
 2. **Search box.** The existing `SearchBox`, full width on phones, with a maximum width from `md` up.
-3. **Dropdowns.** The extra dropdown, Gender and Signed in, using the existing `FilterSelect`. On phones they sit in a two-column grid. From `md` up they run inline and wrap. The "+" add button (admin) sits at the end of this row.
+3. **Dropdowns.** The extra dropdown, Gender and Signed in, using the existing `FilterSelect`. On phones they sit in a two-column grid. From `md` up they run inline and wrap. The "+" add link (admin) sits beside the search box. It is the shared `AddPersonLink`: one link styled as a 44 px round button, replacing the old `<Link><button>` nesting.
 4. **Letter chips.** Section 7.2.
 5. **Count line and Clear all filters.** `ResultCount` on the left, the button on the right, wrapping on narrow screens.
 
@@ -181,7 +181,8 @@ Then come the table and the pagination, as today.
 
 New components:
 
-- `src/components/PeopleFilterBar.tsx` draws rows 2 to 5. Each page passes its extra dropdown into a slot, and passes which filters to show.
+- `src/components/PeopleFilterBar.tsx` draws rows 1 to 5. Each page passes its extra dropdown and its "+" link into slots, and passes which filters to show.
+- `src/components/AddPersonLink.tsx` is the "+" link.
 - `src/components/LetterFilter.tsx` draws the chips.
 - `src/hooks/usePeopleListFilters.ts` holds the state for search, extra dropdown, gender, sign-in and letter, the remembered values, the page reset, `filtered`, `activeCount`, `enabledLetters` and `clearAll()`. It replaces the copied pipeline in all four pages.
 
@@ -330,7 +331,7 @@ Each PR follows `docs/VERSIONING.md`:
 
 ## 12. Code cohesion
 
-- **Reuse before adding.** Use `FilterSelect`, `SearchBox`, `ResultCount`, `Table`, `Pagination` and `PersonCell`; `ALL`, `NONE`, `validChoice` and `countLabel` from `listFilters.ts`; `filterPersistence.ts`, `loginLinkState`, `firstNameOf`, `naturalCompare` and `pageTourStep`.
+- **Reuse before adding.** Use `FilterSelect`, `SearchBox`, `ResultCount`, `Table`, `Pagination` and `PersonCell`; `ALL`, `NONE`, `validChoice` and `countLabel` from `listFilters.ts`; `filterPersistence.ts`, `loginLinkState`, `firstNameOf`, `byName` and `pageTourStep`.
 - **One pipeline.** After PR A, no people page filters, searches or sorts on its own; they all go through `usePeopleListFilters`.
 - **Pure logic in `lib/`, drawing in `components/`.** `peopleFilters.ts` imports no React or Firebase.
 - **File headers say why.** `peopleFilters.ts` explains that everything runs on loaded rows at no read cost, and what "signed in" means. `LetterFilter.tsx` explains the keyboard model and why disabled letters stay focusable. The hook lists its persistence keys.
@@ -357,7 +358,7 @@ Each PR follows `docs/VERSIONING.md`:
   - `signInOf` with true, false and missing;
   - `initialOf` with an accented first letter, a leading honorific, an empty `firstName`, a digit and a non-Latin name (giving `#`);
   - `lettersWithMatches` ignores the letter filter itself;
-  - `naturalCompare` order.
+  - plain A–Z order (`byName`).
 - `usePeopleListFilters`:
   - remembered values are restored;
   - `validChoice` fallbacks;
@@ -408,3 +409,33 @@ Each PR follows `docs/VERSIONING.md`:
 - A rule that checks gender values on `users` writes (section 4).
 - Parents and Spectators name cells on the shared `PersonCell`.
 - A "Prefer not to say" gender value. This would need head counts, imports, rules and seeds to learn a third value. It was considered and not chosen (P2).
+
+## 16. As built: PR A (2026-12-03)
+
+- **Files:**
+  - `src/lib/peopleFilters.ts` holds the pure rules.
+  - `src/hooks/usePeopleListFilters.ts` holds the state, persistence and pagination.
+  - `src/components/PeopleFilterBar.tsx`, `src/components/LetterFilter.tsx` and `src/components/AddPersonLink.tsx` draw them.
+  - `.letter-filter` and `.letter-chip` styles are in `src/index.css`.
+- **Sign-in on rows:**
+  - Students, Teachers and Parents rows carry the badge state (`loginState` from `loginLinkState`). `signInOf` reads it, so "sent" and "not sent" both count as "Not signed in yet".
+  - Spectator rows carry the raw `mustChangePassword`.
+  - Parents rows now map it, for the filter only; there is still no badge.
+- **First names:**
+  - Teachers rows now carry `firstName`.
+  - Spectator rows (`useSpectators`) do too.
+- **Which filters show:**
+  - Signed in is shown when `canManage(role)` is true.
+  - Gender is shown only on Students.
+  - For super_admin, the new filters are hidden on Students, Teachers and Parents (P8). Search and the Class or Subject dropdown stay.
+- **Small departures from section 7.2:**
+  - Pressing the pressed letter again returns to All.
+  - The edge fade shows only while chips are hidden past the right edge (`data-more`).
+  - The row scrolls itself sideways with `scrollTo`, never `scrollIntoView`, so the page never jumps.
+- **Tests:**
+  - New: `peopleFilters.test.ts` (rules) and `peopleFilterBar.test.ts` (rendered toolbar and link, source checks, the redirect).
+  - Re-pinned with the same checks:
+    - `listFilters.test.ts`: persistence and the count moved to the hook and the bar.
+    - `searchBox.test.ts`: the bar holds the box and the placeholder.
+    - `spectatorPages.test.ts`: the "+" is `AddPersonLink`.
+    - `routeTable.test.ts`: teachers and parents are now 'guarded'.

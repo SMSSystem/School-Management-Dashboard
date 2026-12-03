@@ -128,6 +128,20 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it does not block anyone, and the landing page is not live yet.
 - **Starts when:** before the landing page goes live (it is on the launch checklist in `docs/miscellaneous-specs/LANDING_PAGE_SPEC.md`).
 
+## People lists
+
+### Filters left for later
+
+- **What:** decided-later items from [`PEOPLE_LIST_FILTERS_SPEC.md`](miscellaneous-specs/PEOPLE_LIST_FILTERS_SPEC.md) section 15:
+  - filters kept in the page URL (bookmarks, Back and Forward);
+  - a count on each letter chip;
+  - search that also matches email;
+  - an institution picker so super_admin can use the Students, Teachers and Parents lists (today they are empty: institution `"*"`);
+  - a rule that checks gender values on `users` writes;
+  - Parents and Spectators name cells on the shared `PersonCell`.
+- **Why it waits:** the owner kept PR A to the agreed filters (P7, P8); each item above is its own decision.
+- **Starts when:** the owner picks one, or after PR B and PR C ship.
+
 ## Schedule and timetable
 
 ### Personal timetables to print, download and share
