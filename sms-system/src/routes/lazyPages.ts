@@ -27,7 +27,8 @@ const load = {
   ExamTakePage: () => import("@/scenes/(dashboard)/list/exams/take"),
   ExamResultsPage: () => import("@/scenes/(dashboard)/list/exams/results"),
   AssignmentListPage: () => import("@/scenes/(dashboard)/list/assignments"),
-  AssignmentDetailPage: () => import("@/scenes/(dashboard)/list/assignments/[id]"),
+  AssignmentDetailPage: () =>
+    import("@/scenes/(dashboard)/list/assignments/[id]"),
   ResultListPage: () => import("@/scenes/(dashboard)/list/results"),
   EventListPage: () => import("@/scenes/(dashboard)/list/events"),
   AnnouncementListPage: () => import("@/scenes/(dashboard)/list/announcements"),
@@ -37,41 +38,56 @@ const load = {
   ProfilePage: () => import("@/scenes/(dashboard)/profile"),
   SettingsPage: () => import("@/scenes/(dashboard)/settings"),
   RegistrationInstitutionPickerPage: () => import("@/scenes/(auth)/register"),
-  StudentRegistrationFormPage: () => import("@/scenes/(auth)/register/[institutionId]"),
+  StudentRegistrationFormPage: () =>
+    import("@/scenes/(auth)/register/[institutionId]"),
+  ForgotPasswordPage: () => import("@/scenes/(auth)/forgot-password"),
+  PasswordChangeLinkPage: () => import("@/scenes/(auth)/password-change-link"),
   AdminPage: () => import("@/scenes/(dashboard)/admin"),
   SpectatorPage: () => import("@/scenes/(dashboard)/spectator"),
   SuperAdminPage: () => import("@/scenes/(dashboard)/super-admin"),
-  SuperAdminCreateUserPage: () => import("@/scenes/(dashboard)/super-admin/create-user"),
+  SuperAdminCreateUserPage: () =>
+    import("@/scenes/(dashboard)/super-admin/create-user"),
   AuditLogPage: () => import("@/scenes/(dashboard)/admin/audit-log"),
-  OnboardInstitutionPage: () => import("@/scenes/(dashboard)/super-admin/onboard-institution"),
-  ManageAdminsPage: () => import("@/scenes/(dashboard)/super-admin/manage-admins"),
+  OnboardInstitutionPage: () =>
+    import("@/scenes/(dashboard)/super-admin/onboard-institution"),
+  ManageAdminsPage: () =>
+    import("@/scenes/(dashboard)/super-admin/manage-admins"),
   SeniorTeacherPage: () => import("@/scenes/(dashboard)/senior-teacher"),
   RegularTeacherPage: () => import("@/scenes/(dashboard)/regular-teacher"),
   StudentPage: () => import("@/scenes/(dashboard)/student"),
   ParentPage: () => import("@/scenes/(dashboard)/parent"),
   SchedulePage: () => import("@/scenes/(dashboard)/schedule"),
   AcademicCalendarPage: () => import("@/scenes/(dashboard)/academic-calendar"),
-  GeneralAttendanceRegisterPage: () => import("@/scenes/(dashboard)/attendance/general"),
+  GeneralAttendanceRegisterPage: () =>
+    import("@/scenes/(dashboard)/attendance/general"),
   MyAttendancePage: () => import("@/scenes/(dashboard)/attendance/my"),
   ChildAttendancePage: () => import("@/scenes/(dashboard)/attendance/child"),
-  SubjectAttendancePage: () => import("@/scenes/(dashboard)/attendance/subject"),
-  BackfillStudentClassesPage: () => import("@/scenes/(dashboard)/admin/backfill-student-classes"),
+  SubjectAttendancePage: () =>
+    import("@/scenes/(dashboard)/attendance/subject"),
+  BackfillStudentClassesPage: () =>
+    import("@/scenes/(dashboard)/admin/backfill-student-classes"),
   BrandSettingsPage: () => import("@/scenes/(dashboard)/brand-settings"),
-  InstitutionProfilePage: () => import("@/scenes/(dashboard)/institution-profile"),
+  InstitutionProfilePage: () =>
+    import("@/scenes/(dashboard)/institution-profile"),
   HousesListPage: () => import("@/scenes/(dashboard)/list/houses"),
   HouseDetailPage: () => import("@/scenes/(dashboard)/list/houses/[id]"),
   ClassDetailPage: () => import("@/scenes/(dashboard)/list/classes/[id]"),
   SubjectDetailPage: () => import("@/scenes/(dashboard)/list/subjects/[id]"),
   TermDetailPage: () => import("@/scenes/(dashboard)/list/terms/[id]"),
-  ReportCardCommentsPage: () => import("@/scenes/(dashboard)/report-card-comments"),
-  RebuildAttendanceSummariesPage: () => import("@/scenes/(dashboard)/admin/rebuild-attendance-summaries"),
+  ReportCardCommentsPage: () =>
+    import("@/scenes/(dashboard)/report-card-comments"),
+  RebuildAttendanceSummariesPage: () =>
+    import("@/scenes/(dashboard)/admin/rebuild-attendance-summaries"),
   ReportCardsPage: () => import("@/scenes/(dashboard)/report-cards"),
   ProgressReportsPage: () => import("@/scenes/(dashboard)/progress-reports"),
-  AttendanceGridsheetPage: () => import("@/scenes/(dashboard)/attendance/gridsheet"),
+  AttendanceGridsheetPage: () =>
+    import("@/scenes/(dashboard)/attendance/gridsheet"),
   ReportBuilderPage: () => import("@/scenes/(dashboard)/reports/builder"),
   GradebookPage: () => import("@/scenes/(dashboard)/list/gradebook"),
-  GradeEntryTrackingPage: () => import("@/scenes/(dashboard)/admin/grade-entry-tracking"),
-  DisciplinaryActionsPage: () => import("@/scenes/(dashboard)/disciplinary-actions"),
+  GradeEntryTrackingPage: () =>
+    import("@/scenes/(dashboard)/admin/grade-entry-tracking"),
+  DisciplinaryActionsPage: () =>
+    import("@/scenes/(dashboard)/disciplinary-actions"),
   RegistrationReviewPage: () => import("@/scenes/(dashboard)/registrations"),
   ImportPage: () => import("@/scenes/(dashboard)/import"),
   RubricsListPage: () => import("@/scenes/(dashboard)/list/rubrics"),
@@ -79,7 +95,8 @@ const load = {
   LessonPlansPage: () => import("@/scenes/(dashboard)/lesson-plans"),
   LessonPlanDetailPage: () => import("@/scenes/(dashboard)/lesson-plans/[id]"),
   LessonPlanEditorPage: () => import("@/scenes/(dashboard)/lesson-plans/edit"),
-  LessonPlanTemplatePage: () => import("@/scenes/(dashboard)/lesson-plans/template"),
+  LessonPlanTemplatePage: () =>
+    import("@/scenes/(dashboard)/lesson-plans/template"),
   OutdatedPlansPage: () => import("@/scenes/(dashboard)/lesson-plans/outdated"),
 };
 
@@ -107,8 +124,14 @@ export const FeedbackCommentListPage = lazy(load.FeedbackCommentListPage);
 export const DepartmentListPage = lazy(load.DepartmentListPage);
 export const ProfilePage = lazy(load.ProfilePage);
 export const SettingsPage = lazy(load.SettingsPage);
-export const RegistrationInstitutionPickerPage = lazy(load.RegistrationInstitutionPickerPage);
-export const StudentRegistrationFormPage = lazy(load.StudentRegistrationFormPage);
+export const RegistrationInstitutionPickerPage = lazy(
+  load.RegistrationInstitutionPickerPage,
+);
+export const StudentRegistrationFormPage = lazy(
+  load.StudentRegistrationFormPage,
+);
+export const ForgotPasswordPage = lazy(load.ForgotPasswordPage);
+export const PasswordChangeLinkPage = lazy(load.PasswordChangeLinkPage);
 export const AdminPage = lazy(load.AdminPage);
 export const SpectatorPage = lazy(load.SpectatorPage);
 export const SuperAdminPage = lazy(load.SuperAdminPage);
@@ -122,7 +145,9 @@ export const StudentPage = lazy(load.StudentPage);
 export const ParentPage = lazy(load.ParentPage);
 export const SchedulePage = lazy(load.SchedulePage);
 export const AcademicCalendarPage = lazy(load.AcademicCalendarPage);
-export const GeneralAttendanceRegisterPage = lazy(load.GeneralAttendanceRegisterPage);
+export const GeneralAttendanceRegisterPage = lazy(
+  load.GeneralAttendanceRegisterPage,
+);
 export const MyAttendancePage = lazy(load.MyAttendancePage);
 export const ChildAttendancePage = lazy(load.ChildAttendancePage);
 export const SubjectAttendancePage = lazy(load.SubjectAttendancePage);
@@ -135,7 +160,9 @@ export const ClassDetailPage = lazy(load.ClassDetailPage);
 export const SubjectDetailPage = lazy(load.SubjectDetailPage);
 export const TermDetailPage = lazy(load.TermDetailPage);
 export const ReportCardCommentsPage = lazy(load.ReportCardCommentsPage);
-export const RebuildAttendanceSummariesPage = lazy(load.RebuildAttendanceSummariesPage);
+export const RebuildAttendanceSummariesPage = lazy(
+  load.RebuildAttendanceSummariesPage,
+);
 export const ReportCardsPage = lazy(load.ReportCardsPage);
 export const ProgressReportsPage = lazy(load.ProgressReportsPage);
 export const AttendanceGridsheetPage = lazy(load.AttendanceGridsheetPage);
@@ -194,7 +221,8 @@ const ROUTE_LOADERS = {
   "/dashboard/attendance/subject": load.SubjectAttendancePage,
   "/dashboard/attendance/gridsheet": load.AttendanceGridsheetPage,
   "/dashboard/admin/backfill-student-classes": load.BackfillStudentClassesPage,
-  "/dashboard/admin/rebuild-attendance-summaries": load.RebuildAttendanceSummariesPage,
+  "/dashboard/admin/rebuild-attendance-summaries":
+    load.RebuildAttendanceSummariesPage,
   "/dashboard/admin/grade-entry-tracking": load.GradeEntryTrackingPage,
   "/dashboard/brand-settings": load.BrandSettingsPage,
   "/dashboard/institution-profile": load.InstitutionProfilePage,
@@ -209,7 +237,10 @@ const prefetchRoute = createPrefetcher(ROUTE_LOADERS);
 // register opened for the first time during an outage would fail. Unlike the sidebar prefetch this ignores
 // Save-Data: without the code the register can't open offline at all. Costs no Firebase reads.
 export function preloadRegisterPages(): void {
-  for (const loader of [load.GeneralAttendanceRegisterPage, load.SubjectAttendancePage]) {
+  for (const loader of [
+    load.GeneralAttendanceRegisterPage,
+    load.SubjectAttendancePage,
+  ]) {
     loader().catch(() => {
       // Opening the page later loads it again, or reports the problem.
     });

@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.76.2 · **Last updated:** 2026-12-04
+**Current version:** v2.77.0 · **Last updated:** 2026-12-04
 
 ## Unreleased
 
@@ -10,8 +10,28 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.76.2"></a>
+<a id="v2.77.0"></a>
 <details open>
+<summary><strong>v2.77.0</strong> · 2026-12-04 · Forgot Password Public Pages</summary>
+
+**Added**
+
+- A "Forgot password?" link on the sign-in page, and a page where a person asks their school for a link to choose a new password. Both stay hidden until a school turns password requests on, which arrives in the next update.
+- The page that opens from the change-password email: the person confirms the account, chooses a new password and goes back to sign in with their school picked.
+
+**Security**
+
+- The request page never says whether an account exists, the one-time code is removed from the address bar at once, and the new public request is limited in size, one per address, and refused while one is already open.
+
+**Deploy notes**
+
+- Run `firebase deploy --only firestore:rules` before the app goes live.
+- After the app is live, in the Firebase console set the password-reset email's action URL to `https://<production domain>/password/change`, turn on email enumeration protection, and check the email's wording and sender.
+
+</details>
+
+<a id="v2.76.2"></a>
+<details>
 <summary><strong>v2.76.2</strong> · 2026-12-04 · Shared Password Rule and School Sign-in Address</summary>
 
 **Changed**

@@ -56,7 +56,31 @@
 6. After 3 failed sign-in attempts (wrong password/email, tracked across
    "← Back" → "Login" round-trips within the same visit), a "Forgot
    password? Contact your administrator." hint appears below the form.
-   There is no self-service password reset.
+7. **Forgot password** (from v2.77.0; ISSUES_AND_GAPS #90). When the
+   selected institution's directory entry has `forgotPasswordOpen: true`,
+   a **Forgot password?** link appears:
+   - in the Password row, or under the email in first-login mode;
+   - in place of the 3-failure hint, which then reads "Forgot your
+     password? Ask for a change".
+
+   The link opens `/password/forgot/<institution id>`, carrying the typed
+   email in router state, never in the address. Platform Administration
+   shows "Platform administrators: contact the platform owner." instead.
+   When the switch is off (the default), no link shows and the hint keeps
+   saying "Contact your administrator".
+
+   - **`/password/forgot`** asks for the institution, the email and an
+     optional note. It then shows a "Before you continue" panel with an
+     "I understand" tick, and ends on the same neutral "Request received"
+     message whatever happened, so it never says whether an account
+     exists. The request is written to
+     `institutions/{id}/password_requests/{email}` (see
+     `docs/firebase/firebase-rules.md`).
+   - **`/password/change`** is the page Firebase's change-link email opens
+     (the console's action URL). It removes the one-time code from the
+     address bar, asks "Change the password for <email>?" and takes the
+     new password. It marks the school's request `changed`, then links
+     back to `/login/<institution id>`. Nobody is signed in by it.
 
 ---
 
@@ -504,7 +528,8 @@ boolean, computed once per render:
 ```ts
 const isAuthRoute =
   location.pathname.startsWith("/login") ||
-  location.pathname.startsWith("/register");
+  location.pathname.startsWith("/register") ||
+  location.pathname.startsWith("/password");
 ```
 
 When `isAuthRoute` is true, `App()` renders a _separate_, small `<Routes>`
@@ -636,6 +661,14 @@ scripts:
       straight to `/dashboard`, no mismatch check fires.
 - [ ] **New institution created via the onboarding wizard:** immediately
       selectable on `/login`, no manual directory-toggle visit needed.
+- [ ] **Forgot password, switch off (default):** no link in the Password
+      row; after 3 failures the hint says "Contact your administrator".
+- [ ] **Forgot password, switch on:** the link shows in the Password row
+      (under the email in first-login mode) and in the 3-failure hint, and
+      it carries the typed email to `/password/forgot/<id>`. Platform
+      Administration shows the "contact the platform owner" text.
+- [ ] **`/password/change` with no or a bad code:** shows "This link has
+      expired or has already been used", and the address bar has no query.
 - [ ] **`/login/<institution id>`:** opens the form with that institution
       picked; Back goes to `/login`. An unknown id opens the form with
       nothing picked.

@@ -49,7 +49,11 @@ export const INSTITUTION_TREE = {
     grades: {},
     accommodations: {},
   },
-  assignments: { submissions: { attempts: {} }, submissionTombstones: {}, rubric: {} },
+  assignments: {
+    submissions: { attempts: {} },
+    submissionTombstones: {},
+    rubric: {},
+  },
   rubrics: { file: {} },
   results: {},
   feedback_comments: {},
@@ -66,6 +70,7 @@ export const INSTITUTION_TREE = {
   progressReports: {},
   disciplinaryActions: {},
   enrollmentRegistrations: {},
+  password_requests: {},
 };
 
 /** The subcollections of a user document (the document is deleted with `users`). */

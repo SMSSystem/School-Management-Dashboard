@@ -27,6 +27,8 @@ describe("the no-JavaScript notice", () => {
   it("is there, and says what to do", () => {
     expect(noscript).toContain("JavaScript Required");
     expect(noscript).toContain("enable JavaScript");
+    // The forgot-password pages need JavaScript too, so the notice says where to turn instead.
+    expect(noscript).toContain("Forgot your password? Contact your school");
   });
 
   it("has a dark version that follows the device, and the page tells the browser both are supported", () => {

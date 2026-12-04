@@ -17,6 +17,19 @@ Rationale for indexes that aren't self-explanatory from their field list alone. 
 
 Holds an institution's own EmailJS ids for first-login emails (`INSTITUTION_LOGIN_EMAILS_SPEC.md`, MVP status). Readable by that institution's `institution_admin` and by `super_admin`; **no client writes** (`allow write: if false`), so the document is created in the Firebase console. `users/{uid}.credentialsEmailedAt` and `credentialsEmailCount` are written by an institution admin through the existing admin `update` clause; the owner allow-list does not list them, so a user cannot reset their own cooldown.
 
+## Forgot-password requests (`institutions/{id}/password_requests/{email}`)
+
+The second write a signed-out visitor can make, after `enrollmentRegistrations` (ISSUES_AND_GAPS #90).
+
+- **The document id is the normalised email address**, so each person has one request per institution. Firestore itself refuses reserved ids such as `__x__` before the rules run.
+- **Create:**
+  - Only while the institution's `registration_directory/{id}.forgotPasswordOpen` is `true`. That is one billed `get()` per write.
+  - Only with exactly `institutionId`, `email`, `note` (at most 200 characters), `status: 'requested'` and `requestedAt == request.time`.
+- **No stored expiry.** A request is expired once `requestedAt` is more than 7 days old: a browser cannot write exactly "server time + 7 days", so the rules compute it.
+- **Asking again** replaces the document only when the old request is expired, or is `rejected`, `changed` or `notified` and was made more than an hour ago (the hour counts from `requestedAt`, not from when the request closed). An open request (`requested`, `approved`) cannot be overwritten.
+- **The change-link page** may move an `approved` request to `changed` with `changedAt == request.time` and nothing else. Anyone who knows the address could do the same; all it does is let an administrator send a "was this you?" notice to the real owner.
+- **Until the Password requests page ships (PR C)**, no client can read or delete these documents. The administrator's read, approve, reject and delete clauses and the indexes arrive with it.
+
 ## Lesson note files (`lessonNotes/{id}` and `lessonNotes/{id}/attachment/{fileId}`)
 
 A note can hold up to 12 files (`LESSON_NOTE_12_FILES_SPEC.md`). The note carries `attachments` (each file's metadata) and `attachmentIds` (the file document ids); both or neither, at most 12, equal length; a note needs neither a file nor a link. Each file is its own `attachment/{fileId}` document, writable only when `fileId` is in the note's `attachmentIds` after the write (`getAfter()`); a note with no list allows only `data` (the one file an older note had). The rules accept both shapes, so deploy them before the app and the migration script.
