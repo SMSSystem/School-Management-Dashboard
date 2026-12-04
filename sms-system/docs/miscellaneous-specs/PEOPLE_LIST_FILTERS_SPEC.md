@@ -1,6 +1,6 @@
 # People List Filters: Spec
 
-> **Status (2026-12-03): PR A merged** as SMS-058 (#147, v2.74.0; section 16). **PR B merged** as SMS-059 (#148, v2.75.0; section 17). **PR C built** (tours, the people-list e2e spec and the cross-browser run, section 18). The owner made decisions P1–P12 (section 2) on 2026-12-03. The spec was merged as SMS-057 (#146). The work ships as three pull requests (section 11).
+> **Status (2026-12-03): PR A merged** as SMS-058 (#147, v2.74.0; section 16). **PR B merged** as SMS-059 (#148, v2.75.0; section 17). **PR C opened** as SMS-060 (v2.76.0; tours, the people-list e2e spec and the cross-browser run, section 18). The owner made decisions P1–P12 (section 2) on 2026-12-03. The spec was merged as SMS-057 (#146). The work ships as three pull requests (section 11).
 > **Base:** app v2.73.1. Where this spec says "today", it means the app as of that version.
 > **Scope of this document:** what the filters do and why, for every role, plus the accessibility contract, the read cost, the tours and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
