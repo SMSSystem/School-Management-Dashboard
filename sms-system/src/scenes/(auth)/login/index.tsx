@@ -1,18 +1,47 @@
-import { Dispatch, FormEvent, SetStateAction, useEffect, useMemo, useState } from "react";
+import {
+  Dispatch,
+  FormEvent,
+  SetStateAction,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { FirebaseError } from "firebase/app";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { onLoadError } from "@/lib/reportError";
-import { describeSignInFailure, isUnexplainedSignInCode } from "@/lib/signInFailure";
-import { fetchAllInstitutions, type DirectoryOption } from "@/lib/registrationDirectory";
+import {
+  describeSignInFailure,
+  isUnexplainedSignInCode,
+} from "@/lib/signInFailure";
+import {
+  fetchAllInstitutions,
+  type DirectoryOption,
+} from "@/lib/registrationDirectory";
 import {
   setPendingLoginInstitution,
   PLATFORM_ADMIN_SENTINEL,
 } from "@/lib/pendingLoginInstitution";
-import { parseInstitutionLink, parseLoginLink, type LoginLink } from "@/lib/loginEmail/loginLink";
+import {
+  parseInstitutionLink,
+  parseLoginLink,
+  type LoginLink,
+} from "@/lib/loginEmail/loginLink";
 import { defaultPasswordForLinkRole } from "@/lib/roleDefaultPasswords";
-import { ChevronDown, Eye, EyeOff, Mail, Lock, LogIn, UserPlus } from "lucide-react";
+import {
+  ChevronDown,
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  LogIn,
+  UserPlus,
+} from "lucide-react";
 import PublicPageShell from "@/components/PublicPageShell";
+import {
+  ForgotPasswordHint,
+  ForgotPasswordLink,
+} from "@/components/ForgotPasswordLink";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,24 +61,32 @@ function ChoiceView({
       {/* Card */}
       <div className="w-full max-w-105 animate-login-card">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xl px-8 py-10 sm:px-10">
-
           {/* Logo */}
           <div className="flex justify-center mb-7">
             <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
-              <img src="/logo.png" alt="School logo" className="w-12 h-12 object-contain" />
+              <img
+                src="/logo.png"
+                alt="School logo"
+                className="w-12 h-12 object-contain"
+              />
             </div>
           </div>
 
           {/* Heading */}
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold text-slate-900 leading-tight mb-1.5">Welcome</h1>
+            <h1 className="text-2xl font-bold text-slate-900 leading-tight mb-1.5">
+              Welcome
+            </h1>
             <p className="text-slate-500 text-sm">
               Sign in to an existing account, or register as a new student
             </p>
           </div>
 
           {accountNotice && (
-            <div role="alert" className="mb-5 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
+            <div
+              role="alert"
+              className="mb-5 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5"
+            >
               <p className="text-sm text-red-700">{accountNotice}</p>
             </div>
           )}
@@ -134,7 +171,11 @@ function LoginFormView({
         setLinkMode(false);
       }
       // So is a /login/:institutionId address naming one.
-      if (!link && initialInstitutionId && !list.some((i) => i.id === initialInstitutionId)) {
+      if (
+        !link &&
+        initialInstitutionId &&
+        !list.some((i) => i.id === initialInstitutionId)
+      ) {
         setSelectedInstitutionId("");
       }
     }, onLoadError("the list of institutions"));
@@ -148,11 +189,19 @@ function LoginFormView({
     if (accountNotice) setLoading(false);
   }, [accountNotice]);
 
-  const selectedInstitution = institutions.find((i) => i.id === selectedInstitutionId);
+  const selectedInstitution = institutions.find(
+    (i) => i.id === selectedInstitutionId,
+  );
+  const forgotProps = {
+    institutionId: selectedInstitutionId,
+    institution: selectedInstitution,
+    email,
+  };
 
   const validateEmail = (value: string): string | undefined => {
     if (!value.trim()) return "Email is required.";
-    if (!EMAIL_RE.test(value.trim())) return "Please enter a valid email address.";
+    if (!EMAIL_RE.test(value.trim()))
+      return "Please enter a valid email address.";
     return undefined;
   };
 
@@ -178,11 +227,16 @@ function LoginFormView({
       linkMode && link ? defaultPasswordForLinkRole(link.code) : password,
     );
     if (authError) {
-      const code = authError instanceof FirebaseError ? authError.code : undefined;
+      const code =
+        authError instanceof FirebaseError ? authError.code : undefined;
       // Only a wrong password or email says so; every other failure (too many tries, a network
       // or Firebase problem) gets its own message and does not count as a failed attempt.
       const failure = describeSignInFailure(code, linkMode);
-      if (isUnexplainedSignInCode(code)) console.warn("Sign-in failed with an unexplained error:", code ?? "(no code)");
+      if (isUnexplainedSignInCode(code))
+        console.warn(
+          "Sign-in failed with an unexplained error:",
+          code ?? "(no code)",
+        );
       if (failure.leaveLinkMode) setLinkMode(false);
       if (failure.field) setFieldErrors({ [failure.field]: failure.message });
       else setGlobalError(failure.message);
@@ -203,7 +257,11 @@ function LoginFormView({
       {/* Card */}
       <div className="w-full max-w-105 animate-login-card">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xl px-8 py-10 sm:px-10">
-          <button type="button" onClick={onBack} className="text-xs text-slate-400 hover:text-slate-600 mb-4">
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-xs text-slate-400 hover:text-slate-600 mb-4"
+          >
             ← Back
           </button>
 
@@ -224,13 +282,18 @@ function LoginFormView({
               {linkMode ? "Welcome" : "Welcome back"}
             </h1>
             <p className="text-slate-500 text-sm">
-              {linkMode ? "Enter the sign-in email address from your message." : "Sign in to the Portal"}
+              {linkMode
+                ? "Enter the sign-in email address from your message."
+                : "Sign in to the Portal"}
             </p>
           </div>
 
           <form onSubmit={onSubmit} className="space-y-5" noValidate>
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5" htmlFor="institution">
+              <label
+                className="block text-sm font-semibold text-slate-700 mb-1.5"
+                htmlFor="institution"
+              >
                 Institution
               </label>
               {/* A native <select> (the e2e login helper selects by label) made
@@ -246,7 +309,9 @@ function LoginFormView({
                   className="w-full h-11 appearance-none pl-4 pr-10 rounded-lg border border-slate-200 text-slate-900 text-sm outline-none bg-slate-50 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
                 >
                   <option value="">Select your institution</option>
-                  <option value={PLATFORM_ADMIN_SENTINEL}>Platform Administration</option>
+                  <option value={PLATFORM_ADMIN_SENTINEL}>
+                    Platform Administration
+                  </option>
                   {institutions.map((i) => (
                     <option key={i.id} value={i.id}>
                       {i.name}
@@ -264,7 +329,10 @@ function LoginFormView({
               <>
                 {/* Email */}
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5" htmlFor="email">
+                  <label
+                    className="block text-sm font-semibold text-slate-700 mb-1.5"
+                    htmlFor="email"
+                  >
                     Email Address
                   </label>
                   <div className="relative">
@@ -292,66 +360,84 @@ function LoginFormView({
                     />
                   </div>
                   {fieldErrors.email && (
-                    <p className="mt-1.5 text-xs text-red-500">{fieldErrors.email}</p>
+                    <p className="mt-1.5 text-xs text-red-500">
+                      {fieldErrors.email}
+                    </p>
+                  )}
+                  {/* First-login mode hides the password box, so the link sits under the email. */}
+                  {linkMode && (
+                    <div className="mt-1.5 flex justify-end">
+                      <ForgotPasswordLink {...forgotProps} />
+                    </div>
                   )}
                 </div>
 
                 {/* Password (hidden in first-login mode; the default is held in code, not the DOM) */}
                 {!linkMode && (
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-sm font-semibold text-slate-700" htmlFor="password">
-                      Password
-                    </label>
-                    <span className="text-xs font-medium text-slate-500 hover:text-slate-700 transition-colors cursor-default select-none">
-                      Forgot password?
-                    </span>
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label
+                        className="block text-sm font-semibold text-slate-700"
+                        htmlFor="password"
+                      >
+                        Password
+                      </label>
+                      <ForgotPasswordLink {...forgotProps} />
+                    </div>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none" />
+                      <input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        className={`w-full h-11 pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
+                          fieldErrors.password
+                            ? "border-red-400 focus:ring-2 focus:ring-red-200"
+                            : "border-slate-200 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
+                        }`}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (fieldErrors.password)
+                            setFieldErrors((p) => ({
+                              ...p,
+                              password: undefined,
+                            }));
+                        }}
+                        onBlur={() => {
+                          const err = validatePassword(password);
+                          setFieldErrors((p) => ({ ...p, password: err }));
+                        }}
+                        autoComplete="current-password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
+                      >
+                        {showPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                    {fieldErrors.password && (
+                      <p className="mt-1.5 text-xs text-red-500">
+                        {fieldErrors.password}
+                      </p>
+                    )}
                   </div>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none" />
-                    <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      className={`w-full h-11 pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
-                        fieldErrors.password
-                          ? "border-red-400 focus:ring-2 focus:ring-red-200"
-                          : "border-slate-200 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
-                      }`}
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        if (fieldErrors.password)
-                          setFieldErrors((p) => ({ ...p, password: undefined }));
-                      }}
-                      onBlur={() => {
-                        const err = validatePassword(password);
-                        setFieldErrors((p) => ({ ...p, password: err }));
-                      }}
-                      autoComplete="current-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? (
-                        <EyeOff className="w-4 h-4" />
-                      ) : (
-                        <Eye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                  {fieldErrors.password && (
-                    <p className="mt-1.5 text-xs text-red-500">{fieldErrors.password}</p>
-                  )}
-                </div>
                 )}
 
                 {(globalError ?? accountNotice) && (
                   <div className="bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
-                    <p className="text-sm text-red-700">{globalError ?? accountNotice}</p>
+                    <p className="text-sm text-red-700">
+                      {globalError ?? accountNotice}
+                    </p>
                   </div>
                 )}
 
@@ -406,11 +492,7 @@ function LoginFormView({
             )}
           </form>
 
-          {failedAttempts >= 3 && (
-            <p className="mt-5 text-xs text-center text-slate-500">
-              Forgot password? Contact your administrator.
-            </p>
-          )}
+          {failedAttempts >= 3 && <ForgotPasswordHint {...forgotProps} />}
         </div>
       </div>
     </PublicPageShell>
@@ -430,12 +512,17 @@ export default function LoginPage() {
     [linkInstitutionId, linkRole],
   );
   // /login/:institutionId (no role) opens the form with that institution picked.
-  const preselect = link || linkRole ? null : parseInstitutionLink({ institutionId: linkInstitutionId });
+  const preselect =
+    link || linkRole
+      ? null
+      : parseInstitutionLink({ institutionId: linkInstitutionId });
 
   if (view === "login" || link || preselect) {
     return (
       <LoginFormView
-        onBack={() => (link || preselect ? navigate("/login") : setView("choice"))}
+        onBack={() =>
+          link || preselect ? navigate("/login") : setView("choice")
+        }
         failedAttempts={failedAttempts}
         setFailedAttempts={setFailedAttempts}
         link={link}
@@ -443,5 +530,10 @@ export default function LoginPage() {
       />
     );
   }
-  return <ChoiceView onChooseLogin={() => setView("login")} onChooseRegister={() => navigate("/register")} />;
+  return (
+    <ChoiceView
+      onChooseLogin={() => setView("login")}
+      onChooseRegister={() => navigate("/register")}
+    />
+  );
 }

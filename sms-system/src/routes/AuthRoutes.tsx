@@ -4,7 +4,12 @@ import PageErrorBoundary from "@/components/PageErrorBoundary";
 import RouteFallback from "@/components/RouteFallback";
 import PostLoginInstitutionGate from "@/components/PostLoginInstitutionGate";
 import { useAuth } from "@/lib/AuthContext";
-import { RegistrationInstitutionPickerPage, StudentRegistrationFormPage } from "@/routes/lazyPages";
+import {
+  ForgotPasswordPage,
+  PasswordChangeLinkPage,
+  RegistrationInstitutionPickerPage,
+  StudentRegistrationFormPage,
+} from "@/routes/lazyPages";
 
 /** The sign-in and student-registration screens, shown outside the dashboard shell. */
 export default function AuthRoutes() {
@@ -18,9 +23,15 @@ export default function AuthRoutes() {
         <Routes>
           <Route path="/login" element={<PostLoginInstitutionGate />} />
           {/* Sign-in with the institution already picked (the forgot-password pages return here). */}
-          <Route path="/login/:institutionId" element={<PostLoginInstitutionGate />} />
+          <Route
+            path="/login/:institutionId"
+            element={<PostLoginInstitutionGate />}
+          />
           {/* First-login email link: institution + role code as path segments. */}
-          <Route path="/login/:institutionId/:role" element={<PostLoginInstitutionGate />} />
+          <Route
+            path="/login/:institutionId/:role"
+            element={<PostLoginInstitutionGate />}
+          />
           <Route
             path="/register"
             element={
@@ -41,6 +52,30 @@ export default function AuthRoutes() {
               )
             }
           />
+          {/* Forgot password: ask the school for a change link (signed-in visitors already have a session). */}
+          <Route
+            path="/password/forgot"
+            element={
+              !loading && user ? (
+                <Navigate to="/dashboard" replace />
+              ) : (
+                <ForgotPasswordPage />
+              )
+            }
+          />
+          <Route
+            path="/password/forgot/:institutionId"
+            element={
+              !loading && user ? (
+                <Navigate to="/dashboard" replace />
+              ) : (
+                <ForgotPasswordPage />
+              )
+            }
+          />
+          {/* Firebase's change link (the console's action URL). Open to everyone: on a shared computer the person
+              signed in may be opening someone else's link. */}
+          <Route path="/password/change" element={<PasswordChangeLinkPage />} />
         </Routes>
       </Suspense>
     </PageErrorBoundary>

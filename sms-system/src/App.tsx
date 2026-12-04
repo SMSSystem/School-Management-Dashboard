@@ -26,7 +26,9 @@ function App() {
   const isDark = useIsDark();
   const { tours, isLoading: stepsLoading } = useTourSteps(institutionId);
   const isAuthRoute =
-    location.pathname.startsWith("/login") || location.pathname.startsWith("/register");
+    location.pathname.startsWith("/login") ||
+    location.pathname.startsWith("/register") ||
+    location.pathname.startsWith("/password");
 
   if (isAuthRoute) return <AuthRoutes />;
 
@@ -36,8 +38,8 @@ function App() {
         steps={tours}
         cardComponent={TourCard}
         navigationAdapter={useReactRouterAdapter}
-        shadowRgb={isDark ? '255, 255, 255' : '0, 0, 0'}
-        shadowOpacity={isDark ? '0.15' : '0.2'}
+        shadowRgb={isDark ? "255, 255, 255" : "0, 0, 0"}
+        shadowOpacity={isDark ? "0.15" : "0.2"}
         onComplete={(tourName) => {
           if (user && tourName) markTourSeen(user.uid, tourName);
         }}
@@ -50,16 +52,16 @@ function App() {
           {import.meta.env.DEV && <DevDataModeToggle />}
           <DashboardLayout>
             <PageErrorBoundary resetKey={location.pathname}>
-            <Suspense fallback={<RouteFallback />}>
-              {/* The routes live in src/routes, one file per area; each keeps its role rule beside it. */}
-              <Routes>
-                {generalRoutes(role)}
-                {peopleRoutes(role)}
-                {academicRoutes(role)}
-                {attendanceRoutes(role)}
-                {reportingRoutes(role)}
-              </Routes>
-            </Suspense>
+              <Suspense fallback={<RouteFallback />}>
+                {/* The routes live in src/routes, one file per area; each keeps its role rule beside it. */}
+                <Routes>
+                  {generalRoutes(role)}
+                  {peopleRoutes(role)}
+                  {academicRoutes(role)}
+                  {attendanceRoutes(role)}
+                  {reportingRoutes(role)}
+                </Routes>
+              </Suspense>
             </PageErrorBoundary>
           </DashboardLayout>
         </Protected>
