@@ -486,6 +486,13 @@ Each PR follows `docs/VERSIONING.md`:
   - `lessonPlanTourTargets.test.ts` re-pinned to the button's new path, with the same checks.
   - Test page `e2e/people/` (`npm run test:e2e:people`, port 4182): 30 made-up teachers; filters stacking, `#` and dimmed letters, the letter row's keys, the tour at 375 and 1280 px and with reduced motion, axe in light and dark, 44 px chips on touch screens. 26 tests pass in Chromium, Firefox and WebKit.
   - `e2e/34-people-lists.spec.ts` (new, Chromium, production QA institution): filters stack and Clear all on Teachers; the admin walks the four tours at 375 and 1280 px with axe on `main` on the first card; a teacher is sent away from Teachers and Parents and walks the Students tour at 375 px. All four pass.
+- **Test wiring:** the main `playwright.config.ts` now ignores `people/**`, as it already ignored the dialogs and landing test pages, so `npm run test:e2e` never runs the test page without its server.
+- **axe in dark mode** runs on the test page only. e2e 34 checks the real app in light mode, on `main` only.
+- **Hand checks (2026-12-03, on the test page, no Firebase):**
+  - At 768 and 2560 px, in light and dark, the heading and Take a tour share a row, the menus and letters fit, and every tour card stays inside the screen.
+  - Keyboard only: Tab goes Take a tour, search, +, Subject, Gender, Signed in, then the letter row as one stop. Enter starts the tour. The arrow keys move through it, its buttons can be reached with Tab, and Escape ends it.
+  - Accessible names: a toolbar named "Filter by first letter"; chips with `aria-pressed`, and dimmed ones named "P, no matches" with `aria-disabled`; the count is a polite live region; the + is named "Add new teacher".
+  - Noticed, not changed: opening a tour leaves focus on the button, not in the card. This is how the shared `TourCard` works on every tour.
 - **Fallow:** `.fallowrc.json` gains two entry points for the test page (`e2e/people/harness/main.tsx`, `playwright.people.config.ts`).
 - **Noticed, not fixed:** outside `main`, axe flags the dev-only data-mode badge's select (no name; never in production builds) and a sidebar heading button in `Menu.tsx` (label-content-name-mismatch, desktop). Specs 32 to 34 check `main` only.
 - **Reads, rules, indexes:** none added. The only write is the existing `toursCompleted.<name>` flag when a tour ends. No deploy.

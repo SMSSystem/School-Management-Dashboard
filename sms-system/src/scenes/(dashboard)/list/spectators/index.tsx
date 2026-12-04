@@ -43,7 +43,8 @@ const SpectatorListPage = () => {
   const show = { gender: true, signIn: true, letters: true };
   const list = usePeopleListFilters({ page: "spectators", rows: spectators, show });
   const { filteredData, paginatedData, page, setPage } = list;
-  // "Take a tour" once the list has a row to point at (lib/peopleTourSteps.ts); never on a super admin's empty list.
+  // "Take a tour" once the list has a row to point at (lib/peopleTourSteps.ts). A super admin gets one here too: unlike
+  // their Students, Teachers and Parents lists, Spectators is not empty for them.
   const showTour = !loading && paginatedData.length > 0;
 
   const columns = isSuper

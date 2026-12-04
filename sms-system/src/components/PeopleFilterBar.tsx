@@ -60,13 +60,20 @@ export default function PeopleFilterBar<T extends PeopleRow>({
         {tour}
       </div>
       {/* The tour-people-* ids are the page tours' targets (lib/peopleTourSteps.ts). */}
-      <div ref={searchArea} id="tour-people-search-row" className="flex items-center gap-3">
-        <div id="tour-people-search" className="flex flex-1 min-w-0 md:max-w-xs">
+      <div
+        ref={searchArea}
+        id="tour-people-search-row"
+        className="flex items-center gap-3"
+      >
+        <div
+          id="tour-people-search"
+          className="flex flex-1 min-w-0 md:max-w-xs"
+        >
           <SearchBox
-          label="Search by name"
-          placeholder="Search by name…"
-          value={list.search}
-          onChange={list.setSearch}
+            label="Search by name"
+            placeholder="Search by name…"
+            value={list.search}
+            onChange={list.setSearch}
             className="flex-1 min-w-0"
           />
         </div>
@@ -78,22 +85,22 @@ export default function PeopleFilterBar<T extends PeopleRow>({
           {show.gender && (
             <div id="tour-people-gender">
               <FilterSelect
-              label="Gender"
-              allLabel="All genders"
-              options={GENDER_OPTIONS}
-              value={list.gender}
-              onChange={list.setGender}
+                label="Gender"
+                allLabel="All genders"
+                options={GENDER_OPTIONS}
+                value={list.gender}
+                onChange={list.setGender}
               />
             </div>
           )}
           {show.signIn && (
             <div id="tour-people-signin">
               <FilterSelect
-              label="Signed in"
-              allLabel="Anyone"
-              options={SIGN_IN_OPTIONS}
-              value={list.signIn}
-              onChange={list.setSignIn}
+                label="Signed in"
+                allLabel="Anyone"
+                options={SIGN_IN_OPTIONS}
+                value={list.signIn}
+                onChange={list.setSignIn}
               />
             </div>
           )}
