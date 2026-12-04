@@ -30,6 +30,10 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   exam_grade: "Exam graded",
   exam_release: "Exam scores released",
   exam_finalize: "Exam finalized",
+  password_change_link_sent: "Password change link sent",
+  password_change_request_rejected: "Password change request rejected",
+  forgot_password_opened: "Password requests opened",
+  forgot_password_closed: "Password requests closed",
 };
 
 // Account and security events: what an administrator needs to see first. Kept
@@ -44,6 +48,10 @@ export const SECURITY_EVENT_TYPES: AuditEventType[] = [
   "permission_change",
   "role_change",
   "registration_status_change",
+  "password_change_link_sent",
+  "password_change_request_rejected",
+  "forgot_password_opened",
+  "forgot_password_closed",
 ];
 
 // Routine record changes: frequent, and kept out of the security views.

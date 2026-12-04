@@ -1421,9 +1421,28 @@ service cloud.firestore {
     // is a TOP-LEVEL collection, so there is no path segment to validate
     // against the way institutionFieldMatchesPath() does for nested
     // collections; the check compares against the document ID directly.
+    //
+    // Forgot-password switch (forgotPasswordOpen, internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md 8.2):
+    // turning it on needs the institution's email settings to be enabled and to name the password-change template
+    // (decision D15), so a school can never take requests it cannot send notices for. One billed read, only when
+    // opening. Closing, and every write that leaves the field as it was, are unaffected.
     match /registration_directory/{institutionId} {
+      function changeEmailReady() {
+        let cfg = get(/databases/$(database)/documents/institutions/$(institutionId)/email_settings/config).data;
+        return cfg.get('changeTemplateId', '') is string
+          && cfg.get('changeTemplateId', '') != ''
+          && cfg.get('enabled', false) == true;
+      }
+      function forgotSwitchOk() {
+        return request.resource.data.get('forgotPasswordOpen', false) != true
+          || (resource != null && resource.data.get('forgotPasswordOpen', false) == true)
+          || changeEmailReady();
+      }
       allow read: if true;
-      allow write: if isAdminOrAbove()
+      allow create, update: if isAdminOrAbove()
+        && (isSuperAdmin() || myInstitutionId() == institutionId)
+        && forgotSwitchOk();
+      allow delete: if isAdminOrAbove()
         && (isSuperAdmin() || myInstitutionId() == institutionId);
     }
 
@@ -1480,7 +1499,9 @@ service cloud.firestore {
                  'profile_edit','attendance_edit','results_edit','comment_edit',
                  'lesson_note_edit','sign_in_email_sent',
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize',
-                 'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review'
+                 'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review',
+                 'password_change_link_sent','password_change_request_rejected',
+                 'forgot_password_opened','forgot_password_closed'
                ])
           || (isTeacher() && myInstitutionId() == institutionId
             && request.resource.data.eventType in [
@@ -3047,8 +3068,8 @@ service cloud.firestore {
     // internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, section 8.1. The second deliberate signed-out
     // write (after enrollmentRegistrations). The document id is the normalised email address, so there is one request
     // per person per institution. A request is expired once requestedAt is more than 7 days old; nothing stores an
-    // expiry. Administrator reads, decisions and deletes arrive with the Password requests page (PR C), so until then
-    // nobody can read these documents from a client.
+    // expiry. Administrators (and spectators, read-only) see requests on the Password requests page; only an
+    // administrator decides, and an institution_admin's own account can be approved by the super admin only (D9).
     match /institutions/{institutionId}/password_requests/{emailKey} {
 
       // The institution's switch on its public directory entry (decision D7): one billed read per public write.
@@ -3080,13 +3101,17 @@ service cloud.firestore {
 
       allow create: if publicRequestShape() && forgotPasswordOpen();
 
-      // Asking again replaces the whole request, but never an open one: only an expired request, or a closed one
-      // (rejected, changed or notified) made more than an hour ago. The hour counts from requestedAt, not from when the
-      // request closed. A repeat inside that window is refused, and the page shows its neutral message anyway.
+      // Asking again replaces the whole request, but never an open one: only an expired request, or a closed one more
+      // than an hour after it closed (decidedAt for a rejection, changedAt once the password was changed). A repeat
+      // inside that window is refused, and the page shows its neutral message anyway.
+      function closedOverAnHour() {
+        return (resource.data.status == 'rejected'
+                && resource.data.decidedAt + duration.value(1, 'h') < request.time)
+          || (resource.data.status in ['changed', 'notified']
+                && resource.data.changedAt + duration.value(1, 'h') < request.time);
+      }
       allow update: if publicRequestShape() && forgotPasswordOpen()
-        && (requestExpired()
-            || (resource.data.status in ['rejected', 'changed', 'notified']
-                && resource.data.requestedAt + duration.value(1, 'h') < request.time));
+        && (requestExpired() || closedOverAnHour());
 
       // The change-link page marks an approved request 'changed' after Firebase accepts the new password (decision D5).
       // Anyone who knows the address could do this too; all it can do is let the administrator send a "was this you?"
@@ -3096,6 +3121,61 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'changedAt'])
         && request.resource.data.status == 'changed'
         && request.resource.data.changedAt == request.time;
+
+      // ── Administrators ──
+      allow read: if canReadAdminData() && inMyInstitution(institutionId);
+
+      // The account an approval names: same institution, not inactive (D16), the same address as the request, and not
+      // an institution_admin unless the super admin approves (D9). One billed read per approval.
+      function targetOk() {
+        let u = get(/databases/$(database)/documents/users/$(request.resource.data.targetUid)).data;
+        return u.institutionId == institutionId
+          && u.get('status', 'active') != 'inactive'
+          && u.get('email', '') is string
+          && u.get('email', '').lower() == emailKey
+          && (isSuperAdmin() || u.role != 'institution_admin');
+      }
+
+      // Approve or reject a waiting request. Approving also stamps linkSentAt, the time Firebase was asked to email the
+      // link (the 5-minute resend wait counts from it).
+      allow update: if isAdminOrAbove() && inMyInstitution(institutionId)
+        && resource.data.status == 'requested'
+        && !requestExpired()
+        && request.resource.data.decidedBy == request.auth.uid
+        && request.resource.data.decidedAt == request.time
+        && ((request.resource.data.status == 'rejected'
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['status', 'decidedBy', 'decidedAt', 'rejectedReason'])
+              && request.resource.data.rejectedReason is string
+              && request.resource.data.rejectedReason.size() > 0
+              && request.resource.data.rejectedReason.size() <= 120)
+            || (request.resource.data.status == 'approved'
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['status', 'targetUid', 'targetName', 'targetRole', 'decidedBy', 'decidedAt',
+                             'verifiedMethod', 'linkSentAt'])
+              && request.resource.data.targetUid is string
+              && request.resource.data.targetName is string
+              && request.resource.data.targetName.size() <= 120
+              && request.resource.data.targetRole is string
+              && request.resource.data.verifiedMethod in ['phone', 'in_person', 'other']
+              && request.resource.data.linkSentAt == request.time
+              && targetOk()));
+
+      // Resend link: an approved request gets a new linkSentAt, at most every 5 minutes, and nothing else changes.
+      allow update: if isAdminOrAbove() && inMyInstitution(institutionId)
+        && resource.data.status == 'approved'
+        && !requestExpired()
+        && resource.data.linkSentAt + duration.value(5, 'm') < request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkSentAt'])
+        && request.resource.data.linkSentAt == request.time;
+
+      // The Password requests page deletes expired requests when an administrator opens it.
+      allow delete: if isAdminOrAbove() && inMyInstitution(institutionId) && requestExpired();
+    }
+
+    // The super admin's "Administrator accounts, all institutions" view (D9) lists waiting requests across institutions.
+    match /{path=**}/password_requests/{emailKey} {
+      allow read: if isSuperAdmin();
     }
 
     // No collection-group read rule is added here (unlike the §11 step 10

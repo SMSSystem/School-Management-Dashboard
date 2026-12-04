@@ -50,7 +50,11 @@ export type AuditEventType =
   | "exam_publish"
   | "exam_grade"
   | "exam_release"
-  | "exam_finalize";
+  | "exam_finalize"
+  | "password_change_link_sent"
+  | "password_change_request_rejected"
+  | "forgot_password_opened"
+  | "forgot_password_closed";
 
 export type AuditLogEntry = {
   eventType: AuditEventType;
