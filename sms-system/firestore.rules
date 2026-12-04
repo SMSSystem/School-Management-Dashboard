@@ -3043,6 +3043,61 @@ service cloud.firestore {
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
     }
 
+    // ── Forgot-password requests ────────────────────────────────────────────────
+    // internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, section 8.1. The second deliberate signed-out
+    // write (after enrollmentRegistrations). The document id is the normalised email address, so there is one request
+    // per person per institution. A request is expired once requestedAt is more than 7 days old; nothing stores an
+    // expiry. Administrator reads, decisions and deletes arrive with the Password requests page (PR C), so until then
+    // nobody can read these documents from a client.
+    match /institutions/{institutionId}/password_requests/{emailKey} {
+
+      // The institution's switch on its public directory entry (decision D7): one billed read per public write.
+      function forgotPasswordOpen() {
+        return get(/databases/$(database)/documents/registration_directory/$(institutionId))
+          .data.get('forgotPasswordOpen', false) == true;
+      }
+
+      // Exactly what /password/forgot writes. The address is checked like src/lib/passwordRequests.ts checks it.
+      function publicRequestShape() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['institutionId', 'email', 'note', 'status', 'requestedAt'])
+          && d.keys().hasOnly(['institutionId', 'email', 'note', 'status', 'requestedAt'])
+          && d.institutionId == institutionId
+          && d.email == emailKey
+          && d.email is string
+          && d.email.size() >= 5 && d.email.size() <= 254
+          && d.email == d.email.lower()
+          && d.email.matches('^[^@/\\s]+@[^@/\\s]+\\.[^@/\\s]+$')
+          && !d.email.matches('^__.*__$')
+          && d.note is string && d.note.size() <= 200
+          && d.status == 'requested'
+          && d.requestedAt == request.time;
+      }
+
+      function requestExpired() {
+        return resource.data.requestedAt + duration.value(7, 'd') < request.time;
+      }
+
+      allow create: if publicRequestShape() && forgotPasswordOpen();
+
+      // Asking again replaces the whole request, but never an open one: only an expired request, or a closed one
+      // (rejected, changed or notified) more than an hour old. A repeat inside that window is refused, and the page
+      // shows its neutral message anyway.
+      allow update: if publicRequestShape() && forgotPasswordOpen()
+        && (requestExpired()
+            || (resource.data.status in ['rejected', 'changed', 'notified']
+                && resource.data.requestedAt + duration.value(1, 'h') < request.time));
+
+      // The change-link page marks an approved request 'changed' after Firebase accepts the new password (decision D5).
+      // Anyone who knows the address could do this too; all it can do is let the administrator send a "was this you?"
+      // notice to the real owner. It cannot approve, reject or reopen anything.
+      allow update: if resource.data.status == 'approved'
+        && !requestExpired()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'changedAt'])
+        && request.resource.data.status == 'changed'
+        && request.resource.data.changedAt == request.time;
+    }
+
     // No collection-group read rule is added here (unlike the §11 step 10
     // group covering 25 legacy collections) — the review page only ever
     // queries a single institution's own nested path, never across

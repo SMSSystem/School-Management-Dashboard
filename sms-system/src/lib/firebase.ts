@@ -132,3 +132,4 @@ export * from '@/types/attendance';
 export * from '@/types/reports';
 export * from '@/types/registration';
 export * from '@/types/audit';
+export * from '@/types/passwordRequest';

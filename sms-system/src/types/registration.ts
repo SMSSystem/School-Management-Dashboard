@@ -2,9 +2,13 @@
 // Part of what src/lib/firebase.ts re-exports, so `import { X } from '@/lib/firebase'` keeps working.
 // Keep this file free of imports from firebase.ts: it holds shapes, not the Firebase app.
 
-import type { Timestamp } from 'firebase/firestore';
+import type { Timestamp } from "firebase/firestore";
 
-export type RegistrationStatus = 'pending' | 'reviewed' | 'converted' | 'rejected';
+export type RegistrationStatus =
+  | "pending"
+  | "reviewed"
+  | "converted"
+  | "rejected";
 
 export type RegistrationGuardian = {
   lastName: string;
@@ -31,7 +35,7 @@ export type EnrollmentRegistrationDocument = {
     middleName?: string;
     requestedClass: string;
     dateOfBirth: string;
-    gender: 'Male' | 'Female';
+    gender: "Male" | "Female";
     email: string;
     lastSchoolAttended?: string;
     photoDataUrl?: string; // same "data:image/...;base64,..." shape as UserPhotoDocument.dataUrl
@@ -60,7 +64,15 @@ export type RegistrationDirectoryEntry = {
   // itself infers custom-mode-ness from this being present/non-empty rather
   // than a separate flag, since it can't read institutions/{id}.calendarMode
   // directly (that doc isn't public).
-  openTimeBlocks?: { academicYearId: string; name: string; startDate: string; endDate: string }[];
+  openTimeBlocks?: {
+    academicYearId: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+  }[];
+  // Whether this institution takes forgot-password requests from its sign-in page. Absent or false means closed,
+  // the default (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, decision D7).
+  forgotPasswordOpen?: boolean;
   updatedAt: Timestamp | string;
   updatedBy: string;
 };
