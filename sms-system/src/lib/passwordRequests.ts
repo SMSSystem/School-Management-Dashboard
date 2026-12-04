@@ -125,3 +125,119 @@ export function describeActionCodeError(code: string | undefined): string {
       return "Something went wrong. Try again, or ask your school for a new link.";
   }
 }
+
+// ── The administrators' side (PR C1; spec sections 5.3 and 14.2) ──
+
+/** Resend link waits this long after the last send; the rules check the same 5 minutes against linkSentAt. */
+export const RESEND_COOLDOWN_MS = 5 * 60 * 1000;
+
+export function canResend(
+  linkSentAtMs: number | undefined,
+  nowMs: number,
+): boolean {
+  return (
+    linkSentAtMs === undefined || nowMs - linkSentAtMs > RESEND_COOLDOWN_MS
+  );
+}
+
+/** The rules cap a rejection reason at 120 characters. */
+export const REJECT_REASON_MAX = 120;
+
+export const REJECT_REASONS = [
+  "Could not confirm identity",
+  "Address is not a real mailbox: we will help in person",
+  "No matching account",
+] as const;
+
+/** The value of the reject dialog's "Other" choice, which takes the typed text instead. */
+export const OTHER_REASON = "other";
+
+/** The reason to store, or null while none is chosen. "Other" uses the typed text, trimmed and capped. */
+export function rejectReasonText(choice: string, other: string): string | null {
+  if (choice === OTHER_REASON) {
+    const text = other.replace(/\s+/g, " ").trim().slice(0, REJECT_REASON_MAX);
+    return text || null;
+  }
+  return (REJECT_REASONS as readonly string[]).includes(choice) ? choice : null;
+}
+
+export type VerifiedMethod = NonNullable<PasswordRequest["verifiedMethod"]>;
+
+export const VERIFIED_METHODS: { value: VerifiedMethod; label: string }[] = [
+  { value: "phone", label: "Phone" },
+  { value: "in_person", label: "In person" },
+  { value: "other", label: "Other" },
+];
+
+/**
+ * Why an account cannot be approved, or null if it can. The rules refuse the same cases: an inactive account (D16) and
+ * an institution_admin's own account unless the super admin approves (D9).
+ */
+export function approveBlockReason(
+  target: { role?: string; status?: string },
+  actorRole: string | null | undefined,
+): string | null {
+  if (target.status === "inactive") return "This account is inactive.";
+  if (target.role === "institution_admin" && actorRole !== "super_admin")
+    return "Only the platform owner can approve requests for administrator accounts.";
+  return null;
+}
+
+export type RequestTab = "waiting" | "sent" | "changed" | "done";
+
+export const REQUEST_TABS: {
+  id: RequestTab;
+  label: string;
+  statuses: PasswordRequestStatus[];
+}[] = [
+  { id: "waiting", label: "Waiting", statuses: ["requested"] },
+  { id: "sent", label: "Link sent", statuses: ["approved"] },
+  { id: "changed", label: "Changed", statuses: ["changed"] },
+  { id: "done", label: "Done", statuses: ["notified", "rejected"] },
+];
+
+export function requestTab(status: PasswordRequestStatus): RequestTab {
+  return REQUEST_TABS.find((t) => t.statuses.includes(status))?.id ?? "waiting";
+}
+
+/** Where the change-link page's "Go to sign in" leads: the school's own sign-in page (parseContinueUrl reads it back). */
+export function changeLinkContinueUrl(
+  appUrl: string,
+  institutionId: string,
+): string {
+  return `${appUrl.replace(/\/+$/, "")}/login/${encodeURIComponent(institutionId)}`;
+}
+
+/** Plain words for Firebase's errors when it is asked to email the link. The 150-a-day limit is named (section 17). */
+export function describeSendError(code: string | undefined): string {
+  switch (code) {
+    case "auth/quota-exceeded":
+      return "Firebase's limit of 150 password emails a day, shared by every school, has been reached. Try again tomorrow, or help the person another way.";
+    case "auth/too-many-requests":
+      return "Too many emails were asked for in a short time. Wait a few minutes, then use Resend link.";
+    case "auth/network-request-failed":
+      return "Check your connection, then use Resend link.";
+    case "auth/invalid-email":
+    case "auth/missing-email":
+      return "Firebase does not accept this address.";
+    case "auth/user-not-found":
+      return "Firebase has no sign-in account with this address.";
+    case "auth/unauthorized-continue-uri":
+    case "auth/invalid-continue-uri":
+      return "This site's address is not in Firebase's authorized domains.";
+    default:
+      return "Firebase did not send it.";
+  }
+}
+
+/** "just now", "5 minutes ago", "3 hours ago", "2 days ago": how long ago a request was made or a link sent. */
+export function timeAgo(thenMs: number, nowMs: number): string {
+  const minutes = Math.floor(Math.max(0, nowMs - thenMs) / 60_000);
+  const say = (n: number, unit: string) =>
+    `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return say(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return say(hours, "hour");
+  return say(Math.floor(hours / 24), "day");
+}

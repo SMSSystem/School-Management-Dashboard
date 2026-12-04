@@ -26,6 +26,9 @@ export type PasswordRequest = {
   decidedAt?: Timestamp;
   verifiedMethod?: "phone" | "in_person" | "other";
   rejectedReason?: string;
+  // When Firebase was last asked to email the link: set at approval and by Resend link (the rules allow a resend 5
+  // minutes after it).
+  linkSentAt?: Timestamp;
   headsUpSentAt?: Timestamp;
   // Written by the change-link page.
   changedAt?: Timestamp;
