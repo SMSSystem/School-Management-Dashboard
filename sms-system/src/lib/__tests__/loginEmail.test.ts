@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildLoginLink, parseLoginLink } from '../loginEmail/loginLink';
+import {
+  buildInstitutionLoginUrl,
+  buildLoginLink,
+  parseInstitutionLink,
+  parseLoginLink,
+} from '../loginEmail/loginLink';
 import {
   EMAIL_COOLDOWN_MS,
   EMAIL_LIFETIME_CAP,
@@ -74,6 +79,14 @@ describe('login link', () => {
       { institutionId: 'a'.repeat(65), role: 'student' },
     ]) {
       expect(parseLoginLink(params), JSON.stringify(params)).toBeNull();
+    }
+  });
+
+  it('builds and parses /login/<institution id> with no role', () => {
+    expect(buildInstitutionLoginUrl('https://app.example.com//', 'abc123')).toBe('https://app.example.com/login/abc123');
+    expect(parseInstitutionLink({ institutionId: 'aB3dE5fG7hI9jK1lM2nO' })).toBe('aB3dE5fG7hI9jK1lM2nO');
+    for (const institutionId of [undefined, '', 'a/b', '../x', 'a b', 'a'.repeat(65)]) {
+      expect(parseInstitutionLink({ institutionId }), String(institutionId)).toBeNull();
     }
   });
 });
@@ -276,6 +289,12 @@ describe('sendEmail', () => {
 describe('the login page', () => {
   it('has the /login/:institutionId/:role route, behind the same institution gate', () => {
     expect(appSource).toContain('<Route path="/login/:institutionId/:role" element={<PostLoginInstitutionGate />} />');
+  });
+
+  it('has /login/:institutionId, which opens the form with the institution picked unless a role is given', () => {
+    expect(appSource).toContain('<Route path="/login/:institutionId" element={<PostLoginInstitutionGate />} />');
+    expect(loginPage).toContain('const preselect = link || linkRole ? null : parseInstitutionLink(');
+    expect(loginPage).toContain('!list.some((i) => i.id === initialInstitutionId)');
   });
 
   it('hides the password box in link mode and signs in with the role default held in code', () => {

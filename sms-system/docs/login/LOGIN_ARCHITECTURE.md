@@ -518,9 +518,22 @@ dashboard tree.
 
 ```tsx
 <Route path="/login" element={<PostLoginInstitutionGate />} />
+<Route path="/login/:institutionId" element={<PostLoginInstitutionGate />} />
+<Route path="/login/:institutionId/:role" element={<PostLoginInstitutionGate />} />
 <Route path="/register" element={ !loading && user ? <Navigate to="/dashboard" replace /> : <RegistrationInstitutionPickerPage /> } />
 <Route path="/register/:institutionId" element={ !loading && user ? <Navigate to="/dashboard" replace /> : <StudentRegistrationFormPage /> } />
 ```
+
+The two longer `/login` addresses open the sign-in form straight away:
+
+- `/login/:institutionId/:role` is the first-login email link
+  (INSTITUTION_LOGIN_EMAILS_SPEC.md section 4).
+- `/login/:institutionId` (added 2026-12-04) picks the institution and
+  nothing else. It is where the forgot-password pages send a person back
+  to. `parseInstitutionLink` in `src/lib/loginEmail/loginLink.ts` checks
+  the id; an id that is not in the directory leaves the select empty, and
+  an unknown role code on the longer address still means the normal
+  choice screen.
 
 `/register` and `/register/:institutionId` are untouched by this work —
 they keep their own, simpler `!loading && user` redirect ternary, since
@@ -623,6 +636,9 @@ scripts:
       straight to `/dashboard`, no mismatch check fires.
 - [ ] **New institution created via the onboarding wizard:** immediately
       selectable on `/login`, no manual directory-toggle visit needed.
+- [ ] **`/login/<institution id>`:** opens the form with that institution
+      picked; Back goes to `/login`. An unknown id opens the form with
+      nothing picked.
 - [ ] `/register`'s own institution picker is unaffected — still lists
       only institutions with `acceptingRegistrations: true`.
 

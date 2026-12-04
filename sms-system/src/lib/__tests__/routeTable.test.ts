@@ -18,6 +18,7 @@ vi.mock('../../components/NoAccessPage', () => ({ default: () => null }));
 
 const EXPECTED: Record<string, 'guarded' | 'open'> = {
   '/login': 'open',
+  '/login/:institutionId': 'open',
   '/login/:institutionId/:role': 'open',
   '/register': 'guarded',
   '/register/:institutionId': 'guarded',

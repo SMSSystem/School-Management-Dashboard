@@ -9,7 +9,7 @@ import {
   setPendingLoginInstitution,
   PLATFORM_ADMIN_SENTINEL,
 } from "@/lib/pendingLoginInstitution";
-import { parseLoginLink, type LoginLink } from "@/lib/loginEmail/loginLink";
+import { parseInstitutionLink, parseLoginLink, type LoginLink } from "@/lib/loginEmail/loginLink";
 import { defaultPasswordForLinkRole } from "@/lib/roleDefaultPasswords";
 import { ChevronDown, Eye, EyeOff, Mail, Lock, LogIn, UserPlus } from "lucide-react";
 import PublicPageShell from "@/components/PublicPageShell";
@@ -87,11 +87,13 @@ function LoginFormView({
   failedAttempts,
   setFailedAttempts,
   link,
+  initialInstitutionId,
 }: {
   onBack: () => void;
   failedAttempts: number;
   setFailedAttempts: Dispatch<SetStateAction<number>>;
   link: LoginLink | null;
+  initialInstitutionId: string | null;
 }) {
   const location = useLocation();
   const { signIn, accountNotice } = useAuth();
@@ -112,7 +114,9 @@ function LoginFormView({
   // resolved account's institutionId by PostLoginInstitutionGate once
   // auth completes. See docs/login/LOGIN_ARCHITECTURE.md.
   const [institutions, setInstitutions] = useState<DirectoryOption[]>([]);
-  const [selectedInstitutionId, setSelectedInstitutionId] = useState(link?.institutionId ?? "");
+  const [selectedInstitutionId, setSelectedInstitutionId] = useState(
+    link?.institutionId ?? initialInstitutionId ?? "",
+  );
 
   // First-login mode (an emailed link): the password box is hidden and the
   // role's default password is used on submit. It ends, showing the normal
@@ -129,8 +133,12 @@ function LoginFormView({
         setSelectedInstitutionId("");
         setLinkMode(false);
       }
+      // So is a /login/:institutionId address naming one.
+      if (!link && initialInstitutionId && !list.some((i) => i.id === initialInstitutionId)) {
+        setSelectedInstitutionId("");
+      }
     }, onLoadError("the list of institutions"));
-  }, [link]);
+  }, [link, initialInstitutionId]);
 
   // A deactivated account signs in successfully against Firebase Auth, then
   // AuthContext reads its profile, sees status 'inactive' and signs it back out
@@ -421,14 +429,17 @@ export default function LoginPage() {
     () => parseLoginLink({ institutionId: linkInstitutionId, role: linkRole }),
     [linkInstitutionId, linkRole],
   );
+  // /login/:institutionId (no role) opens the form with that institution picked.
+  const preselect = link || linkRole ? null : parseInstitutionLink({ institutionId: linkInstitutionId });
 
-  if (view === "login" || link) {
+  if (view === "login" || link || preselect) {
     return (
       <LoginFormView
-        onBack={() => (link ? navigate("/login") : setView("choice"))}
+        onBack={() => (link || preselect ? navigate("/login") : setView("choice"))}
         failedAttempts={failedAttempts}
         setFailedAttempts={setFailedAttempts}
         link={link}
+        initialInstitutionId={preselect}
       />
     );
   }

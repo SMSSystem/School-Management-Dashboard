@@ -25,3 +25,14 @@ export function parseLoginLink(params: { institutionId?: string; role?: string }
   if (!isLoginLinkRole(role)) return null;
   return { institutionId, code: role };
 }
+
+/** The sign-in page with an institution already picked: <app url>/login/<institution id>. */
+export function buildInstitutionLoginUrl(appUrl: string, institutionId: string): string {
+  return `${appUrl.replace(/\/+$/, "")}/login/${institutionId}`;
+}
+
+/** The institution id a /login/:institutionId address names, or null when it is missing or not a plausible id. */
+export function parseInstitutionLink(params: { institutionId?: string }): string | null {
+  const { institutionId } = params;
+  return institutionId && INSTITUTION_ID_RE.test(institutionId) ? institutionId : null;
+}

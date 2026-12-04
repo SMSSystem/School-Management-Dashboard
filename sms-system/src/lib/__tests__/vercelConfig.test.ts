@@ -24,7 +24,7 @@ describe('vercel.json single-page-app rewrite', () => {
   });
 
   it('still sends app routes to the shell', () => {
-    for (const path of ['/', '/login', '/login/inst1/student', '/register/inst1', '/dashboard', '/dashboard/list/teachers', '/change-password']) {
+    for (const path of ['/', '/login', '/login/inst1', '/login/inst1/student', '/register/inst1', '/dashboard', '/dashboard/list/teachers', '/change-password']) {
       expect(matches(path), path).toBe(true);
     }
   });
