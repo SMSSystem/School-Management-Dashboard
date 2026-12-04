@@ -1,6 +1,7 @@
 import { FirebaseError } from "firebase/app";
 import { z } from "@/lib/zod";
 import { namePattern, phonePattern } from "@/lib/fieldPatterns";
+import { passwordProblem } from "@/lib/passwordPolicy";
 import {
   homeroomRoomField,
   homeroomBuildingField,
@@ -42,13 +43,10 @@ export const createUserSchema = z
       .min(1, "Email is required.")
       .email("Enter a valid email address.")
       .max(254, "Email must be 254 characters or less."),
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters.")
-      .max(64, "Password must be 64 characters or less.")
-      .regex(/[a-z]/, "Password needs at least one lowercase letter.")
-      .regex(/[A-Z]/, "Password needs at least one uppercase letter.")
-      .regex(/[0-9]/, "Password needs at least one number."),
+    password: z.string().superRefine((value, ctx) => {
+      const problem = passwordProblem(value);
+      if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, message: problem });
+    }),
     confirmPassword: z.string().min(1, "Confirm the temporary password."),
     phone: z
       .string()

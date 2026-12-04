@@ -11,12 +11,15 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { createVerifier } from "@/lib/offline/unlockVerifier";
 import { Eye, EyeOff, KeyRound, Lock } from "lucide-react";
+import { NewPasswordFields } from "@/components/NewPasswordFields";
+import { passwordProblem } from "@/lib/passwordPolicy";
 
 // Reached only via Protected.tsx's mustChangePassword redirect — see
 // docs/miscellaneous-specs/SPREADSHEET_IMPORT_STUDENTS_SPEC.md Part B.
 // Deliberately narrow: no "forgot password" link (a user here already
 // knows their current, shared password by definition) and not reused as a
-// general settings-page "change my password" entry point.
+// general settings-page "change my password" entry point. A forgotten
+// password is changed through the separate /password/* pages instead.
 
 function getFirebaseMessage(error: unknown): string {
   if (!(error instanceof FirebaseError)) {
@@ -32,19 +35,10 @@ function getFirebaseMessage(error: unknown): string {
   return messages[error.code] ?? error.message;
 }
 
-// Same complexity rule as createUserSchema's password field
-// (AdminCreateUserForm.tsx), kept in sync manually rather than shared —
-// this scene is deliberately Firebase-form-library-free (plain state, no
-// zod/react-hook-form), matching login/index.tsx's own pattern rather than
-// AdminCreateUserForm.tsx's, since it lives in the same (auth) scene tier.
+// The shared rule (passwordPolicy.ts), which Create Account also uses; an empty field gets its own message here.
 function validateNewPassword(value: string): string | undefined {
   if (!value) return "New password is required.";
-  if (value.length < 8) return "Password must be at least 8 characters.";
-  if (value.length > 64) return "Password must be 64 characters or less.";
-  if (!/[a-z]/.test(value)) return "Password needs at least one lowercase letter.";
-  if (!/[A-Z]/.test(value)) return "Password needs at least one uppercase letter.";
-  if (!/[0-9]/.test(value)) return "Password needs at least one number.";
-  return undefined;
+  return passwordProblem(value) ?? undefined;
 }
 
 export default function ChangePasswordPage() {
@@ -58,8 +52,6 @@ export default function ChangePasswordPage() {
   // auth/requires-recent-login — unlikely immediately after first sign-in,
   // but the fallback per the spec's §Flow step 3.
   const [needsReauth, setNeedsReauth] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [showCurrent, setShowCurrent] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{
     newPassword?: string;
@@ -184,83 +176,20 @@ export default function ChangePasswordPage() {
               </div>
             )}
 
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5" htmlFor="newPassword">
-                New Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none" />
-                <input
-                  id="newPassword"
-                  type={showNew ? "text" : "password"}
-                  className={`w-full pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
-                    fieldErrors.newPassword
-                      ? "border-red-400 focus:ring-2 focus:ring-red-200"
-                      : "border-slate-200 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
-                  }`}
-                  placeholder="••••••••"
-                  value={newPassword}
-                  onChange={(e) => {
-                    setNewPassword(e.target.value);
-                    if (fieldErrors.newPassword)
-                      setFieldErrors((p) => ({ ...p, newPassword: undefined }));
-                  }}
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNew((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                  aria-label={showNew ? "Hide password" : "Show password"}
-                >
-                  {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              {fieldErrors.newPassword ? (
-                <p className="mt-1.5 text-xs text-red-500">{fieldErrors.newPassword}</p>
-              ) : (
-                <p className="mt-1.5 text-xs text-slate-400">
-                  At least 8 characters, with an uppercase letter, a lowercase letter, and a number.
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5" htmlFor="confirmPassword">
-                Confirm New Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none" />
-                <input
-                  id="confirmPassword"
-                  type={showConfirm ? "text" : "password"}
-                  className={`w-full pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
-                    fieldErrors.confirmPassword
-                      ? "border-red-400 focus:ring-2 focus:ring-red-200"
-                      : "border-slate-200 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
-                  }`}
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    if (fieldErrors.confirmPassword)
-                      setFieldErrors((p) => ({ ...p, confirmPassword: undefined }));
-                  }}
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-                  aria-label={showConfirm ? "Hide password" : "Show password"}
-                >
-                  {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              {fieldErrors.confirmPassword && (
-                <p className="mt-1.5 text-xs text-red-500">{fieldErrors.confirmPassword}</p>
-              )}
-            </div>
+            <NewPasswordFields
+              newPassword={newPassword}
+              confirmPassword={confirmPassword}
+              onNewPasswordChange={(value) => {
+                setNewPassword(value);
+                if (fieldErrors.newPassword) setFieldErrors((p) => ({ ...p, newPassword: undefined }));
+              }}
+              onConfirmPasswordChange={(value) => {
+                setConfirmPassword(value);
+                if (fieldErrors.confirmPassword)
+                  setFieldErrors((p) => ({ ...p, confirmPassword: undefined }));
+              }}
+              errors={fieldErrors}
+            />
 
             {globalError && (
               <div className="bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
