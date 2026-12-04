@@ -139,7 +139,8 @@ const TeacherListPage = () => {
 
   // Search, Subject, Gender, Signed in (admins) and the first letter, stacked; remembered for the session
   // (hooks/usePeopleListFilters.ts). A teacher's gender is optional, so "Not recorded" is common. A super
-  // admin's list is empty (institution "*"), so the new filters are not offered there (P8). A subject matches its assistants too (filterTeachersBySubject).
+  // admin's list is empty (institution "*"), so the new filters are not offered there (P8). A subject matches
+  // its assistants too (filterTeachersBySubject).
   const isAdmin = canManage(role);
   const newFilters = role !== "super_admin";
   const show = { gender: newFilters, signIn: isAdmin && newFilters, letters: newFilters };

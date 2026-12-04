@@ -243,8 +243,8 @@ export function diffChangedFields(
 ```
 
 - **StudentForm** fields: `firstName, lastName, email, phone, phone2, idNumber, institutionStudentId, dateOfBirth, gender, classId, houseId`. The email wording says the profile record's email changed; the form does not change the Auth sign-in email.
-- **TeacherForm** fields: `firstName, lastName, phone, departmentId`, plus for senior teachers `assignedClassId, homeroomRoom, homeroomBuilding`, plus a synthetic `subjects` entry when the set of `selectedSubjectIds` differs from the pre-edit assignment (computed from `subjects[].teacherIds` before the loop runs). No `email`.
-- **ParentForm** fields: `firstName, lastName, email, phone`, plus a synthetic `linkedStudents` entry when the selected links change. (No `address` field on this form.)
+- **TeacherForm** fields: `firstName, lastName, phone, gender, departmentId`, plus for senior teachers `assignedClassId, homeroomRoom, homeroomBuilding`, plus a synthetic `subjects` entry when the set of `selectedSubjectIds` differs from the pre-edit assignment (computed from `subjects[].teacherIds` before the loop runs). No `email`.
+- **ParentForm** fields: `firstName, lastName, email, phone, gender`, plus a synthetic `linkedStudents` entry when the selected links change. (No `address` field on this form.)
 
 **The comparison base is the form's `data` prop** (what the list row passed in). A field the row doesn't carry would always look changed, so a test per form must cover its `data` shape (§13).
 
