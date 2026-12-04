@@ -17,6 +17,8 @@ export default function AuthRoutes() {
       <Suspense fallback={<RouteFallback fullScreen />}>
         <Routes>
           <Route path="/login" element={<PostLoginInstitutionGate />} />
+          {/* Sign-in with the institution already picked (the forgot-password pages return here). */}
+          <Route path="/login/:institutionId" element={<PostLoginInstitutionGate />} />
           {/* First-login email link: institution + role code as path segments. */}
           <Route path="/login/:institutionId/:role" element={<PostLoginInstitutionGate />} />
           <Route

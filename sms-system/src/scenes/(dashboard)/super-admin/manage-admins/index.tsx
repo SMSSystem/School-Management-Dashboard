@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { sendPasswordResetEmail, getAuth } from "firebase/auth";
-import { db } from "@/lib/firebase";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth, db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { useAllInstitutions } from "@/hooks/useAllInstitutions";
 import { onLoadError } from "@/lib/reportError";
@@ -41,7 +41,7 @@ function ResetCell({ admin }: { admin: Admin }) {
   const handleReset = async () => {
     setLoading(true);
     try {
-      await sendPasswordResetEmail(getAuth(), admin.email);
+      await sendPasswordResetEmail(auth, admin.email);
       setSent(true);
       // Records that the email was sent (not that the password changed), under
       // the TARGET admin's institution. Best-effort: the email has already gone.

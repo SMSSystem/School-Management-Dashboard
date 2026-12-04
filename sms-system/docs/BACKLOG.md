@@ -122,6 +122,12 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it changes the size of every page at once, so each needs a look on a wide screen, and fixed pixel sizes (charts, tables, the register grids) need converting first.
 - **Starts when:** the owner schedules it, or the app is used on large classroom screens.
 
+### Show/hide password icon contrast, with dark mode on the sign-in pages
+
+- **What:** the eye icon that shows or hides a password is `text-slate-400` on the `bg-slate-50` field, about 2.4:1, under the 3:1 that non-text contrast (WCAG 1.4.11) asks for. It is on the login page's Password field, the Set a new password page's Current Password field and the shared New Password fields (`src/components/NewPasswordFields.tsx`). Move all three to `text-slate-500` or darker.
+- **Why it waits:** the sign-in pages are getting a dark mode together (forgot-password decision D17), and the icon colours should be chosen once for both themes.
+- **Starts when:** the dark-mode pass for the sign-in, register and forgot-password pages.
+
 ### Feature list tab stop on desktop
 
 - **What:** on the landing page the feature list (`src/landing/components/FeatureStory.tsx`) is always focusable (`tabIndex={0}`) so touch-phone users can scroll it sideways with the arrow keys. On desktop it does not scroll, so it is an extra, empty tab stop. Make it focusable only in the swipe layout.

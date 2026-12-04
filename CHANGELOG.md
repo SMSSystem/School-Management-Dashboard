@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.76.1 · **Last updated:** 2026-12-04
+**Current version:** v2.76.2 · **Last updated:** 2026-12-04
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.76.1"></a>
+<a id="v2.76.2"></a>
 <details open>
+<summary><strong>v2.76.2</strong> · 2026-12-04 · Shared Password Rule and School Sign-in Address</summary>
+
+**Changed**
+
+- A sign-in address can now name a school (`/login/<school id>`), so the sign-in form opens with that school already picked.
+- Every page where someone chooses a password now uses the same password rule and the same password fields, so the rule can no longer drift apart between them.
+- The password fields' hint and error text are easier to read, and the show/hide button is easier to tap.
+
+</details>
+
+<a id="v2.76.1"></a>
+<details>
 <summary><strong>v2.76.1</strong> · 2026-12-04 · Dependency Security Updates</summary>
 
 **Security**
