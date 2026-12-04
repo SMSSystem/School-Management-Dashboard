@@ -12,7 +12,7 @@ _Nothing yet._
 
 <a id="v2.75.0"></a>
 <details open>
-<summary><strong>v2.75.0</strong> · 2026-12-03 · People Pages Gender</summary>
+<summary><strong>v2.75.0</strong> · 2026-12-03 · People Pages Gender (<a href="https://github.com/SMSSystem/School-Management-Dashboard/pull/148">#148</a>)</summary>
 
 **Added**
 
