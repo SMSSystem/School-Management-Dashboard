@@ -12,7 +12,7 @@ _Nothing yet._
 
 <a id="v2.76.0"></a>
 <details open>
-<summary><strong>v2.76.0</strong> · 2026-12-04 · People Pages Tours</summary>
+<summary><strong>v2.76.0</strong> · 2026-12-04 · People Pages Tours (<a href="https://github.com/SMSSystem/School-Management-Dashboard/pull/149">#149</a>)</summary>
 
 **Added**
 
