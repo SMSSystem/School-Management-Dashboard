@@ -15,7 +15,7 @@ type FieldProps = {
 };
 
 function inputClass(error: string | undefined): string {
-  return `w-full min-h-11 pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
+  return `w-full min-h-11 pl-9 pr-12 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
     error
       ? "border-red-400 focus:ring-2 focus:ring-red-200"
       : "border-slate-200 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
@@ -64,7 +64,7 @@ function PasswordField({
         </button>
       </div>
       {error ? (
-        <p id={noteId} className="mt-1.5 text-xs text-red-600">
+        <p id={noteId} role="alert" className="mt-1.5 text-xs text-red-600">
           {error}
         </p>
       ) : (
