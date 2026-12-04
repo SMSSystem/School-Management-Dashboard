@@ -805,6 +805,8 @@ Teachers and institution admins can attach files up to 5 MB (500 KB for everyone
 
 **Deferred:** make the email read-only on the Student and Parent edit forms (`INSTITUTION_LOGIN_EMAILS_SPEC.md` section 5.5) so the mismatch cannot be created; and `audit-account-emails.mjs` to find existing mismatches.
 
+**Forgot password (#90).** Firebase sends the change link to the sign-in address, while the request and the administrator's lookup use the document email. A mismatched account may not be found when its request is checked, or its link may go to the old address. Fix the account with the script above first.
+
 ---
 
 ### 49. Delete user (students and teachers) removes the person's records, not everything; the sign-in is removed by a script
@@ -1345,6 +1347,32 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 - **Known gap, not fixed:** super_admin's institution is `"*"`, which turns off the users query, so their Students, Teachers and Parents lists are empty. The new filters are hidden there. An institution picker is in BACKLOG.
 
 **Deploy:** none beyond merging.
+
+---
+
+### 90. Forgot password: public pages ready, closed until the Password requests page ships (PR B of 4)
+
+**Files:** `src/scenes/(auth)/forgot-password/`, `src/scenes/(auth)/password-change-link/`, `src/components/ForgotPasswordLink.tsx`, `src/lib/passwordRequests.ts`, `src/lib/forgotPasswordSwitch.ts`, `firestore.rules` (`password_requests`).
+
+- **What exists.**
+  - A "Forgot password?" link on the sign-in page leads to `/password/forgot`, where a person asks their school for a link to choose a new password.
+  - `/password/change` is the page Firebase's change-link email opens. The person chooses a new password there, and the school's request is marked `changed`.
+  - The link shows only for an institution whose `registration_directory/{id}.forgotPasswordOpen` is `true`. Nothing in the app can set that until PR C, so every institution is closed today.
+- **The approval is a process check, not a lock.**
+  - Firebase's password-reset email can be asked for by anyone through Firebase's public API, without our page.
+  - What protects an account is that the link only ever goes to the account's own mailbox.
+  - The administrator's check (PR C) catches wrong, shared or departed mailboxes and leaves an audit trail.
+  - A mailbox someone else controls (#48's mismatched addresses, shared family addresses, students' made-up addresses) is the main risk; young students without a real mailbox are helped in person.
+- **A second signed-out write.** After enrollment registrations, a request is the second write a signed-out visitor can make. It is bounded by:
+  - the closed-by-default switch;
+  - an exact key set and size limits;
+  - one document per address;
+  - no repeat while a request is open, or within an hour of a closed one.
+
+  App Check enforcement is needed before a second institution opens the switch.
+- **Still to come:** the Password requests page, the open/close switch, approvals, the heads-up and changed-notice emails (PR C), and tours and guides (PR D).
+
+**Deploy:** `firebase deploy --only firestore:rules` before the app. Then set the Firebase console's password-reset action URL to `/password/change`.
 
 ---
 
