@@ -8,6 +8,7 @@ import { rubricTourSteps } from '@/lib/rubricTourSteps';
 import { scheduleTourSteps } from '@/lib/scheduleTourSteps';
 import { lessonPlanTourSteps } from '@/lib/lessonPlanTourSteps';
 import { lessonPlanEditorTourSteps } from '@/lib/lessonPlanEditorTourSteps';
+import { PEOPLE_TOURS, peopleTourSteps } from '@/lib/peopleTourSteps';
 
 const stub: Step[] = [
   {
@@ -386,6 +387,11 @@ export function useTourSteps(institutionId: string | null | undefined): {
       { tour: 'schedule', steps: scheduleTourSteps(role) },
       { tour: 'lessonPlans', steps: lessonPlanTourSteps(role) },
       { tour: 'lessonPlanEditor', steps: lessonPlanEditorTourSteps(role) },
+      // The people lists' tours (lib/peopleTourSteps.ts), one per page.
+      { tour: PEOPLE_TOURS.students, steps: peopleTourSteps('students', role) },
+      { tour: PEOPLE_TOURS.teachers, steps: peopleTourSteps('teachers', role) },
+      { tour: PEOPLE_TOURS.parents, steps: peopleTourSteps('parents', role) },
+      { tour: PEOPLE_TOURS.spectators, steps: peopleTourSteps('spectators', role) },
       { tour: 'super_admin', steps: stub },
       { tour: 'senior_teacher', steps: stub },
       { tour: 'regular_teacher', steps: stub },

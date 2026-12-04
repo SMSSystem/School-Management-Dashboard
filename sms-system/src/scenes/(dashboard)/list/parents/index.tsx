@@ -4,6 +4,8 @@ import AccountStatusToggle from "@/components/AccountStatusToggle";
 import SessionResetButton from "@/components/SessionResetButton";
 import InactiveBadge from "@/components/InactiveBadge";
 import PeopleFilterBar from "@/components/PeopleFilterBar";
+import TourButton from "@/components/TourButton";
+import { PEOPLE_TOURS, rowTourId } from "@/lib/peopleTourSteps";
 import AddPersonLink from "@/components/AddPersonLink";
 import { loginLinkState, toMillis, type LoginLinkState } from "@/lib/loginLinkStatus";
 import { canManage } from "@/lib/roleCapabilities";
@@ -103,10 +105,13 @@ const ParentListPage = () => {
   const show = { gender: newFilters, signIn: isAdmin && newFilters, letters: newFilters };
   const list = usePeopleListFilters<Parent>({ page: "parents", rows: institutionFiltered, show });
   const { filteredData, paginatedData, page, setPage } = list;
+  // "Take a tour" once the list has a row to point at (lib/peopleTourSteps.ts); never on a super admin's empty list.
+  const showTour = newFilters && !loading && paginatedData.length > 0;
 
   const renderRow = (item: Parent) => (
     <tr
       key={item.id}
+      id={rowTourId(item.id, paginatedData)}
       className="border-b border-gray-200 dark:border-gray-700 even:bg-slate-50 dark:even:bg-gray-800/60 text-sm hover:bg-lamaPurpleLight dark:hover:bg-gray-800"
     >
       <td className="flex items-center gap-4 p-4">
@@ -145,6 +150,7 @@ const ParentListPage = () => {
         plural="parents"
         loading={loading}
         show={show}
+        tour={showTour && <TourButton tour={PEOPLE_TOURS.parents} />}
         action={isAdmin && <AddPersonLink state={{ initialRole: "parent" }} label="Add new parent" />}
       />
       {/* LIST */}

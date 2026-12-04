@@ -4,6 +4,8 @@ import InactiveBadge from "@/components/InactiveBadge";
 import SignedInBadge from "@/components/SignedInBadge";
 import Pagination from "@/components/Pagination";
 import PeopleFilterBar from "@/components/PeopleFilterBar";
+import TourButton from "@/components/TourButton";
+import { PEOPLE_TOURS, rowTourId } from "@/lib/peopleTourSteps";
 import AddPersonLink from "@/components/AddPersonLink";
 import Table from "@/components/Table";
 import { useAuth } from "@/lib/AuthContext";
@@ -41,6 +43,8 @@ const SpectatorListPage = () => {
   const show = { gender: true, signIn: true, letters: true };
   const list = usePeopleListFilters({ page: "spectators", rows: spectators, show });
   const { filteredData, paginatedData, page, setPage } = list;
+  // "Take a tour" once the list has a row to point at (lib/peopleTourSteps.ts); never on a super admin's empty list.
+  const showTour = !loading && paginatedData.length > 0;
 
   const columns = isSuper
     ? [baseColumns[0], institutionColumn, ...baseColumns.slice(1)]
@@ -49,6 +53,7 @@ const SpectatorListPage = () => {
   const renderRow = (item: SpectatorRow) => (
     <tr
       key={item.id}
+      id={rowTourId(item.id, paginatedData)}
       className="border-b border-gray-200 dark:border-gray-700 even:bg-slate-50 dark:even:bg-gray-800/60 text-sm hover:bg-lamaPurpleLight dark:hover:bg-gray-800"
     >
       <td className="flex items-center gap-4 p-4">
@@ -94,6 +99,7 @@ const SpectatorListPage = () => {
         plural="spectators"
         loading={loading}
         show={show}
+        tour={showTour && <TourButton tour={PEOPLE_TOURS.spectators} />}
         action={<AddPersonLink state={{ initialRole: "spectator" }} label="Add new spectator" />}
       />
       <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">

@@ -6,7 +6,7 @@ import type { Role } from "@/types/people";
 import { lessonPlanTourSteps } from "../lessonPlanTourSteps";
 import { lessonPlanEditorTourSteps } from "../lessonPlanEditorTourSteps";
 import tourStepsRaw from "../useTourSteps.ts?raw";
-import buttonRaw from "../../scenes/(dashboard)/lesson-plans/TourButton.tsx?raw";
+import buttonRaw from "../../components/TourButton.tsx?raw";
 import listRaw from "../../scenes/(dashboard)/lesson-plans/index.tsx?raw";
 import headerRaw from "../../scenes/(dashboard)/lesson-plans/PlanListHeader.tsx?raw";
 import tabsRaw from "../../scenes/(dashboard)/lesson-plans/PlanTabs.tsx?raw";
