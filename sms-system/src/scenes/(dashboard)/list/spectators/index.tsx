@@ -21,6 +21,7 @@ import { formatPhoneForDisplay } from "@/lib/phone";
 
 const baseColumns = [
   { header: "Name", accessor: "info" },
+  { header: "Gender", accessor: "gender", className: "hidden md:table-cell" },
   { header: "Phone", accessor: "phone", className: "hidden lg:table-cell" },
   { header: "Actions", accessor: "action" },
 ];
@@ -34,10 +35,10 @@ const SpectatorListPage = () => {
   const { role } = useAuth();
   const isSuper = role === "super_admin";
   const { spectators, loading } = useSpectators();
-  // Search, Signed in and the first letter, stacked; remembered for the session
-  // (hooks/usePeopleListFilters.ts). Only admins reach this page, so Signed in is always offered. Gender
-  // follows once spectators can have one recorded (PR B of PEOPLE_LIST_FILTERS_SPEC.md).
-  const show = { gender: false, signIn: true, letters: true };
+  // Search, Gender, Signed in and the first letter, stacked; remembered for the session
+  // (hooks/usePeopleListFilters.ts). Only admins reach this page, so Signed in is always offered. A spectator's
+  // gender is optional and set only on Create Account, so "Not recorded" is common.
+  const show = { gender: true, signIn: true, letters: true };
   const list = usePeopleListFilters({ page: "spectators", rows: spectators, show });
   const { filteredData, paginatedData, page, setPage } = list;
 
@@ -61,6 +62,7 @@ const SpectatorListPage = () => {
       {isSuper && (
         <td className="hidden md:table-cell">{item.institutionName || "—"}</td>
       )}
+      <td className="hidden md:table-cell">{item.gender || "—"}</td>
       <td className="hidden lg:table-cell">
         {formatPhoneForDisplay(item.phone)}
       </td>

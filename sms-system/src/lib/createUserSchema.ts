@@ -10,6 +10,18 @@ import {
 // The Create Account form's validation (AdminCreateUserForm.tsx) and its Firebase error wording,
 // kept apart from the component so they can be tested without rendering anything.
 
+/**
+ * The roles Create Account asks a gender for (PEOPLE_LIST_FILTERS_SPEC.md, section 8): required for a student,
+ * optional for the rest. Administrators are not listed on the people pages, so they are not asked.
+ */
+export const ROLES_WITH_GENDER: readonly string[] = [
+  "student",
+  "senior_teacher",
+  "regular_teacher",
+  "parent",
+  "spectator",
+];
+
 export const createUserSchema = z
   .object({
     firstName: z

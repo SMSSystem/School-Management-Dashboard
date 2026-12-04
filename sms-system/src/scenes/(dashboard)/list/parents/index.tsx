@@ -26,6 +26,7 @@ type Parent = {
   students: string[];
   phone: string;
   address: string;
+  gender?: string;
   institutionId?: string;
   status?: string;
   // For the Signed in filter only: parents are never emailed a sign-in link (ISSUES_AND_GAPS #54), so no badge.
@@ -40,6 +41,11 @@ const columns = [
   {
     header: "Student Names",
     accessor: "students",
+    className: "hidden md:table-cell",
+  },
+  {
+    header: "Gender",
+    accessor: "gender",
     className: "hidden md:table-cell",
   },
   {
@@ -75,6 +81,7 @@ const ParentListPage = () => {
           students: [],
           phone: (u.phone as string) ?? "—",
           address: (u.address as string) ?? "—",
+          gender: (u.gender as string | null | undefined) ?? undefined,
           institutionId: u.institutionId as string,
           status: u.status as string | undefined,
           loginState: loginLinkState({
@@ -88,13 +95,12 @@ const ParentListPage = () => {
   const allParents: Parent[] = USE_MOCK ? (parentsData as unknown as Parent[]) : liveParents;
   const institutionFiltered = filterByInstitution(allParents, USE_MOCK ? null : institutionId);
 
-  // Search, Signed in (admins) and the first letter, stacked; remembered for the session
-  // (hooks/usePeopleListFilters.ts). Gender follows once parents can have one recorded (PR B of
-  // PEOPLE_LIST_FILTERS_SPEC.md). A super admin's list is empty (institution "*"), so the new filters are
-  // not offered there (P8).
+  // Search, Gender, Signed in (admins) and the first letter, stacked; remembered for the session
+  // (hooks/usePeopleListFilters.ts). A parent's gender is optional, so "Not recorded" is common. A super admin's
+  // list is empty (institution "*"), so the new filters are not offered there (P8).
   const isAdmin = canManage(role);
   const newFilters = role !== "super_admin";
-  const show = { gender: false, signIn: isAdmin && newFilters, letters: newFilters };
+  const show = { gender: newFilters, signIn: isAdmin && newFilters, letters: newFilters };
   const list = usePeopleListFilters<Parent>({ page: "parents", rows: institutionFiltered, show });
   const { filteredData, paginatedData, page, setPage } = list;
 
@@ -111,8 +117,10 @@ const ParentListPage = () => {
         </div>
       </td>
       <td className="hidden md:table-cell">{item.students.join(",") || "—"}</td>
-      <td className="hidden md:table-cell">{formatPhoneForDisplay(item.phone)}</td>
-      <td className="hidden md:table-cell">{item.address}</td>
+      <td className="hidden md:table-cell">{item.gender || "—"}</td>
+      {/* lg, as the Phone and Address headers are, so no cell sits under the wrong header between md and lg. */}
+      <td className="hidden lg:table-cell">{formatPhoneForDisplay(item.phone)}</td>
+      <td className="hidden lg:table-cell">{item.address}</td>
       <td>
         <div className="flex items-center gap-2">
           {isAdmin && (

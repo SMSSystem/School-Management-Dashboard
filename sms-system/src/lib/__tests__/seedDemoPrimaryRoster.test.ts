@@ -207,6 +207,15 @@ describe('the static documents', () => {
     expect(senior).toMatchObject({ assignedClassId: 'class_g1A', assignedClassName: 'Grade 1A', homeroomRoom: 'Room 1' });
   });
 
+  it('gives everyone but the admin a gender, as Create Account does', () => {
+    for (const [p, d] of byPath) {
+      if (!p.startsWith('users/') || p.includes('/', 'users/'.length)) continue;
+      const doc = d as { role: string; gender?: string };
+      if (doc.role === 'institution_admin') expect(doc, p).not.toHaveProperty('gender');
+      else expect(['Male', 'Female'], p).toContain(doc.gender);
+    }
+  });
+
   it('never leaves a person looking as if they are awaiting a first sign-in', () => {
     for (const [p, d] of byPath) if (p.startsWith('users/')) expect((d as { mustChangePassword: boolean }).mustChangePassword, p).toBe(false);
   });

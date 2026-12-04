@@ -69,7 +69,7 @@ export const STUDENT_EDIT_FIELDS = [
   'houseId',
 ];
 
-export const PARENT_EDIT_FIELDS = ['firstName', 'lastName', 'email', 'phone'];
+export const PARENT_EDIT_FIELDS = ['firstName', 'lastName', 'email', 'phone', 'gender'];
 
 // A senior teacher's form also edits the homeroom fields. Subject assignments are
 // reported separately by the form (they live on the subject documents).
@@ -78,6 +78,7 @@ export function teacherEditFields(senior: boolean): string[] {
     'firstName',
     'lastName',
     'phone',
+    'gender',
     'departmentId',
     ...(senior ? ['assignedClassId', 'homeroomRoom', 'homeroomBuilding'] : []),
   ];

@@ -44,9 +44,9 @@ Your institution (your school) also handles your information and may have its ow
 | --- | --- | --- |
 | Account holders (students, parents, staff) | Name; email; phone number(s); address; role; institution; sign-in details; dates of sign-in | You, or your institution when it creates your account |
 | Students | Date of birth; gender; class and house; student number; **photo** (optional); attendance (including reasons for an absence); results and teachers' comments; **behaviour records** (merits, demerits, detentions, suspensions and the reason given); report cards; work you submit | Your institution and you |
-| Parents and guardians | Contact details; the students you are linked to; relationship | Your institution and the registration form |
+| Parents and guardians | Contact details; gender (optional); the students you are linked to; relationship | Your institution and the registration form |
 | Applicants (registration form) | The applicant's names, date of birth, gender, email, requested class, last school attended and an optional photo; each parent/guardian's name, address, phone, email **[CONFIRM: and occupation/workplace — see note below]** | The person completing the form |
-| Staff | Role, department, classes, an ID number if you provide one, activity records | You and your institution |
+| Staff (including oversight accounts, such as a principal or board member) | Role, department, classes, gender (optional), an ID number if you provide one, activity records | You and your institution |
 | Students sitting an online exam | Their answers; **when the exam page was left and for how long** (not where they went); whether they copied, cut, printed or opened a menu on the questions, and, in an unsupervised exam, whether they left fullscreen; when each answer was last changed; in an unsupervised exam the student's name and a short code are shown faintly over the questions. The start screen tells the student this before they begin. | The student, through the exam page in their browser |
 | Everyone | Technical information: IP address, browser and device signals (including through **Google reCAPTCHA**, used to protect the site from abuse), session records, and audit records of changes made to accounts and records | Generated when you use the Service |
 

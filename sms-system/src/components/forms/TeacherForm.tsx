@@ -29,12 +29,15 @@ import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 import { withoutTeacher } from "@/lib/subjectTeachers";
 import { useInstitutionDepartments } from "@/hooks/useInstitutionDepartments";
 import { departmentRequired, DEPARTMENT_REQUIRED_MESSAGE } from "@/lib/departmentRequirement";
+import { genderFormValue, genderToStore, optionalGenderField } from "@/lib/optionalGender";
+import OptionalGenderSelect from "./OptionalGenderSelect";
 
 const schema = z
   .object({
     firstName: z.string().min(1, "First name is required."),
     lastName: z.string().min(1, "Last name is required."),
     phone: z.string().optional(),
+    gender: optionalGenderField,
     departmentId: z.string().optional(),
     assignedClassId: z.string().optional(),
     homeroomRoom: homeroomRoomField,
@@ -100,6 +103,7 @@ const TeacherForm = ({
       firstName: "",
       lastName: "",
       phone: "",
+      gender: "",
       departmentId: "",
       assignedClassId: "",
       homeroomRoom: "",
@@ -166,6 +170,7 @@ const TeacherForm = ({
         firstName: (u?.firstName as string) ?? "",
         lastName: (u?.lastName as string) ?? "",
         phone: (u?.phone as string) ?? "",
+        gender: genderFormValue(u?.gender),
         departmentId: (u?.departmentId as string) ?? "",
         assignedClassId: (u?.assignedClassId as string) ?? "",
         homeroomRoom: (u?.homeroomRoom as string) ?? "",
@@ -217,6 +222,7 @@ const TeacherForm = ({
         department: selectedDeptName,
         departmentId: formData.departmentId || null,
         ...(formData.phone !== undefined && { phone: canonicalizePhone(formData.phone) }),
+        gender: genderToStore(formData.gender),
         ...(teacherType === "senior" && {
           assignedClassId: formData.assignedClassId || null,
           assignedClassName: formData.assignedClassId
@@ -374,6 +380,8 @@ const TeacherForm = ({
             {teacherType === "senior" ? "Senior" : "Regular"}
           </p>
         </div>
+
+        <OptionalGenderSelect id="teacher-gender" registration={register("gender")} error={errors.gender?.message} />
 
         {departments.length > 0 && (
           <div className="flex flex-col gap-2 w-full md:w-1/4">

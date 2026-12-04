@@ -63,6 +63,8 @@ describe('buildUserDocument: every role', () => {
       mustChangePassword: true,
       createdAt: CREATED_AT,
       createdBy: 'admin1',
+      // A parent may have a gender recorded; left blank it is stored as null (PEOPLE_LIST_FILTERS_SPEC.md, 8).
+      gender: null,
     });
   });
 
@@ -78,10 +80,26 @@ describe('buildUserDocument: every role', () => {
     expect(accountInstitutionId({ role: 'student', institutionId: 'inst1' })).toBe('inst1');
   });
 
-  it('adds nothing role-specific for a parent, spectator or administrator', () => {
-    for (const role of ['parent', 'spectator', 'institution_admin', 'super_admin'] as const) {
+  it('adds nothing role-specific for a parent or spectator but the gender chosen', () => {
+    for (const role of ['parent', 'spectator'] as const) {
       const doc = build({ role, classId: 'cls1', assignedClassId: 'cls1', departmentId: 'dep1', dateOfBirth: '2012-05-01', gender: 'Male' });
       expect(Object.keys(doc).sort()).toEqual(Object.keys(build({})).sort());
+      expect(doc.gender).toBe('Male');
+    }
+  });
+
+  it('gives an administrator no gender and nothing role-specific', () => {
+    const common = Object.keys(build({})).filter((k) => k !== 'gender').sort();
+    for (const role of ['institution_admin', 'super_admin'] as const) {
+      const doc = build({ role, classId: 'cls1', assignedClassId: 'cls1', departmentId: 'dep1', dateOfBirth: '2012-05-01', gender: 'Male' });
+      expect(Object.keys(doc).sort()).toEqual(common);
+    }
+  });
+
+  it("stores a teacher's gender when chosen and null when left blank", () => {
+    for (const role of ['senior_teacher', 'regular_teacher'] as const) {
+      expect(build({ role, gender: 'Female' }).gender).toBe('Female');
+      expect(build({ role, gender: undefined }).gender).toBeNull();
     }
   });
 });

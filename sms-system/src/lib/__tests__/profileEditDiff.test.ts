@@ -163,6 +163,27 @@ describe('an unchanged form reports nothing, for each form\'s own row shape', ()
     expect(diffChangedFields(loaded, submitted, teacherEditFields(false))).toEqual([]);
     expect(diffChangedFields(loaded, submitted, teacherEditFields(true))).toEqual(['homeroom room']);
   });
+
+  // Optional gender on the teacher and parent forms (PEOPLE_LIST_FILTERS_SPEC.md, section 17): the form sends
+  // "" for "Not recorded", and a row or profile without one carries undefined or null.
+  it('gender: unchanged or never recorded reports nothing, on the parent row and the teacher profile', () => {
+    const parent = { firstName: 'Bo', lastName: 'Kim', email: 'bo@x.org', phone: '—' };
+    const teacher = { firstName: 'Cy', lastName: 'Ng', phone: '', departmentId: 'd1' };
+    const parentOpts = { normalizers: { phone: parentPhoneNormalizer(canon) } };
+    expect(diffChangedFields({ ...parent, gender: 'Male' }, { ...parent, phone: '', gender: 'Male' }, PARENT_EDIT_FIELDS, parentOpts)).toEqual([]);
+    expect(diffChangedFields(parent, { ...parent, phone: '', gender: '' }, PARENT_EDIT_FIELDS, parentOpts)).toEqual([]);
+    expect(diffChangedFields({ ...teacher, gender: 'Female' }, { ...teacher, gender: 'Female' }, teacherEditFields(false))).toEqual([]);
+    expect(diffChangedFields({ ...teacher, gender: null }, { ...teacher, gender: '' }, teacherEditFields(true))).toEqual([]);
+  });
+
+  it('gender: setting, changing or clearing it is reported', () => {
+    const parent = { firstName: 'Bo', lastName: 'Kim', email: 'bo@x.org', phone: '—' };
+    const teacher = { firstName: 'Cy', lastName: 'Ng', phone: '', departmentId: 'd1' };
+    const parentOpts = { normalizers: { phone: parentPhoneNormalizer(canon) } };
+    expect(diffChangedFields(parent, { ...parent, phone: '', gender: 'Female' }, PARENT_EDIT_FIELDS, parentOpts)).toEqual(['gender']);
+    expect(diffChangedFields({ ...teacher, gender: 'Male' }, { ...teacher, gender: 'Female' }, teacherEditFields(false))).toEqual(['gender']);
+    expect(diffChangedFields({ ...teacher, gender: 'Male' }, { ...teacher, gender: '' }, teacherEditFields(true))).toEqual(['gender']);
+  });
 });
 
 describe('describeProfileEdit', () => {

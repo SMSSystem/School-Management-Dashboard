@@ -5,7 +5,8 @@ import { FieldError } from "./FieldError";
 import type { CreateUserErrors, CreateUserRegister } from "./formTypes";
 import { inputClass, labelClass, optionalClass, selectClass } from "./styles";
 
-// A student's classes (home class and additional ones), date of birth, student ID and gender.
+// A student's classes (home class and additional ones), date of birth and student ID. Gender is GenderField.tsx,
+// shared with the other roles.
 export function StudentFields({
   register,
   errors,
@@ -93,22 +94,6 @@ export function StudentFields({
         </label>
       )}
 
-      {selectedRole === "student" && (
-        <label className={labelClass}>
-          Gender
-          <select
-            id="tour-create-user-gender"
-            {...register("gender")}
-            aria-invalid={Boolean(errors.gender)}
-            className={inputClass}
-          >
-            <option value="">Select gender</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
-          </select>
-          <FieldError message={errors.gender?.message} />
-        </label>
-      )}
     </>
   );
 }

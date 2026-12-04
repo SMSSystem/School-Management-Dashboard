@@ -38,6 +38,10 @@ const EXEMPT: Record<string, string> = {
     "writes houseId and houseName only (its classId is a filter label)",
   "components/SendLoginEmailButton.tsx":
     "writes the credentials-emailed stamp (its status is the email send status, not the account status)",
+  "components/forms/TeacherForm.tsx":
+    "writes a teacher's optional gender; head-counts are students only",
+  "components/forms/ParentForm.tsx":
+    "writes a parent's optional gender; head-counts are students only",
 };
 
 // Vite names a glob match relative to this file: '../x.ts' for a file in src/lib, '../../components/y.tsx' elsewhere.

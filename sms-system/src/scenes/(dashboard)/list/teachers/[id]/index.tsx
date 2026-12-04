@@ -14,7 +14,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { useInstitutionDepartments } from "@/hooks/useInstitutionDepartments";
 import BigCalendar from "@/components/BigCalender";
-import { Mail, Phone, Building2, LayoutGrid } from "lucide-react";
+import { Mail, Phone, Building2, LayoutGrid, User } from "lucide-react";
 import { formatPhoneForDisplay } from "@/lib/phone";
 
 type TeacherInfo = {
@@ -22,6 +22,7 @@ type TeacherInfo = {
   email: string;
   phone?: string;
   teacherType?: string;
+  gender?: string;
   departmentName?: string;
   assignedClassName?: string;
   homeroomRoom?: string;
@@ -94,6 +95,7 @@ const SingleTeacherPage = () => {
             email: (u.email as string) ?? "",
             phone: u.phone as string | undefined,
             teacherType: u.role === "senior_teacher" ? "senior" : "regular",
+            gender: u.gender === "Male" || u.gender === "Female" ? u.gender : undefined,
             departmentName,
             assignedClassName,
             homeroomRoom: u.homeroomRoom as string | undefined,
@@ -177,6 +179,11 @@ const SingleTeacherPage = () => {
                   <span>{formatPhoneForDisplay(teacher.phone)}</span>
                 </div>
               )}
+              {/* Optional for teachers (PEOPLE_LIST_FILTERS_SPEC.md, section 8): blank reads "Not recorded". */}
+              <div className="flex items-center gap-2">
+                <User className="w-3.5 h-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                <span>Gender: {teacher.gender ?? "Not recorded"}</span>
+              </div>
               {teacher.departmentName ? (
                 <div className="flex items-center gap-2">
                   <Building2 className="w-3.5 h-3.5 shrink-0 opacity-70" />

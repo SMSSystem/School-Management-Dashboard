@@ -611,10 +611,10 @@ function buildRoster(emailDomain) {
         name: `${firstName} ${lastName}`,
         email,
         phone: faker.phone.number(),
-        // Kept for every role (not just students) — Phase 3 uses it to assign
-        // a realistic mother/father relationship label on student_parents
-        // links. Only written to Firestore for students (buildUserPayload),
-        // since UserDocument only models gender as a student-profile field.
+        // Kept for every role. Phase 3 uses it to label student_parents links
+        // mother or father, and buildUserPayload writes it for every role but
+        // the admins, as Create Account does (PEOPLE_LIST_FILTERS_SPEC.md,
+        // section 8: required for students, optional for staff and parents).
         gender: sex === 'male' ? 'Male' : 'Female',
         uid: null,
         authCreated: false,
@@ -657,6 +657,8 @@ function buildRoster(emailDomain) {
 // which don't exist until Phase 4, and are backfilled by later phases (§7
 // Phase 5 for student class/house; Phase 4 is expected to backfill teacher
 // department/homeroom links when it creates those collections).
+const ADMIN_ROLES = new Set(['super_admin', 'institution_admin']);
+
 function buildUserPayload(entry, institutionId) {
   const payload = {
     uid: entry.uid,
@@ -671,10 +673,11 @@ function buildUserPayload(entry, institutionId) {
     createdAt: FieldValue.serverTimestamp(),
     createdBy: 'seed-bulk-institution-script',
   };
+  // Admins have no gender on Create Account, so the seed writes none for them either.
+  if (!ADMIN_ROLES.has(entry.role)) payload.gender = entry.gender;
   if (entry.role === 'student') {
     payload.dateOfBirth = entry.dateOfBirth;
     payload.institutionStudentId = entry.institutionStudentId;
-    payload.gender = entry.gender;
   }
   return payload;
 }

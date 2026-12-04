@@ -143,7 +143,7 @@ users/{uid}
   // Student profile extensions
   institutionStudentId?:  string | null
   dateOfBirth?:           string | null   // ISO "YYYY-MM-DD"
-  gender?:                'Male' | 'Female' | null
+  gender?:                'Male' | 'Female' | null   // required for students; optional (null) for teachers, parents, spectators; never set on admins
   houseId?:               string | null
   houseName?:             string | null
   // Tour tracking
