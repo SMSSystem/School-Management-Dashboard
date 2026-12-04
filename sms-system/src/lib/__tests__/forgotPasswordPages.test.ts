@@ -15,10 +15,13 @@ const change = flat(changePage);
 
 describe("the forgot-password request page", () => {
   it("ends every outcome on the same step, without echoing the address", () => {
-    // The write's catch reports quietly and falls through to the same setStep as success.
+    // The write's catch logs the error code only (never the address) and falls through to the same setStep as success.
     expect(forgot).toContain(
-      flat('reportError(err, { what: "the password request", quiet: true });'),
+      flat(
+        'console.warn("The password request was not saved:", errorCode(err));',
+      ),
     );
+    expect(forgotPage).not.toMatch(/console\.\w+\([^)]*email/);
     expect(forgot.match(/setStep\("received"\)/g)).toHaveLength(1);
     // The address is only ever an input's value, never shown as text.
     expect(forgotSteps).not.toMatch(/>\s*\{(fields\.)?email\}/);

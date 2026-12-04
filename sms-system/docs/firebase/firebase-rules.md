@@ -26,7 +26,7 @@ The second write a signed-out visitor can make, after `enrollmentRegistrations` 
   - Only while the institution's `registration_directory/{id}.forgotPasswordOpen` is `true`. That is one billed `get()` per write.
   - Only with exactly `institutionId`, `email`, `note` (at most 200 characters), `status: 'requested'` and `requestedAt == request.time`.
 - **No stored expiry.** A request is expired once `requestedAt` is more than 7 days old: a browser cannot write exactly "server time + 7 days", so the rules compute it.
-- **Asking again** replaces the document only when the old request is expired, or is `rejected`, `changed` or `notified` and more than an hour old. An open request (`requested`, `approved`) cannot be overwritten.
+- **Asking again** replaces the document only when the old request is expired, or is `rejected`, `changed` or `notified` and was made more than an hour ago (the hour counts from `requestedAt`, not from when the request closed). An open request (`requested`, `approved`) cannot be overwritten.
 - **The change-link page** may move an `approved` request to `changed` with `changedAt == request.time` and nothing else. Anyone who knows the address could do the same; all it does is let an administrator send a "was this you?" notice to the real owner.
 - **Until the Password requests page ships (PR C)**, no client can read or delete these documents. The administrator's read, approve, reject and delete clauses and the indexes arrive with it.
 

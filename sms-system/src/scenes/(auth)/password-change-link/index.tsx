@@ -180,8 +180,8 @@ export default function PasswordChangeLinkPage() {
     <PublicCard ref={headingRef} title={TITLES[phase.kind]}>
       {user && phase.kind !== "done" && (
         <p className="mb-5 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
-          You are signed in as {user.email}. Changing a password here does not
-          sign you out.
+          You are signed in as {user.email}. If this link is for your own
+          account, you may be asked to sign in again afterwards.
         </p>
       )}
 

@@ -33,8 +33,11 @@ function authAdmin(...args: string[]): string {
   });
 }
 
+// The page writes the request under the lower-cased address, whatever QA_EMAIL_PREFIX looks like.
 const requestDoc = () =>
-  db().doc(`institutions/${iid}/password_requests/${STUDENT.email}`);
+  db().doc(
+    `institutions/${iid}/password_requests/${STUDENT.email.toLowerCase()}`,
+  );
 
 test.describe.configure({ mode: "serial" });
 test.skip(!HAS_ADMIN_SDK, "scripts/service-account.json is required");

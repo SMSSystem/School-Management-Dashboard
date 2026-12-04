@@ -3081,8 +3081,8 @@ service cloud.firestore {
       allow create: if publicRequestShape() && forgotPasswordOpen();
 
       // Asking again replaces the whole request, but never an open one: only an expired request, or a closed one
-      // (rejected, changed or notified) more than an hour old. A repeat inside that window is refused, and the page
-      // shows its neutral message anyway.
+      // (rejected, changed or notified) made more than an hour ago. The hour counts from requestedAt, not from when the
+      // request closed. A repeat inside that window is refused, and the page shows its neutral message anyway.
       allow update: if publicRequestShape() && forgotPasswordOpen()
         && (requestExpired()
             || (resource.data.status in ['rejected', 'changed', 'notified']

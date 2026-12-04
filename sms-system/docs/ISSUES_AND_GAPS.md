@@ -1357,7 +1357,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 - **What exists.**
   - A "Forgot password?" link on the sign-in page leads to `/password/forgot`, where a person asks their school for a link to choose a new password.
   - `/password/change` is the page Firebase's change-link email opens. The person chooses a new password there, and the school's request is marked `changed`.
-  - The link shows only for an institution whose `registration_directory/{id}.forgotPasswordOpen` is `true`. Nothing in the app can set that until PR C, so every institution is closed today.
+  - The link shows only for an institution whose `registration_directory/{id}.forgotPasswordOpen` is `true`. No page sets it until PR C, so every institution is closed today. The `registration_directory` rule still lets an institution's administrator write their own entry, this field included; PR C narrows that rule when it adds the switch.
 - **The approval is a process check, not a lock.**
   - Firebase's password-reset email can be asked for by anyone through Firebase's public API, without our page.
   - What protects an account is that the link only ever goes to the account's own mailbox.
@@ -1367,7 +1367,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - the closed-by-default switch;
   - an exact key set and size limits;
   - one document per address;
-  - no repeat while a request is open, or within an hour of a closed one.
+  - no repeat while a request is open, or within an hour of when a closed one was made.
 
   App Check enforcement is needed before a second institution opens the switch.
 - **Still to come:** the Password requests page, the open/close switch, approvals, the heads-up and changed-notice emails (PR C), and tours and guides (PR D).

@@ -10,7 +10,7 @@ import { useLocation, useParams } from "react-router-dom";
 import { setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { DATA_MODE } from "@/lib/data";
-import { reportError } from "@/lib/reportError";
+import { errorCode, reportError } from "@/lib/reportError";
 import {
   fetchAllInstitutions,
   type DirectoryOption,
@@ -152,7 +152,7 @@ export default function ForgotPasswordPage() {
         );
       } catch (err) {
         // A repeat inside the cooldown, a closed switch and a network failure all end here. The address is never logged.
-        reportError(err, { what: "the password request", quiet: true });
+        console.warn("The password request was not saved:", errorCode(err));
       }
     }
     setSending(false);
