@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.75.0 · **Last updated:** 2026-12-03
+**Current version:** v2.76.0 · **Last updated:** 2026-12-04
 
 ## Unreleased
 
@@ -10,8 +10,22 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.75.0"></a>
+<a id="v2.76.0"></a>
 <details open>
+<summary><strong>v2.76.0</strong> · 2026-12-04 · People Pages Tours (<a href="https://github.com/SMSSystem/School-Management-Dashboard/pull/149">#149</a>)</summary>
+
+**Added**
+
+- The Students, Teachers, Parents and Spectators lists have a **Take a tour** button beside the heading. It walks through the search, the menus, the letter chips, Clear all filters, the count line and a row; admins also see the Signed in menu and the **+**. Teachers get the Students tour.
+
+**Fixed**
+
+- **Skip Tour** on every tour card is easier to read; it was too faint against the card, in light and dark mode.
+
+</details>
+
+<a id="v2.75.0"></a>
+<details>
 <summary><strong>v2.75.0</strong> · 2026-12-03 · People Pages Gender (<a href="https://github.com/SMSSystem/School-Management-Dashboard/pull/148">#148</a>)</summary>
 
 **Added**

@@ -31,6 +31,7 @@ export default function PeopleFilterBar<T extends PeopleRow>({
   show,
   extra,
   action,
+  tour,
 }: {
   list: PeopleListFilters<T>;
   heading: string;
@@ -42,6 +43,8 @@ export default function PeopleFilterBar<T extends PeopleRow>({
   extra?: ReactNode;
   /** The page's "+" link, for the roles that may add people. */
   action?: ReactNode;
+  /** The page's "Take a tour" button, once the list has a row to point at (lib/peopleTourSteps.ts). */
+  tour?: ReactNode;
 }) {
   const { filteredData, total, page } = list;
   const searchArea = useRef<HTMLDivElement>(null);
@@ -52,49 +55,67 @@ export default function PeopleFilterBar<T extends PeopleRow>({
 
   return (
     <div className="flex flex-col gap-3">
-      <h1 className="text-lg font-semibold">{heading}</h1>
-      <div ref={searchArea} className="flex items-center gap-3">
-        <SearchBox
-          label="Search by name"
-          placeholder="Search by name…"
-          value={list.search}
-          onChange={list.setSearch}
-          className="flex-1 min-w-0 md:max-w-xs"
-        />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-lg font-semibold">{heading}</h1>
+        {tour}
+      </div>
+      {/* The tour-people-* ids are the page tours' targets (lib/peopleTourSteps.ts). */}
+      <div
+        ref={searchArea}
+        id="tour-people-search-row"
+        className="flex items-center gap-3"
+      >
+        <div
+          id="tour-people-search"
+          className="flex flex-1 min-w-0 md:max-w-xs"
+        >
+          <SearchBox
+            label="Search by name"
+            placeholder="Search by name…"
+            value={list.search}
+            onChange={list.setSearch}
+            className="flex-1 min-w-0"
+          />
+        </div>
         {action}
       </div>
       {(extra || show.gender || show.signIn) && (
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:flex md:flex-wrap md:items-center md:gap-4">
-          {extra}
+          {extra && <div id="tour-people-extra">{extra}</div>}
           {show.gender && (
-            <FilterSelect
-              label="Gender"
-              allLabel="All genders"
-              options={GENDER_OPTIONS}
-              value={list.gender}
-              onChange={list.setGender}
-            />
+            <div id="tour-people-gender">
+              <FilterSelect
+                label="Gender"
+                allLabel="All genders"
+                options={GENDER_OPTIONS}
+                value={list.gender}
+                onChange={list.setGender}
+              />
+            </div>
           )}
           {show.signIn && (
-            <FilterSelect
-              label="Signed in"
-              allLabel="Anyone"
-              options={SIGN_IN_OPTIONS}
-              value={list.signIn}
-              onChange={list.setSignIn}
-            />
+            <div id="tour-people-signin">
+              <FilterSelect
+                label="Signed in"
+                allLabel="Anyone"
+                options={SIGN_IN_OPTIONS}
+                value={list.signIn}
+                onChange={list.setSignIn}
+              />
+            </div>
           )}
         </div>
       )}
       {show.letters && (
         <LetterFilter
+          id="tour-people-letters"
           active={list.letter}
           enabled={list.enabledLetters}
           onChange={list.setLetter}
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
+        <div id="tour-people-count" className="min-w-0 flex-1">
           <ResultCount
             matching={filteredData.length}
             total={total}

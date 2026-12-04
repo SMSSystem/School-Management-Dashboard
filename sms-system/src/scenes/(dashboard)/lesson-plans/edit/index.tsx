@@ -10,7 +10,7 @@ import SectionFields from "./SectionFields";
 import { useLessonPlanEditor } from "./useLessonPlanEditor";
 import ReviewNote from "../ReviewNote";
 import PlanResources, { HomeworkAssignment } from "./PlanResources";
-import TourButton from "../TourButton";
+import TourButton from "@/components/TourButton";
 
 // The lesson plan editor, a full page for a new plan or an edit (LESSON_PLANS_FEATURE_SPEC.md section 11.4). Saving needs
 // the internet and waits while offline; unsaved typing is kept on this tab and offered back after a reload or a lock, and

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>People list checks</title>
+  </head>
+  <body>
+    <!--
+      A test page for the people-list filters and tour (docs/miscellaneous-specs/PEOPLE_LIST_FILTERS_SPEC.md), served
+      only by the dev server for e2e/people/people.spec.ts. It mounts the real filter bar, letter chips and tour card
+      over made-up rows, without Firebase, so it costs no Firestore reads and runs in Chromium, Firefox and WebKit.
+      Not part of the app's build.
+    -->
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

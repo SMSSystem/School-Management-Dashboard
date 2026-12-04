@@ -8,6 +8,8 @@ import { PersonCell, ViewDetailsLink } from "@/components/PersonListParts";
 import DeleteUserButton from "@/components/DeleteUserButton";
 import FilterSelect from "@/components/FilterSelect";
 import PeopleFilterBar from "@/components/PeopleFilterBar";
+import TourButton from "@/components/TourButton";
+import { PEOPLE_TOURS, rowTourId } from "@/lib/peopleTourSteps";
 import AddPersonLink from "@/components/AddPersonLink";
 import { NONE, filterTeachersBySubject } from "@/lib/listFilters";
 import { sortByNameNatural } from "@/lib/sortByName";
@@ -155,6 +157,8 @@ const TeacherListPage = () => {
   );
   const list = usePeopleListFilters<Teacher>({ page: "teachers", rows: institutionFiltered, extra, show });
   const { filteredData, paginatedData, page, setPage } = list;
+  // "Take a tour" once the list has a row to point at (lib/peopleTourSteps.ts); never on a super admin's empty list.
+  const showTour = newFilters && !loading && paginatedData.length > 0;
 
   const { photoCache, refreshPhoto } = usePagePhotos(paginatedData, rowUserId, rowInstitutionId, allUsers);
 
@@ -167,6 +171,7 @@ const TeacherListPage = () => {
     return (
     <tr
       key={item.id}
+      id={rowTourId(item.id, paginatedData)}
       className="border-b border-gray-200 dark:border-gray-700 even:bg-slate-50 dark:even:bg-gray-800/60 text-sm hover:bg-lamaPurpleLight dark:hover:bg-gray-800"
     >
       <PersonCell person={item} photoSrc={photoSrc}>
@@ -228,6 +233,7 @@ const TeacherListPage = () => {
         plural="teachers"
         loading={loading}
         show={show}
+        tour={showTour && <TourButton tour={PEOPLE_TOURS.teachers} />}
         extra={
           <FilterSelect
             label="Subject"

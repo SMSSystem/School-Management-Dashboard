@@ -2,7 +2,7 @@
 
 Thank you for helping with the School Management System. This guide explains how to report a problem, how collaborators make changes, and the rules every change follows.
 
-**Last updated:** 2026-11-30
+**Last updated:** 2026-12-03
 
 ## Contents
 
@@ -57,24 +57,25 @@ npm run dev
 
 ### Scripts you run
 
-| Command                           | What it does                                                                                       |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `npm run dev`                     | Starts the app locally.                                                                            |
-| `npm run build`                   | Type-checks and builds the app.                                                                    |
-| `npm run preview`                 | Serves the last build.                                                                             |
-| `npm test`                        | Runs the unit tests once.                                                                          |
-| `npm run test:watch`              | Runs the unit tests as you edit.                                                                   |
-| `npm run test:rules`              | Tests the Firestore rules in a local emulator on a demo project (needs the Firebase CLI and Java). |
-| `npm run test:e2e:dialogs`        | Checks the shared dialogs in Chromium, Firefox and WebKit on a test page, with no Firebase.        |
-| `npm run test:e2e:landing`        | Builds the landing page and checks it in Chromium, Firefox and WebKit, with no Firebase.           |
-| `npm run lint`                    | Runs ESLint.                                                                                       |
-| `npm run quality`                 | Checks your changes for new dead code, duplication and complexity.                                 |
-| `npm run quality:report`          | The full Fallow report.                                                                            |
-| `npm run quality:prod`            | Finds code that only tests use.                                                                    |
-| `npm run format:files -- <paths>` | Formats only the files you name.                                                                   |
-| `npm run check:email-template`    | Checks the sign-in email template before it goes to EmailJS.                                       |
-| `npm run version:bump`            | Sets a new version and changelog entry (see [Pull requests](#pull-requests)).                      |
-| `npm run version:check`           | Checks that the version numbers agree.                                                             |
+| Command                           | What it does                                                                                              |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Starts the app locally.                                                                                   |
+| `npm run build`                   | Type-checks and builds the app.                                                                           |
+| `npm run preview`                 | Serves the last build.                                                                                    |
+| `npm test`                        | Runs the unit tests once.                                                                                 |
+| `npm run test:watch`              | Runs the unit tests as you edit.                                                                          |
+| `npm run test:rules`              | Tests the Firestore rules in a local emulator on a demo project (needs the Firebase CLI and Java).        |
+| `npm run test:e2e:dialogs`        | Checks the shared dialogs in Chromium, Firefox and WebKit on a test page, with no Firebase.               |
+| `npm run test:e2e:people`         | Checks the people-list filters and tour in Chromium, Firefox and WebKit on a test page, with no Firebase. |
+| `npm run test:e2e:landing`        | Builds the landing page and checks it in Chromium, Firefox and WebKit, with no Firebase.                  |
+| `npm run lint`                    | Runs ESLint.                                                                                              |
+| `npm run quality`                 | Checks your changes for new dead code, duplication and complexity.                                        |
+| `npm run quality:report`          | The full Fallow report.                                                                                   |
+| `npm run quality:prod`            | Finds code that only tests use.                                                                           |
+| `npm run format:files -- <paths>` | Formats only the files you name.                                                                          |
+| `npm run check:email-template`    | Checks the sign-in email template before it goes to EmailJS.                                              |
+| `npm run version:bump`            | Sets a new version and changelog entry (see [Pull requests](#pull-requests)).                             |
+| `npm run version:check`           | Checks that the version numbers agree.                                                                    |
 
 ### Scripts only the owner runs
 
@@ -231,3 +232,4 @@ When you change this guide, update the **Last updated** date at the top and add 
 | ---------- | ---------------------------------------------------------------------------------------------------- |
 | 2026-11-28 | First version.                                                                                       |
 | 2026-11-30 | Listed the dialog and landing page browser checks, which use no Firebase, under the scripts you run. |
+| 2026-12-03 | Listed the people-list browser checks, which use no Firebase, under the scripts you run.             |

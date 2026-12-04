@@ -1,6 +1,6 @@
 # People List Filters: Spec
 
-> **Status (2026-12-03): PR A merged** as SMS-058 (#147, v2.74.0; section 16). **PR B built** (optional gender for teachers, parents and spectators, section 17). PR C (tours) not started. The owner made decisions P1–P12 (section 2) on 2026-12-03. The spec was merged as SMS-057 (#146). The work ships as three pull requests (section 11).
+> **Status (2026-12-03): PR A merged** as SMS-058 (#147, v2.74.0; section 16). **PR B merged** as SMS-059 (#148, v2.75.0; section 17). **PR C opened** as SMS-060 (v2.76.0; tours, the people-list e2e spec and the cross-browser run, section 18). The owner made decisions P1–P12 (section 2) on 2026-12-03. The spec was merged as SMS-057 (#146). The work ships as three pull requests (section 11).
 > **Base:** app v2.73.1. Where this spec says "today", it means the app as of that version.
 > **Scope of this document:** what the filters do and why, for every role, plus the accessibility contract, the read cost, the tours and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -287,12 +287,12 @@ super_admin's `institutionId` is `'*'` (`AuthContext.tsx`). That turns off `useI
 **Tour names**, registered in `src/lib/useTourSteps.ts`: `peopleStudents`, `peopleTeachers`, `peopleParents` and `peopleSpectators`. Each is marked seen with `toursCompleted.<name>` through `markTourSeen`.
 
 **Starting a tour:**
-- A "Take a tour" button in the page header. Either widen the `tour` prop of `lesson-plans/TourButton.tsx` and move it to `src/components/`, or add a shared button.
+- A "Take a tour" button in the page header. As built: `lesson-plans/TourButton.tsx` moved to `src/components/TourButton.tsx` and its `tour` prop widened; Schedule and Rubrics keep their own buttons.
 - The button shows only after the list has loaded and its targets exist.
 - It is never shown on super_admin's empty pages.
 - The tour never starts by itself (P11).
 
-**Targets:** `id="tour-people-search"`, `-extra`, `-gender`, `-signin`, `-letters`, `-clear`, `-count`, `-row` and `-add`.
+**Targets:** `id="tour-people-search"`, `-extra`, `-gender`, `-signin`, `-letters`, `-count`, `-row` and `-search-row` (as built: no `-clear`, and the Add step points at the whole search row, see section 18).
 - Clear all filters is hidden while no filter is active, so its step uses no target (a centred card) and describes the button.
 - Table columns that show only from `md` up are never step targets, because they are not visible on phones.
 
@@ -309,7 +309,7 @@ super_admin's `institutionId` is `'*'` (`AuthContext.tsx`). That turns off `useI
 | 7 | Filters add up; Clear all filters resets them | all | none (centred) |
 | 8 | The count line | all | count |
 | 9 | View details / the row's action buttons | all / admins | row |
-| 10 | Add a person | admins | add |
+| 10 | Add a person | admins | search row (as built) |
 
 **Card layout:** cards are left-aligned to their target and narrower than 448 px, so they fit a 375 px screen (the SMS-041 and SMS-051 fixes). Escape inside a dialog no longer ends a tour (SMS-054).
 
@@ -469,3 +469,30 @@ Each PR follows `docs/VERSIONING.md`:
 - **Seeds:** `seed-bulk-institution.mjs` and `seedDemoPrimaryLogic.mjs` write gender for every role but the admins. `mustChangePassword` in the demo seed is unchanged (all `false`).
 - **Tests:** `optionalGender.test.ts` (new: helpers, `GenderField` per role, `OptionalGenderSelect`), new cases in `createUserSchema.test.ts`, `createUserDocument.test.ts` and `seedDemoPrimaryRoster.test.ts`; `peopleFilterBar.test.ts` re-pinned from "Gender on Students only" to Gender on all four lists, plus the column cells.
 - **Reads, rules, indexes:** none added. No deploy.
+
+## 18. As built: PR C (2026-12-03)
+
+- **Owner answers (2026-12-03):**
+  - cross-browser: a test page with no Firebase in Chromium, Firefox and WebKit, like the dialogs suite; the real-app spec runs in Chromium only;
+  - tour e2e: the admin walks all four tours at 375 and 1280 px, and a teacher walks the Students tour at 375 px;
+  - the button: move `lesson-plans/TourButton.tsx` to `src/components/` and share it.
+- **Steps:** `src/lib/peopleTourSteps.ts` exports `PEOPLE_TOURS`, `peopleTourSteps(page, role)` and `rowTourId` (the first row on the page gets `id="tour-people-row"`). An admin gets 10 steps on Students and Teachers and 9 on Parents and Spectators; a teacher gets 8 on Students. super_admin gets a tour on Spectators only (P8).
+- **Button:** shown once the list has loaded and has a row, and only where the new filters show (always on Spectators). It sits beside the heading in `PeopleFilterBar`'s new `tour` slot.
+- **Targets:** ids on wrappers in `PeopleFilterBar.tsx`, so all four pages share them. `AddPersonLink.tsx` is unchanged.
+- **Departure from the table in section 10:** the Add step points at the whole search row (`#tour-people-search-row`, card bottom-left) and says "The round + at the end of this row". Pointing at the + itself put the card off the left edge of a desktop screen.
+- **Fixed in passing:** Skip Tour on every tour card (`TourCard.tsx`) was too faint (2.57:1, axe colour-contrast). It is now gray-600, and gray-300 in dark mode.
+- **Tests:**
+  - `src/lib/__tests__/peopleTourTargets.test.ts` (new): registration, the button rule, every target drawn, no routes, the steps per role.
+  - `lessonPlanTourTargets.test.ts` re-pinned to the button's new path, with the same checks.
+  - Test page `e2e/people/` (`npm run test:e2e:people`, port 4182): 30 made-up teachers; filters stacking, `#` and dimmed letters, the letter row's keys, the tour at 375 and 1280 px and with reduced motion, axe in light and dark, 44 px chips on touch screens. 26 tests pass in Chromium, Firefox and WebKit.
+  - `e2e/34-people-lists.spec.ts` (new, Chromium, production QA institution): filters stack and Clear all on Teachers; the admin walks the four tours at 375 and 1280 px with axe on `main` on the first card; a teacher is sent away from Teachers and Parents and walks the Students tour at 375 px. All four pass.
+- **Test wiring:** the main `playwright.config.ts` now ignores `people/**`, as it already ignored the dialogs and landing test pages, so `npm run test:e2e` never runs the test page without its server.
+- **axe in dark mode** runs on the test page only. e2e 34 checks the real app in light mode, on `main` only.
+- **Hand checks (2026-12-03, on the test page, no Firebase):**
+  - At 768 and 2560 px, in light and dark, the heading and Take a tour share a row, the menus and letters fit, and every tour card stays inside the screen.
+  - Keyboard only: Tab goes Take a tour, search, +, Subject, Gender, Signed in, then the letter row as one stop. Enter starts the tour. The arrow keys move through it, its buttons can be reached with Tab, and Escape ends it.
+  - Accessible names: a toolbar named "Filter by first letter"; chips with `aria-pressed`, and dimmed ones named "P, no matches" with `aria-disabled`; the count is a polite live region; the + is named "Add new teacher".
+  - Noticed, not changed: opening a tour leaves focus on the button, not in the card. This is how the shared `TourCard` works on every tour.
+- **Fallow:** `.fallowrc.json` gains two entry points for the test page (`e2e/people/harness/main.tsx`, `playwright.people.config.ts`).
+- **Noticed, not fixed:** outside `main`, axe flags the dev-only data-mode badge's select (no name; never in production builds) and a sidebar heading button in `Menu.tsx` (label-content-name-mismatch, desktop). Specs 32 to 34 check `main` only.
+- **Reads, rules, indexes:** none added. The only write is the existing `toursCompleted.<name>` flag when a tour ends. No deploy.

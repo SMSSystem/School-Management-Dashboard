@@ -210,6 +210,7 @@ The Teachers list shows all teacher accounts registered to your institution.
 7. Every menu, the letters and the search work together. A line above the table shows how many teachers match, for example _Showing 1-20 of 42 teachers (240 total)_; it updates with every change. While anything is narrowed, **Clear all filters** next to it resets them all. Your choices are remembered until you sign out; the search is not.
 8. The list is paginated — click the page numbers at the bottom to navigate.
 9. Click a teacher's name to open their page, which shows their email, phone, **Gender** (or _Not recorded_), department and homeroom.
+10. **Take a tour** (beside the heading) walks you through the filters, the count line, a row and the **+**. It appears once the list has a row; the Students, Parents and Spectators lists have one too.
 
 **To create a teacher**, use **Create User** (see Section 2.2) rather than the Teachers list directly.
 
@@ -258,7 +259,7 @@ To create a new student account, use **Create User** (see Section 2.2).
 1. In the sidebar, click **Parents** (under **PEOPLE**).
 2. Parent records are created via **Create User** (see Section 2.2), where you link the parent to their child's student account.
 3. Edit and delete controls follow the same pattern as Sections 2.3 and 2.4.
-4. The search, the **Gender** and **Signed in** menus, the letter chips and **Clear all filters** work as on the Teachers list (Section 2.3), and the table has the same **Gender** column. A parent's gender is optional; set or clear it with the **Gender (optional)** menu when you edit the parent. The Spectators list has the same filters and column, but a spectator's gender can only be chosen when the account is created.
+4. The search, the **Gender** and **Signed in** menus, the letter chips, **Clear all filters** and **Take a tour** work as on the Teachers list (Section 2.3), and the table has the same **Gender** column. A parent's gender is optional; set or clear it with the **Gender (optional)** menu when you edit the parent. The Spectators list has the same filters and column, but a spectator's gender can only be chosen when the account is created.
 
 ---
 
@@ -709,6 +710,7 @@ Teachers can view the list of students at their institution.
 1. In the sidebar, click **Students** (under **PEOPLE**).
 2. Use the search bar, the **Class** and **Gender** menus and the letter chips to find specific students (see Section 2.3).
 3. Click on a name to view their detail page.
+4. **Take a tour** (beside the heading) walks you through the page once the list has a student.
 
 The Teachers and Parents lists are not shown to teachers; opening their address takes you to the dashboard.
 

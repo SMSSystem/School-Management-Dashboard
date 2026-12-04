@@ -1322,7 +1322,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 - **Deploy:** `npm run firebase:deploy:rules` before the build ships.
 - **Privacy:** a senior teacher can read the whole profile of their department's teachers, not only names (rules can't limit fields). Accepted.
 
-### 89. People lists: Gender, Signed in and first-letter filters, stacked ✅ Resolved (PR A and PR B)
+### 89. People lists: Gender, Signed in and first-letter filters, stacked ✅ Resolved (PR A, PR B and PR C)
 
 **Files:** `src/lib/peopleFilters.ts`, `src/hooks/usePeopleListFilters.ts`, `src/components/PeopleFilterBar.tsx`, `src/components/LetterFilter.tsx`, `src/components/AddPersonLink.tsx`, the Students, Teachers, Parents and Spectators list pages, `src/routes/peopleRoutes.tsx`. Spec: [`PEOPLE_LIST_FILTERS_SPEC.md`](miscellaneous-specs/PEOPLE_LIST_FILTERS_SPEC.md).
 
@@ -1341,6 +1341,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - the Subject chips' pressed colour is sky-700 (sky-600 with white text was about 4.1:1).
 - **Teachers redirected.** A teacher who types `/dashboard/list/teachers` or `/dashboard/list/parents` is sent to the dashboard. The sidebar already hid both (#60, `TEACHER_TEMPORARILY_HIDDEN`), and those lists were always empty for teachers.
 - **Gender for staff, parents and spectators (PR B).** Optional, Male or Female, blank stored as `null` and shown as "Not recorded". Admins get none. A spectator's gender can only be set on Create Account (an Edit spectator form is in BACKLOG). Head counts still count students only. Spec section 17.
+- **Tours (PR C).** A **Take a tour** button on each of the four lists (`src/lib/peopleTourSteps.ts`, the shared `src/components/TourButton.tsx`), shown once the list has a row; never on super_admin's empty lists. Checked in Chromium, Firefox and WebKit on a test page (`npm run test:e2e:people`) and against the QA institution (e2e 34). Spec section 18.
 - **Known gap, not fixed:** super_admin's institution is `"*"`, which turns off the users query, so their Students, Teachers and Parents lists are empty. The new filters are hidden there. An institution picker is in BACKLOG.
 
 **Deploy:** none beyond merging.

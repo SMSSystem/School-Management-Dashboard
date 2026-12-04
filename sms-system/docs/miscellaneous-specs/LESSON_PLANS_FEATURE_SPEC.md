@@ -376,7 +376,7 @@ The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` 
 ## 12. Tour
 
 - **Two tours (LP4, owner's choice):** the list's, `lessonPlans` (`lib/lessonPlanTourSteps.ts`), and the editor's, `lessonPlanEditor` (`lib/lessonPlanEditorTourSteps.ts`). Both are built with `pageTourStep` and registered in `useTourSteps.ts`, which has a text pin, so don't reformat it.
-- **Starting them:** only each page's **Take a tour** button (`lesson-plans/TourButton.tsx`) starts its tour: the list's once the list has loaded, the editor's once the form is drawn. Neither starts by itself (`ROLES_WITH_REAL_TOURS` is unchanged), and neither changes page: what lives on a plan's page (Submit, Mark reviewed, Duplicate, the reflection) is a centred step.
+- **Starting them:** only each page's **Take a tour** button (`src/components/TourButton.tsx`, moved there from `lesson-plans/` in PR C of `PEOPLE_LIST_FILTERS_SPEC.md`) starts its tour: the list's once the list has loaded, the editor's once the form is drawn. Neither starts by itself (`ROLES_WITH_REAL_TOURS` is unchanged), and neither changes page: what lives on a plan's page (Submit, Mark reviewed, Duplicate, the reflection) is a centred step.
 - **Finishing them:** finishing or skipping saves `toursCompleted.lessonPlans` or `toursCompleted.lessonPlanEditor`.
 - **Editor steps:** what the plan is for, lesson dates and their warnings, timetable slots (centred: shown only once a subject and term are chosen), activities and minutes, resources, the homework assignment (centred: Homework can be hidden by the template), and saving (Submit for a teacher, Ready for an admin).
 - **Steps by role:**

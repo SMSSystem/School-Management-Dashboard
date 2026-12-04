@@ -1,14 +1,15 @@
 import { useNextStep } from "nextstepjs";
 import { useSidebar } from "@/lib/SidebarContext";
+import type { PeopleTourName } from "@/lib/peopleTourSteps";
 
-// "Take a tour" on the Lesson Plans list ("lessonPlans", lib/lessonPlanTourSteps.ts) and in the editor
-// ("lessonPlanEditor", lib/lessonPlanEditorTourSteps.ts): each page tour starts only from this button, never by
-// itself, and only once the page has drawn what it spotlights.
+// "Take a tour" on the Lesson Plans list ("lessonPlans", lib/lessonPlanTourSteps.ts), in the editor
+// ("lessonPlanEditor", lib/lessonPlanEditorTourSteps.ts) and on the four people lists (lib/peopleTourSteps.ts): each
+// page tour starts only from this button, never by itself, and only once the page has drawn what it spotlights.
 
 export default function TourButton({
   tour,
 }: {
-  tour: "lessonPlans" | "lessonPlanEditor";
+  tour: "lessonPlans" | "lessonPlanEditor" | PeopleTourName;
 }) {
   const { startNextStep } = useNextStep();
   const { collapseForTour } = useSidebar();

@@ -15,9 +15,9 @@ try {
 
 export default defineConfig({
   testDir: './e2e',
-  // The landing page and the shared dialog have their own configs (playwright.landing.config.ts,
-  // playwright.dialogs.config.ts): no Firebase, three browsers.
-  testIgnore: ['landing/**', 'dialogs/**'],
+  // The landing page, the shared dialog and the people lists' test page have their own configs
+  // (playwright.landing.config.ts, playwright.dialogs.config.ts, playwright.people.config.ts): no Firebase, three browsers.
+  testIgnore: ['landing/**', 'dialogs/**', 'people/**'],
   fullyParallel: false, // shared live Firestore project — avoid cross-test races
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

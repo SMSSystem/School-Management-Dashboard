@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { AlertTriangle, Plus } from "lucide-react";
 import { canAuthorPlans, canManagePlans } from "@/lib/lessonPlanStatus";
-import TourButton from "./TourButton";
+import TourButton from "@/components/TourButton";
 
 // The Lesson Plans list's heading and actions (LESSON_PLANS_FEATURE_SPEC.md sections 6.3 and 11.2): New plan for
 // authors; for admins, the school template, the outdated plans screen, and a warning when plans shown may be outdated;
