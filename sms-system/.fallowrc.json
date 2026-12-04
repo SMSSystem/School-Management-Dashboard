@@ -10,6 +10,8 @@
     "vitest.rules.config.ts",
     "rules-tests/**/*.ts",
     "e2e/**/*.ts",
+    // Admin Auth calls for e2e specs, run in a node subprocess (firebase-admin/auth breaks Playwright's loader).
+    "e2e/tools/*.mjs",
     // The service worker: vite-plugin-pwa builds it from vite.config.ts, and nothing imports it.
     "src/sw.ts",
     // The public landing page: landing.html loads main.tsx, and scripts/landingBuild.mjs renders entry-server.tsx at
