@@ -6,7 +6,13 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+**Added**
+
+- The Students, Teachers, Parents and Spectators lists have a **Take a tour** button beside the heading. It walks through the search, the menus, the letter chips, Clear all filters, the count line and a row; admins also see the Signed in menu and the **+**. Teachers get the Students tour.
+
+**Fixed**
+
+- **Skip Tour** on every tour card is easier to read; it was too faint against the card, in light and dark mode.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
