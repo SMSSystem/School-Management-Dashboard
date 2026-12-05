@@ -219,6 +219,17 @@ test("a person asks for a change, follows the link, chooses a new password and s
     password: ADMIN.password,
   });
   await dismissTourIfPresent(page);
+
+  // While the request waits, the Students list shows the badge under the student's name (D13).
+  await page.goto("/dashboard/list/students");
+  await dismissTourIfPresent(page);
+  await page
+    .getByRole("searchbox", { name: "Search by name" })
+    .fill("QA Forgot");
+  await expect(
+    page.getByRole("row").filter({ hasText: "QA Forgot" }),
+  ).toContainText("Password change requested", { timeout: 15_000 });
+
   await page.goto("/dashboard/admin/password-requests");
   await expect(
     page.getByRole("heading", { name: "Password requests" }),
