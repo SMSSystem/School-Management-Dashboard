@@ -6,7 +6,7 @@ import {
   PUBLIC_PRIMARY_CLS,
   PUBLIC_SECONDARY_CLS,
 } from "@/components/PublicCard";
-import { NOTE_MAX } from "@/lib/passwordRequests";
+import { CHANGE_LINK_SENDER, NOTE_MAX } from "@/lib/passwordRequests";
 import type { DirectoryOption } from "@/lib/registrationDirectory";
 
 // The three steps of /password/forgot (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, 5.2). Only
@@ -15,9 +15,6 @@ import type { DirectoryOption } from "@/lib/registrationDirectory";
 
 /** The value of the "My school isn't listed" option. */
 export const NOT_LISTED = "__not_listed__";
-
-// The sender of Firebase's own change-link email. Change it if the console's custom sender domain is set up.
-const CHANGE_LINK_SENDER = "noreply@school-sms-v1.firebaseapp.com";
 
 const LABEL_CLS = "block text-sm font-semibold text-slate-700 mb-1.5";
 const ERROR_CLS = "mt-1.5 text-xs text-red-600";

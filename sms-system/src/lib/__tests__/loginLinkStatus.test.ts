@@ -116,9 +116,11 @@ describe("the send button records the email", () => {
   it("has a label, an allow-list entry in the rules, and its own Emails category (not security)", () => {
     const audit = norm(auditRaw);
     expect(audit).toContain('sign_in_email_sent: "Sign-in link emailed"');
-    expect(audit).toContain(
-      'EMAIL_EVENT_TYPES: AuditEventType[] = ["sign_in_email_sent"]',
+    const emails = audit.slice(
+      audit.indexOf("export const EMAIL_EVENT_TYPES: AuditEventType[] = ["),
+      audit.indexOf("export type AuditCategory"),
     );
+    expect(emails).toContain('"sign_in_email_sent"');
     const security = audit.slice(
       audit.indexOf("export const SECURITY_EVENT_TYPES"),
       audit.indexOf("export const ACADEMIC_EVENT_TYPES"),

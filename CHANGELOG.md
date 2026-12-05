@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.78.0 · **Last updated:** 2026-12-04
+**Current version:** v2.79.0 · **Last updated:** 2026-12-05
 
 ## Unreleased
 
@@ -10,8 +10,25 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.78.0"></a>
+<a id="v2.79.0"></a>
 <details open>
+<summary><strong>v2.79.0</strong> · 2026-12-05 · Password Change Emails</summary>
+
+**Added**
+
+- Password requests can now email the person from the school: a heads-up when a request is approved (ticked by default), and a "was this you?" notice after the password is changed. Both use the school's own email template and never contain the link or a password.
+- A Send heads-up button for approved requests that had none, and a Send notice button for changed requests.
+- The Password requests page shows how many school emails were sent this month, out of the 200 the email plan allows (sign-in emails included). Each person gets at most 12 of these emails, and one heads-up a day.
+
+**Deploy notes**
+
+- Run `firebase deploy --only firestore:rules` before the app goes live (two new audit types and the email stamps on requests).
+- To let a school open password requests: create its EmailJS template from `sms-system/docs/email-templates/password-change-email.html` and add the template's id to `institutions/<id>/email_settings/config` as `changeTemplateId`. It is the second template, which is all EmailJS's free plan allows.
+
+</details>
+
+<a id="v2.78.0"></a>
+<details>
 <summary><strong>v2.78.0</strong> · 2026-12-04 · Password Request Approvals</summary>
 
 **Added**

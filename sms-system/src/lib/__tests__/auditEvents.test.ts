@@ -29,7 +29,11 @@ describe('audit event categories', () => {
     expect(eventTypesForCategory('security')).toBe(SECURITY_EVENT_TYPES);
     expect(eventTypesForCategory('academic')).toBe(ACADEMIC_EVENT_TYPES);
     expect(eventTypesForCategory('emails')).toBe(EMAIL_EVENT_TYPES);
-    expect(EMAIL_EVENT_TYPES).toEqual(['sign_in_email_sent']);
+    expect(EMAIL_EVENT_TYPES).toEqual([
+      'sign_in_email_sent',
+      'password_change_heads_up_sent',
+      'password_changed_notice_sent',
+    ]);
     expect(eventTypesForCategory('all')).toBeNull();
   });
 

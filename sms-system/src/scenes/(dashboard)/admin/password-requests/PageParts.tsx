@@ -1,9 +1,10 @@
 import { REQUEST_TABS, type RequestTab } from "@/lib/passwordRequests";
 import { ALL_ADMIN_ACCOUNTS } from "@/hooks/usePasswordRequests";
+import { useMonthEmailCount } from "@/hooks/useChangeEmails";
 import type { Notice } from "./useRequestDecisions";
 
-// The smaller pieces of the Password requests page: the super admin's institution picker, the tabs, the notice and
-// the list's loading, error and empty lines.
+// The smaller pieces of the Password requests page: the super admin's institution picker, the month's email count, the
+// tabs, the notice and the list's loading, error and empty lines.
 
 export function InstitutionPicker({
   value,
@@ -117,6 +118,37 @@ export function ListState({
   return (
     <p className="text-sm text-gray-500 dark:text-gray-400">
       {emptyText(tab, closed)}
+    </p>
+  );
+}
+
+/** EmailJS's plan allows 200 emails a month per institution, shared by sign-in links, heads-ups and notices. */
+const MONTHLY_EMAILS = 200;
+
+/** "EmailJS emails sent this month", for administrators of one institution (not the all-institutions view). */
+export function MonthEmailCount({
+  scope,
+  canAct,
+  demo,
+}: {
+  /** The page's institution, or ALL_ADMIN_ACCOUNTS (no line there). */
+  scope: string | null;
+  /** Administrators only: spectators don't see email counts. */
+  canAct: boolean;
+  demo: boolean;
+}) {
+  const institutionId = canAct && scope !== ALL_ADMIN_ACCOUNTS ? scope : null;
+  const count = useMonthEmailCount(institutionId, !demo);
+  if (!institutionId) return null;
+  const n = demo ? 3 : count.data;
+  if (n === undefined) return null;
+  return (
+    <p
+      id="tour-pwreq-quota"
+      className="text-xs text-gray-500 dark:text-gray-400"
+    >
+      EmailJS emails sent this month: {n} of {MONTHLY_EMAILS} (sign-in emails
+      included).
     </p>
   );
 }

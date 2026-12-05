@@ -1501,7 +1501,8 @@ service cloud.firestore {
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize',
                  'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review',
                  'password_change_link_sent','password_change_request_rejected',
-                 'forgot_password_opened','forgot_password_closed'
+                 'forgot_password_opened','forgot_password_closed',
+                 'password_change_heads_up_sent','password_changed_notice_sent'
                ])
           || (isTeacher() && myInstitutionId() == institutionId
             && request.resource.data.eventType in [
@@ -3168,6 +3169,23 @@ service cloud.firestore {
         && resource.data.linkSentAt + duration.value(5, 'm') < request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkSentAt'])
         && request.resource.data.linkSentAt == request.time;
+
+      // After the EmailJS heads-up went out: an approved request is stamped once, and nothing else changes.
+      allow update: if isAdminOrAbove() && inMyInstitution(institutionId)
+        && resource.data.status == 'approved'
+        && !requestExpired()
+        && !('headsUpSentAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['headsUpSentAt'])
+        && request.resource.data.headsUpSentAt == request.time;
+
+      // After the "was this you?" notice went out: a changed request becomes notified, by whoever sent it.
+      allow update: if isAdminOrAbove() && inMyInstitution(institutionId)
+        && resource.data.status == 'changed'
+        && !requestExpired()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'notifiedAt', 'notifiedBy'])
+        && request.resource.data.status == 'notified'
+        && request.resource.data.notifiedBy == request.auth.uid
+        && request.resource.data.notifiedAt == request.time;
 
       // The Password requests page deletes expired requests when an administrator opens it.
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId) && requestExpired();

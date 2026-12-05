@@ -19,6 +19,7 @@ import {
   type RequestTab,
 } from "@/lib/passwordRequests";
 import { deleteExpiredRequests } from "@/lib/passwordRequestActions";
+import { toMillis } from "@/lib/loginLinkStatus";
 import type { PasswordRequest } from "@/types/passwordRequest";
 import type { Role } from "@/types/people";
 
@@ -89,6 +90,9 @@ export type MatchedAccount = {
   role: Role;
   status?: string;
   department?: string;
+  /** The password-change email counters (heads-up and notice), for their cooldown and cap. */
+  changeEmailedAtMs?: number | null;
+  changeEmailCount?: number;
 };
 
 /** The account a request's address belongs to in that institution, or null. One query per row, cached. */
@@ -113,6 +117,8 @@ export function useMatchedAccount(institutionId: string, email: string) {
         role: u.role as Role,
         status: u.status as string | undefined,
         department: u.department as string | undefined,
+        changeEmailedAtMs: toMillis(u.changeEmailedAt),
+        changeEmailCount: (u.changeEmailCount as number | undefined) ?? 0,
       };
     },
     enabled: live() && !!institutionId && !!email,

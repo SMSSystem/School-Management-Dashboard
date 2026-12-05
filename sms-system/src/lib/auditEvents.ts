@@ -34,6 +34,8 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   password_change_request_rejected: "Password change request rejected",
   forgot_password_opened: "Password requests opened",
   forgot_password_closed: "Password requests closed",
+  password_change_heads_up_sent: "Password change heads-up emailed",
+  password_changed_notice_sent: "Password changed notice emailed",
 };
 
 // Account and security events: what an administrator needs to see first. Kept
@@ -76,7 +78,11 @@ export const ACADEMIC_EVENT_TYPES: AuditEventType[] = [
 // Emails an administrator sent from the app. Its own category: routine and frequent, so it
 // must not fill the security views or the super-admin alerts (which use the security list),
 // and it is not an academic record change either.
-export const EMAIL_EVENT_TYPES: AuditEventType[] = ["sign_in_email_sent"];
+export const EMAIL_EVENT_TYPES: AuditEventType[] = [
+  "sign_in_email_sent",
+  "password_change_heads_up_sent",
+  "password_changed_notice_sent",
+];
 
 export type AuditCategory = "all" | "security" | "academic" | "emails";
 

@@ -88,7 +88,10 @@
      id>` on `VITE_APP_URL`, and none where that is unset, such as
      previews); rejecting emails nothing. The switch is on that page and on
      Institution Profile, and the rules keep it closed until the school's
-     email settings hold the change template.
+     email settings hold the change template (`changeTemplateId`). From
+     v2.79.0 that template carries the school's own EmailJS heads-up at
+     approval and a "was this you?" notice after the change; neither
+     holds the link or a password.
 
 ---
 

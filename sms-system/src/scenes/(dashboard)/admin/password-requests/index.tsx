@@ -18,6 +18,7 @@ import {
   InstitutionPicker,
   ListState,
   NoticeLine,
+  MonthEmailCount,
   RequestTabs,
 } from "./PageParts";
 import { rowKey, useRequestDecisions } from "./useRequestDecisions";
@@ -90,7 +91,7 @@ export default function PasswordRequestsPage() {
   const allAdmins = scope === ALL_ADMIN_ACCOUNTS;
   const [tab, setTab] = useState<RequestTab>("waiting");
   const [now, tick] = useNow();
-  const decisions = useRequestDecisions(demo);
+  const decisions = useRequestDecisions(demo, nameOf);
 
   const { rows, ...listState } = useTabRows(scope, tab, demo, canAct);
   const { dialog } = decisions;
@@ -121,6 +122,7 @@ export default function PasswordRequestsPage() {
         </p>
       )}
 
+      <MonthEmailCount scope={scope} canAct={canAct} demo={demo} />
       <RequestTabs tab={tab} onChange={setTab} />
       <NoticeLine notice={decisions.notice} />
       <ListState {...listState} tab={tab} />
@@ -137,6 +139,7 @@ export default function PasswordRequestsPage() {
             demoAccount={demo ? (DEMO_ACCOUNTS[row.email] ?? null) : undefined}
             first={i === 0}
             resending={decisions.resendingId === rowKey(row)}
+            emailing={decisions.emailingId === rowKey(row)}
             now={now}
             onApprove={(r, account) =>
               decisions.setDialog({ kind: "approve", row: r, account })
@@ -148,6 +151,10 @@ export default function PasswordRequestsPage() {
               tick();
               decisions.resend(r);
             }}
+            onEmail={(kind, r, account, settings) => {
+              tick();
+              decisions.email(kind, r, account, settings);
+            }}
           />
         ))}
       </ul>
@@ -156,6 +163,7 @@ export default function PasswordRequestsPage() {
         <ApproveRequestDialog
           row={dialog.row}
           account={dialog.account}
+          institutionName={nameOf(dialog.row.institutionId)}
           busy={decisions.busy}
           error={decisions.dialogError}
           onCancel={decisions.close}

@@ -54,7 +54,9 @@ export type AuditEventType =
   | "password_change_link_sent"
   | "password_change_request_rejected"
   | "forgot_password_opened"
-  | "forgot_password_closed";
+  | "forgot_password_closed"
+  | "password_change_heads_up_sent"
+  | "password_changed_notice_sent";
 
 export type AuditLogEntry = {
   eventType: AuditEventType;

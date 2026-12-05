@@ -1350,7 +1350,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 
 ---
 
-### 90. Forgot password: approvals live, notices still to come (PRs B and C1 of 5)
+### 90. Forgot password: approvals and emails live, badge still to come (PRs B, C1 and C2 of 6)
 
 **Files:** `src/scenes/(auth)/forgot-password/`, `src/scenes/(auth)/password-change-link/`, `src/scenes/(dashboard)/admin/password-requests/`, `src/components/ForgotPasswordLink.tsx`, `src/components/ForgotPasswordToggle.tsx`, `src/components/PasswordRequestsCard.tsx`, `src/lib/passwordRequests.ts`, `src/lib/passwordRequestActions.ts`, `src/lib/forgotPasswordSwitch.ts`, `firestore.rules` (`password_requests`, `registration_directory`).
 
@@ -1358,7 +1358,8 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - A "Forgot password?" link on the sign-in page leads to `/password/forgot`, where a person asks their school for a link to choose a new password.
   - Administrators see requests on the Password requests page (spectators read only). Approving asks Firebase to email the person a one-time link; rejecting emails nothing. The super admin approves requests for administrator accounts (D9), and inactive accounts cannot be approved (D16). The rules check both.
   - `/password/change` is the page Firebase's change-link email opens. The person chooses a new password there, and the school's request is marked `changed`.
-  - The switch (`registration_directory/{id}.forgotPasswordOpen`) is on the page and on Institution Profile. The rules refuse to open it until the school's email settings hold `changeTemplateId` and are enabled (D15), and that template arrives in PR C2, so **every institution stays closed until then**.
+  - The switch (`registration_directory/{id}.forgotPasswordOpen`) is on the page and on Institution Profile. The rules refuse to open it until the school's email settings hold `changeTemplateId` and are enabled (D15). The template is `docs/email-templates/password-change-email.html`; **every institution stays closed until its owner adds the template's id by hand**.
+  - With the template set up, approving also sends the school's own **heads-up** (ticked by default), and a Changed request offers **Send notice**, a "was this you?" email. Link sent rows without a heads-up offer **Send heads-up**. Each is one of the institution's EmailJS emails for the month (200 on the free plan, shared with sign-in emails); the page shows this month's count from the audit log. An account gets at most 12 of these for life and one heads-up a day, counted on `users.changeEmailedAt`/`changeEmailCount`.
 - **The approval is a process check, not a lock.**
   - Firebase's password-reset email can be asked for by anyone through Firebase's public API, without our page.
   - What protects an account is that the link only ever goes to the account's own mailbox.
@@ -1373,7 +1374,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - no repeat while a request is open, or within an hour of when a closed one closed.
 
   App Check enforcement is needed before a second institution opens the switch.
-- **Still to come:** the heads-up and changed-notice emails, the People badge, the "Changed password" activity entry and the cleanup script (PR C2), and tours and guides (PR D).
+- **Still to come:** the People badge, the "Changed password" activity entry and the cleanup script (PR C3), and tours and guides (PR D).
 
 **Deploy:** `firebase deploy --only firestore:rules,firestore:indexes` before the app. The password-reset action URL in the Firebase console must point to `/password/change` (done with PR B).
 

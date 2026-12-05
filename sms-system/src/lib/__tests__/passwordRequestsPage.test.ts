@@ -85,7 +85,7 @@ describe("the page", () => {
 
   it("writes nothing in mock and blank data modes", () => {
     expect(flat(page)).toContain(flat('const demo = DATA_MODE !== "live";'));
-    expect(flat(page)).toContain(flat("useRequestDecisions(demo)"));
+    expect(flat(page)).toContain(flat("useRequestDecisions(demo, nameOf)"));
     expect(flat(decisions)).toContain(
       flat("setNotice(demo ? DEMO_NOTICE : await work());"),
     );

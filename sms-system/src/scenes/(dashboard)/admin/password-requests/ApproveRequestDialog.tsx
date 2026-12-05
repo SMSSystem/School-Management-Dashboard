@@ -10,13 +10,18 @@ import {
 import { getRoleLabel } from "@/types/people";
 import { VERIFIED_METHODS, type VerifiedMethod } from "@/lib/passwordRequests";
 import type { MatchedAccount, RequestRow } from "@/hooks/usePasswordRequests";
+import { useChangeEmailSettings } from "@/hooks/useChangeEmails";
+import type { InstitutionEmailSettings } from "@/lib/loginEmail/emailSettings";
+import { changeEmailBlockReason } from "@/lib/passwordChange/eligibility";
 
 // The approval (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, 5.3): the administrator confirms they
-// checked who asked, and how. The heads-up email from the school arrives in PR C2.
+// checked who asked, and how. The heads-up from the school (D14) is ticked by default whenever it can be sent; it goes
+// only after Firebase accepted the link request, so it never promises a link that failed.
 
 export default function ApproveRequestDialog({
   row,
   account,
+  institutionName,
   busy,
   error,
   onCancel,
@@ -24,13 +29,33 @@ export default function ApproveRequestDialog({
 }: {
   row: RequestRow;
   account: MatchedAccount;
+  institutionName: string;
   busy: boolean;
   error: string | null;
   onCancel: () => void;
-  onApprove: (method: VerifiedMethod) => void;
+  /** `headsUp` is the change template's settings when the heads-up should go, else null. */
+  onApprove: (
+    method: VerifiedMethod,
+    headsUp: InstitutionEmailSettings | null,
+  ) => void;
 }) {
+  const emailSetup = useChangeEmailSettings(row.institutionId, true);
+  const portalName = emailSetup.settings?.portalName ?? institutionName;
   const [checked, setChecked] = useState(false);
   const [method, setMethod] = useState<VerifiedMethod | "">("");
+  const [now] = useState(() => Date.now());
+  const headsUpBlock =
+    emailSetup.reason ??
+    changeEmailBlockReason(
+      "heads_up",
+      {
+        status: account.status,
+        emailedAtMs: account.changeEmailedAtMs,
+        count: account.changeEmailCount,
+      },
+      now,
+    );
+  const [headsUp, setHeadsUp] = useState(true);
   const textId = useId();
   const ready = checked && method !== "" && !busy;
 
@@ -86,6 +111,25 @@ export default function ApproveRequestDialog({
         </div>
       </fieldset>
 
+      <div>
+        <label className="flex min-h-11 items-center gap-3 text-[0.875em] text-gray-800 dark:text-gray-100">
+          <input
+            type="checkbox"
+            checked={headsUp && !headsUpBlock}
+            disabled={!!headsUpBlock}
+            onChange={(e) => setHeadsUp(e.target.checked)}
+            className="h-5 w-5 shrink-0 disabled:opacity-50"
+          />
+          Also send a heads-up from {portalName} (uses 1 of this month&apos;s
+          emails)
+        </label>
+        {headsUpBlock && (
+          <p className="ml-8 text-[0.875em] text-gray-500 dark:text-gray-400">
+            {headsUpBlock}
+          </p>
+        )}
+      </div>
+
       {error && (
         <p
           role="alert"
@@ -106,7 +150,13 @@ export default function ApproveRequestDialog({
         </button>
         <button
           type="button"
-          onClick={() => method && onApprove(method)}
+          onClick={() =>
+            method &&
+            onApprove(
+              method,
+              headsUp && !headsUpBlock ? emailSetup.settings : null,
+            )
+          }
           disabled={!ready}
           className={DIALOG_PRIMARY_CLS}
           style={DIALOG_PRIMARY_STYLE}

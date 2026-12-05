@@ -10,6 +10,10 @@ import {
   type MatchedAccount,
   type RequestRow,
 } from "@/hooks/usePasswordRequests";
+import type { InstitutionEmailSettings } from "@/lib/loginEmail/emailSettings";
+import RowEmailActions from "./RowEmailActions";
+import { rowEmailKind } from "@/lib/passwordChange/eligibility";
+import type { EmailKind } from "./useRequestDecisions";
 
 // One request on the Password requests page (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, 14.2).
 // Everything a stranger typed (the address and the note) is shown as text, never as HTML. The account is looked up by
@@ -31,10 +35,18 @@ type Props = {
   first: boolean;
   /** Resend link is running for this row. */
   resending?: boolean;
+  /** Its heads-up or notice is being sent. */
+  emailing?: boolean;
   now: number;
   onApprove: (row: RequestRow, account: MatchedAccount) => void;
   onReject: (row: RequestRow, account: MatchedAccount | null) => void;
   onResend: (row: RequestRow) => void;
+  onEmail: (
+    kind: EmailKind,
+    row: RequestRow,
+    account: MatchedAccount,
+    settings: InstitutionEmailSettings | null,
+  ) => void;
 };
 
 function AccountLine({
@@ -78,7 +90,12 @@ function StatusLine({ row, now }: { row: RequestRow; now: number }) {
     t ? timeAgo(t.toMillis(), now) : "";
   switch (row.status) {
     case "approved":
-      return <>Link sent {at(row.linkSentAt ?? row.decidedAt)}</>;
+      return (
+        <>
+          Link sent {at(row.linkSentAt ?? row.decidedAt)}
+          {row.headsUpSentAt ? " · heads-up sent" : ""}
+        </>
+      );
     case "rejected":
       return (
         <>
@@ -145,7 +162,7 @@ function ResendAction({
     ? Math.max(1, Math.ceil((sentMs + RESEND_COOLDOWN_MS - now) / 60_000))
     : 0;
   return (
-    <div className="mt-3 flex flex-col items-stretch gap-1 sm:items-end md:mt-0 md:shrink-0">
+    <div className="flex flex-col items-stretch gap-1 sm:items-end">
       <button
         type="button"
         onClick={() => onResend(row)}
@@ -206,6 +223,43 @@ function useRowAccount(row: RequestRow, demoAccount?: MatchedAccount | null) {
   return { account: lookup.data, loading: lookup.isLoading };
 }
 
+/** After the decision: Resend link on a Link sent row, and the row's heads-up or notice button. */
+function FollowUpActions({
+  props,
+  account,
+}: {
+  props: Props;
+  account: MatchedAccount | null | undefined;
+}) {
+  const { row } = props;
+  const emailKind = rowEmailKind(row);
+  if (row.status !== "approved" && !emailKind) return null;
+  return (
+    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start md:mt-0 md:shrink-0">
+      {row.status === "approved" && (
+        <ResendAction
+          row={row}
+          now={props.now}
+          resending={props.resending}
+          onResend={props.onResend}
+        />
+      )}
+      {emailKind && (
+        <RowEmailActions
+          kind={emailKind}
+          row={row}
+          account={account}
+          actorRole={props.actorRole}
+          first={props.first}
+          sending={!!props.emailing}
+          now={props.now}
+          onEmail={props.onEmail}
+        />
+      )}
+    </div>
+  );
+}
+
 export default function PasswordRequestRow(props: Props) {
   const { row, institutionName, actorRole, canAct, adminAccountsOnly } = props;
   const { account, loading } = useRowAccount(row, props.demoAccount);
@@ -246,14 +300,7 @@ export default function PasswordRequestRow(props: Props) {
           onReject={props.onReject}
         />
       )}
-      {canAct && row.status === "approved" && (
-        <ResendAction
-          row={row}
-          now={props.now}
-          resending={props.resending}
-          onResend={props.onResend}
-        />
-      )}
+      {canAct && <FollowUpActions props={props} account={account} />}
     </li>
   );
 }
