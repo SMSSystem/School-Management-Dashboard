@@ -16,6 +16,7 @@ import { sortByNameNatural } from "@/lib/sortByName";
 import { loginLinkState, toMillis, type LoginLinkState } from "@/lib/loginLinkStatus";
 import { canManage } from "@/lib/roleCapabilities";
 import { useAuth } from "@/lib/AuthContext";
+import { openRequestFor, useOpenPasswordRequests, type OpenRequestState } from "@/hooks/useOpenPasswordRequests";
 import { useInstitutionUsers } from "@/hooks/useInstitutionUsers";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
@@ -43,6 +44,7 @@ type Teacher = {
   status?: string;
   userRole?: string;
   loginState?: LoginLinkState;
+  passwordRequest?: OpenRequestState;
   emailedAtMs?: number;
 };
 
@@ -78,6 +80,8 @@ const rowInstitutionId = (t: Teacher) => t.institutionId;
 
 const TeacherListPage = () => {
   const { role, institutionId } = useAuth();
+  // Open forgot-password requests, for the badge under each name (admins and spectators, switch open).
+  const openRequests = useOpenPasswordRequests();
   const { data: allUsers, isLoading: loading } = useInstitutionUsers();
   const { data: liveClasses = [] } = useInstitutionClasses();
   const { data: liveSubjects = [] } = useAllInstitutionSubjects();
@@ -132,8 +136,9 @@ const TeacherListPage = () => {
             emailedAtMs: toMillis(u.credentialsEmailedAt),
           }) ?? undefined,
           emailedAtMs: toMillis(u.credentialsEmailedAt) ?? undefined,
+          passwordRequest: openRequestFor(openRequests, u.email),
         })),
-    [allUsers],
+    [allUsers, openRequests],
   );
 
   const allTeachers: Teacher[] = USE_MOCK ? (teachersData as unknown as Teacher[]) : liveTeachers;

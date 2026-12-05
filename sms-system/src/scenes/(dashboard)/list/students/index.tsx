@@ -17,6 +17,7 @@ import { sortByNameNatural } from "@/lib/sortByName";
 import { loginLinkState, toMillis, type LoginLinkState } from "@/lib/loginLinkStatus";
 import { canManage } from "@/lib/roleCapabilities";
 import { useAuth } from "@/lib/AuthContext";
+import { openRequestFor, useOpenPasswordRequests, type OpenRequestState } from "@/hooks/useOpenPasswordRequests";
 import { useInstitutionUsers } from "@/hooks/useInstitutionUsers";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { usePeopleListFilters } from "@/hooks/usePeopleListFilters";
@@ -54,6 +55,7 @@ type Student = {
   houseId?: string;
   status?: string;
   loginState?: LoginLinkState;
+  passwordRequest?: OpenRequestState;
   emailedAtMs?: number;
 };
 
@@ -84,6 +86,8 @@ const rowInstitutionId = (s: Student) => s.institutionId;
 
 const StudentListPage = () => {
   const { role, institutionId } = useAuth();
+  // Open forgot-password requests, for the badge under each name (admins and spectators, switch open).
+  const openRequests = useOpenPasswordRequests();
   const { data: allUsers, isLoading: loading } = useInstitutionUsers();
   const { data: liveClasses = [] } = useInstitutionClasses();
   const classOptions = useMemo(
@@ -128,8 +132,9 @@ const StudentListPage = () => {
             emailedAtMs: toMillis(u.credentialsEmailedAt),
           }) ?? undefined,
           emailedAtMs: toMillis(u.credentialsEmailedAt) ?? undefined,
+          passwordRequest: openRequestFor(openRequests, u.email),
         })),
-    [allUsers],
+    [allUsers, openRequests],
   );
 
   const allStudents: Student[] = USE_MOCK ? (studentsData as unknown as Student[]) : liveStudents;
