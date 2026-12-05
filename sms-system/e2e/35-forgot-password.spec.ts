@@ -341,6 +341,20 @@ test("a person asks for a change, follows the link, chooses a new password and s
     password: STUDENT.newPassword,
   });
   await expect(page).toHaveURL(/\/dashboard/);
+
+  // That sign-in writes "Changed password" to My activity once and stamps the request (D18).
+  await expect
+    .poll(async () => (await requestDoc().get()).get("activityLoggedAt"), {
+      timeout: 15_000,
+    })
+    .toBeTruthy();
+  const entries = await db()
+    .collection("users")
+    .doc(uid)
+    .collection("activity_log")
+    .where("eventType", "==", "password_change")
+    .get();
+  expect(entries.size).toBe(1);
 });
 
 test("a school that has not turned requests on shows the closed message", async ({

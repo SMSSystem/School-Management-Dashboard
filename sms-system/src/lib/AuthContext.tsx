@@ -20,6 +20,7 @@ import {
 import { claimSession, releaseSession } from './sessionLock';
 import { SESSION_IN_USE_MESSAGE, SESSION_TAKEN_MESSAGE, toMillis } from './sessionLockLogic';
 import { PROFILE_UNREADABLE_MESSAGE } from './signInFailure';
+import { recordPasswordChangeActivity } from './passwordChangeActivity';
 import { readCopy, saveCopy, setOfflineSession } from './offline/offlineStore';
 import { establishSessionKey, storedSessionKey } from './offline/sessionKey';
 import { createVerifier } from './offline/unlockVerifier';
@@ -368,6 +369,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // activity log write is non-critical — never propagate to the outer catch
         }
+        // "Changed password" in My activity after a change through the link (forgot-password D18). Not awaited, so it
+        // never delays sign-in. It costs one read of the request plus one the rules spend on the user document, once per
+        // tab; see passwordChangeActivity.ts and docs/firebase/MISCELLANEOUS_INFO.md.
+        void recordPasswordChangeActivity(uid, fetchedInstitutionId, auth.currentUser);
       }
     } catch {
       // Fatal: users/{uid} was unreachable or permission-denied.
