@@ -29,6 +29,8 @@ type Props = {
   /** Mock mode passes the account instead of looking it up. */
   demoAccount?: MatchedAccount | null;
   first: boolean;
+  /** Resend link is running for this row. */
+  resending?: boolean;
   now: number;
   onApprove: (row: RequestRow, account: MatchedAccount) => void;
   onReject: (row: RequestRow, account: MatchedAccount | null) => void;
@@ -134,8 +136,9 @@ function WaitingActions({
 function ResendAction({
   row,
   now,
+  resending,
   onResend,
-}: Pick<Props, "row" | "now" | "onResend">) {
+}: Pick<Props, "row" | "now" | "resending" | "onResend">) {
   const sentMs = row.linkSentAt?.toMillis();
   const ok = canResend(sentMs, now);
   const minutes = sentMs
@@ -146,12 +149,12 @@ function ResendAction({
       <button
         type="button"
         onClick={() => onResend(row)}
-        disabled={!ok}
+        disabled={!ok || resending}
         className={QUIET_CLS}
       >
-        Resend link
+        {resending ? "Sending…" : "Resend link"}
       </button>
-      {!ok && (
+      {!ok && !resending && (
         <p className="text-xs text-gray-500 dark:text-gray-400">
           You can resend in {minutes} minute{minutes === 1 ? "" : "s"}.
         </p>
@@ -244,7 +247,12 @@ export default function PasswordRequestRow(props: Props) {
         />
       )}
       {canAct && row.status === "approved" && (
-        <ResendAction row={row} now={props.now} onResend={props.onResend} />
+        <ResendAction
+          row={row}
+          now={props.now}
+          resending={props.resending}
+          onResend={props.onResend}
+        />
       )}
     </li>
   );

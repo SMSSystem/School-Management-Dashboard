@@ -67,22 +67,23 @@ async function assertWaiting(institutionId: string, email: string) {
     throw new RequestActionError(STALE_REQUEST);
 }
 
-function appUrl(): string {
-  return (
-    (import.meta.env.VITE_APP_URL as string | undefined) ||
-    window.location.origin
-  );
-}
-
-/** Asks Firebase to email the one-time change link. Returns null when sent, else the reason in plain words. */
+/**
+ * Asks Firebase to email the one-time change link. Returns null when sent, else the reason in plain words.
+ * The continue URL (the change page's "Go to sign in") uses VITE_APP_URL, which only production sets. Elsewhere, such
+ * as a Vercel preview on the production project, the link is sent without one: it still opens production's
+ * /password/change (the console's action URL), which then leads to /login, never to the preview.
+ */
 async function sendLink(
   institutionId: string,
   email: string,
 ): Promise<string | null> {
+  const appUrl = import.meta.env.VITE_APP_URL as string | undefined;
   try {
-    await sendPasswordResetEmail(auth, email, {
-      url: changeLinkContinueUrl(appUrl(), institutionId),
-    });
+    if (appUrl)
+      await sendPasswordResetEmail(auth, email, {
+        url: changeLinkContinueUrl(appUrl, institutionId),
+      });
+    else await sendPasswordResetEmail(auth, email);
     return null;
   } catch (err) {
     return describeSendError((err as { code?: string }).code);

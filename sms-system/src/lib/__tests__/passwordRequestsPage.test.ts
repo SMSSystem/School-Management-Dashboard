@@ -7,6 +7,8 @@ import rejectDialog from "../../scenes/(dashboard)/admin/password-requests/Rejec
 import switchBar from "../../scenes/(dashboard)/admin/password-requests/ForgotPasswordSwitchBar.tsx?raw";
 import parts from "../../scenes/(dashboard)/admin/password-requests/PageParts.tsx?raw";
 import decisions from "../../scenes/(dashboard)/admin/password-requests/useRequestDecisions.ts?raw";
+import profileToggle from "../../components/ForgotPasswordToggle.tsx?raw";
+import requestHooks from "../../hooks/usePasswordRequests.ts?raw";
 import { flat } from "./sourceText";
 
 // Pins on the Password requests page and its writes (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md,
@@ -29,6 +31,14 @@ describe("the approval's order", () => {
     expect(read).toBeGreaterThan(-1);
     expect(read).toBeLessThan(commit);
     expect(commit).toBeLessThan(send);
+  });
+
+  it("adds a continue URL only from VITE_APP_URL, never from the page's own address", () => {
+    expect(actions).not.toContain("window.location.origin");
+    expect(flat(actions)).toContain(flat("if (appUrl)"));
+    expect(flat(actions)).toContain(
+      flat("else await sendPasswordResetEmail(auth, email);"),
+    );
   });
 
   it("emails nothing on a rejection", () => {
@@ -81,6 +91,27 @@ describe("the page", () => {
     );
     expect(flat(decisions)).toContain(
       flat("if (demo) return setNotice(DEMO_NOTICE);"),
+    );
+  });
+
+  it("asks before closing from either switch, with the same words", () => {
+    for (const src of [switchBar, profileToggle]) {
+      expect(src).toContain("CLOSE_MESSAGE");
+      expect(src).toContain("<ConfirmDialog");
+    }
+    expect(flat(profileToggle)).toContain(
+      flat(
+        "e.target.checked ? void toggle.setOpen(true) : setConfirming(true)",
+      ),
+    );
+  });
+
+  it("cleans up expired requests once per tab, not once per visit", () => {
+    expect(flat(requestHooks)).toContain(
+      flat("const key = `${institutionId}/${tab}`;"),
+    );
+    expect(flat(page)).toContain(
+      flat("useExpiredCleanup(scope, tab, list.data?.expiredIds, canAct);"),
     );
   });
 });

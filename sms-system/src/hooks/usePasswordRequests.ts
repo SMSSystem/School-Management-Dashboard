@@ -121,20 +121,25 @@ export function useMatchedAccount(institutionId: string, email: string) {
 }
 
 /**
- * On the first open of the page, an administrator's browser deletes up to 20 expired requests from the rows it has
- * already read (spec section 14.2), so expired addresses do not linger. Spectators cannot delete, so they skip this.
+ * The first time each tab is opened on a visit, an administrator's browser deletes up to 20 expired requests from the
+ * rows it has already read (spec section 14.2), so expired addresses do not linger. Spectators cannot delete, so they skip this.
  */
 export function useExpiredCleanup(
   institutionId: string | null,
+  tab: RequestTab,
   expiredIds: string[] | undefined,
   canDelete: boolean,
 ) {
-  const done = useRef(false);
+  // Once per institution and tab, so the expired rows of every tab the administrator opens are removed, not only the
+  // first one's.
+  const done = useRef(new Set<string>());
   useEffect(() => {
-    if (done.current || !canDelete || !expiredIds || !live()) return;
+    if (!canDelete || !expiredIds || !live()) return;
     if (!institutionId || institutionId === ALL_ADMIN_ACCOUNTS) return;
-    done.current = true;
+    const key = `${institutionId}/${tab}`;
+    if (done.current.has(key)) return;
+    done.current.add(key);
     const ids = expiredIds.slice(0, CLEANUP_MAX);
     if (ids.length) void deleteExpiredRequests(institutionId, ids);
-  }, [institutionId, expiredIds, canDelete]);
+  }, [institutionId, tab, expiredIds, canDelete]);
 }

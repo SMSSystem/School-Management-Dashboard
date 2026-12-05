@@ -20,7 +20,7 @@ import {
   NoticeLine,
   RequestTabs,
 } from "./PageParts";
-import { useRequestDecisions } from "./useRequestDecisions";
+import { rowKey, useRequestDecisions } from "./useRequestDecisions";
 import { DEMO_ACCOUNTS, DEMO_ROWS } from "./demoRequests";
 
 // The Password requests page (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, section 14.2):
@@ -64,7 +64,7 @@ function useTabRows(
 ) {
   const allAdmins = scope === ALL_ADMIN_ACCOUNTS;
   const list = usePasswordRequestTab(demo ? null : scope, tab);
-  useExpiredCleanup(scope, list.data?.expiredIds, canAct);
+  useExpiredCleanup(scope, tab, list.data?.expiredIds, canAct);
   const entry = useForgotPasswordEntry(allAdmins ? null : scope);
   const statuses = REQUEST_TABS.find((t) => t.id === tab)!.statuses;
   const rows = demo
@@ -128,7 +128,7 @@ export default function PasswordRequestsPage() {
       <ul className="space-y-3">
         {rows.map((row, i) => (
           <PasswordRequestRow
-            key={`${row.institutionId}/${row.id}`}
+            key={rowKey(row)}
             row={row}
             institutionName={nameOf(row.institutionId)}
             actorRole={role}
@@ -136,6 +136,7 @@ export default function PasswordRequestsPage() {
             adminAccountsOnly={allAdmins && !demo}
             demoAccount={demo ? (DEMO_ACCOUNTS[row.email] ?? null) : undefined}
             first={i === 0}
+            resending={decisions.resendingId === rowKey(row)}
             now={now}
             onApprove={(r, account) =>
               decisions.setDialog({ kind: "approve", row: r, account })

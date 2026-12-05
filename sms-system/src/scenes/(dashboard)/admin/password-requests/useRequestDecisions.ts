@@ -28,6 +28,9 @@ const DEMO_NOTICE: Notice = {
   text: "Demo mode: nothing was saved or sent.",
 };
 
+/** A row's key across institutions (the super admin's view lists several). */
+export const rowKey = (row: RequestRow) => `${row.institutionId}/${row.id}`;
+
 function failure(err: unknown): string {
   if (err instanceof RequestActionError) return err.message;
   return (err as { code?: string }).code === "permission-denied"
@@ -54,6 +57,9 @@ export function useRequestDecisions(demo: boolean) {
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  // The request whose link is being sent again; its button stays disabled until the call settles, so a second click
+  // can't be refused by the rules' 5-minute wait and replace the success notice.
+  const [resendingId, setResendingId] = useState<string | null>(null);
 
   const actor = () => ({
     uid: user!.uid,
@@ -108,19 +114,26 @@ export function useRequestDecisions(demo: boolean) {
   };
 
   const resend = (row: RequestRow) => {
+    if (resendingId) return;
     setNotice(null);
     if (demo) return setNotice(DEMO_NOTICE);
-    resendLink(row.institutionId, row.email).then(
-      ({ sendError }) => {
-        setNotice(
-          sendError
-            ? { tone: "warn", text: `The link could not be sent: ${sendError}` }
-            : { tone: "ok", text: "The link was sent again." },
-        );
-        void refresh();
-      },
-      (err) => setNotice({ tone: "warn", text: failure(err) }),
-    );
+    setResendingId(rowKey(row));
+    resendLink(row.institutionId, row.email)
+      .then(
+        ({ sendError }) => {
+          setNotice(
+            sendError
+              ? {
+                  tone: "warn",
+                  text: `The link could not be sent: ${sendError}`,
+                }
+              : { tone: "ok", text: "The link was sent again." },
+          );
+          void refresh();
+        },
+        (err) => setNotice({ tone: "warn", text: failure(err) }),
+      )
+      .finally(() => setResendingId(null));
   };
 
   return {
@@ -133,5 +146,6 @@ export function useRequestDecisions(demo: boolean) {
     approve,
     reject,
     resend,
+    resendingId,
   };
 }
