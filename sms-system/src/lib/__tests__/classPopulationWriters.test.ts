@@ -38,6 +38,8 @@ const EXEMPT: Record<string, string> = {
     "writes houseId and houseName only (its classId is a filter label)",
   "components/SendLoginEmailButton.tsx":
     "writes the credentials-emailed stamp (its status is the email send status, not the account status)",
+  "lib/passwordChangeEmails.ts":
+    "writes the password-change email stamps on a user; its status is the request's (notified), not the account's",
   "components/forms/TeacherForm.tsx":
     "writes a teacher's optional gender; head-counts are students only",
   "components/forms/ParentForm.tsx":

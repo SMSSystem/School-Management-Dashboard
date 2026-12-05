@@ -41,6 +41,10 @@ export type UserDocument = {
   // (the owner allow-list in firestore.rules does not list them).
   credentialsEmailedAt?: Timestamp;
   credentialsEmailCount?: number;
+  // Password-change heads-ups and notices (FORGOT_PASSWORD_SPEC.md §7.2), kept apart from the first-login counters
+  // so one kind of email never uses up the other's allowance.
+  changeEmailedAt?: Timestamp;
+  changeEmailCount?: number;
   address?: string;
   status?: 'active' | 'inactive';
   department?: string;

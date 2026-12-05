@@ -19,6 +19,12 @@ export const REQUEST_LIFE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const NOTE_MAX = 200;
 
+/**
+ * The sender of Firebase's own change-link email, named on the request page and in the heads-up email. Change it if
+ * the console's custom sender domain is set up.
+ */
+export const CHANGE_LINK_SENDER = "noreply@school-sms-v1.firebaseapp.com";
+
 const EMAIL_MIN = 5;
 const EMAIL_MAX = 254;
 const EMAIL_RE = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;
