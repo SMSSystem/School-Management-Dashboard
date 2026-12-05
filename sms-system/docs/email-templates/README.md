@@ -36,7 +36,7 @@ EmailJS settings (not part of the HTML): **To Email** `{{to_email}}`, **From nam
 
 ## The password-change template
 
-One template serves both messages. The wording that differs travels in variables (built by `buildHeadsUpParams` and `buildChangedNoticeParams` in `src/lib/passwordChange/payload.ts`), so the HTML needs no sections. Its id goes in `institutions/<id>/email_settings/config` as **`changeTemplateId`**, added by hand like `emailjs.templateId`. Until it is there, the institution's password-request switch cannot be opened.
+One template serves both messages. The wording that differs travels in variables (built by `buildHeadsUpParams` and `buildChangedNoticeParams` in `src/lib/passwordChange/payload.ts`), so the HTML needs no sections. Its id goes in `institutions/<id>/email_settings/config` as **`changeTemplateId`**, a top-level string field on the `config` document (next to `enabled` and `portalName`), **not** inside the `emailjs` map that holds `templateId`. `enabled` must also be `true`. Until both are set, the institution's password-request switch cannot be opened.
 
 | Variable | Used in | Heads-up | Changed notice |
 | --- | --- | --- | --- |
@@ -45,17 +45,17 @@ One template serves both messages. The wording that differs travels in variables
 | `portal_name` | header and footer | `email_settings/config.portalName` | same |
 | `logo_url` | header image | as in the first-sign-in template | same |
 | `reply_to` | EmailJS "Reply-To" setting only | the institution's reply address, or empty | same |
-| `subject` | EmailJS "Subject" setting only | `Your <portal> password change link is on its way` | `Your <portal> password was changed` |
-| `headline` | heading | "A password change link is on its way" | "Your password was changed" |
-| `intro` | first paragraph | who approved it, and for which address | which account, and the date of the change |
-| `body_1` | second paragraph | that Firebase's own email brings the link, and how long it works | "If you did this, you don't need to do anything." |
-| `body_2` | amber box | "We will never ask for your password…" | who to contact if it was not them |
-| `button_label` | button | "Go to sign in" | same |
-| `button_url` | button and plain link | `<app URL>/login/<institution id>` | same |
+| `subject` | heading, and the EmailJS "Subject" setting | `Your <portal> password change link is on its way` | `Your <portal> password was changed` |
+| `intro` | first paragraph | who approved it, for which address, and that nothing has changed yet | which account, and the date of the change |
+| `body_1` | second paragraph | that Firebase's own email (sender and subject named) brings the link, and that it expires in 1 hour | "If you did this, you don't need to do anything." |
+| `body_2` | amber box | "If you didn't ask to change your password, you don't need to do anything…" | who to contact if it was not them |
+| `button_url` | button ("Go to sign in", fixed in the HTML) and plain link | `<app URL>/login/<institution id>` | same |
 
 Neither email contains the change link (the browser never sees it) or a password. The contact block is the operator's, as in the first template. EmailJS settings: **To Email** `{{to_email}}`, **From name** `GENR8-3D`, **Reply-To** `{{reply_to}}`, **Subject** `{{subject}}`, activity logging off if offered.
 
-To set it up: run `npm run check:email-template`, create a new template in EmailJS, paste `password-change-email.html` into its HTML source, set the fields above, **Save**, and "Test it" with sample values for every variable in the table. Then add its id as `changeTemplateId`. Each heads-up or notice is one of the institution's EmailJS emails for the month, shared with sign-in emails. EmailJS's free plan allows **2 templates**, so with the first-sign-in template this one uses the last free slot; a third template needs a paid plan.
+To set it up: run `npm run check:email-template`, create a new template in EmailJS, paste `password-change-email.html` into its HTML source, set the fields above, **Save**, and "Test it" with sample values for every variable in the table. Then add its id as `changeTemplateId`.
+
+**Changing it later** (as in v2.80.0, when `headline` and `button_label` were dropped for 10 variables): run `npm run check:email-template`, open the **existing** template in EmailJS, replace its HTML source with the file, **Save**, and "Test it". Keep the same template, so `changeTemplateId` stays the same. Paste before the app version that needs it goes live; a template that uses fewer variables works with the older app too, as extra variables are ignored. Each heads-up or notice is one of the institution's EmailJS emails for the month, shared with sign-in emails. EmailJS's free plan allows **2 templates**, so with the first-sign-in template this one uses the last free slot; a third template needs a paid plan.
 
 ## The logo
 

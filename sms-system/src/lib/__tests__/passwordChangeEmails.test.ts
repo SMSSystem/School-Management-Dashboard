@@ -4,6 +4,7 @@ import {
   parseEmailSettings,
 } from "../loginEmail/emailSettings";
 import {
+  FIREBASE_LINK_SUBJECT,
   buildChangedNoticeParams,
   buildHeadsUpParams,
 } from "../passwordChange/payload";
@@ -19,6 +20,7 @@ import emails from "../passwordChangeEmails.ts?raw";
 import decisions from "../../scenes/(dashboard)/admin/password-requests/useRequestDecisions.ts?raw";
 import rowEmail from "../../scenes/(dashboard)/admin/password-requests/RowEmailActions.tsx?raw";
 import forgotSteps from "../../scenes/(auth)/forgot-password/ForgotPasswordSteps.tsx?raw";
+import template from "../../../docs/email-templates/password-change-email.html?raw";
 import { flat } from "./sourceText";
 
 // The password-change emails (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md §5.3, §5.5 and §10):
@@ -66,7 +68,12 @@ describe("the wording", () => {
   it("names Firebase's sender in the heads-up and links to the school's sign-in page", () => {
     const p = buildHeadsUpParams(input);
     expect(p.body_1).toContain(CHANGE_LINK_SENDER);
+    expect(p.body_1).toContain(`"${FIREBASE_LINK_SUBJECT}"`);
+    expect(p.body_1).toContain("expires in 1 hour");
     expect(p.intro).toContain("Hill School");
+    expect(p.intro).toContain("Nothing has changed on your account yet.");
+    expect(p).not.toHaveProperty("headline");
+    expect(p).not.toHaveProperty("button_label");
     expect(p.button_url).toBe("https://app.example.com/login/inst%201");
     expect(p.logo_url).toBe("https://app.example.com/apple-touch-icon.png");
     expect(p.reply_to).toBe("office@school.edu");
@@ -98,6 +105,12 @@ describe("the wording", () => {
     ])
       for (const value of Object.values(p))
         expect(value).not.toMatch(/oobCode|apiKey|password=/i);
+  });
+
+  it("heads the email with its subject and fixes the button's words in the HTML", () => {
+    expect(template).toContain("{{subject}}</h1>");
+    expect(template).toContain(">Go to sign in</a>");
+    expect(template).not.toMatch(/\{\{(headline|button_label)\}\}/);
   });
 
   it("the request page names the same sender", () => {

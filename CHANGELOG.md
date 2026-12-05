@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.79.0 · **Last updated:** 2026-12-05
+**Current version:** v2.80.0 · **Last updated:** 2026-12-05
 
 ## Unreleased
 
@@ -10,8 +10,30 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.79.0"></a>
+<a id="v2.80.0"></a>
 <details open>
+<summary><strong>v2.80.0</strong> · 2026-12-05 · Password Request Badge, Activity Entry and Cleanup</summary>
+
+**Added**
+
+- The Students, Teachers, Parents and Spectators lists show "Password change requested" or "Change link sent" under a person's name while their school takes password requests. The badge opens the Password requests page.
+- After someone changes their password through a change link, their next sign-in adds "Changed password" to their My activity.
+- An owner-run cleanup that deletes password requests more than 7 days old, for schools whose administrators rarely open the Password requests page.
+
+**Changed**
+
+- The password-change emails read more clearly: the heads-up says nothing has changed yet and names the sender and subject of the separate link email. The email template now uses 10 variables instead of 12.
+
+**Deploy notes**
+
+- Run `firebase deploy --only firestore:rules` before the app goes live (a person may read their own password request at sign-in and stamp it once; the `password_change` activity type).
+- Before merging, paste the new `docs/email-templates/password-change-email.html` into the existing EmailJS password-change template and save it (same template id). It also works with v2.79.0.
+- `node scripts/cleanup-password-requests.mjs --key=<path>` is optional; it is a dry run unless `--live` is given.
+
+</details>
+
+<a id="v2.79.0"></a>
+<details>
 <summary><strong>v2.79.0</strong> · 2026-12-05 · Password Change Emails</summary>
 
 **Added**

@@ -28,7 +28,8 @@ export const REQUIRED_VARIABLES = ['to_email', 'to_name', 'portal_name', 'role_l
 /**
  * The password-change template's variables (keys of buildHeadsUpParams and buildChangedNoticeParams in
  * src/lib/passwordChange/payload.ts); a test keeps this in step. The wording that differs between the heads-up and the
- * notice travels in these variables, so the template needs no sections.
+ * notice travels in these variables, so the template needs no sections. Unlike the first-sign-in template, `subject` is
+ * also the heading here.
  */
 export const CHANGE_TEMPLATE_VARIABLES = [
   'to_email',
@@ -37,11 +38,9 @@ export const CHANGE_TEMPLATE_VARIABLES = [
   'logo_url',
   'reply_to',
   'subject',
-  'headline',
   'intro',
   'body_1',
   'body_2',
-  'button_label',
   'button_url',
 ];
 
@@ -49,11 +48,10 @@ export const CHANGE_REQUIRED_VARIABLES = [
   'to_name',
   'portal_name',
   'logo_url',
-  'headline',
+  'subject',
   'intro',
   'body_1',
   'body_2',
-  'button_label',
   'button_url',
 ];
 

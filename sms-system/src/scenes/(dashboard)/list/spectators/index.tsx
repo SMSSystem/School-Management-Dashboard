@@ -9,6 +9,8 @@ import { PEOPLE_TOURS, rowTourId } from "@/lib/peopleTourSteps";
 import AddPersonLink from "@/components/AddPersonLink";
 import Table from "@/components/Table";
 import { useAuth } from "@/lib/AuthContext";
+import { openRequestFor, useOpenPasswordRequests } from "@/hooks/useOpenPasswordRequests";
+import PasswordRequestBadge from "@/components/PasswordRequestBadge";
 import { useSpectators, type SpectatorRow } from "@/hooks/useSpectators";
 import { usePeopleListFilters } from "@/hooks/usePeopleListFilters";
 import { PAGE_SIZE } from "@/lib/utils";
@@ -35,6 +37,8 @@ const institutionColumn = {
 
 const SpectatorListPage = () => {
   const { role } = useAuth();
+  // Open forgot-password requests, for the badge under each name (admins and spectators, switch open).
+  const openRequests = useOpenPasswordRequests();
   const isSuper = role === "super_admin";
   const { spectators, loading } = useSpectators();
   // Search, Gender, Signed in and the first letter, stacked; remembered for the session
@@ -63,6 +67,7 @@ const SpectatorListPage = () => {
           <p className="text-xs text-gray-500">{item.email}</p>
           <InactiveBadge status={item.status} />
           <SignedInBadge mustChangePassword={item.mustChangePassword} />
+          <PasswordRequestBadge state={openRequestFor(openRequests, item.email)} />
         </div>
       </td>
       {isSuper && (

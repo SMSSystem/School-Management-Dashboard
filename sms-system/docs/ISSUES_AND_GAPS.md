@@ -731,7 +731,7 @@ Resolves #11 and #21. Each staff account's profile has an **Actions I performed*
 
 - **A malicious teacher can flood the log.** Teachers may now create entries, only as themselves and only the four teacher types, but nothing rate-limits how many. That is an availability risk (it could burn the day's write quota on Spark, 20,000/day), not a way to impersonate anyone or hide an action. Needs Cloud Functions (#23) to fix properly; until then, watch the Firestore Usage tab after any odd spike.
 - **Client-written, so forgeable** by a compromised admin or teacher session (#23). The rules do enforce `performedBy` (the writer's own uid), `recordedAt` (server time), the key set, a bounded `detail`, and which event types a role may write: a teacher can write only the four teacher types, never a security event.
-- **Not logged:** gradebook _column creation_; the Institution Admins edit form on Manage Admins; edits made by a `super_admin` to a `super_admin`; role changes and account deletion (blocked elsewhere); the unused Activity types `sign_out`, `password_change`, `notification_change`; refused sign-ins (#43).
+- **Not logged:** gradebook _column creation_; the Institution Admins edit form on Manage Admins; edits made by a `super_admin` to a `super_admin`; role changes and account deletion (blocked elsewhere); the unused Activity types `sign_out` and `notification_change` (`password_change` is written at the next sign-in after a change through a forgot-password link, #90); refused sign-ins (#43).
 - **A General Attendance "Save All" logs one summary entry after the registers**, best-effort, so it can occasionally be missing; a single register save is atomic with its entry. Likewise a gradebook save within one operation of Firestore's 500 cap logs right after the save instead of in it.
 - **Entries are permanent** (`allow update, delete: if false`). They name the fields or records touched (`Updated phone, class for Jane Doe`) and counts, **never old/new values, scores or comment text**, but "date of birth was edited" persists with no way to delete it.
 - A form save and its audit entry share a batch, so a rules rejection of the entry **fails the save**. The rules and indexes must be deployed (and the indexes built) before the app that writes the new event types.
@@ -1350,16 +1350,20 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 
 ---
 
-### 90. Forgot password: approvals and emails live, badge still to come (PRs B, C1 and C2 of 6)
+### 90. Forgot password: built except tours; Firebase's email template is locked (PRs B to C3a)
 
-**Files:** `src/scenes/(auth)/forgot-password/`, `src/scenes/(auth)/password-change-link/`, `src/scenes/(dashboard)/admin/password-requests/`, `src/components/ForgotPasswordLink.tsx`, `src/components/ForgotPasswordToggle.tsx`, `src/components/PasswordRequestsCard.tsx`, `src/lib/passwordRequests.ts`, `src/lib/passwordRequestActions.ts`, `src/lib/forgotPasswordSwitch.ts`, `firestore.rules` (`password_requests`, `registration_directory`).
+**Files:** `src/scenes/(auth)/forgot-password/`, `src/scenes/(auth)/password-change-link/`, `src/scenes/(dashboard)/admin/password-requests/`, `src/components/ForgotPasswordLink.tsx`, `src/components/ForgotPasswordToggle.tsx`, `src/components/PasswordRequestsCard.tsx`, `src/lib/passwordRequests.ts`, `src/lib/passwordRequestActions.ts`, `src/lib/forgotPasswordSwitch.ts`, `src/lib/passwordChangeActivity.ts`, `src/hooks/useOpenPasswordRequests.ts`, `src/components/PasswordRequestBadge.tsx`, `scripts/cleanup-password-requests.mjs`, `firestore.rules` (`password_requests`, `registration_directory`, `activity_log`).
 
 - **What exists.**
   - A "Forgot password?" link on the sign-in page leads to `/password/forgot`, where a person asks their school for a link to choose a new password.
   - Administrators see requests on the Password requests page (spectators read only). Approving asks Firebase to email the person a one-time link; rejecting emails nothing. The super admin approves requests for administrator accounts (D9), and inactive accounts cannot be approved (D16). The rules check both.
   - `/password/change` is the page Firebase's change-link email opens. The person chooses a new password there, and the school's request is marked `changed`.
   - The switch (`registration_directory/{id}.forgotPasswordOpen`) is on the page and on Institution Profile. The rules refuse to open it until the school's email settings hold `changeTemplateId` and are enabled (D15). The template is `docs/email-templates/password-change-email.html`; **every institution stays closed until its owner adds the template's id by hand**.
-  - With the template set up, approving also sends the school's own **heads-up** (ticked by default), and a Changed request offers **Send notice**, a "was this you?" email. Link sent rows without a heads-up offer **Send heads-up**. Each is one of the institution's EmailJS emails for the month (200 on the free plan, shared with sign-in emails); the page shows this month's count from the audit log. An account gets at most 12 of these for life and one heads-up a day, counted on `users.changeEmailedAt`/`changeEmailCount`.
+  - With the template set up, approving also sends the school's own **heads-up** (ticked by default), and a Changed request offers **Send notice**, a "was this you?" email. Link sent rows without a heads-up offer **Send heads-up**. Each is one of the institution's EmailJS emails for the month (200 on the free plan, shared with sign-in emails); the page shows this month's count from the audit log. An account gets at most 12 of these for life and one heads-up a day, counted on `users.changeEmailedAt`/`changeEmailCount`. **The 12-email cap is our own limit,** not Firebase's or EmailJS's: it protects the school's shared 200 EmailJS emails a month and the sending mailbox's reputation, and bounds what a misused admin account (whose EmailJS keys are visible in the browser) could send to one person.
+  - While a school's switch is open, the Students, Teachers, Parents and Spectators lists show **"Password change requested"** or **"Change link sent"** under a person's name (admins and spectators; not the super admin), linking to the page. One query per school, cached 5 minutes.
+  - After a change through the link, the person's next sign-in writes **"Changed password"** to My activity, once, and stamps `activityLoggedAt` on the request. This costs every school sign-in two reads (the request, and the user document the rules check), once per browser tab; see `docs/firebase/MISCELLANEOUS_INFO.md`.
+  - `scripts/cleanup-password-requests.mjs` deletes expired requests for schools whose administrators rarely open the page (dry run by default; counts only).
+- **Firebase's email template is locked for this project.** Since 2026-12-05 the console refuses every template edit ("Email template updates are currently unavailable", `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`), so the action URL still points to Firebase's own page. People who follow the link change their password there, so their request never reaches `changed`: no **Send notice**, and no "Changed password" entry, in production. The new password works. A Firebase Support case went in on 2026-12-05. **Keep the switch closed** until this is settled. PR C3b will work around it or adopt Firebase's page, depending on the answer and a live test of `handleCodeInApp`. The heads-up names the subject of Firebase's default email ("Reset your password") until the template can be reworded.
 - **The approval is a process check, not a lock.**
   - Firebase's password-reset email can be asked for by anyone through Firebase's public API, without our page.
   - What protects an account is that the link only ever goes to the account's own mailbox.
@@ -1374,9 +1378,9 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - no repeat while a request is open, or within an hour of when a closed one closed.
 
   App Check enforcement is needed before a second institution opens the switch.
-- **Still to come:** the People badge, the "Changed password" activity entry and the cleanup script (PR C3), and tours and guides (PR D).
+- **Still to come:** the workaround for the locked template (PR C3b), then tours and guides, including the People-list badge's tour step (PR D).
 
-**Deploy:** `firebase deploy --only firestore:rules,firestore:indexes` before the app. The password-reset action URL in the Firebase console must point to `/password/change` (done with PR B).
+**Deploy:** `firebase deploy --only firestore:rules,firestore:indexes` before the app. The password-reset action URL in the Firebase console must point to `<live app>/password/change`. **Not done:** the template lock above stopped it (it was wrongly recorded here as done with PR B).
 
 ---
 

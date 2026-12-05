@@ -10,6 +10,8 @@ import AddPersonLink from "@/components/AddPersonLink";
 import { loginLinkState, toMillis, type LoginLinkState } from "@/lib/loginLinkStatus";
 import { canManage } from "@/lib/roleCapabilities";
 import { useAuth } from "@/lib/AuthContext";
+import { openRequestFor, useOpenPasswordRequests } from "@/hooks/useOpenPasswordRequests";
+import PasswordRequestBadge from "@/components/PasswordRequestBadge";
 import { useInstitutionUsers } from "@/hooks/useInstitutionUsers";
 import { usePeopleListFilters } from "@/hooks/usePeopleListFilters";
 import Pagination from "@/components/Pagination";
@@ -68,6 +70,8 @@ const columns = [
 
 const ParentListPage = () => {
   const { role, institutionId } = useAuth();
+  // Open forgot-password requests, for the badge under each name (admins and spectators, switch open).
+  const openRequests = useOpenPasswordRequests();
   const { data: allUsers, isLoading: loading } = useInstitutionUsers();
   const liveParents = useMemo<Parent[]>(
     () =>
@@ -119,6 +123,7 @@ const ParentListPage = () => {
           <h3 className="font-semibold">{item.name}</h3>
           <p className="text-xs text-gray-500">{item?.email}</p>
           <InactiveBadge status={item.status} />
+          <PasswordRequestBadge state={openRequestFor(openRequests, item.email)} />
         </div>
       </td>
       <td className="hidden md:table-cell">{item.students.join(",") || "—"}</td>

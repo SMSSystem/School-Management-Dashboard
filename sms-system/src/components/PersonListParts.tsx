@@ -3,6 +3,8 @@ import { Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import InactiveBadge from "@/components/InactiveBadge";
 import LoginLinkBadge from "@/components/LoginLinkBadge";
+import PasswordRequestBadge from "@/components/PasswordRequestBadge";
+import type { OpenRequestState } from "@/hooks/useOpenPasswordRequests";
 import type { LoginLinkState } from "@/lib/loginLinkStatus";
 
 // The two pieces of a Students or Teachers list row that are the same in both: the first cell (the photo, or the
@@ -19,6 +21,8 @@ export function PersonCell({
     status?: string | null;
     loginState?: LoginLinkState;
     emailedAtMs?: number | null;
+    /** An open forgot-password request, for the admin's badge. */
+    passwordRequest?: OpenRequestState;
   };
   photoSrc?: string | null;
   // Anything more under the badges (the Teachers list adds a "No department" note).
@@ -46,6 +50,7 @@ export function PersonCell({
         <p className="text-xs text-gray-500">{person?.email}</p>
         <InactiveBadge status={person.status} />
         <LoginLinkBadge state={person.loginState} emailedAtMs={person.emailedAtMs} />
+        <PasswordRequestBadge state={person.passwordRequest} />
         {children}
       </div>
     </td>

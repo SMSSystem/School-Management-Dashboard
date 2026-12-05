@@ -270,3 +270,10 @@ These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FE
 - **Why it waits:** it was kept out of the Schedule page redesign to keep that change free of rules. Each tightened read needs a rules `get()` per query, which costs a read, and the app's queries must match the rules exactly.
 - **Needs:** rules changes, rules tests, checks that every slot query (Schedule, dashboards, next-class card, grade tracking) still passes, and `firebase deploy --only firestore:rules`. Probably a patch.
 - **Starts when:** the redesign has shipped, or a security review asks for it.
+
+### Hide a password request's internal fields from the person who asked
+
+- **What:** since v2.80.0 a signed-in person can read their own password request (`institutions/{id}/password_requests/{email}`), so the app can write "Changed password" to their My activity at the next sign-in. Firestore rules can't hide fields on a read, so they also see the request's internal fields: who approved or rejected it (`decidedBy`, `notifiedBy`, as account ids), how their identity was checked (`verifiedMethod`), the rejection reason, and `targetName`/`targetRole`. Move those into a place only administrators read, such as a subdocument under the request, so the person's read returns only `status`, `changedAt` and `activityLoggedAt`.
+- **Why it waits:** it changes the Password requests page's queries, the approve, reject, resend and notice writes, the rules and their tests. Nothing in those fields is secret from the person they concern. Requests live at most 7 days, so old ones can simply expire rather than be migrated.
+- **Needs:** rules changes, rules tests, the page's reads and writes, and `firebase deploy --only firestore:rules`. Probably a patch.
+- **Starts when:** before a second school opens the forgot-password switch, or with PR C3b if that reworks the request document anyway.
