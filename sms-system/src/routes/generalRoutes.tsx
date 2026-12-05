@@ -1,4 +1,4 @@
-// The home page and the routes every role shares or that do not belong to one area: import, registrations, audit log, branding, profile, settings, events, announcements, departments, and the redirects.
+// The home page and the routes every role shares or that do not belong to one area: import, registrations, audit log, password requests, branding, profile, settings, events, announcements, departments, and the redirects.
 // Each route keeps its own role rule next to it. App.tsx puts the result inside <Routes>, which
 // only accepts <Route> elements or a fragment of them, so this is a function, not a component.
 
@@ -13,6 +13,7 @@ import {
   ImportPage,
   RegistrationReviewPage,
   AuditLogPage,
+  PasswordRequestsPage,
   BrandSettingsPage,
   InstitutionProfilePage,
   ProfilePage,
@@ -67,6 +68,16 @@ export function generalRoutes(role: Role | null) {
         element={
           hasAdminView(role) ? (
             <AuditLogPage />
+          ) : (
+            <Navigate to="/dashboard" replace />
+          )
+        }
+      />
+      <Route
+        path="/dashboard/admin/password-requests"
+        element={
+          hasAdminView(role) ? (
+            <PasswordRequestsPage />
           ) : (
             <Navigate to="/dashboard" replace />
           )

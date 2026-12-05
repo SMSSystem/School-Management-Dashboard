@@ -74,6 +74,7 @@ const EXPECTED: Record<string, "guarded" | "open"> = {
   "/dashboard/reports/builder": "guarded",
   "/dashboard/create-user": "guarded",
   "/dashboard/admin/audit-log": "guarded",
+  "/dashboard/admin/password-requests": "guarded",
   "/dashboard/onboard-institution": "guarded",
   "/dashboard/manage-admins": "guarded",
   "/dashboard/academic-calendar": "guarded",

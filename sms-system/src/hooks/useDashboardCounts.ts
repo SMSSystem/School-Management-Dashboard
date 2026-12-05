@@ -3,6 +3,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { DATA_MODE } from '@/lib/data';
 import {
   fetchAwaitingSignInCounts,
+  fetchPasswordRequestsCount,
   fetchPendingRegistrationsCount,
   fetchRoleCount,
   fetchStudentGenderCounts,
@@ -56,6 +57,17 @@ export function usePendingRegistrationsCount() {
     queryKey: dashboardCountsKey(institutionId ?? '', 'pendingRegistrations'),
     queryFn: () => fetchPendingRegistrationsCount(institutionId as string),
     enabled: !!institutionId,
+    staleTime: COUNT_STALE_MS,
+  });
+}
+
+/** Waiting password requests; the card asks only while the school's switch is open, so closed schools read nothing. */
+export function usePasswordRequestsCount(open: boolean) {
+  const institutionId = useEnabledInstitution();
+  return useQuery({
+    queryKey: dashboardCountsKey(institutionId ?? '', 'passwordRequests'),
+    queryFn: () => fetchPasswordRequestsCount(institutionId as string),
+    enabled: !!institutionId && open,
     staleTime: COUNT_STALE_MS,
   });
 }

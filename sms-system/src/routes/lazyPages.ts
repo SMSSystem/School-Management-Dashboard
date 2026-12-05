@@ -48,6 +48,8 @@ const load = {
   SuperAdminCreateUserPage: () =>
     import("@/scenes/(dashboard)/super-admin/create-user"),
   AuditLogPage: () => import("@/scenes/(dashboard)/admin/audit-log"),
+  PasswordRequestsPage: () =>
+    import("@/scenes/(dashboard)/admin/password-requests"),
   OnboardInstitutionPage: () =>
     import("@/scenes/(dashboard)/super-admin/onboard-institution"),
   ManageAdminsPage: () =>
@@ -137,6 +139,7 @@ export const SpectatorPage = lazy(load.SpectatorPage);
 export const SuperAdminPage = lazy(load.SuperAdminPage);
 export const SuperAdminCreateUserPage = lazy(load.SuperAdminCreateUserPage);
 export const AuditLogPage = lazy(load.AuditLogPage);
+export const PasswordRequestsPage = lazy(load.PasswordRequestsPage);
 export const OnboardInstitutionPage = lazy(load.OnboardInstitutionPage);
 export const ManageAdminsPage = lazy(load.ManageAdminsPage);
 export const SeniorTeacherPage = lazy(load.SeniorTeacherPage);
@@ -212,6 +215,7 @@ const ROUTE_LOADERS = {
   "/dashboard/reports/builder": load.ReportBuilderPage,
   "/dashboard/create-user": load.SuperAdminCreateUserPage,
   "/dashboard/admin/audit-log": load.AuditLogPage,
+  "/dashboard/admin/password-requests": load.PasswordRequestsPage,
   "/dashboard/onboard-institution": load.OnboardInstitutionPage,
   "/dashboard/manage-admins": load.ManageAdminsPage,
   "/dashboard/academic-calendar": load.AcademicCalendarPage,
