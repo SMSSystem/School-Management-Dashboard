@@ -5,7 +5,7 @@ import { usePasswordRequestsCount } from "@/hooks/useDashboardCounts";
 // 14.3): one count() aggregation, cached for five minutes. The admin home shows it only while the switch is open, so
 // a closed school sees no zero card and reads nothing.
 const PasswordRequestsCard = () => {
-  const { data, isError } = usePasswordRequestsCount(true);
+  const { data, isError } = usePasswordRequestsCount();
   const text = isError ? "—" : data === undefined ? "…" : data.toLocaleString();
 
   return (
