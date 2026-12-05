@@ -249,6 +249,7 @@ function FollowUpActions({
           kind={emailKind}
           row={row}
           account={account}
+          actorRole={props.actorRole}
           first={props.first}
           sending={!!props.emailing}
           now={props.now}

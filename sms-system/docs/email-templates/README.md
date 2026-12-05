@@ -55,7 +55,7 @@ One template serves both messages. The wording that differs travels in variables
 
 Neither email contains the change link (the browser never sees it) or a password. The contact block is the operator's, as in the first template. EmailJS settings: **To Email** `{{to_email}}`, **From name** `GENR8-3D`, **Reply-To** `{{reply_to}}`, **Subject** `{{subject}}`, activity logging off if offered.
 
-To set it up: run `npm run check:email-template`, create a new template in EmailJS, paste `password-change-email.html` into its HTML source, set the fields above, **Save**, and "Test it" with sample values for every variable in the table. Then add its id as `changeTemplateId`. Each heads-up or notice is one of the institution's EmailJS emails for the month, shared with sign-in emails.
+To set it up: run `npm run check:email-template`, create a new template in EmailJS, paste `password-change-email.html` into its HTML source, set the fields above, **Save**, and "Test it" with sample values for every variable in the table. Then add its id as `changeTemplateId`. Each heads-up or notice is one of the institution's EmailJS emails for the month, shared with sign-in emails. EmailJS's free plan allows **2 templates**, so with the first-sign-in template this one uses the last free slot; a third template needs a paid plan.
 
 ## The logo
 

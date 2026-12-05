@@ -8,6 +8,7 @@ import {
   buildHeadsUpParams,
 } from "../passwordChange/payload";
 import {
+  adminAccountEmailBlock,
   changeEmailBlockReason,
   monthStartIso,
   rowEmailKind,
@@ -16,6 +17,7 @@ import { diffChangedFields, STUDENT_EDIT_FIELDS } from "../profileEditDiff";
 import { CHANGE_LINK_SENDER } from "../passwordRequests";
 import emails from "../passwordChangeEmails.ts?raw";
 import decisions from "../../scenes/(dashboard)/admin/password-requests/useRequestDecisions.ts?raw";
+import rowEmail from "../../scenes/(dashboard)/admin/password-requests/RowEmailActions.tsx?raw";
 import forgotSteps from "../../scenes/(auth)/forgot-password/ForgotPasswordSteps.tsx?raw";
 import { flat } from "./sourceText";
 
@@ -125,6 +127,16 @@ describe("who may be emailed", () => {
     ).toBeNull();
   });
 
+  it("leaves administrator accounts to the super admin, whose writes can record the send", () => {
+    expect(
+      adminAccountEmailBlock("institution_admin", "institution_admin"),
+    ).toMatch(/platform owner/);
+    expect(
+      adminAccountEmailBlock("institution_admin", "super_admin"),
+    ).toBeNull();
+    expect(adminAccountEmailBlock("student", "institution_admin")).toBeNull();
+  });
+
   it("keeps the counters out of the profile-edit diff", () => {
     const before = { firstName: "Ann" };
     const after = { firstName: "Ann", changeEmailedAt: 1, changeEmailCount: 2 };
@@ -160,6 +172,19 @@ describe("the order of the sends", () => {
     }
   });
 
+  it("keeps every record of a send, even when the batch is refused", () => {
+    const start = emails.indexOf("async function record(");
+    const body = emails.slice(start, emails.indexOf("\n}\n", start));
+    const fallback = body.slice(body.indexOf("} catch {"));
+    expect(fallback).toContain("Promise.allSettled(");
+    for (const write of [
+      'updateDoc(doc(db, "users"',
+      "updateDoc(requestRef(",
+      "setDoc(auditRef, entry)",
+    ])
+      expect(fallback, write).toContain(write);
+  });
+
   it("never puts the address in an audit entry's detail", () => {
     const details = emails.match(/`Emailed [^`]*`/g) ?? [];
     expect(details).toHaveLength(2);
@@ -174,6 +199,12 @@ describe("the row's email button", () => {
     expect(rowEmailKind({ status: "changed" })).toBe("notice");
     for (const status of ["requested", "rejected", "notified"])
       expect(rowEmailKind({ status })).toBeNull();
+  });
+
+  it("is blocked for administrator accounts unless the super admin is signed in", () => {
+    expect(flat(rowEmail)).toContain(
+      flat("adminAccountEmailBlock(account.role, actorRole)"),
+    );
   });
 });
 

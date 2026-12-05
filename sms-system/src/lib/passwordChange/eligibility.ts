@@ -37,6 +37,19 @@ export function changeEmailBlockReason(
   return null;
 }
 
+/**
+ * Only the super admin emails an administrator account (D9): the rules refuse anyone else the account's counters, so
+ * such a send would leave no count behind and the cap could never apply.
+ */
+export function adminAccountEmailBlock(
+  targetRole: string | undefined,
+  actorRole: string | null | undefined,
+): string | null {
+  return targetRole === "institution_admin" && actorRole !== "super_admin"
+    ? "Only the platform owner can email administrator accounts."
+    : null;
+}
+
 /** The first moment of this month, local time, as the audit log's ISO timestamp (for the month's email count). */
 export function monthStartIso(now = new Date()): string {
   return new Date(now.getFullYear(), now.getMonth(), 1).toISOString();

@@ -23,7 +23,7 @@ _Nothing yet._
 **Deploy notes**
 
 - Run `firebase deploy --only firestore:rules` before the app goes live (two new audit types and the email stamps on requests).
-- To let a school open password requests: create its EmailJS template from `sms-system/docs/email-templates/password-change-email.html` and add the template's id to `institutions/<id>/email_settings/config` as `changeTemplateId`.
+- To let a school open password requests: create its EmailJS template from `sms-system/docs/email-templates/password-change-email.html` and add the template's id to `institutions/<id>/email_settings/config` as `changeTemplateId`. It is the second template, which is all EmailJS's free plan allows.
 
 </details>
 

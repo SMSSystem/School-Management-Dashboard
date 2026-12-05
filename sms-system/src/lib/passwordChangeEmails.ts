@@ -3,6 +3,7 @@ import {
   getDoc,
   increment,
   serverTimestamp,
+  setDoc,
   updateDoc,
   writeBatch,
   type UpdateData,
@@ -23,7 +24,8 @@ import type { PasswordRequest } from "@/types/passwordRequest";
 
 // The two EmailJS password-change emails (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md §5.3, §5.5
 // and §10): the heads-up after an approval, and the "was this you?" notice after the change. Each one is checked
-// against a fresh read first, so two administrators can't email the same person twice; then sent; then recorded in one
+// against a fresh read first, so an administrator working from an old list doesn't email the person again (two clicks
+// at the same moment can still both send; the rules then refuse the second stamp); then sent; then recorded in one
 // batch (the request's stamp, the account's counters and the audit entry). No audit detail holds an address.
 
 /** EmailJS is switched on for this build, and the links have a fixed address to point at. */
@@ -56,8 +58,9 @@ async function freshRequest(institutionId: string, email: string) {
   return data;
 }
 
-// The email has gone, so the counters must be kept even if the batch is refused: without them the same person could
-// be emailed again and again. The request's own stamp is then tried on its own.
+// The email has gone, so the counters and the audit entry must be kept even if the batch is refused: without the
+// counters the same person could be emailed again and again, and without the entry the send leaves no trace. Each
+// write is then tried on its own.
 async function record(
   input: ChangeEmailInput,
   requestStamp: UpdateData<PasswordRequest>,
@@ -69,27 +72,27 @@ async function record(
     changeEmailedAt: serverTimestamp(),
     changeEmailCount: increment(1),
   };
+  const auditRef = doc(institutionCollection(institutionId, "audit_log"));
+  const entry = buildAuditEntry({
+    institutionId,
+    eventType,
+    detail,
+    targetUid: account.uid,
+    targetName: account.name,
+    performedBy: actor.uid,
+    performedByName: actor.name,
+  });
   const batch = writeBatch(db);
   batch.update(requestRef(db, institutionId, email), requestStamp);
   batch.update(doc(db, "users", account.uid), userStamp);
-  batch.set(
-    doc(institutionCollection(institutionId, "audit_log")),
-    buildAuditEntry({
-      institutionId,
-      eventType,
-      detail,
-      targetUid: account.uid,
-      targetName: account.name,
-      performedBy: actor.uid,
-      performedByName: actor.name,
-    }),
-  );
+  batch.set(auditRef, entry);
   try {
     await batch.commit();
   } catch {
     await Promise.allSettled([
       updateDoc(doc(db, "users", account.uid), userStamp),
       updateDoc(requestRef(db, institutionId, email), requestStamp),
+      setDoc(auditRef, entry),
     ]);
   }
 }

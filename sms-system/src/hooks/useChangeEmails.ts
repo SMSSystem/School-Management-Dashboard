@@ -17,8 +17,9 @@ import { monthStartIso } from "@/lib/passwordChange/eligibility";
 // email count. Both are for administrators only (spectators cannot read email_settings).
 
 const NOT_SET_UP = "Email is not set up for this site.";
+// loadEmailSettings reads null both when the template is missing and when the read failed, so this says both.
 const NO_TEMPLATE =
-  "Add the password-change email template to your email settings first.";
+  "No password-change email template was found. Add it to your email settings, or refresh the page if you already have.";
 
 export type ChangeEmailSetup = {
   settings: InstitutionEmailSettings | null;
