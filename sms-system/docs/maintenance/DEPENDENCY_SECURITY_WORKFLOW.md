@@ -21,7 +21,7 @@ The full guide to the **Dependency security** GitHub Actions workflow: what it i
 ## At a glance
 
 - **Why it exists:** Dependabot lists vulnerable packages on the repository's **Security** tab (Security and quality → Dependabot), but nothing fixes them. Dependabot's own security pull requests are switched off: there would be one per package, and the Version check skips Dependabot, so they would merge without the SMS title, version bump and changelog entry the versioning rules require. They would also duplicate this workflow's work.
-- **What it does:** it fixes what can be fixed safely and opens **one** pull request for review.
+- **What it does:** it fixes what can be fixed safely and, when that fixed at least one advisory, opens **one** pull request for review.
 - **What it never does:**
   - merge anything;
   - make a breaking (major) upgrade: it never runs `npm audit fix --force`;
@@ -40,6 +40,8 @@ Authoritative: [VERSIONING.md → Dependency security updates](../VERSIONING.md#
 2. runs the tests, lint, `tsc` and the build;
 3. writes Security bullets in `CHANGELOG.md` and bumps the patch version;
 4. opens "SMS-<n> | Dependency Security Updates", listing what it fixed and what is left.
+
+Steps 2 to 4 happen only when the fix closed at least one advisory: a package left the list, or lost some of its advisories ("partly fixed"). When `npm audit fix` only moves packages within their ranges and fixes nothing, the run drops those changes and opens nothing.
 
 Authoritative: [VERSIONING.md → Dependency security updates](../VERSIONING.md#dependency-security-updates).
 
@@ -72,11 +74,12 @@ Run it by hand after Dependabot reports something new and serious, rather than w
 The run's **Summary** page shows:
 
 - how many packages had an advisory;
-- whether `npm audit fix` changed anything;
+- **Still open**: what is left after the fix, on every run, with or without a pull request;
+- whether `npm audit fix` changed anything, and how many packages it fixed or partly fixed;
 - the pull request's description (fixed, still open, checks);
 - which pull request it opened or refreshed, or that it left the branch alone because nothing changed.
 
-A green run with "npm audit fix changed nothing" means everything left needs a fix by hand ([below](#fixing-what-the-workflow-cant)).
+A green run with "npm audit fix changed nothing" means everything left needs a fix by hand ([below](#fixing-what-the-workflow-cant)). "npm audit fix changed the lockfile but fixed no advisory, so nothing is published" means it moved packages within their ranges without closing any advisory; the change is dropped, and Still open lists what is left.
 
 ### Reviewing its pull request
 
@@ -118,6 +121,7 @@ Treat it like any other pull request, with these extra checks:
 | **Version check** fails: "SMS number already used"                                          | Someone opened another pull request with the same number at about the same time                                                                                                                          | Rename the pull request's title to the next free number (the command in AGENTS.md)                                                        |
 | Merge conflicts in `CHANGELOG.md` or the package files                                      | `main` changed them after the run                                                                                                                                                                        | The next daily run rebuilds the branch from `main`. If it's urgent, run the workflow by hand                                              |
 | "npm audit fix changed nothing", yet Dependabot shows alerts                                | What's left needs a breaking change or has no fix                                                                                                                                                        | [Fix it by hand](#fixing-what-the-workflow-cant), or wait for a release                                                                   |
+| "npm audit fix changed the lockfile but fixed no advisory", and no pull request             | npm moved packages within their ranges, but no advisory went away                                                                                                                                        | Nothing to do: the change is dropped. Read Still open in the summary for what needs a fix by hand                                         |
 | Alerts still open after merging                                                             | Dependabot hasn't scanned again yet                                                                                                                                                                      | Wait, or use **Refresh Dependabot alerts**                                                                                                |
 | **Upload** or **download** of the `deps-security` artifact fails                            | GitHub's artifact storage or Actions is having trouble                                                                                                                                                   | Check githubstatus.com, then run again. Nothing was pushed                                                                                |
 | "The upload holds unexpected files" or "Unexpected changes" in the **publish** job          | Something in the **prepare** job wrote files it shouldn't, possibly a compromised package                                                                                                                | **Stop.** Don't rerun until you've read the prepare job's log and the packages it updated. Nothing was pushed                             |
@@ -164,7 +168,7 @@ Treat it like any other pull request, with these extra checks:
 
 **`main` no longer needs the update.** If someone fixes the packages on `main` by hand, the next run has nothing to push and doesn't touch the open pull request. Close it yourself.
 
-**You close its pull request without merging.** The next daily run opens a new one, with a new SMS number, as long as there is still something to fix. Leave it open instead, or turn the workflow off (Actions → Dependency security → **Disable workflow**) while you decide. Dismissing the alerts on GitHub doesn't stop it: `npm audit` doesn't read Dependabot's dismissals.
+**You close its pull request without merging.** The next daily run opens a new one, with a new SMS number, only if `npm audit fix` can still fix or partly fix something. Leave it open instead, or turn the workflow off (Actions → Dependency security → **Disable workflow**) while you decide. Dismissing the alerts on GitHub doesn't stop it: `npm audit` doesn't read Dependabot's dismissals.
 
 **Very new releases.** A daily run can pick up a version published the day before. npm's `min-release-age` setting would prevent that, and it works with `npm audit fix` (checked with npm 11.19.1): npm keeps the vulnerable version, warns and exits with an error, and the workflow would list the package under "Still open". It's off on purpose: the owner accepts day-old versions, and the lockfile review is the safeguard.
 
@@ -276,7 +280,7 @@ Packages run their own install scripts during `npm ci` and `npm audit fix`. A sc
 | 2   | Setup Node                                     | Node 24, with npm's cache keyed on `sms-system/package-lock.json`                                                                                                                                                                                                       | —              |
 | 3   | `npm ci`                                       | Installs exactly the lockfile; packages' install scripts run here                                                                                                                                                                                                       | `node_modules` |
 | 4   | Audit                                          | `npm audit --json` writes `$RUNNER_TEMP/before.json`, then `deps-security.mjs count` reads it. An error report fails the step                                                                                                                                           | `count`        |
-| 5   | Fix within the version ranges                  | Skipped when `count` is 0. Runs `npm audit fix`, writes `after.json`, checks it isn't an error, then compares `package.json` and the lockfile with git                                                                                                                  | `changed`      |
+| 5   | Fix within the version ranges                  | Skipped when `count` is 0. Runs `npm audit fix`, writes `after.json`, checks it isn't an error, writes Still open (`remaining`) to the summary, then sets `changed` only when `package.json` or the lockfile changed **and** `fixed` is above 0                         | `changed`      |
 | 6   | Tests, lint, tsc and the build                 | Only when `changed`. Each check runs even if an earlier one failed; the results go to `checks.json`                                                                                                                                                                     | `failed`       |
 | 7   | Changelog, version and the pull request's text | `deps-security.mjs changelog`, `npm run version:bump -- patch --title "Dependency Security Updates"`, the version consistency test, then `deps-security.mjs body`. Copies `package.json`, `package-lock.json`, `CHANGELOG.md` and `body.md` into `$RUNNER_TEMP/bundle/` | The bundle     |
 | 8   | Upload                                         | The bundle as the artifact `deps-security`, kept 3 days; a second upload in the same run (Re-run all jobs) replaces it                                                                                                                                                  | The artifact   |
@@ -350,15 +354,18 @@ npm fetches the advisories from the registry's bulk advisory endpoint, which is 
 
 Pure functions with no file or network access, typed in `depsSecurityLogic.d.mts`:
 
-| Function                               | Input                                       | Returns                                                                                                                                                                                                                                                                               |
-| -------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auditError(report)`                   | A parsed report, or anything                | `true` when it has `error`, is empty, or isn't an object                                                                                                                                                                                                                              |
-| `vulnerabilityCount(report)`           | A report                                    | How many packages have an advisory of their own                                                                                                                                                                                                                                       |
-| `fixedPackages(before, after, lock)`   | Both reports and the lockfile after the fix | The packages with their own advisory that are gone after the fix: name, the new version or versions (from the lockfile's `nodes` paths), the severity before, whether it's a build or test tool (every copy marked `dev` in the lockfile), and the advisory titles. Most severe first |
-| `remainingPackages(after)`             | The report after the fix                    | The packages still vulnerable, each with a reason: "no fixed version yet", or "fix by hand: …" when npm's only suggestion is a breaking change                                                                                                                                        |
-| `securityBullets(fixed)`               | `fixedPackages`                             | One bullet per runtime dependency (not marked `dev` in the lockfile), and one for all build and test tools                                                                                                                                                                            |
-| `addUnreleasedBullets(raw, bullets)`   | `CHANGELOG.md`'s text and the bullets       | The text with a `**Security**` block under `## Unreleased`: it replaces "_Nothing yet._", appends to an existing Security block, keeps the other bullets and the line endings. Throws if there's no Unreleased section                                                                |
-| `prBody({ fixed, remaining, checks })` | The above, plus `{ "npm test": true, … }`   | The pull request's description                                                                                                                                                                                                                                                        |
+| Function                                            | Input                                       | Returns                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auditError(report)`                                | A parsed report, or anything                | `true` when it has `error`, is empty, or isn't an object                                                                                                                                                                                                                              |
+| `vulnerabilityCount(report)`                        | A report                                    | How many packages have an advisory of their own                                                                                                                                                                                                                                       |
+| `fixedPackages(before, after, lock)`                | Both reports and the lockfile after the fix | The packages with their own advisory that are gone after the fix: name, the new version or versions (from the lockfile's `nodes` paths), the severity before, whether it's a build or test tool (every copy marked `dev` in the lockfile), and the advisory titles. Most severe first |
+| `remainingPackages(after)`                          | The report after the fix                    | The packages still vulnerable, each with a reason: "no fixed version yet", or "fix by hand: …" when npm's only suggestion is a breaking change                                                                                                                                        |
+| `partlyFixedPackages(before, after, lock)`          | Both reports and the lockfile after the fix | The packages still listed after the fix but with fewer advisories of their own: name, the new version, the severity after, whether it's a build or test tool, and the advisory titles that went away (`titlesFixed`). They stay in `remainingPackages` too                            |
+| `fixCount({ fixed, partlyFixed })`                  | `fixedPackages` and `partlyFixedPackages`   | How many packages were fixed or partly fixed. The workflow publishes only when this is above 0                                                                                                                                                                                        |
+| `securityBullets(fixed, partlyFixed)`               | `fixedPackages` and `partlyFixedPackages`   | One bullet per runtime dependency (not marked `dev` in the lockfile), "fixing some of its known security issues" for a partly fixed one, and one for all build and test tools                                                                                                         |
+| `stillOpenMarkdown(remaining)`                      | `remainingPackages`                         | The "Still open" section, used by both the pull request and the run's summary                                                                                                                                                                                                         |
+| `addUnreleasedBullets(raw, bullets)`                | `CHANGELOG.md`'s text and the bullets       | The text with a `**Security**` block under `## Unreleased`: it replaces "_Nothing yet._", appends to an existing Security block, keeps the other bullets and the line endings. Throws if there's no Unreleased section                                                                |
+| `prBody({ fixed, partlyFixed, remaining, checks })` | The above, plus `{ "npm test": true, … }`   | The pull request's description, with a "Partly fixed" section when there are any                                                                                                                                                                                                      |
 
 ### The wrapper: `.github/scripts/deps-security.mjs`
 
@@ -367,6 +374,8 @@ Run from `sms-system/`. Each command exits 1 if a report is an error.
 | Command                          | Reads                                                 | Does                                                      |
 | -------------------------------- | ----------------------------------------------------- | --------------------------------------------------------- |
 | `count <audit.json>`             | One report                                            | Prints `vulnerabilityCount`                               |
+| `fixed <before> <after>`         | Both reports                                          | Prints `fixCount`: the packages fixed or partly fixed     |
+| `remaining <after>`              | The report after the fix                              | Prints `stillOpenMarkdown`, for the run's summary         |
 | `changelog <before> <after>`     | Both reports and `package-lock.json`                  | Adds the bullets to `../CHANGELOG.md` and prints how many |
 | `body <before> <after> <checks>` | Both reports, `package-lock.json` and the checks file | Prints the description                                    |
 
@@ -383,7 +392,8 @@ Run from `sms-system/`. Each command exits 1 if a report is an error.
 - an open pull request's description is updated through `gh api`, never `gh pr edit`;
 - a scheduled run skips the push when the packages, the version and the changelog's text are unchanged, and a run by hand doesn't;
 - the cron daily and off the hour (`23 6 * * *`);
-- an error report fails the run (the `count` calls are never followed by `|| true`);
+- an error report fails the run (the `count` and `fixed` calls are never followed by `|| true`);
+- a run publishes only when `fixed` is above 0;
 - actions pinned by commit SHA, as in the other workflows.
 
 **Before committing a change:**

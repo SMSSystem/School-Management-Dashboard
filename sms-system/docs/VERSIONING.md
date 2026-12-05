@@ -121,6 +121,7 @@ This section is the source of truth for what the workflow does, its rules and it
   5. opens "SMS-<n> | Dependency Security Updates", with the next SMS number. The description lists what it fixed and what's left: fixes that need a major upgrade or an `overrides` entry are done by hand.
 - **Rules:**
   - if npm can't produce an audit report (its advisory service is down), the run fails, so it never reads as "nothing to fix";
+  - it publishes only when the fix closed at least one advisory: a package left the list, or lost some of its advisories ("partly fixed"). Otherwise it drops `npm audit fix`'s changes: no branch, no version bump and no pull request, and the run's summary lists what is still open;
   - if a check fails, the pull request is a draft;
   - an open pull request from the `deps/security` branch is updated rather than duplicated. A daily run pushes to it only when the packages, `main`'s version or the changelog's text (not its date) changed; otherwise it updates just the draft state, and the description if its text differs. A run started by hand always rebuilds the branch;
   - it **never merges**. Review and merge it as any other pull request. It ships, and is a patch.
