@@ -21,10 +21,12 @@ import workflowFile from "../../../../.github/workflows/dependency-security.yml?
 // `npm audit fix` fixed, what is left, the changelog bullets and the pull request body. The reports below follow the
 // shape `npm audit --json` gives (npm 7 and later).
 
-const advisory = (title: string, severity: string) => ({
+// npm gives each advisory an id (`source`) and a URL; titles can repeat, so tests that need two with one title pass ids.
+const advisory = (title: string, severity: string, source?: number) => ({
   title,
   severity,
-  url: "https://github.com/advisories/x",
+  ...(source === undefined ? {} : { source }),
+  url: `https://github.com/advisories/${source ?? encodeURIComponent(title)}`,
 });
 
 const before = {
@@ -202,6 +204,38 @@ describe("partlyFixedPackages and fixCount", () => {
         partlyFixed: [],
       }),
     ).toBe(3);
+  });
+
+  it("tells advisories apart by their id, so one of two with the same title going away still counts", () => {
+    const report = (ids: number[]) => ({
+      vulnerabilities: {
+        minimatch: {
+          severity: "high",
+          via: ids.map((id) =>
+            advisory("Regular Expression Denial of Service", "high", id),
+          ),
+          nodes: ["node_modules/minimatch"],
+          fixAvailable: false,
+        },
+      },
+    });
+    const lock = {
+      packages: { "node_modules/minimatch": { version: "9.0.9", dev: true } },
+    };
+    expect(
+      partlyFixedPackages(report([101, 102]), report([102]), lock),
+    ).toEqual([
+      {
+        name: "minimatch",
+        severity: "high",
+        titlesFixed: ["Regular Expression Denial of Service"],
+        version: "9.0.9",
+        dev: true,
+      },
+    ]);
+    expect(
+      partlyFixedPackages(report([101, 102]), report([101, 102]), lock),
+    ).toEqual([]);
   });
 
   it("is zero when npm audit fix only moved packages within their ranges", () => {
@@ -394,7 +428,7 @@ describe("prBody", () => {
     });
     expect(body).toContain("## Partly fixed (1)");
     expect(body).toContain(
-      "**tar** 7.5.24 (runtime dependency): tar path traversal",
+      "**tar** 7.5.24 (moderate, runtime dependency): tar path traversal",
     );
     expect(body).toContain(stillOpenMarkdown(remaining));
     expect(stillOpenMarkdown([])).toContain(
@@ -447,18 +481,24 @@ describe.each([
     for (const line of counts) expect(line).not.toContain("|| true");
   });
 
-  it("publishes only when something was fixed or partly fixed, and always lists what is still open", () => {
+  it("publishes only when something was fixed or partly fixed, and lists what is still open when it doesn't", () => {
     expect(prepare).toContain(
       'fixed=$(node ../.github/scripts/deps-security.mjs fixed "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json")',
     );
-    expect(prepare).toContain(
-      'node ../.github/scripts/deps-security.mjs remaining "$RUNNER_TEMP/after.json" >> "$GITHUB_STEP_SUMMARY"',
-    );
+    const remaining =
+      'node ../.github/scripts/deps-security.mjs remaining "$RUNNER_TEMP/after.json" >> "$GITHUB_STEP_SUMMARY"';
     const zero = prepare.indexOf('elif [ "$fixed" = "0" ]; then');
     const publish = prepare.indexOf('echo "changed=true"');
     expect(zero).toBeGreaterThan(-1);
     expect(zero).toBeLessThan(publish);
     expect(prepare.slice(zero, publish)).toContain('echo "changed=false"');
+    // Still open goes to the summary in both changed=false branches, and not when publishing: the pull request's
+    // description, which the summary gets later, already has it.
+    const unchanged = prepare.indexOf("git diff --quiet -- package.json");
+    expect(prepare.slice(unchanged, zero)).toContain(remaining);
+    expect(prepare.slice(zero, publish)).toContain(remaining);
+    expect(prepare.split(remaining)).toHaveLength(3);
+    expect(prepare.slice(publish)).not.toContain(remaining);
     expect(prepare).toContain(
       "npm audit fix changed the lockfile but fixed no advisory, so nothing is published.",
     );

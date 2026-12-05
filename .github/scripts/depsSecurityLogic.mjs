@@ -36,14 +36,23 @@ export function vulnerabilityCount(report) {
  * space: GitHub would otherwise notify that user.
  */
 function advisoryTitles(entry) {
-  return [
-    ...new Set(
-      (entry.via ?? [])
-        .filter((v) => typeof v === "object" && v !== null && v.title)
-        .map((v) => String(v.title).replace(/@/g, "@\u200b")),
-    ),
-  ];
+  return [...new Set(advisories(entry).map(safeTitle))];
 }
+
+/** The advisory objects in a package's `via`, skipping the names of other vulnerable packages. */
+const advisories = (entry) =>
+  (entry.via ?? []).filter(
+    (v) => typeof v === "object" && v !== null && v.title,
+  );
+
+const safeTitle = (advisory) => String(advisory.title).replace(/@/g, "@\u200b");
+
+/**
+ * Tells advisories apart: npm's advisory id (`source`), else its URL, else its title. Titles alone can repeat ("Regular
+ * Expression Denial of Service"), so two advisories on one package can share one.
+ */
+const advisoryKey = (advisory) =>
+  String(advisory.source ?? advisory.url ?? advisory.title);
 
 /** The installed version and whether the package is only used to build and test, from the lockfile. */
 function lockInfo(lock, entry, name) {
@@ -88,18 +97,20 @@ export function fixedPackages(before, after, lockAfter) {
 /**
  * The packages `npm audit fix` partly fixed: still listed after, but with fewer advisories of their own (an update that
  * closed some advisories and not others). Each with its new version, its severity after, whether it is a build or test
- * tool only, and the advisory titles that went away. They also stay in remainingPackages.
+ * tool only, and the titles of the advisories that went away (compared by advisoryKey, not by title). They also stay
+ * in remainingPackages.
  */
 export function partlyFixedPackages(before, after, lockAfter) {
   const left = after?.vulnerabilities ?? {};
   return ownAdvisories(before)
     .filter(([name]) => name in left)
     .map(([name, entry]) => {
-      const still = new Set(advisoryTitles(left[name]));
+      const still = new Set(advisories(left[name]).map(advisoryKey));
+      const gone = advisories(entry).filter((a) => !still.has(advisoryKey(a)));
       return {
         name,
         severity: left[name].severity,
-        titlesFixed: advisoryTitles(entry).filter((t) => !still.has(t)),
+        titlesFixed: [...new Set(gone.map(safeTitle))],
         ...lockInfo(lockAfter, left[name], name),
       };
     })
@@ -247,7 +258,7 @@ export function prBody({ fixed, partlyFixed = [], remaining, checks }) {
           list(
             partlyFixed.map(
               (p) =>
-                `**${p.name}** ${p.version} (${p.dev ? "build and test tools" : "runtime dependency"}): ${p.titlesFixed.join("; ")}`,
+                `**${p.name}** ${p.version} (${p.severity}, ${p.dev ? "build and test tools" : "runtime dependency"}): ${p.titlesFixed.join("; ")}`,
             ),
           ),
           "",
