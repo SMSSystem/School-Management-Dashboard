@@ -33,9 +33,10 @@ The second write a signed-out visitor can make, after `enrollmentRegistrations` 
   - Reject changes only `status`, `decidedBy`, `decidedAt` and `rejectedReason` (1 to 120 characters).
   - Approve changes only `status`, `targetUid`, `targetName` (at most 120), `targetRole`, `decidedBy`, `decidedAt`, `verifiedMethod` (`phone`, `in_person` or `other`) and `linkSentAt == request.time`. `targetOk()` reads `users/{targetUid}` (one billed `get()`): same institution, not inactive (D16), its `email` lower-cased equals the document id, and not an `institution_admin` unless the super admin approves (D9).
 - **Resend link:** an administrator may set only `linkSentAt == request.time` on an `approved` request, and only more than 5 minutes after the last one.
+- **After the change emails:** an administrator may stamp `headsUpSentAt == request.time` once on an `approved` request (nothing else changes), and may move a `changed` request to `notified` with only `notifiedAt == request.time` and `notifiedBy` = the writer. Neither is allowed once the request is expired. The account's `changeEmailedAt` and `changeEmailCount` are written by the existing administrator update on `users/{uid}`.
 - **Delete:** an administrator, once the request is expired. The page deletes up to 20 when it opens.
 - **The switch.** `registration_directory/{id}` may set `forgotPasswordOpen: true` only when it is already true, or when `institutions/{id}/email_settings/config` has a non-empty `changeTemplateId` and `enabled == true` (D15; one billed `get()`, only when opening). Closing, and writes that leave the field alone, are unchanged.
-- **Audit:** administrators may write `password_change_link_sent`, `password_change_request_rejected`, `forgot_password_opened` and `forgot_password_closed`.
+- **Audit:** administrators may write `password_change_link_sent`, `password_change_request_rejected`, `forgot_password_opened`, `forgot_password_closed`, `password_change_heads_up_sent` and `password_changed_notice_sent`.
 - **Indexes:** `status` ascending + `requestedAt` descending, for the collection (the page's tabs) and the collection group (the super admin's view).
 - Tested in `rules-tests/passwordRequests.rules.test.ts`.
 
