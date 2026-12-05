@@ -26,9 +26,18 @@ The second write a signed-out visitor can make, after `enrollmentRegistrations` 
   - Only while the institution's `registration_directory/{id}.forgotPasswordOpen` is `true`. That is one billed `get()` per write.
   - Only with exactly `institutionId`, `email`, `note` (at most 200 characters), `status: 'requested'` and `requestedAt == request.time`.
 - **No stored expiry.** A request is expired once `requestedAt` is more than 7 days old: a browser cannot write exactly "server time + 7 days", so the rules compute it.
-- **Asking again** replaces the document only when the old request is expired, or is `rejected`, `changed` or `notified` and was made more than an hour ago (the hour counts from `requestedAt`, not from when the request closed). An open request (`requested`, `approved`) cannot be overwritten.
+- **Asking again** replaces the document only when the old request is expired, or closed more than an hour ago: `rejected` with `decidedAt`, or `changed`/`notified` with `changedAt`, more than an hour old. An open request (`requested`, `approved`) cannot be overwritten.
 - **The change-link page** may move an `approved` request to `changed` with `changedAt == request.time` and nothing else. Anyone who knows the address could do the same; all it does is let an administrator send a "was this you?" notice to the real owner.
-- **Until the Password requests page ships (PR C)**, no client can read or delete these documents. The administrator's read, approve, reject and delete clauses and the indexes arrive with it.
+- **Read:** the institution's administrators and spectator (`canReadAdminData`), and the super admin. A collection-group match lets only the super admin list requests across institutions (the "Administrator accounts" view, D9).
+- **Approve or reject** (an administrator, from `requested`, not expired, `decidedBy` = the writer, `decidedAt == request.time`):
+  - Reject changes only `status`, `decidedBy`, `decidedAt` and `rejectedReason` (1 to 120 characters).
+  - Approve changes only `status`, `targetUid`, `targetName` (at most 120), `targetRole`, `decidedBy`, `decidedAt`, `verifiedMethod` (`phone`, `in_person` or `other`) and `linkSentAt == request.time`. `targetOk()` reads `users/{targetUid}` (one billed `get()`): same institution, not inactive (D16), its `email` lower-cased equals the document id, and not an `institution_admin` unless the super admin approves (D9).
+- **Resend link:** an administrator may set only `linkSentAt == request.time` on an `approved` request, and only more than 5 minutes after the last one.
+- **Delete:** an administrator, once the request is expired. The page deletes up to 20 when it opens.
+- **The switch.** `registration_directory/{id}` may set `forgotPasswordOpen: true` only when it is already true, or when `institutions/{id}/email_settings/config` has a non-empty `changeTemplateId` and `enabled == true` (D15; one billed `get()`, only when opening). Closing, and writes that leave the field alone, are unchanged.
+- **Audit:** administrators may write `password_change_link_sent`, `password_change_request_rejected`, `forgot_password_opened` and `forgot_password_closed`.
+- **Indexes:** `status` ascending + `requestedAt` descending, for the collection (the page's tabs) and the collection group (the super admin's view).
+- Tested in `rules-tests/passwordRequests.rules.test.ts`.
 
 ## Lesson note files (`lessonNotes/{id}` and `lessonNotes/{id}/attachment/{fileId}`)
 
