@@ -195,6 +195,46 @@ describe("partlyFixedPackages and fixCount", () => {
     expect(fixCount({ fixed: [], partlyFixed: partly })).toBe(1);
   });
 
+  it("gives the version of the copy that was updated, not of a copy still vulnerable (minimatch, SMS-069)", () => {
+    const report = (ids: number[], nodes: string[]) => ({
+      vulnerabilities: {
+        minimatch: {
+          severity: "moderate",
+          via: ids.map((id) =>
+            advisory(`minimatch advisory ${id}`, "moderate", id),
+          ),
+          nodes,
+          fixAvailable: false,
+        },
+      },
+    });
+    const lock = {
+      packages: {
+        "node_modules/minimatch": { version: "11.0.10", dev: true },
+        "node_modules/glob/node_modules/minimatch": {
+          version: "9.0.9",
+          dev: true,
+        },
+      },
+    };
+    const both = [
+      "node_modules/minimatch",
+      "node_modules/glob/node_modules/minimatch",
+    ];
+    const old = ["node_modules/glob/node_modules/minimatch"];
+    expect(
+      partlyFixedPackages(report([166, 140], both), report([140], old), lock),
+    ).toEqual([
+      {
+        name: "minimatch",
+        severity: "moderate",
+        titlesFixed: ["minimatch advisory 166"],
+        version: "11.0.10",
+        dev: true,
+      },
+    ]);
+  });
+
   it("doesn't count a package with the same advisories, or one that left the list (that is fixed)", () => {
     expect(partlyFixedPackages(tarAfter, tarAfter, tarLock)).toEqual([]);
     expect(partlyFixedPackages(before, after, lockAfter)).toEqual([]);

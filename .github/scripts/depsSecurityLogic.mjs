@@ -95,6 +95,17 @@ export function fixedPackages(before, after, lockAfter) {
 }
 
 /**
+ * The copies of a partly fixed package that the update took off the vulnerable list (in `nodes` before, not after), so
+ * its version is the one it was updated to, not that of a copy still vulnerable: minimatch 11.0.9 went to 11.0.10 while
+ * 9.0.9 stayed. If none dropped off (one copy fixed for some advisories only), the copies listed after.
+ */
+const updatedCopies = (beforeEntry, afterEntry) => {
+  const stillListed = new Set(afterEntry.nodes ?? []);
+  const dropped = (beforeEntry.nodes ?? []).filter((p) => !stillListed.has(p));
+  return dropped.length ? { nodes: dropped } : afterEntry;
+};
+
+/**
  * The packages `npm audit fix` partly fixed: still listed after, but with fewer advisories of their own (an update that
  * closed some advisories and not others). Each with its new version, its severity after, whether it is a build or test
  * tool only, and the titles of the advisories that went away (compared by advisoryKey, not by title). They also stay
@@ -111,7 +122,7 @@ export function partlyFixedPackages(before, after, lockAfter) {
         name,
         severity: left[name].severity,
         titlesFixed: [...new Set(gone.map(safeTitle))],
-        ...lockInfo(lockAfter, left[name], name),
+        ...lockInfo(lockAfter, updatedCopies(entry, left[name]), name),
       };
     })
     .filter((p) => p.titlesFixed.length > 0)
