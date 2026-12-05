@@ -1,10 +1,16 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
-import { useForgotPasswordToggle } from "@/hooks/useForgotPasswordSwitch";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import {
+  CLOSE_MESSAGE,
+  useForgotPasswordToggle,
+} from "@/hooks/useForgotPasswordSwitch";
 
 // The second checkbox under Student Registration on Institution Profile (internal/regarding-forgot-password-feat/
 // FORGOT_PASSWORD_SPEC.md, 14.4). It writes through the same useForgotPasswordToggle as the Password requests page's
-// switch bar, so the audit entry and the email-template check (D15) are the same in both places.
+// switch bar, so the audit entry and the email-template check (D15) are the same in both places. Like the bar, it asks
+// before closing; opening is immediate.
 
 export default function ForgotPasswordToggle() {
   const { institutionId, institution } = useAuth();
@@ -12,6 +18,11 @@ export default function ForgotPasswordToggle() {
     institutionId,
     institution?.name ?? "",
   );
+  const [confirming, setConfirming] = useState(false);
+
+  const close = async () => {
+    if (await toggle.setOpen(false)) setConfirming(false);
+  };
 
   return (
     <div className="bg-white dark:bg-gray-950 rounded-lg border border-gray-200 dark:border-gray-800 p-4 sm:p-6 mt-4">
@@ -34,7 +45,9 @@ export default function ForgotPasswordToggle() {
           type="checkbox"
           checked={toggle.open}
           disabled={toggle.loading || toggle.saving}
-          onChange={(e) => void toggle.setOpen(e.target.checked)}
+          onChange={(e) =>
+            e.target.checked ? void toggle.setOpen(true) : setConfirming(true)
+          }
           className="accent-sky-500 w-4 h-4 disabled:opacity-50 disabled:cursor-not-allowed"
         />
         <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
@@ -45,6 +58,16 @@ export default function ForgotPasswordToggle() {
         <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">
           {toggle.error}
         </p>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title="Close password requests?"
+          message={CLOSE_MESSAGE}
+          confirmLabel="Close requests"
+          busy={toggle.saving}
+          onConfirm={() => void close()}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </div>
   );

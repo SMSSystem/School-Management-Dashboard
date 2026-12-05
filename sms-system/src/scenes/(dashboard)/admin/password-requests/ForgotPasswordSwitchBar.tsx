@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import {
+  CLOSE_MESSAGE,
   useForgotPasswordToggle,
   useLastSwitchChange,
 } from "@/hooks/useForgotPasswordSwitch";
@@ -9,9 +10,6 @@ import { ACTION_CLS } from "./PasswordRequestRow";
 // The switch at the top of the Password requests page (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md,
 // 14.2): whether people can ask for a password change from the login page. Closing asks first; opening is refused by the
 // rules until the school's email settings hold the change template (D15). Spectators see the state only.
-
-const CLOSE_MESSAGE =
-  "People will not be able to ask for a password change from the login page until you reopen this. Requests already received are not affected.";
 
 export default function ForgotPasswordSwitchBar({
   institutionId,

@@ -74,6 +74,10 @@ export function useLastSwitchChange(institutionId: string | null) {
   });
 }
 
+/** What both switches (the Password requests page's bar and Institution Profile's checkbox) ask before closing. */
+export const CLOSE_MESSAGE =
+  "People will not be able to ask for a password change from the login page until you reopen this. Requests already received are not affected.";
+
 /** Open or close the switch with its audit entry, then refresh the cached entry and the "last changed" line. */
 export function useForgotPasswordToggle(
   institutionId: string | null,
