@@ -400,6 +400,71 @@ describe("resending the link", () => {
   });
 });
 
+describe("stamping the heads-up", () => {
+  const stamp = () => ({ headsUpSentAt: serverTimestamp() });
+
+  it("is allowed once on an approved request", async () => {
+    await seedRequest("approved", 60, { linkSentAt: minutesFromNow(-50) });
+    await assertSucceeds(updateDoc(adminRef("admin"), stamp()));
+    await seedRequest("approved", 60, { linkSentAt: minutesFromNow(-50) });
+    await assertSucceeds(updateDoc(adminRef("superAdmin"), stamp()));
+  });
+
+  it("is refused twice, with other keys, a forged time, from another state, once expired or for others", async () => {
+    await seedRequest("approved", 60, { headsUpSentAt: minutesFromNow(-5) });
+    await assertFails(updateDoc(adminRef("admin"), stamp()));
+    await seedRequest("approved", 60);
+    await assertFails(
+      updateDoc(adminRef("admin"), { ...stamp(), status: "changed" }),
+    );
+    await assertFails(
+      updateDoc(adminRef("admin"), { headsUpSentAt: minutesFromNow(-1) }),
+    );
+    for (const uid of ["spectator", "teacherA", "outsiderAdmin"])
+      await assertFails(updateDoc(adminRef(uid), stamp()));
+    await seedRequest("requested", 60);
+    await assertFails(updateDoc(adminRef("admin"), stamp()));
+    await seedRequest("approved", 7 * DAY_MIN + 5);
+    await assertFails(updateDoc(adminRef("admin"), stamp()));
+  });
+});
+
+describe("recording the changed notice", () => {
+  const notify = (uid = "admin") => ({
+    status: "notified",
+    notifiedAt: serverTimestamp(),
+    notifiedBy: uid,
+  });
+
+  it("is allowed from changed, by the sender", async () => {
+    await seedRequest("changed", 60, { changedAt: minutesFromNow(-10) });
+    await assertSucceeds(updateDoc(adminRef("admin"), notify()));
+  });
+
+  it("is refused from another state, for another sender, with extra keys, once expired or for others", async () => {
+    await seedRequest("approved", 60);
+    await assertFails(updateDoc(adminRef("admin"), notify()));
+    await seedRequest("changed", 60, { changedAt: minutesFromNow(-10) });
+    await assertFails(updateDoc(adminRef("admin"), notify("superAdmin")));
+    await assertFails(
+      updateDoc(adminRef("admin"), { ...notify(), note: "hi" }),
+    );
+    await assertFails(
+      updateDoc(adminRef("admin"), {
+        ...notify(),
+        notifiedAt: minutesFromNow(-1),
+      }),
+    );
+    for (const uid of ["spectator", "teacherA", "outsiderAdmin"])
+      await assertFails(updateDoc(adminRef(uid), notify(uid)));
+    await assertFails(updateDoc(ref(), notify()));
+    await seedRequest("changed", 7 * DAY_MIN + 5, {
+      changedAt: minutesFromNow(-10),
+    });
+    await assertFails(updateDoc(adminRef("admin"), notify()));
+  });
+});
+
 describe("deleting requests", () => {
   it("is allowed for an administrator once a request has expired", async () => {
     await seedRequest("requested", 7 * DAY_MIN + 5);
@@ -464,12 +529,14 @@ describe("opening the switch on the directory entry (D15)", () => {
   });
 });
 
-describe("the four audit events", () => {
+describe("the six audit events", () => {
   const EVENTS: AuditEventType[] = [
     "password_change_link_sent",
     "password_change_request_rejected",
     "forgot_password_opened",
     "forgot_password_closed",
+    "password_change_heads_up_sent",
+    "password_changed_notice_sent",
   ];
   const log = (uid: string, eventType: AuditEventType) =>
     addDoc(
