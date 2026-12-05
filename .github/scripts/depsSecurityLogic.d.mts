@@ -30,6 +30,14 @@ export type FixedPackage = {
   dev: boolean;
 };
 
+export type PartlyFixedPackage = {
+  name: string;
+  severity: string;
+  titlesFixed: string[];
+  version: string;
+  dev: boolean;
+};
+
 export type RemainingPackage = {
   name: string;
   severity: string;
@@ -43,11 +51,25 @@ export function fixedPackages(
   after: AuditReport,
   lockAfter: Lockfile,
 ): FixedPackage[];
+export function partlyFixedPackages(
+  before: AuditReport,
+  after: AuditReport,
+  lockAfter: Lockfile,
+): PartlyFixedPackage[];
+export function fixCount(input: {
+  fixed: unknown[];
+  partlyFixed: unknown[];
+}): number;
 export function remainingPackages(after: AuditReport): RemainingPackage[];
-export function securityBullets(fixed: FixedPackage[]): string[];
+export function stillOpenMarkdown(remaining: RemainingPackage[]): string;
+export function securityBullets(
+  fixed: FixedPackage[],
+  partlyFixed?: PartlyFixedPackage[],
+): string[];
 export function addUnreleasedBullets(raw: string, bullets: string[]): string;
 export function prBody(input: {
   fixed: FixedPackage[];
+  partlyFixed?: PartlyFixedPackage[];
   remaining: RemainingPackage[];
   checks: Record<string, boolean>;
 }): string;

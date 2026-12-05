@@ -4,10 +4,11 @@
 # Run it from Actions → "Dependency security" → "Run workflow", or wait for 06:23 UTC, every day. In sms-system/ it runs
 # `npm audit fix`, which updates vulnerable packages only within the version ranges in package.json (never forced),
 # runs the tests, lint, tsc and the build, writes Security bullets in CHANGELOG.md, bumps the patch version and opens
-# one pull request, "SMS-<n> | Dependency Security Updates". If a check fails, the pull request is a draft. It never
-# merges. An open pull request from the deps/security branch is updated instead of opening a second one: a scheduled run
-# pushes only when the packages, the version or the changelog changed, and a run started by hand always rebuilds the
-# branch.
+# one pull request, "SMS-<n> | Dependency Security Updates", but only when at least one advisory was fixed (a package
+# left the list or lost some of its advisories); otherwise the run only lists what is still open in its summary. If a
+# check fails, the pull request is a draft. It never merges. An open pull request from the deps/security branch is
+# updated instead of opening a second one: a scheduled run pushes only when the packages, the version or the changelog
+# changed, and a run started by hand always rebuilds the branch.
 #
 # Two jobs, so package code never runs where the token is:
 #  - prepare has no secrets. It installs and updates packages, whose install scripts run there and could write to
@@ -86,12 +87,22 @@ jobs:
           # npm audit fix exits non-zero while anything is left, so its exit code says nothing; the report after it does.
           npm audit fix || true
           npm audit --json > "$RUNNER_TEMP/after.json" || true
-          node ../.github/scripts/deps-security.mjs count "$RUNNER_TEMP/after.json" > /dev/null
+          # Fixed or partly fixed packages. Publish only when there are some: a lockfile change that closes no advisory
+          # (a package moved within its range) would otherwise open a "Fixed (0)" pull request. Nothing else keeps the
+          # change: the runner is thrown away, so with changed=false no branch, bump or pull request follows. Only then
+          # does Still open go to the summary: a published run's summary gets the pull request's description, which has it.
+          fixed=$(node ../.github/scripts/deps-security.mjs fixed "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json")
           if git diff --quiet -- package.json package-lock.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "npm audit fix changed nothing: what is left needs a fix by hand." >> "$GITHUB_STEP_SUMMARY"
+            node ../.github/scripts/deps-security.mjs remaining "$RUNNER_TEMP/after.json" >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$fixed" = "0" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "npm audit fix changed the lockfile but fixed no advisory, so nothing is published." >> "$GITHUB_STEP_SUMMARY"
+            node ../.github/scripts/deps-security.mjs remaining "$RUNNER_TEMP/after.json" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Fixed or partly fixed: $fixed package(s)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Tests, lint, tsc and the build

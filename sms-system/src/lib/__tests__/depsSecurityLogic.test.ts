@@ -6,10 +6,13 @@ import { join, resolve } from "node:path";
 import {
   addUnreleasedBullets,
   auditError,
+  fixCount,
   fixedPackages,
+  partlyFixedPackages,
   prBody,
   remainingPackages,
   securityBullets,
+  stillOpenMarkdown,
   vulnerabilityCount,
 } from "../../../../.github/scripts/depsSecurityLogic.mjs";
 import workflowFile from "../../../../.github/workflows/dependency-security.yml?raw";
@@ -18,10 +21,12 @@ import workflowFile from "../../../../.github/workflows/dependency-security.yml?
 // `npm audit fix` fixed, what is left, the changelog bullets and the pull request body. The reports below follow the
 // shape `npm audit --json` gives (npm 7 and later).
 
-const advisory = (title: string, severity: string) => ({
+// npm gives each advisory an id (`source`) and a URL; titles can repeat, so tests that need two with one title pass ids.
+const advisory = (title: string, severity: string, source?: number) => ({
   title,
   severity,
-  url: "https://github.com/advisories/x",
+  ...(source === undefined ? {} : { source }),
+  url: `https://github.com/advisories/${source ?? encodeURIComponent(title)}`,
 });
 
 const before = {
@@ -146,6 +151,103 @@ describe("fixedPackages and remainingPackages", () => {
   });
 });
 
+// tar after an update that closed one of its two advisories (as with tar 7.5.24 on 2 December 2026).
+const tarBefore = {
+  vulnerabilities: {
+    tar: {
+      severity: "high",
+      via: [
+        advisory("tar path traversal", "high"),
+        advisory("tar symlink race", "moderate"),
+      ],
+      nodes: ["node_modules/tar"],
+      fixAvailable: true,
+    },
+  },
+};
+const tarAfter = {
+  vulnerabilities: {
+    tar: {
+      severity: "moderate",
+      via: [advisory("tar symlink race", "moderate")],
+      nodes: ["node_modules/tar"],
+      fixAvailable: false,
+    },
+  },
+};
+const tarLock = { packages: { "node_modules/tar": { version: "7.5.24" } } };
+
+describe("partlyFixedPackages and fixCount", () => {
+  it("counts a package that lost some of its advisories, with the ones that went away", () => {
+    const partly = partlyFixedPackages(tarBefore, tarAfter, tarLock);
+    expect(partly).toEqual([
+      {
+        name: "tar",
+        severity: "moderate",
+        titlesFixed: ["tar path traversal"],
+        version: "7.5.24",
+        dev: false,
+      },
+    ]);
+    // It is not fixed: it stays under Still open.
+    expect(fixedPackages(tarBefore, tarAfter, tarLock)).toEqual([]);
+    expect(remainingPackages(tarAfter).map((p) => p.name)).toEqual(["tar"]);
+    expect(fixCount({ fixed: [], partlyFixed: partly })).toBe(1);
+  });
+
+  it("doesn't count a package with the same advisories, or one that left the list (that is fixed)", () => {
+    expect(partlyFixedPackages(tarAfter, tarAfter, tarLock)).toEqual([]);
+    expect(partlyFixedPackages(before, after, lockAfter)).toEqual([]);
+    expect(
+      fixCount({
+        fixed: fixedPackages(before, after, lockAfter),
+        partlyFixed: [],
+      }),
+    ).toBe(3);
+  });
+
+  it("tells advisories apart by their id, so one of two with the same title going away still counts", () => {
+    const report = (ids: number[]) => ({
+      vulnerabilities: {
+        minimatch: {
+          severity: "high",
+          via: ids.map((id) =>
+            advisory("Regular Expression Denial of Service", "high", id),
+          ),
+          nodes: ["node_modules/minimatch"],
+          fixAvailable: false,
+        },
+      },
+    });
+    const lock = {
+      packages: { "node_modules/minimatch": { version: "9.0.9", dev: true } },
+    };
+    expect(
+      partlyFixedPackages(report([101, 102]), report([102]), lock),
+    ).toEqual([
+      {
+        name: "minimatch",
+        severity: "high",
+        titlesFixed: ["Regular Expression Denial of Service"],
+        version: "9.0.9",
+        dev: true,
+      },
+    ]);
+    expect(
+      partlyFixedPackages(report([101, 102]), report([101, 102]), lock),
+    ).toEqual([]);
+  });
+
+  it("is zero when npm audit fix only moved packages within their ranges", () => {
+    expect(
+      fixCount({
+        fixed: fixedPackages(after, after, lockAfter),
+        partlyFixed: partlyFixedPackages(after, after, lockAfter),
+      }),
+    ).toBe(0);
+  });
+});
+
 describe("auditError", () => {
   it("tells a failed audit from a report, so an outage never reads as 'nothing to fix'", () => {
     expect(
@@ -191,6 +293,33 @@ describe("auditError", () => {
       }).trim(),
     ).toBe("4");
   });
+
+  it("makes the fixed count exit 1 on an error report too, and print the count otherwise", () => {
+    const dir = mkdtempSync(join(tmpdir(), "deps-fixed-"));
+    const good = join(dir, "before.json");
+    const bad = join(dir, "after.json");
+    writeFileSync(good, JSON.stringify(before));
+    writeFileSync(bad, JSON.stringify({ error: { code: "ENOAUDIT" } }));
+    const script = resolve(
+      __dirname,
+      "../../../../.github/scripts/deps-security.mjs",
+    );
+    let status = 0;
+    try {
+      execFileSync(process.execPath, [script, "fixed", good, bad], {
+        stdio: "pipe",
+      });
+    } catch (err) {
+      status = (err as { status: number }).status;
+    }
+    expect(status).toBe(1);
+    writeFileSync(bad, JSON.stringify(before));
+    expect(
+      execFileSync(process.execPath, [script, "fixed", good, bad], {
+        encoding: "utf8",
+      }).trim(),
+    ).toBe("0");
+  });
 });
 
 describe("advisory titles in the pull request", () => {
@@ -215,6 +344,17 @@ describe("securityBullets", () => {
     expect(securityBullets(fixedPackages(before, after, lockAfter))).toEqual([
       "Updated zod to 4.6.6, fixing a high-severity security issue.",
       "Updated build and test tools to fix known security issues: minimatch 10.0.4, vite 8.1.6.",
+    ]);
+  });
+
+  it("says a partly fixed package fixed some of its issues, and groups partly fixed tools with the rest", () => {
+    const partly = partlyFixedPackages(tarBefore, tarAfter, tarLock);
+    expect(securityBullets([], partly)).toEqual([
+      "Updated tar to 7.5.24, fixing some of its known security issues.",
+    ]);
+    const tool = [{ ...partly[0], dev: true }];
+    expect(securityBullets([], tool)).toEqual([
+      "Updated build and test tools to fix known security issues: tar 7.5.24.",
     ]);
   });
 });
@@ -275,6 +415,25 @@ describe("prBody", () => {
     expect(body).toContain("❌ `npm run build`");
     expect(body).toContain("this pull request is a draft");
     expect(body).toContain("It never merges");
+    expect(body).not.toContain("## Partly fixed");
+  });
+
+  it("lists partly fixed packages, and shows the same Still open list as the run's summary", () => {
+    const remaining = remainingPackages(tarAfter);
+    const body = prBody({
+      fixed: [],
+      partlyFixed: partlyFixedPackages(tarBefore, tarAfter, tarLock),
+      remaining,
+      checks: { "npm test": true },
+    });
+    expect(body).toContain("## Partly fixed (1)");
+    expect(body).toContain(
+      "**tar** 7.5.24 (moderate, runtime dependency): tar path traversal",
+    );
+    expect(body).toContain(stillOpenMarkdown(remaining));
+    expect(stillOpenMarkdown([])).toContain(
+      "Nothing: every alert with a fix is fixed.",
+    );
   });
 });
 
@@ -314,12 +473,35 @@ describe.each([
     expect(prepare).toContain("npm audit fix");
   });
 
-  it("fails the run when an audit report is an error: the count is never excused with || true", () => {
+  it("fails the run when an audit report is an error: the count and the fixed count are never excused with || true", () => {
     const counts = prepare
       .split("\n")
-      .filter((l) => l.includes("deps-security.mjs count"));
+      .filter((l) => /deps-security\.mjs (count|fixed) /.test(l));
     expect(counts).toHaveLength(2);
     for (const line of counts) expect(line).not.toContain("|| true");
+  });
+
+  it("publishes only when something was fixed or partly fixed, and lists what is still open when it doesn't", () => {
+    expect(prepare).toContain(
+      'fixed=$(node ../.github/scripts/deps-security.mjs fixed "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json")',
+    );
+    const remaining =
+      'node ../.github/scripts/deps-security.mjs remaining "$RUNNER_TEMP/after.json" >> "$GITHUB_STEP_SUMMARY"';
+    const zero = prepare.indexOf('elif [ "$fixed" = "0" ]; then');
+    const publish = prepare.indexOf('echo "changed=true"');
+    expect(zero).toBeGreaterThan(-1);
+    expect(zero).toBeLessThan(publish);
+    expect(prepare.slice(zero, publish)).toContain('echo "changed=false"');
+    // Still open goes to the summary in both changed=false branches, and not when publishing: the pull request's
+    // description, which the summary gets later, already has it.
+    const unchanged = prepare.indexOf("git diff --quiet -- package.json");
+    expect(prepare.slice(unchanged, zero)).toContain(remaining);
+    expect(prepare.slice(zero, publish)).toContain(remaining);
+    expect(prepare.split(remaining)).toHaveLength(3);
+    expect(prepare.slice(publish)).not.toContain(remaining);
+    expect(prepare).toContain(
+      "npm audit fix changed the lockfile but fixed no advisory, so nothing is published.",
+    );
   });
 
   it("keeps the token away from package code: only the token check and publish see it, and publish runs no project code", () => {
