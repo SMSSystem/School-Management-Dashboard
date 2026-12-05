@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHANGE_TEMPLATE_VARIABLES,
   EMAIL_TEMPLATE_VARIABLES,
   MAX_TEMPLATE_BYTES,
   MUSTACHE_RULE,
@@ -7,9 +8,13 @@ import {
   escapeHtml,
   findTemplateProblems,
   renderVariables,
+  TEMPLATE_PROFILES,
+  profileFor,
 } from '../../../scripts/emailTemplateCheckLogic.mjs';
 import { buildLoginEmailParams } from '../loginEmail/payload';
 import templateRaw from '../../../docs/email-templates/first-sign-in-email.html?raw';
+import changeTemplateRaw from '../../../docs/email-templates/password-change-email.html?raw';
+import { buildChangedNoticeParams, buildHeadsUpParams } from '../passwordChange/payload';
 import checkScriptRaw from '../../../scripts/check-email-template.mjs?raw';
 
 // The first-sign-in email template is pasted by hand into EmailJS, which parses it as Mustache.
@@ -151,9 +156,50 @@ describe('findTemplateProblems', () => {
 });
 
 describe('check-email-template.mjs (source checks)', () => {
-  it('defaults to the tracked template and exits 1 on problems', () => {
-    expect(checkScriptRaw).toContain("'docs/email-templates/first-sign-in-email.html'");
-    expect(checkScriptRaw).toContain('process.exit(1)');
+  it('defaults to every tracked template, each with its own profile, and exits 1 on problems', () => {
+    expect(checkScriptRaw).toContain('Object.keys(TEMPLATE_PROFILES).map((name) => `docs/email-templates/${name}`)');
+    expect(Object.keys(TEMPLATE_PROFILES).sort()).toEqual(['first-sign-in-email.html', 'password-change-email.html']);
+    expect(checkScriptRaw).toContain('profileFor(path)');
+    expect(checkScriptRaw).toContain('process.exit(failed ? 1 : 0)');
     expect(checkScriptRaw).toContain('findTemplateProblems');
+  });
+});
+
+describe('the tracked password-change template', () => {
+  const change = changeTemplateRaw.replace(/\r\n/g, '\n');
+  const profile = profileFor('docs/email-templates/password-change-email.html')!;
+  const settings = {
+    enabled: true,
+    emailjs: { publicKey: 'p', serviceId: 's', templateId: 't' },
+    portalName: 'P',
+  };
+  const input = {
+    appUrl: 'https://a.test/',
+    institutionId: 'i',
+    institutionName: 'School',
+    email: 'n@x.com',
+    name: 'N',
+    settings,
+  };
+
+  it('has no problems under its own profile, and uses no sections', () => {
+    expect(findTemplateProblems(change, profile.variables, profile)).toEqual([]);
+    expect(change).not.toMatch(/\{\{\s*[#^/]/);
+    expect(change).not.toContain('<!--');
+  });
+
+  it('fails under the first-sign-in profile, so a mix-up is caught', () => {
+    expect(findTemplateProblems(change).length).toBeGreaterThan(0);
+  });
+
+  it('matches the keys both password-change emails send', () => {
+    for (const params of [buildHeadsUpParams(input), buildChangedNoticeParams({ ...input, changedOn: '5 December 2026' })])
+      expect([...CHANGE_TEMPLATE_VARIABLES].sort()).toEqual(Object.keys(params).sort());
+  });
+
+  it('renders with every value filled in and no braces left', () => {
+    const html = renderVariables(change, buildHeadsUpParams(input));
+    expect(html).not.toMatch(/\{\{|\}\}/);
+    expect(html).toContain(escapeHtml('https://a.test/login/i'));
   });
 });

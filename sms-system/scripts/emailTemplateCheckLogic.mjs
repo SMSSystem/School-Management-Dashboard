@@ -1,4 +1,4 @@
-// Pure checks for the first-sign-in EmailJS template (no I/O, so they can be unit tested from
+// Pure checks for the EmailJS templates (no I/O, so they can be unit tested from
 // src/lib/__tests__/emailTemplate.test.ts and run by scripts/check-email-template.mjs).
 //
 // Why this exists: EmailJS templates are Mustache. Mustache has no HTML comments, so any
@@ -24,6 +24,58 @@ export const EMAIL_TEMPLATE_VARIABLES = [
 
 /** Variables the body must use. `reply_to` and `subject` are EmailJS settings fields, not body text. */
 export const REQUIRED_VARIABLES = ['to_email', 'to_name', 'portal_name', 'role_label', 'login_url', 'logo_url'];
+
+/**
+ * The password-change template's variables (keys of buildHeadsUpParams and buildChangedNoticeParams in
+ * src/lib/passwordChange/payload.ts); a test keeps this in step. The wording that differs between the heads-up and the
+ * notice travels in these variables, so the template needs no sections.
+ */
+export const CHANGE_TEMPLATE_VARIABLES = [
+  'to_email',
+  'to_name',
+  'portal_name',
+  'logo_url',
+  'reply_to',
+  'subject',
+  'headline',
+  'intro',
+  'body_1',
+  'body_2',
+  'button_label',
+  'button_url',
+];
+
+export const CHANGE_REQUIRED_VARIABLES = [
+  'to_name',
+  'portal_name',
+  'logo_url',
+  'headline',
+  'intro',
+  'body_1',
+  'body_2',
+  'button_label',
+  'button_url',
+];
+
+/** Each template file's variables, the ones its body must use, and the variable its button links to. */
+export const TEMPLATE_PROFILES = {
+  'first-sign-in-email.html': {
+    variables: EMAIL_TEMPLATE_VARIABLES,
+    required: REQUIRED_VARIABLES,
+    linkVariable: 'login_url',
+  },
+  'password-change-email.html': {
+    variables: CHANGE_TEMPLATE_VARIABLES,
+    required: CHANGE_REQUIRED_VARIABLES,
+    linkVariable: 'button_url',
+  },
+};
+
+/** The profile for a template path, by its file name; null for a file this checker does not know. */
+export function profileFor(path) {
+  const name = String(path).split(/[\\/]/).pop();
+  return Object.prototype.hasOwnProperty.call(TEMPLATE_PROFILES, name) ? TEMPLATE_PROFILES[name] : null;
+}
 
 /** Gmail clips a message near 102 KB; stay well below it. */
 export const MAX_TEMPLATE_BYTES = 100_000;
@@ -62,13 +114,23 @@ export function renderVariables(html, params) {
   );
 }
 
+/** The options with the first-sign-in template's defaults filled in. */
+function withDefaults(options) {
+  return {
+    allowSections: options.allowSections === true,
+    required: options.required ?? REQUIRED_VARIABLES,
+    linkVariable: options.linkVariable ?? 'login_url',
+  };
+}
+
 /**
  * Everything wrong with the template, as human-readable lines (empty array = fine).
- * options.allowSections (default false): the shipped template uses no conditional sections
+ * options.allowSections (default false): the shipped templates use no conditional sections
  * because they were never verified on the EmailJS dashboard.
+ * options.required and options.linkVariable (defaults: the first-sign-in template's) come from TEMPLATE_PROFILES.
  */
 export function findTemplateProblems(html, allowedVariables = EMAIL_TEMPLATE_VARIABLES, options = {}) {
-  const allowSections = options.allowSections === true;
+  const { allowSections, required, linkVariable } = withDefaults(options);
   const problems = [];
   const allowed = new Set(allowedVariables);
 
@@ -130,10 +192,10 @@ export function findTemplateProblems(html, allowedVariables = EMAIL_TEMPLATE_VAR
   }
 
   // 3) required variables, in the right attributes
-  for (const name of REQUIRED_VARIABLES) {
+  for (const name of required) {
     if (!seenVariables.has(name)) problems.push(`The body never uses {{${name}}}.`);
   }
-  if (!/href="\{\{login_url\}\}"/.test(html)) problems.push('The sign-in button/link must be href="{{login_url}}".');
+  if (!html.includes(`href="{{${linkVariable}}}"`)) problems.push(`The button/link must be href="{{${linkVariable}}}".`);
   if (!/<img\b[^>]*\bsrc="\{\{logo_url\}\}"/.test(html)) problems.push('The logo must be <img src="{{logo_url}}">.');
 
   // 4) markup the target email clients mishandle

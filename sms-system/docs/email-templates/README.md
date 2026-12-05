@@ -2,6 +2,8 @@
 
 `first-sign-in-email.html` is the HTML pasted into the EmailJS template that the "Send sign-in email" button uses (`src/components/SendLoginEmailButton.tsx`, variables built by `buildLoginEmailParams` in `src/lib/loginEmail/payload.ts`). EmailJS templates live in the EmailJS dashboard, so this file is the single reviewed copy; change it here, check it, then paste it.
 
+`password-change-email.html` is the second template, for the two password-change emails sent from the Password requests page: the heads-up after an approval, and the "was this you?" notice after the change (see [The password-change template](#the-password-change-template) below).
+
 ## The rules (read before editing the HTML)
 
 EmailJS templates are **Mustache**. Mustache has no HTML comments, so it reads every double-brace tag, **even inside `<!-- -->`**.
@@ -31,6 +33,29 @@ EmailJS templates are **Mustache**. Mustache has no HTML comments, so it reads e
 **The contact block is the operator's.** The "Phone / WhatsApp" and "Email" lines near the foot of `first-sign-in-email.html` are the platform operator's (GENR8-3D) own support contacts, written into the HTML rather than sent as variables. If another operator reuses this template, edit those two lines (and the `GENR8-3D` name in the text) in the HTML before pasting it, then run `npm run check:email-template`.
 
 EmailJS settings (not part of the HTML): **To Email** `{{to_email}}`, **From name** `GENR8-3D`, **Reply-To** `{{reply_to}}`, **Subject** `{{subject}}`. Turn activity logging off if offered.
+
+## The password-change template
+
+One template serves both messages. The wording that differs travels in variables (built by `buildHeadsUpParams` and `buildChangedNoticeParams` in `src/lib/passwordChange/payload.ts`), so the HTML needs no sections. Its id goes in `institutions/<id>/email_settings/config` as **`changeTemplateId`**, added by hand like `emailjs.templateId`. Until it is there, the institution's password-request switch cannot be opened.
+
+| Variable | Used in | Heads-up | Changed notice |
+| --- | --- | --- | --- |
+| `to_email` | footer and EmailJS "To Email" | the request's address | same |
+| `to_name` | body | the account's name | same |
+| `portal_name` | header and footer | `email_settings/config.portalName` | same |
+| `logo_url` | header image | as in the first-sign-in template | same |
+| `reply_to` | EmailJS "Reply-To" setting only | the institution's reply address, or empty | same |
+| `subject` | EmailJS "Subject" setting only | `Your <portal> password change link is on its way` | `Your <portal> password was changed` |
+| `headline` | heading | "A password change link is on its way" | "Your password was changed" |
+| `intro` | first paragraph | who approved it, and for which address | which account, and the date of the change |
+| `body_1` | second paragraph | that Firebase's own email brings the link, and how long it works | "If you did this, you don't need to do anything." |
+| `body_2` | amber box | "We will never ask for your password…" | who to contact if it was not them |
+| `button_label` | button | "Go to sign in" | same |
+| `button_url` | button and plain link | `<app URL>/login/<institution id>` | same |
+
+Neither email contains the change link (the browser never sees it) or a password. The contact block is the operator's, as in the first template. EmailJS settings: **To Email** `{{to_email}}`, **From name** `GENR8-3D`, **Reply-To** `{{reply_to}}`, **Subject** `{{subject}}`, activity logging off if offered.
+
+To set it up: run `npm run check:email-template`, create a new template in EmailJS, paste `password-change-email.html` into its HTML source, set the fields above, **Save**, and "Test it" with sample values for every variable in the table. Then add its id as `changeTemplateId`. Each heads-up or notice is one of the institution's EmailJS emails for the month, shared with sign-in emails.
 
 ## The logo
 
