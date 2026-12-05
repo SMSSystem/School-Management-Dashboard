@@ -81,11 +81,12 @@
      address bar, asks "Change the password for <email>?" and takes the
      new password. It marks the school's request `changed`, then links
      back to `/login/<institution id>`. Nobody is signed in by it.
-   - **The administrator's side** (from the next version after v2.77.0):
+   - **The administrator's side** (from v2.78.0):
      the Password requests page (`/dashboard/admin/password-requests`)
      lists requests by tab. Approving asks Firebase to email the one-time
      link (`sendPasswordResetEmail`, continue URL `/login/<institution
-     id>`); rejecting emails nothing. The switch is on that page and on
+     id>` on `VITE_APP_URL`, and none where that is unset, such as
+     previews); rejecting emails nothing. The switch is on that page and on
      Institution Profile, and the rules keep it closed until the school's
      email settings hold the change template.
 
