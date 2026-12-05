@@ -9,13 +9,20 @@ import {
   resendLink,
 } from "@/lib/passwordRequestActions";
 import {
+  sendChangedNotice,
+  sendHeadsUp,
+  type ChangeEmailInput,
+} from "@/lib/passwordChangeEmails";
+import type { InstitutionEmailSettings } from "@/lib/loginEmail/emailSettings";
+import type { ChangeEmailKind } from "@/lib/passwordChange/eligibility";
+import {
   useInvalidatePasswordRequests,
   type MatchedAccount,
   type RequestRow,
 } from "@/hooks/usePasswordRequests";
 
-// The Password requests page's decisions: which dialog is open, the approve, reject and resend calls, and the notice
-// that reports how they went. In demo mode nothing is written or sent.
+// The Password requests page's decisions: which dialog is open, the approve, reject and resend calls, the two
+// password-change emails, and the notice that reports how they went. In demo mode nothing is written or sent.
 
 type Dialog =
   | { kind: "approve"; row: RequestRow; account: MatchedAccount }
@@ -38,19 +45,38 @@ function failure(err: unknown): string {
     : "Could not save. Check your connection and try again.";
 }
 
-function approvedNotice(name: string, sendError: string | null): Notice {
-  return sendError
-    ? {
-        tone: "warn",
-        text: `Approved, but the link could not be sent: ${sendError} Use Resend link on the Link sent tab.`,
-      }
+/** `headsUp`: undefined when not asked for, null when sent, else why it failed. */
+function approvedNotice(
+  name: string,
+  sendError: string | null,
+  headsUp?: string | null,
+): Notice {
+  if (sendError)
+    return {
+      tone: "warn",
+      text: `Approved, but the link could not be sent: ${sendError} Use Resend link on the Link sent tab.${headsUp === undefined ? "" : " No heads-up was sent."}`,
+    };
+  const sent = `Approved. Firebase is emailing ${name} a one-time link`;
+  if (headsUp === undefined) return { tone: "ok", text: `${sent}.` };
+  return headsUp === null
+    ? { tone: "ok", text: `${sent}, and the heads-up is on its way.` }
     : {
-        tone: "ok",
-        text: `Approved. Firebase is emailing ${name} a one-time link.`,
+        tone: "warn",
+        text: `${sent}, but the heads-up could not be sent: ${headsUp} You can send it from the Link sent tab.`,
       };
 }
 
-export function useRequestDecisions(demo: boolean) {
+export type EmailKind = ChangeEmailKind;
+
+const EMAIL_SENT: Record<EmailKind, string> = {
+  heads_up: "The heads-up was sent.",
+  notice: "The notice was sent.",
+};
+
+export function useRequestDecisions(
+  demo: boolean,
+  nameOf: (institutionId: string) => string,
+) {
   const { user, displayName } = useAuth();
   const refresh = useInvalidatePasswordRequests();
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -60,6 +86,8 @@ export function useRequestDecisions(demo: boolean) {
   // The request whose link is being sent again; its button stays disabled until the call settles, so a second click
   // can't be refused by the rules' 5-minute wait and replace the success notice.
   const [resendingId, setResendingId] = useState<string | null>(null);
+  // The request whose heads-up or notice is being sent, for the same reason.
+  const [emailingId, setEmailingId] = useState<string | null>(null);
 
   const actor = () => ({
     uid: user!.uid,
@@ -83,7 +111,24 @@ export function useRequestDecisions(demo: boolean) {
     }
   };
 
-  const approve = (method: VerifiedMethod) => {
+  const emailInput = (
+    row: RequestRow,
+    account: MatchedAccount,
+    settings: InstitutionEmailSettings,
+  ): ChangeEmailInput => ({
+    institutionId: row.institutionId,
+    institutionName: nameOf(row.institutionId),
+    email: row.email,
+    account: { uid: account.uid, name: account.name },
+    settings,
+    actor: actor(),
+  });
+
+  // The order is the spec's: the decision batch, then Firebase's link, then (only if the link went) the heads-up.
+  const approve = (
+    method: VerifiedMethod,
+    headsUp: InstitutionEmailSettings | null,
+  ) => {
     if (dialog?.kind !== "approve") return;
     const { row, account } = dialog;
     void run(async () => {
@@ -94,7 +139,12 @@ export function useRequestDecisions(demo: boolean) {
         method,
         actor: actor(),
       });
-      return approvedNotice(account.name, sendError);
+      if (!headsUp) return approvedNotice(account.name, sendError);
+      if (sendError) return approvedNotice(account.name, sendError, "");
+      const headsUpError = await sendHeadsUp(
+        emailInput(row, account, headsUp),
+      ).catch(failure);
+      return approvedNotice(account.name, null, headsUpError);
     });
   };
 
@@ -136,6 +186,33 @@ export function useRequestDecisions(demo: boolean) {
       .finally(() => setResendingId(null));
   };
 
+  const email = (
+    kind: EmailKind,
+    row: RequestRow,
+    account: MatchedAccount,
+    settings: InstitutionEmailSettings | null,
+  ) => {
+    if (emailingId) return;
+    setNotice(null);
+    if (demo) return setNotice(DEMO_NOTICE);
+    if (!settings) return;
+    setEmailingId(rowKey(row));
+    const send = kind === "heads_up" ? sendHeadsUp : sendChangedNotice;
+    send(emailInput(row, account, settings))
+      .then(
+        (error) => {
+          setNotice(
+            error
+              ? { tone: "warn", text: `The email could not be sent: ${error}` }
+              : { tone: "ok", text: EMAIL_SENT[kind] },
+          );
+          void refresh();
+        },
+        (err) => setNotice({ tone: "warn", text: failure(err) }),
+      )
+      .finally(() => setEmailingId(null));
+  };
+
   return {
     dialog,
     setDialog,
@@ -147,5 +224,7 @@ export function useRequestDecisions(demo: boolean) {
     reject,
     resend,
     resendingId,
+    email,
+    emailingId,
   };
 }

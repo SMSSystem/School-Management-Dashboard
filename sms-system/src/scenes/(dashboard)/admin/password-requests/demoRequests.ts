@@ -35,6 +35,17 @@ export const DEMO_ROWS: RequestRow[] = [
     linkSentAt: ago(2),
   },
   {
+    id: "s.james@example.com",
+    institutionId: "demo",
+    email: "s.james@example.com",
+    note: "",
+    status: "approved",
+    requestedAt: ago(30 * 60),
+    decidedAt: ago(40),
+    linkSentAt: ago(40),
+    headsUpSentAt: ago(40),
+  },
+  {
     id: "m.brown@example.com",
     institutionId: "demo",
     email: "m.brown@example.com",
@@ -68,6 +79,7 @@ export const DEMO_ACCOUNTS: Record<string, MatchedAccount | null> = {
     role: "regular_teacher",
     department: "Science",
   },
+  "s.james@example.com": { uid: "d5", name: "Sam James", role: "student" },
   "m.brown@example.com": { uid: "d3", name: "Morgan Brown", role: "parent" },
   "k.thomas@example.com": { uid: "d4", name: "Kai Thomas", role: "student" },
 };
