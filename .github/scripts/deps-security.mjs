@@ -5,6 +5,11 @@
 //   node ../.github/scripts/deps-security.mjs count <audit.json>
 //       prints how many packages have an advisory of their own
 //
+//   node ../.github/scripts/deps-security.mjs fixed <before.json> <after.json>
+//       prints how many packages npm audit fix fixed or partly fixed; the workflow publishes only when it is above 0
+//   node ../.github/scripts/deps-security.mjs remaining <after.json>
+//       prints the "Still open" list, for the run's summary
+//
 // Every command exits 1 when an audit report is an error (npm couldn't reach the advisory service), so the run fails.
 //   node ../.github/scripts/deps-security.mjs changelog <before.json> <after.json>
 //       adds Security bullets for what was fixed under "## Unreleased" in ../CHANGELOG.md; prints how many
@@ -15,10 +20,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import {
   addUnreleasedBullets,
   auditError,
+  fixCount,
   fixedPackages,
+  partlyFixedPackages,
   prBody,
   remainingPackages,
   securityBullets,
+  stillOpenMarkdown,
   vulnerabilityCount,
 } from "./depsSecurityLogic.mjs";
 
@@ -47,6 +55,17 @@ const readAudit = (path) => {
 const CHANGELOG = "../CHANGELOG.md";
 const LOCKFILE = "package-lock.json";
 
+/** What npm audit fix fixed and partly fixed, from the reports before and after and the lockfile after. */
+const fixes = (beforePath, afterPath) => {
+  const before = readAudit(beforePath);
+  const after = readAudit(afterPath);
+  const lock = readJson(LOCKFILE);
+  return {
+    fixed: fixedPackages(before, after, lock),
+    partlyFixed: partlyFixedPackages(before, after, lock),
+  };
+};
+
 const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
@@ -54,19 +73,18 @@ switch (command) {
     console.log(vulnerabilityCount(readAudit(args[0])));
     break;
   }
+  case "fixed": {
+    console.log(fixCount(fixes(args[0], args[1])));
+    break;
+  }
+  case "remaining": {
+    console.log(stillOpenMarkdown(remainingPackages(readAudit(args[0]))));
+    break;
+  }
   case "changelog": {
-    const fixed = fixedPackages(
-      readAudit(args[0]),
-      readAudit(args[1]),
-      readJson(LOCKFILE),
-    );
-    const named = securityBullets(fixed);
-    // The lockfile changed but no single package's advisory went away (a partial fix): still say what happened.
-    const bullets = named.length
-      ? named
-      : [
-          "Updated dependencies within their version ranges to reduce known security issues.",
-        ];
+    // Only called when something was fixed or partly fixed, so there is always at least one bullet.
+    const { fixed, partlyFixed } = fixes(args[0], args[1]);
+    const bullets = securityBullets(fixed, partlyFixed);
     writeFileSync(
       CHANGELOG,
       addUnreleasedBullets(readFileSync(CHANGELOG, "utf8"), bullets),
@@ -75,11 +93,10 @@ switch (command) {
     break;
   }
   case "body": {
-    const after = readAudit(args[1]);
     process.stdout.write(
       prBody({
-        fixed: fixedPackages(readAudit(args[0]), after, readJson(LOCKFILE)),
-        remaining: remainingPackages(after),
+        ...fixes(args[0], args[1]),
+        remaining: remainingPackages(readAudit(args[1])),
         checks: readJson(args[2]),
       }),
     );
@@ -87,7 +104,7 @@ switch (command) {
   }
   default:
     console.error(
-      "usage: deps-security.mjs count <audit> | changelog <before> <after> | body <before> <after> <checks>",
+      "usage: deps-security.mjs count <audit> | fixed <before> <after> | remaining <after> | changelog <before> <after> | body <before> <after> <checks>",
     );
     process.exit(2);
 }

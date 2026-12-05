@@ -10,6 +10,10 @@ const SEVERITY_ORDER = ["info", "low", "moderate", "high", "critical"];
 
 const rank = (severity) => SEVERITY_ORDER.indexOf(severity);
 
+/** Most severe first, then by name. */
+const bySeverityThenName = (a, b) =>
+  rank(b.severity) - rank(a.severity) || a.name.localeCompare(b.name);
+
 /**
  * Whether `npm audit --json` failed rather than reported: npm prints `{ "error": ... }` when it can't reach the
  * advisory service, and nothing at all in some failures. Either way there is no report, so the run must not read it as
@@ -78,10 +82,34 @@ export function fixedPackages(before, after, lockAfter) {
       titles: advisoryTitles(entry),
       ...lockInfo(lockAfter, entry, name),
     }))
-    .sort(
-      (a, b) =>
-        rank(b.severity) - rank(a.severity) || a.name.localeCompare(b.name),
-    );
+    .sort(bySeverityThenName);
+}
+
+/**
+ * The packages `npm audit fix` partly fixed: still listed after, but with fewer advisories of their own (an update that
+ * closed some advisories and not others). Each with its new version, its severity after, whether it is a build or test
+ * tool only, and the advisory titles that went away. They also stay in remainingPackages.
+ */
+export function partlyFixedPackages(before, after, lockAfter) {
+  const left = after?.vulnerabilities ?? {};
+  return ownAdvisories(before)
+    .filter(([name]) => name in left)
+    .map(([name, entry]) => {
+      const still = new Set(advisoryTitles(left[name]));
+      return {
+        name,
+        severity: left[name].severity,
+        titlesFixed: advisoryTitles(entry).filter((t) => !still.has(t)),
+        ...lockInfo(lockAfter, left[name], name),
+      };
+    })
+    .filter((p) => p.titlesFixed.length > 0)
+    .sort(bySeverityThenName);
+}
+
+/** How many packages were fixed or partly fixed: the workflow publishes only when this is above zero. */
+export function fixCount({ fixed, partlyFixed }) {
+  return fixed.length + partlyFixed.length;
 }
 
 /** The vulnerable packages `npm audit fix` couldn't fix within the declared version ranges, with the reason. */
@@ -98,10 +126,7 @@ export function remainingPackages(after) {
       else reason = "a fix exists but wasn't applied";
       return { name, severity: entry.severity, reason };
     })
-    .sort(
-      (a, b) =>
-        rank(b.severity) - rank(a.severity) || a.name.localeCompare(b.name),
-    );
+    .sort(bySeverityThenName);
 }
 
 const severityWords = (severity) =>
@@ -112,13 +137,22 @@ const severityWords = (severity) =>
  * lockfile; it may or may not reach the browser bundle), and one for all the
  * build and test tools.
  */
-export function securityBullets(fixed) {
-  const shipped = fixed.filter((p) => !p.dev);
-  const tools = fixed.filter((p) => p.dev);
-  const bullets = shipped.map(
-    (p) =>
-      `Updated ${p.name} to ${p.version}, fixing a ${severityWords(p.severity)} security issue.`,
-  );
+export function securityBullets(fixed, partlyFixed = []) {
+  const tools = [...fixed, ...partlyFixed].filter((p) => p.dev);
+  const bullets = [
+    ...fixed
+      .filter((p) => !p.dev)
+      .map(
+        (p) =>
+          `Updated ${p.name} to ${p.version}, fixing a ${severityWords(p.severity)} security issue.`,
+      ),
+    ...partlyFixed
+      .filter((p) => !p.dev)
+      .map(
+        (p) =>
+          `Updated ${p.name} to ${p.version}, fixing some of its known security issues.`,
+      ),
+  ];
   if (tools.length > 0)
     bullets.push(
       `Updated build and test tools to fix known security issues: ${tools
@@ -169,9 +203,21 @@ export function addUnreleasedBullets(raw, bullets) {
   return [...lines.slice(0, start + 1), ...next, ...lines.slice(end)].join(eol);
 }
 
+const list = (rows) => rows.map((r) => `- ${r}`).join("\n");
+
+/** The "Still open" list, shared by the pull request and the run's summary so the two never disagree. */
+export function stillOpenMarkdown(remaining) {
+  return [
+    `## Still open (${remaining.length})`,
+    "",
+    remaining.length
+      ? list(remaining.map((p) => `**${p.name}** (${p.severity}): ${p.reason}`))
+      : "Nothing: every alert with a fix is fixed.",
+  ].join("\n");
+}
+
 /** The pull request's description. */
-export function prBody({ fixed, remaining, checks }) {
-  const list = (rows) => rows.map((r) => `- ${r}`).join("\n");
+export function prBody({ fixed, partlyFixed = [], remaining, checks }) {
   const failed = Object.entries(checks).filter(([, ok]) => !ok);
   const lines = [
     "## Summary",
@@ -192,11 +238,22 @@ export function prBody({ fixed, remaining, checks }) {
         )
       : "Nothing.",
     "",
-    `## Still open (${remaining.length})`,
-    "",
-    remaining.length
-      ? list(remaining.map((p) => `**${p.name}** (${p.severity}): ${p.reason}`))
-      : "Nothing: every alert with a fix is fixed.",
+    ...(partlyFixed.length
+      ? [
+          `## Partly fixed (${partlyFixed.length})`,
+          "",
+          "Updated, with some advisories closed; the rest are under Still open.",
+          "",
+          list(
+            partlyFixed.map(
+              (p) =>
+                `**${p.name}** ${p.version} (${p.dev ? "build and test tools" : "runtime dependency"}): ${p.titlesFixed.join("; ")}`,
+            ),
+          ),
+          "",
+        ]
+      : []),
+    stillOpenMarkdown(remaining),
     "",
     "## Checks run by the workflow",
     "",
