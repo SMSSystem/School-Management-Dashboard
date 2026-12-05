@@ -110,6 +110,11 @@ export function fresh(uid: string): Firestore {
   return need().authenticatedContext(uid).firestore() as unknown as Firestore;
 }
 
+/** A new client for the user whose token carries this sign-in address (rules that read request.auth.token.email). */
+export function asWithEmail(uid: string, email: string): Firestore {
+  return need().authenticatedContext(uid, { email }).firestore() as unknown as Firestore;
+}
+
 /** A client with no sign-in. */
 export function anonymous(): Firestore {
   let db = clients.get('');

@@ -853,7 +853,8 @@ service cloud.firestore {
         && request.resource.data.timestamp.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$')
         && (
           (isOwner(uid)
-            && request.resource.data.eventType in ['sign_in', 'profile_update']
+            // password_change: written at the next sign-in after a change through the link (forgot-password D18).
+            && request.resource.data.eventType in ['sign_in', 'profile_update', 'password_change']
             && (request.resource.data.institutionId == myInstitutionId()
                 // super_admin's institutionId is the '*' sentinel; the profile
                 // page logs it as '' — both mean "no single institution".
@@ -3122,6 +3123,24 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'changedAt'])
         && request.resource.data.status == 'changed'
         && request.resource.data.changedAt == request.time;
+
+      // ── The account holder (D18) ──
+      // At sign-in the app reads the person's own request (keyed by their sign-in address) and, once the password was
+      // changed through the link, writes a "Changed password" activity entry and stamps activityLoggedAt in the same
+      // batch, so the entry is written once. The institution check (one billed read of the user document) stops
+      // someone who made an Auth account for an address with no account here from reading a stranger's request.
+      function isRequestOwner() {
+        return isSignedIn()
+          && request.auth.token.email is string
+          && request.auth.token.email.lower() == emailKey
+          && myInstitutionId() == institutionId;
+      }
+      allow get: if isRequestOwner();
+      allow update: if isRequestOwner()
+        && resource.data.status in ['changed', 'notified']
+        && !('activityLoggedAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activityLoggedAt'])
+        && request.resource.data.activityLoggedAt == request.time;
 
       // ── Administrators ──
       allow read: if canReadAdminData() && inMyInstitution(institutionId);

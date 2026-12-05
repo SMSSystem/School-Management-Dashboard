@@ -18,6 +18,7 @@ import {
   OTHER_INST,
   anonymous,
   as,
+  asWithEmail,
   assertFails,
   assertSucceeds,
   minutesFromNow,
@@ -33,7 +34,7 @@ import type { AuditEventType } from "../src/types/audit";
 // The signed-out writes of the Forgot password feature (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md,
 // section 8.1): asking for a change, asking again, and the change-link page marking an approved request 'changed'; then
 // the administrators' side (PR C1): reading, approving, rejecting, resending, deleting expired requests, the switch on
-// the directory entry and the four audit events.
+// the directory entry and the four audit events; and the account holder's own read and stamp at sign-in (D18).
 
 const EMAIL = "ann@school.edu";
 const DAY_MIN = 24 * 60;
@@ -462,6 +463,88 @@ describe("recording the changed notice", () => {
       changedAt: minutesFromNow(-10),
     });
     await assertFails(updateDoc(adminRef("admin"), notify()));
+  });
+});
+
+describe("the account holder at sign-in (D18)", () => {
+  // ann's users document stores "Ann@School.edu"; the rules use the sign-in address from the token instead.
+  const owner = (email = "Ann@School.edu", uid = "ann") =>
+    doc(asWithEmail(uid, email), path());
+  const logged = () => ({ activityLoggedAt: serverTimestamp() });
+  const entry = (eventType = "password_change") => ({
+    eventType,
+    detail: "Changed through a password change link",
+    timestamp: new Date().toISOString(),
+    recordedAt: serverTimestamp(),
+    uid: "ann",
+    institutionId: INST,
+  });
+
+  it("may read their own request, whatever the case of the sign-in address, but not list", async () => {
+    await seedRequest("changed", 60, { changedAt: minutesFromNow(-10) });
+    await assertSucceeds(getDoc(owner()));
+    await assertSucceeds(getDoc(owner(EMAIL)));
+    await assertFails(
+      getDocs(
+        collection(
+          asWithEmail("ann", EMAIL),
+          `institutions/${INST}/password_requests`,
+        ),
+      ),
+    );
+  });
+
+  it("may read a missing request (the sign-in check costs one read even when there is none)", async () => {
+    await assertSucceeds(getDoc(owner()));
+  });
+
+  it("is refused for another address, another institution, no address or signed out", async () => {
+    await seedRequest("changed", 60, { changedAt: minutesFromNow(-10) });
+    await assertFails(getDoc(owner("bob@school.edu", "bob")));
+    await assertFails(getDoc(owner(EMAIL, "annElsewhere")));
+    await assertFails(getDoc(doc(as("ann"), path())));
+    await assertFails(getDoc(ref()));
+  });
+
+  it("may stamp activityLoggedAt once, from changed or notified", async () => {
+    await seedRequest("changed", 60, { changedAt: minutesFromNow(-10) });
+    await assertSucceeds(updateDoc(owner(), logged()));
+    await seedRequest("notified", 60, { changedAt: minutesFromNow(-10) });
+    await assertSucceeds(updateDoc(owner(), logged()));
+  });
+
+  it("is refused from another state, a second time, with other keys, a forged time or for someone else", async () => {
+    for (const status of ["requested", "approved", "rejected"]) {
+      await seedRequest(status, 60);
+      await assertFails(updateDoc(owner(), logged()));
+    }
+    await seedRequest("changed", 60, {
+      changedAt: minutesFromNow(-10),
+      activityLoggedAt: minutesFromNow(-5),
+    });
+    await assertFails(updateDoc(owner(), logged()));
+    await seedRequest("changed", 60, { changedAt: minutesFromNow(-10) });
+    await assertFails(updateDoc(owner(), { ...logged(), note: "hi" }));
+    await assertFails(
+      updateDoc(owner(), { activityLoggedAt: minutesFromNow(-1) }),
+    );
+    await assertFails(updateDoc(owner("bob@school.edu", "bob"), logged()));
+    await assertFails(updateDoc(ref(), logged()));
+  });
+
+  it("may write the Changed password activity entry for themselves only", async () => {
+    await assertSucceeds(
+      addDoc(collection(as("ann"), "users/ann/activity_log"), entry()),
+    );
+    await assertFails(
+      addDoc(collection(as("bob"), "users/ann/activity_log"), entry()),
+    );
+    await assertFails(
+      addDoc(
+        collection(as("ann"), "users/ann/activity_log"),
+        entry("sign_out"),
+      ),
+    );
   });
 });
 
