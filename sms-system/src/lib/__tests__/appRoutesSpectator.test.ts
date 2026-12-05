@@ -37,6 +37,7 @@ describe("routes that admit a spectator (read views)", () => {
     "/dashboard/registrations",
     "/dashboard/reports/builder",
     "/dashboard/admin/audit-log",
+    "/dashboard/admin/password-requests",
     "/dashboard/academic-calendar",
     "/dashboard/attendance/general",
     "/dashboard/attendance/subject",

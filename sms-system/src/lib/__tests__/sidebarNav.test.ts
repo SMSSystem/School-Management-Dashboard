@@ -89,6 +89,7 @@ describe("sidebar membership", () => {
       "Import Data",
       "Rebuild Summaries",
       "Audit Log",
+      "Password Requests",
     ]);
     expect(labelsOf("OTHER")).toEqual([
       "User Profile",
@@ -100,7 +101,7 @@ describe("sidebar membership", () => {
 
   it("lists every item once, with no duplicate labels", () => {
     const labels = menuSections.flatMap((s) => s.items.map((i) => i.label));
-    expect(labels).toHaveLength(41);
+    expect(labels).toHaveLength(42);
     expect(new Set(labels).size).toBe(labels.length);
   });
 });
@@ -186,6 +187,12 @@ describe("relocated items keep their href, visibility and id", () => {
       ADMINS_AND_SPECTATOR,
       undefined,
     ],
+    [
+      "Password Requests",
+      "/dashboard/admin/password-requests",
+      ADMINS_AND_SPECTATOR,
+      undefined,
+    ],
   ];
 
   it.each(expected)("%s", (label, href, visible, id) => {
@@ -232,9 +239,9 @@ describe("role visibility after the regroup", () => {
     ]);
   });
 
-  it("gives an institution_admin all six ADMINISTRATION items", () => {
+  it("gives an institution_admin all seven ADMINISTRATION items", () => {
     expect(visibleLabels("institution_admin", "ADMINISTRATION")).toHaveLength(
-      6,
+      7,
     );
   });
 
@@ -293,6 +300,7 @@ describe("what each role sees per group", () => {
         "Backfill Classes",
         "Import Data",
         "Audit Log",
+        "Password Requests",
       ],
       OTHER: ["User Profile", "Brand Settings"],
     },
@@ -334,6 +342,7 @@ describe("what each role sees per group", () => {
         "Import Data",
         "Rebuild Summaries",
         "Audit Log",
+        "Password Requests",
       ],
       OTHER: ["User Profile", "Institution Profile"],
     },
@@ -365,7 +374,12 @@ describe("what each role sees per group", () => {
         "Report Builder",
       ],
       ATTENDANCE: ["General Register", "Summary Register", "Subject Register"],
-      ADMINISTRATION: ["Registrations", "Academic Calendar", "Audit Log"],
+      ADMINISTRATION: [
+        "Registrations",
+        "Academic Calendar",
+        "Audit Log",
+        "Password Requests",
+      ],
       OTHER: ["User Profile", "Institution Info"],
     },
     senior_teacher: {
@@ -470,8 +484,8 @@ describe("spectator mirrors the institution admin (SPECTATOR_ROLE_SPEC.md)", () 
     expect(itemOf("Institution Info")?.visible).toContain("spectator");
   });
 
-  it("gives a spectator three ADMINISTRATION items, and a collapsible group", () => {
-    expect(visibleLabels("spectator", "ADMINISTRATION")).toHaveLength(3);
+  it("gives a spectator four ADMINISTRATION items, and a collapsible group", () => {
+    expect(visibleLabels("spectator", "ADMINISTRATION")).toHaveLength(4);
     expect(isGroupCollapsible(sectionOf("ADMINISTRATION"), "spectator")).toBe(
       true,
     );

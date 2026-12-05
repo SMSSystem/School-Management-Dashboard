@@ -4,18 +4,26 @@ import { test, expect } from "@playwright/test";
 import { initializeApp as initClientApp, deleteApp } from "firebase/app";
 import { createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import { Timestamp as AdminTimestamp } from "firebase-admin/firestore";
-import { forceLiveData, login } from "./helpers";
+import { dismissTourIfPresent, forceLiveData, login, logout } from "./helpers";
 import { HAS_ADMIN_SDK, db, institutionId } from "./lesson-notes-support";
 import { qaEmail } from "./qa-names";
 
-// Forgot password, the signed-out half (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, section 21.3;
-// PR B). Against the production project, so run this spec on its own. For the run only, it opens the QA institution's
-// forgot-password switch and creates a throwaway student; afterAll puts the switch back and deletes the student, its
-// users document and its request. No email is sent: the change link is made with the Admin SDK in a separate process
-// (e2e/tools/auth-admin.mjs). The administrator's approval arrives in PR C; until then the spec marks the request
-// approved with the Admin SDK.
+// Forgot password, end to end (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, section 21.3; PRs B
+// and C1). Against the production project, so run this spec on its own. For the run only, it opens the QA institution's
+// forgot-password switch with the Admin SDK (the QA school has no change template, so the page's Open button would be
+// refused, D15) and creates a throwaway student; afterAll puts the switch back and deletes the student, its users
+// document, the requests and the run's audit entries. No email is sent: the QA admin approves on the Password requests
+// page while Firebase's sendOobCode call is intercepted, and the change link is made with the Admin SDK in a separate
+// process (e2e/tools/auth-admin.mjs).
 
 const INSTITUTION_NAME = process.env.QA_INSTITUTION_NAME!;
+const ADMIN = {
+  email: process.env.QA_ADMIN_EMAIL!,
+  password: process.env.QA_ADMIN_PASSWORD!,
+};
+// An address with no account, for the reject case.
+const NOBODY = qaEmail("forgot.password.nobody").toLowerCase();
+const RUN_STARTED = new Date().toISOString();
 const STUDENT = {
   email: qaEmail("forgot.password.student"),
   firstPassword: "QaForgot1first",
@@ -34,13 +42,15 @@ function authAdmin(...args: string[]): string {
 }
 
 // The page writes the request under the lower-cased address, whatever QA_EMAIL_PREFIX looks like.
-const requestDoc = () =>
-  db().doc(
-    `institutions/${iid}/password_requests/${STUDENT.email.toLowerCase()}`,
-  );
+const requestDoc = (email = STUDENT.email.toLowerCase()) =>
+  db().doc(`institutions/${iid}/password_requests/${email}`);
 
 test.describe.configure({ mode: "serial" });
 test.skip(!HAS_ADMIN_SDK, "scripts/service-account.json is required");
+test.skip(
+  !ADMIN.email || !ADMIN.password,
+  "QA_ADMIN_EMAIL / QA_ADMIN_PASSWORD missing from .env.qa",
+);
 
 test.beforeAll(async () => {
   iid = await institutionId();
@@ -75,7 +85,8 @@ test.beforeAll(async () => {
     firstName: "QA",
     lastName: "Forgot",
     name: "QA Forgot",
-    email: STUDENT.email,
+    // Lower case, as the app stores it at creation: the page finds the account by this address.
+    email: STUDENT.email.toLowerCase(),
     phone: "",
     role: "student",
     institutionId: iid,
@@ -84,6 +95,7 @@ test.beforeAll(async () => {
     createdAt: AdminTimestamp.now(),
   });
   await requestDoc().delete();
+  await requestDoc(NOBODY).delete();
 });
 
 test.afterAll(async () => {
@@ -93,9 +105,25 @@ test.afterAll(async () => {
     { forgotPasswordOpen: switchBefore === true },
     { merge: true },
   );
-  await requestDoc()
-    .delete()
-    .catch(() => undefined);
+  for (const email of [STUDENT.email.toLowerCase(), NOBODY])
+    await requestDoc(email)
+      .delete()
+      .catch(() => undefined);
+  // The approval's and the rejection's audit entries from this run.
+  const audit = await db()
+    .collection(`institutions/${iid}/audit_log`)
+    .where("eventType", "in", [
+      "password_change_link_sent",
+      "password_change_request_rejected",
+    ])
+    .orderBy("timestamp", "desc")
+    .limit(20)
+    .get();
+  await Promise.all(
+    audit.docs
+      .filter((d) => String(d.get("timestamp")) >= RUN_STARTED)
+      .map((d) => d.ref.delete()),
+  );
   if (uid) {
     const activity = await db()
       .collection("users")
@@ -164,8 +192,108 @@ test("a person asks for a change, follows the link, chooses a new password and s
   ).toBeVisible();
   expect((await requestDoc().get()).get("note")).toBe("QA run");
 
-  // The approval (PR C), done here with the Admin SDK.
-  await requestDoc().update({ status: "approved", targetUid: uid });
+  // A second request, from an address with no account, for the reject case.
+  await requestDoc(NOBODY).set({
+    institutionId: iid,
+    email: NOBODY,
+    note: "",
+    status: "requested",
+    requestedAt: AdminTimestamp.now(),
+  });
+
+  // The QA admin approves on the Password requests page. Firebase's send is intercepted, so no email goes out.
+  let sends = 0;
+  await page.route("**/accounts:sendOobCode*", (route) => {
+    sends += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        kind: "identitytoolkit#GetOobConfirmationCodeResponse",
+      }),
+    });
+  });
+  await login(page, {
+    institutionLabel: INSTITUTION_NAME,
+    email: ADMIN.email,
+    password: ADMIN.password,
+  });
+  await dismissTourIfPresent(page);
+  await page.goto("/dashboard/admin/password-requests");
+  await expect(
+    page.getByRole("heading", { name: "Password requests" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Password requests from the login page:"),
+  ).toContainText("Open");
+
+  const studentRow = page
+    .getByRole("listitem")
+    .filter({ hasText: STUDENT.email.toLowerCase() });
+  await expect(studentRow).toContainText("QA Forgot");
+  await expect(studentRow).toContainText("QA run");
+  await studentRow.getByRole("button", { name: "Approve" }).click();
+  const approve = page.getByRole("dialog", {
+    name: /Approve password change for QA Forgot/,
+  });
+  const approveButton = approve.getByRole("button", {
+    name: "Approve and send link",
+  });
+  await expect(approveButton).toBeDisabled();
+  await approve
+    .getByLabel(
+      "I have checked that this request comes from the account holder.",
+    )
+    .check();
+  await approve.getByLabel("Phone").check();
+  await approveButton.click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Approved. Firebase is emailing QA Forgot" }),
+  ).toBeVisible();
+  expect(sends).toBe(1);
+  const approved = (await requestDoc().get()).data()!;
+  expect(approved).toMatchObject({
+    status: "approved",
+    targetUid: uid,
+    targetRole: "student",
+    verifiedMethod: "phone",
+  });
+  expect(approved.linkSentAt).toBeTruthy();
+
+  // Resend waits 5 minutes.
+  await page.getByRole("button", { name: "Link sent" }).click();
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ hasText: STUDENT.email.toLowerCase() })
+      .getByRole("button", { name: "Resend link" }),
+  ).toBeDisabled();
+
+  // The request with no account can only be rejected, and nothing is emailed.
+  await page.getByRole("button", { name: "Waiting" }).click();
+  const nobodyRow = page.getByRole("listitem").filter({ hasText: NOBODY });
+  await expect(nobodyRow).toContainText("No account with this address");
+  await expect(nobodyRow.getByRole("button", { name: "Approve" })).toHaveCount(
+    0,
+  );
+  await nobodyRow.getByRole("button", { name: "Reject" }).click();
+  const reject = page.getByRole("dialog", { name: "Reject this request?" });
+  await reject.getByLabel("Reason").selectOption("No matching account");
+  await reject.getByRole("button", { name: "Reject request" }).click();
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Request rejected. Nothing was emailed." }),
+  ).toBeVisible();
+  expect((await requestDoc(NOBODY).get()).get("status")).toBe("rejected");
+  expect(sends).toBe(1);
+  await logout(page);
+  // Let the sign-out's own redirect finish before opening the link, or the two navigations collide.
+  await expect(
+    page.getByRole("button", { name: "Login", exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
 
   // The change link, made by the Admin SDK and opened on this server instead of production.
   const origin = new URL(page.url()).origin;

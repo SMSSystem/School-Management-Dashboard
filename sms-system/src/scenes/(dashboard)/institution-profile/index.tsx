@@ -1,5 +1,6 @@
 import { useAuth } from '@/lib/AuthContext';
 import RegistrationDirectoryToggle from '@/components/RegistrationDirectoryToggle';
+import ForgotPasswordToggle from '@/components/ForgotPasswordToggle';
 import { InstitutionInfoDisplay } from './InstitutionInfoDisplay';
 import { InstitutionProfileWizard } from './InstitutionProfileWizard';
 
@@ -28,6 +29,7 @@ const InstitutionProfilePage = () => {
         </p>
         <div className="w-full max-w-xl">
           <RegistrationDirectoryToggle />
+          <ForgotPasswordToggle />
         </div>
       </div>
     );

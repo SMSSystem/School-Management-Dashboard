@@ -9,7 +9,7 @@ export const DASHBOARD_COUNTS_ROOT = 'dashboardCounts';
 
 export function dashboardCountsKey(
   institutionId: string,
-  kind: DashboardCountKind | 'studentGender' | 'awaitingSignIn' | 'pendingRegistrations',
+  kind: DashboardCountKind | 'studentGender' | 'awaitingSignIn' | 'pendingRegistrations' | 'passwordRequests',
 ) {
   return [DASHBOARD_COUNTS_ROOT, institutionId, kind] as const;
 }

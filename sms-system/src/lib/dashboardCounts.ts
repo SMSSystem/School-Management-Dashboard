@@ -88,3 +88,9 @@ export async function fetchAwaitingSignInCounts(institutionId: string): Promise<
 export function fetchPendingRegistrationsCount(institutionId: string): Promise<number> {
   return countOf(query(institutionCollection(institutionId, 'enrollmentRegistrations'), where('status', '==', 'pending')));
 }
+
+/** Forgot-password requests waiting for an administrator (FORGOT_PASSWORD_SPEC.md 14.3). Expired ones still count
+ *  until the Password requests page deletes them. */
+export function fetchPasswordRequestsCount(institutionId: string): Promise<number> {
+  return countOf(query(institutionCollection(institutionId, 'password_requests'), where('status', '==', 'requested')));
+}

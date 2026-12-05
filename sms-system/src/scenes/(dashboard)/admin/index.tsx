@@ -4,16 +4,22 @@ import { PendingAcademicYearCard } from "@/components/attendance/PendingAcademic
 import PendingInstitutionProfileCard from "@/components/PendingInstitutionProfileCard";
 import AwaitingSignInCard from "@/components/AwaitingSignInCard";
 import PendingRegistrationsCard from "@/components/PendingRegistrationsCard";
+import PasswordRequestsCard from "@/components/PasswordRequestsCard";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
 import { ChartsRow, HomeCell, MetricCardsRow, OverdueRegisterAlert } from "@/components/StaffHomeSections";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { useOverdueRegisterCount } from "@/hooks/useOverdueRegisterCount";
 import { useAuth } from "@/lib/AuthContext";
+import { isForgotPasswordOpen } from "@/lib/forgotPasswordSwitch";
+import { useForgotPasswordEntry } from "@/hooks/useForgotPasswordSwitch";
 
 const AdminPage = () => {
   const { institutionId } = useAuth();
   const { draftYear, activeTerm } = useInstitutionAcademicCalendar();
   const overdueCount = useOverdueRegisterCount(institutionId, activeTerm);
+  // The password requests card appears only while the school's switch is open (one cached read of its directory entry).
+  const passwordRequestsOpen = isForgotPasswordOpen(useForgotPasswordEntry(institutionId).data);
+  const bottomSpan = passwordRequestsOpen ? "lg:col-span-4" : "lg:col-span-6";
 
   return (
     <div className="p-4 grid grid-cols-12 gap-4">
@@ -50,13 +56,18 @@ const AdminPage = () => {
         <CalendarCard />
       </HomeCell>
 
-      {/* AWAITING FIRST SIGN-IN + PENDING REGISTRATIONS */}
-      <HomeCell className="col-span-12 lg:col-span-6 h-full">
+      {/* AWAITING FIRST SIGN-IN + PENDING REGISTRATIONS (+ PASSWORD REQUESTS while open) */}
+      <HomeCell className={`col-span-12 ${bottomSpan} h-full`}>
         <AwaitingSignInCard />
       </HomeCell>
-      <HomeCell className="col-span-12 lg:col-span-6 h-full">
+      <HomeCell className={`col-span-12 ${bottomSpan} h-full`}>
         <PendingRegistrationsCard />
       </HomeCell>
+      {passwordRequestsOpen && (
+        <HomeCell className="col-span-12 lg:col-span-4 h-full">
+          <PasswordRequestsCard />
+        </HomeCell>
+      )}
     </div>
   );
 };

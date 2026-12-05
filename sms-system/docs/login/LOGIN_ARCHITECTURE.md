@@ -81,6 +81,14 @@
      address bar, asks "Change the password for <email>?" and takes the
      new password. It marks the school's request `changed`, then links
      back to `/login/<institution id>`. Nobody is signed in by it.
+   - **The administrator's side** (from v2.78.0):
+     the Password requests page (`/dashboard/admin/password-requests`)
+     lists requests by tab. Approving asks Firebase to email the one-time
+     link (`sendPasswordResetEmail`, continue URL `/login/<institution
+     id>` on `VITE_APP_URL`, and none where that is unset, such as
+     previews); rejecting emails nothing. The switch is on that page and on
+     Institution Profile, and the rules keep it closed until the school's
+     email settings hold the change template.
 
 ---
 
@@ -610,10 +618,9 @@ scripts:
 
 ## 13. Known Limitations / Risks
 
-- **No self-service password reset.** The "Forgot password?" text next to
-  the Password field is inert (`cursor-default`, no handler) — the only
-  path is "Contact your administrator," and the `failedAttempts >= 3` hint
-  says the same thing.
+- **Password changes need an administrator.** There is no self-service
+  reset: a person asks on `/password/forgot`, and an administrator checks
+  and approves the request before Firebase emails the link (§1 step 7).
 - **`registration_directory`'s self-heal effect (§6 item 2) is the only
   thing keeping a long-lived entry from drifting stale** — it only runs
   when an `institution_admin` happens to visit that settings section.
