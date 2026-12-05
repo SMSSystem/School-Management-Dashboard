@@ -803,6 +803,7 @@ users/{uid}/activity_log/{eventId}
 - Sign-in: `AuthContext` after `onAuthStateChanged` fires (deduplication-guarded — see [Sign-In Deduplication Guard](#sign-in-deduplication-guard))
 - Profile updates: after a successful write to `users/{uid}` from the profile page
 - Photo updates: after a successful photo upload
+- Password change (`password_change`, "Changed password"): at the next sign-in after a change through a forgot-password link, written once by the person (`src/lib/passwordChangeActivity.ts`, ISSUES_AND_GAPS #90). Inside the same once-per-tab sign-in block, the app reads the person's own `password_requests` document; if it is `changed` or `notified` and has no `activityLoggedAt`, one batch writes the entry and stamps `activityLoggedAt`. **Cost:** every sign-in by a school account (not the super admin) pays **two reads**, the request document (found or not) and the `users` document the rules read to check the institution, and pays them again in each new tab, because the guard is `sessionStorage`. About 500 sign-ins a day is 1,000 reads, 2% of the 50,000. The two writes happen once per changed request. Accepted by the owner on 2026-12-05.
 
 ---
 
@@ -986,6 +987,8 @@ The Firebase Spark (free) plan limits that are most relevant to this app:
 - **institutions list fetch on `/admin/audit-log`:** Fetches all `institutions` documents on mount to populate the filter dropdown. Safe below ~200 institutions. At scale, add a `limit` and server-side search.
 - **`WriteBatch` for audit writes:** Atomically committing the primary change and the audit entry is both safer (no partial state) and slightly more efficient (one round trip vs. two).
 - **`addDoc` on sign-in:** Mitigated by the `sessionStorage` deduplication guard — see [Sign-In Deduplication Guard](#sign-in-deduplication-guard). Without the guard, `onAuthStateChanged` firing on every page refresh would produce duplicate `sign_in` entries.
+- **"Changed password" check on sign-in:** two reads per sign-in per tab (the person's own forgot-password request and the rules' `users` read), behind the same guard; see the `activity_log` section above.
+- **People-list password-request badge:** while a school's forgot-password switch is open, one query for its open requests (at most 100, minimum 1 read) per admin or spectator, cached 5 minutes and shared by the four People lists. Nothing while the switch is closed.
 
 ### `get()` Calls in Security Rules
 

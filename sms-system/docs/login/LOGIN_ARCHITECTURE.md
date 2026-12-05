@@ -92,6 +92,16 @@
      v2.79.0 that template carries the school's own EmailJS heads-up at
      approval and a "was this you?" notice after the change; neither
      holds the link or a password.
+   - **From v2.80.0:** the People lists show "Password change requested"
+     or "Change link sent" under a person's name while the switch is
+     open, and the first sign-in after a change through the link writes
+     "Changed password" to My activity (D18; two reads per sign-in per
+     tab, see `docs/firebase/MISCELLANEOUS_INFO.md`).
+   - **The action URL is not set yet.** Firebase has locked this
+     project's email templates (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`,
+     since 2026-12-05), so the link still opens Firebase's own page and
+     `/password/change` is reached only by links the app or tests build
+     themselves. Requests then stay `approved`. See ISSUES_AND_GAPS #90.
 
 ---
 
