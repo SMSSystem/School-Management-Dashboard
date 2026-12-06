@@ -92,15 +92,6 @@ const LessonNotesPage = () => {
     n.teacherId === user?.uid ||
     (role === "senior_teacher" && n.teacherRole === "regular_teacher");
 
-  // A spectator sees every note (useLessonNotes) under the staff heading, but is
-  // not isStaff, so it gets no create/edit/delete control above.
-  const heading =
-    isStaff || role === "spectator"
-      ? "Lesson Notes"
-      : role === "student"
-        ? "My Lessons"
-        : "Lessons";
-
   const subjectNames = useMemo(
     () => notes.flatMap((n) => noteSubjectNames(n)),
     [notes],
@@ -260,7 +251,9 @@ const LessonNotesPage = () => {
     <div className="bg-white dark:bg-gray-800 p-3 sm:p-4 rounded-md flex-1 m-2 sm:m-4">
       {/* TOP */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold">{heading}</h1>
+        {/* One heading for every role, matching the sidebar item. A spectator sees every
+            note (useLessonNotes) but is not isStaff, so it gets no write control below. */}
+        <h1 className="text-lg font-semibold">Lesson Notes</h1>
         <div className="flex items-center gap-4">
           {isStaff && <FormModal table="lesson_note" type="create" />}
         </div>

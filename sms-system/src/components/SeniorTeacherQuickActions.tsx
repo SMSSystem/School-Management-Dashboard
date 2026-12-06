@@ -10,7 +10,7 @@ import QuickActionsPanel, {
 
 const quickActions: QuickAction[] = [
   {
-    label: "View My Lessons",
+    label: "View Lesson Notes",
     description: "Browse and manage your lesson notes",
     Icon: Presentation,
     href: "/dashboard/list/lesson-notes",
