@@ -7,6 +7,11 @@ import { useInactivityLogout } from "@/hooks/useInactivityLogout";
 import { BrandApplicator } from "@/components/BrandApplicator";
 import { SidebarContext } from "@/lib/SidebarContext";
 import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { useAuth } from "@/lib/AuthContext";
+import { preloadRegisterPages } from "@/routes/lazyPages";
+import { worksOffline } from "@/lib/offline/offlineStart";
+import { useOutboxSender } from "@/hooks/useOutboxSender";
+import { browserOnline } from "@/lib/connectionStatus";
 
 // Watches tour visibility and restores the sidebar to its pre-tour state once a
 // tour started via collapseForTour() ends (completed or skipped). Rendered inside
@@ -31,6 +36,16 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }>) {
   useInactivityLogout();
+  const { role } = useAuth();
+
+  // Staff who can work offline get the register pages' code while online, so a register still opens if the
+  // connection drops before they reach it (routes/lazyPages.ts, preloadRegisterPages).
+  useEffect(() => {
+    if (worksOffline(role) && browserOnline()) preloadRegisterPages();
+  }, [role]);
+
+  // Unsent register saves are sent from any dashboard page where the outbox is on (slice C).
+  useOutboxSender();
 
   // Below md the sidebar is an off-canvas drawer (always shown expanded); from
   // md up it is the persistent, collapsible column it has always been.

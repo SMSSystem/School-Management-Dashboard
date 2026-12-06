@@ -3,6 +3,7 @@ import {
   menuSections,
   STUDENT_TEMPORARILY_HIDDEN,
   TEACHER_TEMPORARILY_HIDDEN,
+  type MenuBadge,
   type MenuSection,
 } from "../sidebarNav";
 import {
@@ -93,8 +94,34 @@ describe("sidebar membership", () => {
   it("names the lesson notes item Lesson Notes, keeping its link and tour id", () => {
     const item = itemOf("Lesson Notes");
     expect(item?.href).toBe("/dashboard/list/lesson-notes");
-    expect(item?.id).toBe("tour-sidebar-nav-lessons");
+    expect(item?.id).toBe("tour-sidebar-nav-lesson-notes");
     expect(itemOf("Lessons")).toBeUndefined();
+  });
+
+  // The hides, the attention dots and React keys go by id, so every item needs its own.
+  it("gives every item a unique id", () => {
+    const ids = menuSections.flatMap((s) => s.items.map((i) => i.id));
+    expect(ids).toHaveLength(42);
+    expect(ids.every((id) => id.startsWith("tour-sidebar-nav-"))).toBe(true);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("hides only items that exist, by id", () => {
+    const ids = new Set(menuSections.flatMap((s) => s.items.map((i) => i.id)));
+    for (const id of [...STUDENT_TEMPORARILY_HIDDEN, ...TEACHER_TEMPORARILY_HIDDEN]) {
+      expect(ids.has(id), id).toBe(true);
+    }
+  });
+
+  it("puts the badges on Lesson Plans and Institution Profile only", () => {
+    const badged = menuSections
+      .flatMap((s) => s.items)
+      .filter((i) => i.badge)
+      .map((i) => [i.label, i.badge]);
+    expect(badged).toEqual([
+      ["Lesson Plans", "lessonPlanReviews"],
+      ["Institution Profile", "profileIncomplete"],
+    ]);
   });
 
   // findActiveSectionTitle takes the first group holding the route, so a link that is a
@@ -115,7 +142,7 @@ describe("sidebar membership", () => {
 describe("relocated items keep their href, visibility and id", () => {
   const ADMINS = ["super_admin", "institution_admin"];
   const ADMINS_AND_SPECTATOR = [...ADMINS, "spectator"];
-  const expected: [string, string, string[], string | undefined][] = [
+  const expected: [string, string, string[], string][] = [
     [
       "Registrations",
       "/dashboard/registrations",
@@ -191,13 +218,13 @@ describe("relocated items keep their href, visibility and id", () => {
       "Audit Log",
       "/dashboard/admin/audit-log",
       ADMINS_AND_SPECTATOR,
-      undefined,
+      "tour-sidebar-nav-audit-log",
     ],
     [
       "Password Requests",
       "/dashboard/admin/password-requests",
       ADMINS_AND_SPECTATOR,
-      undefined,
+      "tour-sidebar-nav-password-requests",
     ],
   ];
 
@@ -211,11 +238,10 @@ describe("relocated items keep their href, visibility and id", () => {
 
 describe("role visibility after the regroup", () => {
   it("hides the temporary student items, so a student has no REPORTS group", () => {
-    for (const label of STUDENT_TEMPORARILY_HIDDEN) {
-      const group = menuSections.find((s) =>
-        s.items.some((i) => i.label === label),
-      )!;
-      expect(visibleLabels("student", group.title)).not.toContain(label);
+    for (const id of STUDENT_TEMPORARILY_HIDDEN) {
+      const group = menuSections.find((s) => s.items.some((i) => i.id === id))!;
+      const item = group.items.find((i) => i.id === id)!;
+      expect(visibleLabels("student", group.title)).not.toContain(item.label);
     }
     expect(visibleLabels("student", "REPORTS")).toEqual([]);
     expect(visibleLabels("student", "ATTENDANCE")).toEqual(["My Attendance"]);
@@ -223,8 +249,8 @@ describe("role visibility after the regroup", () => {
 
   it("hides Teachers and Parents from both teacher roles only", () => {
     expect([...TEACHER_TEMPORARILY_HIDDEN].sort()).toEqual([
-      "Parents",
-      "Teachers",
+      "tour-sidebar-nav-parents",
+      "tour-sidebar-nav-teachers",
     ]);
     for (const role of ["senior_teacher", "regular_teacher"]) {
       expect(visibleLabels(role, "PEOPLE")).toEqual(["Students"]);
@@ -426,7 +452,7 @@ describe("spectator mirrors the institution admin (SPECTATOR_ROLE_SPEC.md)", () 
       groupNeedsAttention(
         sectionOf("OTHER"),
         "spectator",
-        new Set(["Institution Profile"]),
+        new Set<MenuBadge>(["profileIncomplete"]),
       ),
     ).toBe(false);
   });
@@ -493,7 +519,7 @@ describe("isGroupCollapsible", () => {
 });
 
 describe("groupNeedsAttention", () => {
-  const flagged = new Set(["Institution Profile"]);
+  const flagged = new Set<MenuBadge>(["profileIncomplete"]);
 
   it("flags OTHER for a role that sees Institution Profile", () => {
     expect(
@@ -505,6 +531,12 @@ describe("groupNeedsAttention", () => {
     expect(
       groupNeedsAttention(sectionOf("OTHER"), "senior_teacher", flagged),
     ).toBe(false);
+  });
+
+  it("flags TEACHING while lesson plans wait for review", () => {
+    const reviews = new Set<MenuBadge>(["lessonPlanReviews"]);
+    expect(groupNeedsAttention(sectionOf("TEACHING"), "senior_teacher", reviews)).toBe(true);
+    expect(groupNeedsAttention(sectionOf("TEACHING"), "student", reviews)).toBe(false);
   });
 
   it("is false with an empty set, or for another group", () => {

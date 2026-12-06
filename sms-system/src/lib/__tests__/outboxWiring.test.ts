@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import authSrc from "../AuthContext.tsx?raw";
 import hookSrc from "../../hooks/useRegisterOutbox.ts?raw";
-import menuSrc from "../../components/Menu.tsx?raw";
 import senderHookSrc from "../../hooks/useOutboxSender.ts?raw";
 import senderSrc from "../offline/outboxSender.ts?raw";
 import generalPage from "../../scenes/(dashboard)/attendance/general/index.tsx?raw";
@@ -68,8 +67,8 @@ describe("outbox wiring", () => {
     );
   });
 
-  it("starts the sender from the sidebar, loaded on demand", () => {
-    expect(flat(menuSrc)).toContain(flat("useOutboxSender();"));
+  it("starts the sender from the dashboard layout, loaded on demand", () => {
+    expect(flat(layoutSrc)).toContain(flat("useOutboxSender();"));
     expect(flat(senderHookSrc)).toContain(
       flat(
         'if (enabled) void import("@/lib/offline/outboxSender").then((m) => m.startOutboxSender());',

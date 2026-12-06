@@ -294,7 +294,7 @@ describe("the list component, its hook and the page", () => {
       nav.indexOf("export const STUDENT_TEMPORARILY_HIDDEN"),
       nav.indexOf("export const TEACHER_TEMPORARILY_HIDDEN"),
     );
-    expect(hidden).not.toContain('"Exams"');
-    expect(hidden).toContain('"Report Cards"');
+    expect(hidden).not.toContain('"tour-sidebar-nav-exams"');
+    expect(hidden).toContain('"tour-sidebar-nav-report-cards"');
   });
 });

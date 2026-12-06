@@ -42,14 +42,18 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+export type MenuBadge = "lessonPlanReviews" | "profileIncomplete";
+
 export type MenuItem = {
   Icon: LucideIcon;
   label: string;
   href: string;
   visible: string[];
-  id?: string;
-  /** A live count shown on the item: the lesson plans waiting for this person's review (O6). */
-  badge?: "lessonPlanReviews";
+  /** Unique and stable: the DOM id (tours, e2e) and the key the hides and attention dots use. */
+  id: string;
+  /** What the item can flag: the lesson plans waiting for this person's review (a live count, O6), or an
+   * incomplete institution profile (a dot). */
+  badge?: MenuBadge;
 };
 
 export type MenuSection = {
@@ -187,12 +191,14 @@ export const menuSections: MenuSection[] = [
         label: "My Attendance",
         href: "/dashboard/attendance/my",
         visible: ["student"],
+        id: "tour-sidebar-nav-my-attendance",
       },
       {
         Icon: UserCog,
         label: "Child Attendance",
         href: "/dashboard/attendance/child",
         visible: ["parent"],
+        id: "tour-sidebar-nav-child-attendance",
       },
     ],
   },
@@ -252,7 +258,7 @@ export const menuSections: MenuSection[] = [
           "student",
           "parent",
         ],
-        id: "tour-sidebar-nav-lessons",
+        id: "tour-sidebar-nav-lesson-notes",
       },
     ],
   },
@@ -318,6 +324,7 @@ export const menuSections: MenuSection[] = [
           "senior_teacher",
           "regular_teacher",
         ],
+        id: "tour-sidebar-nav-gradebook",
       },
       {
         Icon: BarChart2,
@@ -503,12 +510,14 @@ export const menuSections: MenuSection[] = [
         label: "Audit Log",
         href: "/dashboard/admin/audit-log",
         visible: ["super_admin", "institution_admin", "spectator"],
+        id: "tour-sidebar-nav-audit-log",
       },
       {
         Icon: KeyRound,
         label: "Password Requests",
         href: "/dashboard/admin/password-requests",
         visible: ["super_admin", "institution_admin", "spectator"],
+        id: "tour-sidebar-nav-password-requests",
       },
     ],
   },
@@ -565,6 +574,7 @@ export const menuSections: MenuSection[] = [
         Icon: Building,
         label: "Institution Profile",
         href: "/dashboard/institution-profile",
+        badge: "profileIncomplete",
         visible: ["institution_admin"],
         id: "tour-sidebar-nav-institution-profile",
       },
@@ -585,19 +595,22 @@ export const menuSections: MenuSection[] = [
   },
 ];
 
-// TEMPORARY, UI-ONLY: sidebar items students should not see for now. The routes
-// and firestore.rules are untouched (the pages still load by URL); this only
-// stops the links rendering. Delete an entry here to bring it back.
+// TEMPORARY, UI-ONLY: sidebar items students should not see for now (Report Cards, Progress
+// Reports, Disciplinary Action), by item id. The routes and firestore.rules are untouched (the
+// pages still load by URL); this only stops the links rendering. Delete an entry to bring it back.
 export const STUDENT_TEMPORARILY_HIDDEN = new Set([
-  "Report Cards",
-  "Progress Reports",
-  "Disciplinary Action",
+  "tour-sidebar-nav-report-cards",
+  "tour-sidebar-nav-progress-reports",
+  "tour-sidebar-nav-disciplinary-actions",
 ]);
 
-// TEMPORARY, UI-ONLY: sidebar items the teacher roles should not see. The rules let
-// a teacher read students only, so the Teachers and Parents lists stay empty for
-// them. The routes and firestore.rules are untouched; this only stops the links
-// rendering. Delete an entry here to bring it back.
-export const TEACHER_TEMPORARILY_HIDDEN = new Set(["Teachers", "Parents"]);
+// TEMPORARY, UI-ONLY: sidebar items the teacher roles should not see (Teachers, Parents), by item
+// id. The rules let a teacher read students only, so those lists stay empty for them. The routes
+// and firestore.rules are untouched; this only stops the links rendering. Delete an entry to
+// bring it back.
+export const TEACHER_TEMPORARILY_HIDDEN = new Set([
+  "tour-sidebar-nav-teachers",
+  "tour-sidebar-nav-parents",
+]);
 
 // The helpers that read menuSections live in sidebarNavHelpers.ts.
