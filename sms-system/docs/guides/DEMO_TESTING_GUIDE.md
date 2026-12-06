@@ -26,7 +26,7 @@ Before starting:
 
 The sidebar shows a yellow "Profile Incomplete" badge (or a banner card on the dashboard) until the wizard is completed. Report card generation is **blocked** until `profileComplete` is `true` on the institution document.
 
-1. Navigate to **Institution Profile** (sidebar or the incomplete-profile card).
+1. Navigate to **Institution Profile** (sidebar → **OTHER**, or the incomplete-profile card).
 2. Work through each wizard step and save:
 
 | Step                   | What to fill in                                                                                                                    |
@@ -49,7 +49,7 @@ The sidebar shows a yellow "Profile Incomplete" badge (or a banner card on the d
 
 An active academic year and an active term are **prerequisites** for the Attendance Register. Without them the register page shows an info state: _"No active academic term is configured."_
 
-3. Navigate to **Academic Calendar** (sidebar under Admin or Settings).
+3. Navigate to **Academic Calendar** (sidebar → **ADMINISTRATION**).
 4. Complete the **Academic Year Setup Wizard** — it walks through year dates, term names and dates, school week days, public holidays, and optional non-school days. When finished, click **Confirm and Activate**.
 5. Ensure that the **term date range includes today's date** — e.g. if today is June 2026, set the term start date on or before today and the end date on or after today. Terms activate automatically; there is no manual "activate" button.
 6. _(Optional)_ Add or edit **Non-School Days** from the calendar management view after setup. These are excluded from `totalExpectedSessions` on the attendance summary and report card.
@@ -64,7 +64,7 @@ An active academic year and an active term are **prerequisites** for the Attenda
 
 Create teacher accounts **before** departments and subjects — the Head Teacher dropdown in Department and the Teacher dropdown in Subject both pull from live Firestore data and will be empty if no teachers exist yet.
 
-Create accounts via the **Create User** page (sidebar → Users → Create).
+Create accounts via the **Create Account** page (sidebar → **PEOPLE** → **Create Account**).
 
 ### Senior Teacher
 
@@ -101,7 +101,7 @@ Create accounts via the **Create User** page (sidebar → Users → Create).
 
 **Role: institution_admin**
 
-Create accounts via the **Create User** page (sidebar → Users → Create).
+Create accounts via the **Create Account** page (sidebar → **PEOPLE** → **Create Account**).
 
 ### Students (create at least 2)
 
@@ -122,7 +122,7 @@ Create accounts via the **Create User** page (sidebar → Users → Create).
 
 **Role: institution_admin**
 
-22. Navigate to **Houses** (sidebar, under the institution_admin section).
+22. Navigate to **Houses** (sidebar → **CURRICULUM**).
 23. Create a house (e.g., "Red House").
 24. In the **edit modal** for the house, check the students to assign to it. The student list loads automatically — check any students created in Phase E.
 
