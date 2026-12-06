@@ -409,7 +409,7 @@ test('student UI: own-class notes only, read-only, safe links, download; Quick A
   await test.step('Quick Actions panel', async () => {
     await expect(page.getByRole('heading', { name: 'Quick Actions' })).toBeVisible();
     const cards: [string, string][] = [
-      ['View Lesson Notes', LESSONS_HREF],
+      ['Lesson Notes', LESSONS_HREF],
       ['Assignments', '/dashboard/list/assignments'],
       ['Results', '/dashboard/list/results'],
       ['My Attendance', '/dashboard/attendance/my'],
@@ -463,12 +463,12 @@ test('student UI: a student in Class B sees only Class B notes', async ({ page, 
   await expectNoWriteControls(page);
 });
 
-test('parent UI: notes for every linked child\'s class; "View Lesson Notes" card', async ({ page, context }) => {
+test('parent UI: notes for every linked child\'s class; "Lesson Notes" card', async ({ page, context }) => {
   await forceLiveData(context);
   await loginAs(page, 'parent');
 
   await test.step('Quick Actions panel (parent wording)', async () => {
-    await expect(quickActions(page).getByRole('link', { name: /^View Lesson Notes/ })).toHaveAttribute('href', LESSONS_HREF);
+    await expect(quickActions(page).getByRole('link', { name: /^Lesson Notes/ })).toHaveAttribute('href', LESSONS_HREF);
     for (const [label, href] of [
       ['Assignments', '/dashboard/list/assignments'],
       ['Results', '/dashboard/list/results'],
@@ -481,7 +481,7 @@ test('parent UI: notes for every linked child\'s class; "View Lesson Notes" card
     }
   });
 
-  await quickActions(page).getByRole('link', { name: /^View Lesson Notes/ }).click();
+  await quickActions(page).getByRole('link', { name: /^Lesson Notes/ }).click();
   await expect(page).toHaveURL(new RegExp(`${LESSONS_HREF}$`));
   // One heading for every role (SIDEBAR_REGROUP_BY_TASK_SPEC.md C11).
   await expect(page.getByRole('heading', { name: 'Lesson Notes', exact: true, level: 1 })).toBeVisible();
