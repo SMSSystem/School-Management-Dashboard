@@ -50,15 +50,14 @@ function useMobileDrawer() {
     // such as the "Start tour" confirm or the unsaved-changes prompt opened from the drawer.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      setDrawerOpen(false);
-      menuButtonRef.current?.focus();
+      setDrawerOpen(false); // the effect below puts focus back on the menu button
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
 
   // Opening the drawer on a phone moves focus to its first link (after the frame that lifts its `inert`); closing it by
-  // the backdrop or a link puts focus back on the menu button. Not on a resize up to desktop, where the drawer is gone.
+  // Esc, the backdrop or a link puts focus back on the menu button. Not on a resize up to desktop, where the drawer is gone.
   const drawerWasOpenRef = useRef(false);
   useEffect(() => {
     const wasOpen = drawerWasOpenRef.current;
@@ -150,6 +149,7 @@ export default function DashboardLayout({
           {/* Mobile drawer backdrop */}
           {isMobile && drawerOpen && (
             <button
+              id="sidebar-backdrop"
               type="button"
               aria-label="Close navigation menu"
               onClick={closeDrawer}
