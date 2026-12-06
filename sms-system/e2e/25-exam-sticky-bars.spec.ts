@@ -141,7 +141,7 @@ test('the same attempt, turned into a tablet held upright, keeps its bars inside
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect(page.locator('[data-exam-attempt]')).toBeVisible();
   await expect(page.getByRole('timer')).toHaveCount(1);
-  const sidebar = await box(page.locator('aside#tour-sidebar'));
+  const sidebar = await box(page.locator('#tour-sidebar'));
   const main = await box(page.locator('main'));
   expect(sidebar.x + sidebar.width, 'the sidebar is beside the page, not under it').toBeLessThanOrEqual(main.x + 1);
 

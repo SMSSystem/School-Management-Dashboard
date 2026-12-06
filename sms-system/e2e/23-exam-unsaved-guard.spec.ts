@@ -80,7 +80,7 @@ test('with unsaved changes, Preview, the sidebar, Back, Sign out and Start Tour 
   });
 
   await test.step('a link in the sidebar', async () => {
-    await page.locator('aside a[href="/dashboard"]').first().click();
+    await page.locator('#tour-sidebar a[href="/dashboard"]').first().click();
     await stay(page);
   });
 
