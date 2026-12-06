@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  menuSections,
+  STUDENT_TEMPORARILY_HIDDEN,
+  TEACHER_TEMPORARILY_HIDDEN,
+  type MenuSection,
+} from "../sidebarNav";
+import {
   findActiveSectionTitle,
   groupNeedsAttention,
   isGroupCollapsible,
   isItemActive,
-  menuSections,
-  STUDENT_TEMPORARILY_HIDDEN,
-  TEACHER_TEMPORARILY_HIDDEN,
   visibleItems,
-  type MenuSection,
-} from "../sidebarNav";
+} from "../sidebarNavHelpers";
 
 const labelsOf = (title: string) =>
   menuSections.find((s) => s.title === title)?.items.map((i) => i.label);
@@ -24,58 +26,33 @@ const visibleLabels = (role: string | null, title: string) =>
   visibleItems(sectionOf(title), role).map((i) => i.label);
 
 describe("sidebar membership", () => {
-  // The owner's order (2026-12-05): attendance and the timetable, used daily, sit right under people.
+  // Grouped by task, daily work first (SIDEBAR_REGROUP_BY_TASK_SPEC.md, 2026-12-05).
   it("keeps the group order", () => {
     expect(menuSections.map((s) => s.title)).toEqual([
       "",
       "PEOPLE",
       "ATTENDANCE",
       "TIMETABLE",
-      "CURRICULUM",
+      "TEACHING",
+      "ASSESSMENT",
       "OUTCOMES",
+      "CONDUCT",
       "REPORTS",
+      "COLLECTIVES",
+      "ADMISSIONS",
       "ADMINISTRATION",
+      "SYSTEM",
       "OTHER",
     ]);
   });
 
+  it("uses single-word titles, since they also key saved state and DOM ids", () => {
+    for (const { title } of menuSections) expect(title).toMatch(/^[A-Z]*$/);
+  });
+
   it("puts the right items in each group, in order", () => {
     expect(labelsOf("")).toEqual(["Home"]);
-    expect(labelsOf("PEOPLE")).toEqual([
-      "Create Account",
-      "Teachers",
-      "Students",
-      "Parents",
-      "Spectators",
-    ]);
-    expect(labelsOf("CURRICULUM")).toEqual([
-      "Subjects",
-      "Departments",
-      "Houses",
-      "Classes",
-      "Lesson Plans",
-    ]);
-    expect(labelsOf("TIMETABLE")).toEqual([
-      "Terms",
-      "Schedule",
-      "Lessons",
-      "Exams",
-      "Assignments",
-      "Rubrics",
-    ]);
-    expect(labelsOf("OUTCOMES")).toEqual([
-      "Gradebook",
-      "Results",
-      "Feedback",
-      "Disciplinary Action",
-      "Grade Tracking",
-    ]);
-    expect(labelsOf("REPORTS")).toEqual([
-      "Report Card Comments",
-      "Report Cards",
-      "Progress Reports",
-      "Report Builder",
-    ]);
+    expect(labelsOf("PEOPLE")).toEqual(["Create Account", "Teachers", "Students", "Parents", "Spectators"]);
     expect(labelsOf("ATTENDANCE")).toEqual([
       "General Register",
       "Summary Register",
@@ -83,27 +60,55 @@ describe("sidebar membership", () => {
       "My Attendance",
       "Child Attendance",
     ]);
+    expect(labelsOf("TIMETABLE")).toEqual(["Schedule"]);
+    expect(labelsOf("TEACHING")).toEqual(["Subjects", "Lesson Plans", "Lesson Notes"]);
+    expect(labelsOf("ASSESSMENT")).toEqual(["Exams", "Assignments", "Rubrics"]);
+    expect(labelsOf("OUTCOMES")).toEqual(["Gradebook", "Results", "Grade Tracking"]);
+    expect(labelsOf("CONDUCT")).toEqual(["Feedback", "Disciplinary Action"]);
+    expect(labelsOf("REPORTS")).toEqual([
+      "Report Card Comments",
+      "Report Cards",
+      "Progress Reports",
+      "Report Builder",
+    ]);
+    expect(labelsOf("COLLECTIVES")).toEqual(["Departments", "Classes", "Houses"]);
+    expect(labelsOf("ADMISSIONS")).toEqual(["Registrations"]);
     expect(labelsOf("ADMINISTRATION")).toEqual([
-      "Registrations",
       "Academic Calendar",
+      "Terms",
       "Backfill Classes",
-      "Import Data",
-      "Rebuild Summaries",
       "Audit Log",
       "Password Requests",
     ]);
-    expect(labelsOf("OTHER")).toEqual([
-      "User Profile",
-      "Brand Settings",
-      "Institution Profile",
-      "Institution Info",
-    ]);
+    expect(labelsOf("SYSTEM")).toEqual(["Import Data", "Rebuild Summaries"]);
+    expect(labelsOf("OTHER")).toEqual(["User Profile", "Brand Settings", "Institution Profile", "Institution Info"]);
   });
 
   it("lists every item once, with no duplicate labels", () => {
     const labels = menuSections.flatMap((s) => s.items.map((i) => i.label));
     expect(labels).toHaveLength(42);
     expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it("names the lesson notes item Lesson Notes, keeping its link and tour id", () => {
+    const item = itemOf("Lesson Notes");
+    expect(item?.href).toBe("/dashboard/list/lesson-notes");
+    expect(item?.id).toBe("tour-sidebar-nav-lessons");
+    expect(itemOf("Lessons")).toBeUndefined();
+  });
+
+  // findActiveSectionTitle takes the first group holding the route, so a link that is a
+  // segment-prefix of a link in another group would open the wrong group.
+  it("has no link that is a segment-prefix of a link in another group", () => {
+    const titled = menuSections.filter((s) => s.title);
+    for (const a of titled)
+      for (const b of titled)
+        if (a !== b)
+          for (const x of a.items)
+            for (const y of b.items)
+              expect(isItemActive(x.href, y.href), `${x.label} / ${y.label}`).toBe(
+                x.href === y.href,
+              );
   });
 });
 
@@ -231,30 +236,21 @@ describe("role visibility after the regroup", () => {
     }
   });
 
-  it("gives a teacher only Import Data under ADMINISTRATION", () => {
-    expect(visibleLabels("senior_teacher", "ADMINISTRATION")).toEqual([
-      "Import Data",
-    ]);
-    expect(visibleLabels("regular_teacher", "ADMINISTRATION")).toEqual([
-      "Import Data",
-    ]);
+  it("gives a teacher only Import Data under SYSTEM, and no ADMINISTRATION", () => {
+    for (const role of ["senior_teacher", "regular_teacher"]) {
+      expect(visibleLabels(role, "SYSTEM")).toEqual(["Import Data"]);
+      expect(visibleLabels(role, "ADMINISTRATION")).toEqual([]);
+    }
   });
 
-  it("gives an institution_admin all seven ADMINISTRATION items", () => {
-    expect(visibleLabels("institution_admin", "ADMINISTRATION")).toHaveLength(
-      7,
-    );
+  it("gives an institution_admin all five ADMINISTRATION items", () => {
+    expect(visibleLabels("institution_admin", "ADMINISTRATION")).toHaveLength(5);
   });
 
-  it("splits a parent’s reports from outcomes", () => {
-    expect(visibleLabels("parent", "OUTCOMES")).toEqual([
-      "Results",
-      "Disciplinary Action",
-    ]);
-    expect(visibleLabels("parent", "REPORTS")).toEqual([
-      "Report Cards",
-      "Progress Reports",
-    ]);
+  it("puts a parent's Disciplinary Action under CONDUCT, apart from results and reports", () => {
+    expect(visibleLabels("parent", "OUTCOMES")).toEqual(["Results"]);
+    expect(visibleLabels("parent", "CONDUCT")).toEqual(["Disciplinary Action"]);
+    expect(visibleLabels("parent", "REPORTS")).toEqual(["Report Cards", "Progress Reports"]);
   });
 
   it("shows an unknown or missing role nothing", () => {
@@ -265,172 +261,105 @@ describe("role visibility after the regroup", () => {
   });
 });
 
+// The groups each role sees (empty groups are left out, as the sidebar hides them).
 describe("what each role sees per group", () => {
-  const TITLES = [
-    "PEOPLE",
-    "CURRICULUM",
-    "TIMETABLE",
-    "OUTCOMES",
-    "REPORTS",
-    "ATTENDANCE",
-    "ADMINISTRATION",
-    "OTHER",
-  ];
+  const seen = (role: string) =>
+    Object.fromEntries(
+      menuSections
+        .filter((s) => s.title)
+        .map((s) => [s.title, visibleLabels(role, s.title)] as const)
+        .filter(([, labels]) => labels.length > 0),
+    );
+  const ATTENDANCE_STAFF = ["General Register", "Summary Register", "Subject Register"];
+  const ALL_PEOPLE = ["Create Account", "Teachers", "Students", "Parents", "Spectators"];
+  const ALL_REPORTS = ["Report Card Comments", "Report Cards", "Progress Reports", "Report Builder"];
+  const teacher = {
+    PEOPLE: ["Students"],
+    TIMETABLE: ["Schedule"],
+    TEACHING: ["Lesson Plans", "Lesson Notes"],
+    ASSESSMENT: ["Exams", "Assignments", "Rubrics"],
+    OUTCOMES: ["Gradebook", "Results"],
+    CONDUCT: ["Feedback", "Disciplinary Action"],
+    COLLECTIVES: ["Classes"],
+    SYSTEM: ["Import Data"],
+    OTHER: ["User Profile", "Institution Info"],
+  };
+  const learner = {
+    TIMETABLE: ["Schedule"],
+    TEACHING: ["Lesson Notes"],
+    ASSESSMENT: ["Exams", "Assignments"],
+    OUTCOMES: ["Results"],
+    OTHER: ["User Profile", "Institution Info"],
+  };
   const table: Record<string, Record<string, string[]>> = {
     super_admin: {
-      PEOPLE: [
-        "Create Account",
-        "Teachers",
-        "Students",
-        "Parents",
-        "Spectators",
-      ],
-      CURRICULUM: ["Subjects", "Departments", "Classes"],
-      TIMETABLE: ["Terms", "Schedule", "Exams", "Assignments"],
-      OUTCOMES: [
-        "Gradebook",
-        "Results",
-        "Feedback",
-        "Disciplinary Action",
-        "Grade Tracking",
-      ],
+      PEOPLE: ALL_PEOPLE,
+      ATTENDANCE: ATTENDANCE_STAFF,
+      TIMETABLE: ["Schedule"],
+      TEACHING: ["Subjects"],
+      ASSESSMENT: ["Exams", "Assignments"],
+      OUTCOMES: ["Gradebook", "Results", "Grade Tracking"],
+      CONDUCT: ["Feedback", "Disciplinary Action"],
       REPORTS: ["Report Cards", "Progress Reports", "Report Builder"],
-      ATTENDANCE: ["General Register", "Summary Register", "Subject Register"],
-      ADMINISTRATION: [
-        "Registrations",
-        "Backfill Classes",
-        "Import Data",
-        "Audit Log",
-        "Password Requests",
-      ],
+      COLLECTIVES: ["Departments", "Classes"],
+      ADMISSIONS: ["Registrations"],
+      ADMINISTRATION: ["Terms", "Backfill Classes", "Audit Log", "Password Requests"],
+      SYSTEM: ["Import Data"],
       OTHER: ["User Profile", "Brand Settings"],
     },
     institution_admin: {
-      PEOPLE: [
-        "Create Account",
-        "Teachers",
-        "Students",
-        "Parents",
-        "Spectators",
-      ],
-      CURRICULUM: ["Subjects", "Departments", "Houses", "Classes", "Lesson Plans"],
-      TIMETABLE: [
-        "Terms",
-        "Schedule",
-        "Lessons",
-        "Exams",
-        "Assignments",
-        "Rubrics",
-      ],
-      OUTCOMES: [
-        "Gradebook",
-        "Results",
-        "Feedback",
-        "Disciplinary Action",
-        "Grade Tracking",
-      ],
-      REPORTS: [
-        "Report Card Comments",
-        "Report Cards",
-        "Progress Reports",
-        "Report Builder",
-      ],
-      ATTENDANCE: ["General Register", "Summary Register", "Subject Register"],
-      ADMINISTRATION: [
-        "Registrations",
-        "Academic Calendar",
-        "Backfill Classes",
-        "Import Data",
-        "Rebuild Summaries",
-        "Audit Log",
-        "Password Requests",
-      ],
+      PEOPLE: ALL_PEOPLE,
+      ATTENDANCE: ATTENDANCE_STAFF,
+      TIMETABLE: ["Schedule"],
+      TEACHING: ["Subjects", "Lesson Plans", "Lesson Notes"],
+      ASSESSMENT: ["Exams", "Assignments", "Rubrics"],
+      OUTCOMES: ["Gradebook", "Results", "Grade Tracking"],
+      CONDUCT: ["Feedback", "Disciplinary Action"],
+      REPORTS: ALL_REPORTS,
+      COLLECTIVES: ["Departments", "Classes", "Houses"],
+      ADMISSIONS: ["Registrations"],
+      ADMINISTRATION: ["Academic Calendar", "Terms", "Backfill Classes", "Audit Log", "Password Requests"],
+      SYSTEM: ["Import Data", "Rebuild Summaries"],
       OTHER: ["User Profile", "Institution Profile"],
     },
-    // Same as institution_admin minus the four write-only tools (Create Account,
-    // Import Data, Backfill Classes, Rebuild Summaries), with Institution Info
-    // (the read-only view) instead of Institution Profile (the editor).
+    // Same as institution_admin minus the write-only tools (Create Account, Spectators,
+    // Import Data, Backfill Classes, Rebuild Summaries), with Institution Info (the
+    // read-only view) instead of Institution Profile (the editor).
     spectator: {
       PEOPLE: ["Teachers", "Students", "Parents"],
-      CURRICULUM: ["Subjects", "Departments", "Houses", "Classes", "Lesson Plans"],
-      TIMETABLE: [
-        "Terms",
-        "Schedule",
-        "Lessons",
-        "Exams",
-        "Assignments",
-        "Rubrics",
-      ],
-      OUTCOMES: [
-        "Gradebook",
-        "Results",
-        "Feedback",
-        "Disciplinary Action",
-        "Grade Tracking",
-      ],
-      REPORTS: [
-        "Report Card Comments",
-        "Report Cards",
-        "Progress Reports",
-        "Report Builder",
-      ],
-      ATTENDANCE: ["General Register", "Summary Register", "Subject Register"],
-      ADMINISTRATION: [
-        "Registrations",
-        "Academic Calendar",
-        "Audit Log",
-        "Password Requests",
-      ],
+      ATTENDANCE: ATTENDANCE_STAFF,
+      TIMETABLE: ["Schedule"],
+      TEACHING: ["Subjects", "Lesson Plans", "Lesson Notes"],
+      ASSESSMENT: ["Exams", "Assignments", "Rubrics"],
+      OUTCOMES: ["Gradebook", "Results", "Grade Tracking"],
+      CONDUCT: ["Feedback", "Disciplinary Action"],
+      REPORTS: ALL_REPORTS,
+      COLLECTIVES: ["Departments", "Classes", "Houses"],
+      ADMISSIONS: ["Registrations"],
+      ADMINISTRATION: ["Academic Calendar", "Terms", "Audit Log", "Password Requests"],
       OTHER: ["User Profile", "Institution Info"],
     },
     senior_teacher: {
-      PEOPLE: ["Students"],
-      CURRICULUM: ["Classes", "Lesson Plans"],
-      TIMETABLE: ["Schedule", "Lessons", "Exams", "Assignments", "Rubrics"],
-      OUTCOMES: ["Gradebook", "Results", "Feedback", "Disciplinary Action"],
-      REPORTS: ["Report Cards", "Progress Reports", "Report Builder"],
+      ...teacher,
       ATTENDANCE: ["General Register", "Summary Register"],
-      ADMINISTRATION: ["Import Data"],
-      OTHER: ["User Profile", "Institution Info"],
+      REPORTS: ["Report Cards", "Progress Reports", "Report Builder"],
     },
     regular_teacher: {
-      PEOPLE: ["Students"],
-      CURRICULUM: ["Classes", "Lesson Plans"],
-      TIMETABLE: ["Schedule", "Lessons", "Exams", "Assignments", "Rubrics"],
-      OUTCOMES: ["Gradebook", "Results", "Feedback", "Disciplinary Action"],
-      REPORTS: ["Report Cards", "Progress Reports"],
+      ...teacher,
       ATTENDANCE: ["Subject Register"],
-      ADMINISTRATION: ["Import Data"],
-      OTHER: ["User Profile", "Institution Info"],
-    },
-    student: {
-      PEOPLE: [],
-      CURRICULUM: [],
-      TIMETABLE: ["Schedule", "Lessons", "Exams", "Assignments"],
-      OUTCOMES: ["Results"],
-      REPORTS: [],
-      ATTENDANCE: ["My Attendance"],
-      ADMINISTRATION: [],
-      OTHER: ["User Profile", "Institution Info"],
-    },
-    parent: {
-      PEOPLE: [],
-      CURRICULUM: [],
-      TIMETABLE: ["Schedule", "Lessons", "Exams", "Assignments"],
-      OUTCOMES: ["Results", "Disciplinary Action"],
       REPORTS: ["Report Cards", "Progress Reports"],
+    },
+    student: { ...learner, ATTENDANCE: ["My Attendance"] },
+    parent: {
+      ...learner,
       ATTENDANCE: ["Child Attendance"],
-      ADMINISTRATION: [],
-      OTHER: ["User Profile", "Institution Info"],
+      CONDUCT: ["Disciplinary Action"],
+      REPORTS: ["Report Cards", "Progress Reports"],
     },
   };
 
   it.each(Object.keys(table))("%s", (role) => {
-    for (const title of TITLES) {
-      expect(visibleLabels(role, title), `${role} / ${title}`).toEqual(
-        table[role][title],
-      );
-    }
+    expect(seen(role)).toEqual(table[role]);
     expect(visibleLabels(role, "")).toEqual(["Home"]);
   });
 });
@@ -542,12 +471,14 @@ describe("isGroupCollapsible", () => {
     expect(
       isGroupCollapsible(sectionOf("ADMINISTRATION"), "institution_admin"),
     ).toBe(true);
+    expect(isGroupCollapsible(sectionOf("TEACHING"), "regular_teacher")).toBe(true);
   });
 
   it("is false for a one-item group", () => {
-    expect(
-      isGroupCollapsible(sectionOf("ADMINISTRATION"), "regular_teacher"),
-    ).toBe(false);
+    expect(isGroupCollapsible(sectionOf("SYSTEM"), "regular_teacher")).toBe(false);
+    expect(isGroupCollapsible(sectionOf("TIMETABLE"), "institution_admin")).toBe(false);
+    expect(isGroupCollapsible(sectionOf("TEACHING"), "student")).toBe(false);
+    expect(isGroupCollapsible(sectionOf("CONDUCT"), "parent")).toBe(false);
     expect(isGroupCollapsible(sectionOf("ATTENDANCE"), "regular_teacher")).toBe(
       false,
     );
@@ -589,13 +520,20 @@ describe("groupNeedsAttention", () => {
 describe("findActiveSectionTitle", () => {
   it.each([
     ["/dashboard/create-user", "PEOPLE"],
-    ["/dashboard/list/subjects", "CURRICULUM"],
-    ["/dashboard/lesson-plans/abc/edit", "CURRICULUM"],
-    ["/dashboard/list/terms", "TIMETABLE"],
+    ["/dashboard/schedule", "TIMETABLE"],
+    ["/dashboard/list/subjects", "TEACHING"],
+    ["/dashboard/lesson-plans/abc/edit", "TEACHING"],
+    ["/dashboard/list/lesson-notes", "TEACHING"],
+    ["/dashboard/list/rubrics", "ASSESSMENT"],
+    ["/dashboard/list/terms", "ADMINISTRATION"],
     ["/dashboard/list/results", "OUTCOMES"],
+    ["/dashboard/list/feedback", "CONDUCT"],
     ["/dashboard/report-cards", "REPORTS"],
+    ["/dashboard/list/houses", "COLLECTIVES"],
+    ["/dashboard/registrations", "ADMISSIONS"],
     ["/dashboard/attendance/general", "ATTENDANCE"],
     ["/dashboard/admin/audit-log", "ADMINISTRATION"],
+    ["/dashboard/import", "SYSTEM"],
     ["/dashboard/profile", "OTHER"],
   ])("%s is in %s", (path, title) => {
     expect(findActiveSectionTitle(path, "institution_admin")).toBe(title);
@@ -613,9 +551,9 @@ describe("findActiveSectionTitle", () => {
     ).toBeNull();
   });
 
-  it("puts a student on the Exams page in the TIMETABLE section", () => {
+  it("puts a student on the Exams page in the ASSESSMENT section", () => {
     expect(findActiveSectionTitle("/dashboard/list/exams", "student")).toBe(
-      "TIMETABLE",
+      "ASSESSMENT",
     );
   });
 
@@ -625,7 +563,7 @@ describe("findActiveSectionTitle", () => {
         "/dashboard/list/classes/abc",
         "institution_admin",
       ),
-    ).toBe("CURRICULUM");
+    ).toBe("COLLECTIVES");
   });
 
   it("returns null with no role", () => {

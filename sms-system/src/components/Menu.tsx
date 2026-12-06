@@ -16,13 +16,13 @@ import {
   ChevronRight,
   Route,
 } from "lucide-react";
+import { menuSections } from "@/lib/sidebarNav";
 import {
   findActiveSectionTitle,
   groupNeedsAttention,
   isGroupCollapsible,
-  menuSections,
   visibleItems,
-} from "@/lib/sidebarNav";
+} from "@/lib/sidebarNavHelpers";
 import { browserOnline } from "@/lib/connectionStatus";
 
 interface MenuProps {

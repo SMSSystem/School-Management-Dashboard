@@ -1,4 +1,3 @@
-import { matchPath } from "react-router-dom";
 import {
   LayoutDashboard,
   UserPlus,
@@ -58,6 +57,13 @@ export type MenuSection = {
   items: MenuItem[];
 };
 
+// Groups by task, daily work first (SIDEBAR_REGROUP_BY_TASK_SPEC.md): PEOPLE accounts and lists;
+// ATTENDANCE registers; TIMETABLE when classes meet; TEACHING what is taught and its material;
+// ASSESSMENT setting and marking work; OUTCOMES marks; CONDUCT behaviour; REPORTS what goes
+// home; COLLECTIVES the school's groups; ADMISSIONS joining; ADMINISTRATION the school year
+// and oversight; SYSTEM data tools; OTHER profiles. Titles are single words: they also key
+// each group's saved open/closed state and its DOM id (sidebar-group-<lowercase title>).
+// No link may be a segment-prefix of a link in another group (findActiveSectionTitle).
 export const menuSections: MenuSection[] = [
   {
     title: "",
@@ -194,13 +200,6 @@ export const menuSections: MenuSection[] = [
     title: "TIMETABLE",
     items: [
       {
-        Icon: CalendarRange,
-        label: "Terms",
-        href: "/dashboard/list/terms",
-        visible: ["super_admin", "institution_admin", "spectator"],
-        id: "tour-sidebar-nav-terms",
-      },
-      {
         Icon: CalendarDays,
         label: "Schedule",
         href: "/dashboard/schedule",
@@ -215,9 +214,35 @@ export const menuSections: MenuSection[] = [
         ],
         id: "tour-sidebar-nav-schedule",
       },
+    ],
+  },
+  {
+    title: "TEACHING",
+    items: [
+      {
+        Icon: BookMarked,
+        label: "Subjects",
+        href: "/dashboard/list/subjects",
+        visible: ["super_admin", "institution_admin", "spectator"],
+        id: "tour-sidebar-nav-subjects",
+      },
+      {
+        // Lesson plans (LESSON_PLANS_FEATURE_SPEC.md L11).
+        Icon: NotebookPen,
+        label: "Lesson Plans",
+        href: "/dashboard/lesson-plans",
+        badge: "lessonPlanReviews",
+        visible: [
+          "institution_admin",
+          "spectator",
+          "senior_teacher",
+          "regular_teacher",
+        ],
+        id: "tour-sidebar-nav-lesson-plans",
+      },
       {
         Icon: Presentation,
-        label: "Lessons",
+        label: "Lesson Notes",
         href: "/dashboard/list/lesson-notes",
         visible: [
           "institution_admin",
@@ -229,6 +254,11 @@ export const menuSections: MenuSection[] = [
         ],
         id: "tour-sidebar-nav-lessons",
       },
+    ],
+  },
+  {
+    title: "ASSESSMENT",
+    items: [
       {
         Icon: ClipboardList,
         label: "Exams",
@@ -275,59 +305,6 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
-    title: "CURRICULUM",
-    items: [
-      {
-        Icon: BookMarked,
-        label: "Subjects",
-        href: "/dashboard/list/subjects",
-        visible: ["super_admin", "institution_admin", "spectator"],
-        id: "tour-sidebar-nav-subjects",
-      },
-      {
-        Icon: Building2,
-        label: "Departments",
-        href: "/dashboard/list/departments",
-        visible: ["super_admin", "institution_admin", "spectator"],
-        id: "tour-sidebar-nav-departments",
-      },
-      {
-        Icon: Home,
-        label: "Houses",
-        href: "/dashboard/list/houses",
-        visible: ["institution_admin", "spectator"],
-        id: "tour-sidebar-nav-houses",
-      },
-      {
-        Icon: LayoutGrid,
-        label: "Classes",
-        href: "/dashboard/list/classes",
-        visible: [
-          "super_admin",
-          "institution_admin",
-          "spectator",
-          "senior_teacher",
-          "regular_teacher",
-        ],
-        id: "tour-sidebar-nav-classes",
-      },
-      {
-        // Lesson plans (LESSON_PLANS_FEATURE_SPEC.md L11): with the coming Syllabus and Curriculum pages.
-        Icon: NotebookPen,
-        label: "Lesson Plans",
-        href: "/dashboard/lesson-plans",
-        badge: "lessonPlanReviews",
-        visible: [
-          "institution_admin",
-          "spectator",
-          "senior_teacher",
-          "regular_teacher",
-        ],
-        id: "tour-sidebar-nav-lesson-plans",
-      },
-    ],
-  },
-  {
     title: "OUTCOMES",
     items: [
       {
@@ -358,6 +335,18 @@ export const menuSections: MenuSection[] = [
         id: "tour-sidebar-nav-results",
       },
       {
+        Icon: ListChecks,
+        label: "Grade Tracking",
+        href: "/dashboard/admin/grade-entry-tracking",
+        visible: ["super_admin", "institution_admin", "spectator"],
+        id: "tour-sidebar-nav-grade-tracking",
+      },
+    ],
+  },
+  {
+    title: "CONDUCT",
+    items: [
+      {
         Icon: MessageSquare,
         label: "Feedback",
         href: "/dashboard/list/feedback",
@@ -384,13 +373,6 @@ export const menuSections: MenuSection[] = [
           "parent",
         ],
         id: "tour-sidebar-nav-disciplinary-actions",
-      },
-      {
-        Icon: ListChecks,
-        label: "Grade Tracking",
-        href: "/dashboard/admin/grade-entry-tracking",
-        visible: ["super_admin", "institution_admin", "spectator"],
-        id: "tour-sidebar-nav-grade-tracking",
       },
     ],
   },
@@ -449,7 +431,39 @@ export const menuSections: MenuSection[] = [
     ],
   },
   {
-    title: "ADMINISTRATION",
+    title: "COLLECTIVES",
+    items: [
+      {
+        Icon: Building2,
+        label: "Departments",
+        href: "/dashboard/list/departments",
+        visible: ["super_admin", "institution_admin", "spectator"],
+        id: "tour-sidebar-nav-departments",
+      },
+      {
+        Icon: LayoutGrid,
+        label: "Classes",
+        href: "/dashboard/list/classes",
+        visible: [
+          "super_admin",
+          "institution_admin",
+          "spectator",
+          "senior_teacher",
+          "regular_teacher",
+        ],
+        id: "tour-sidebar-nav-classes",
+      },
+      {
+        Icon: Home,
+        label: "Houses",
+        href: "/dashboard/list/houses",
+        visible: ["institution_admin", "spectator"],
+        id: "tour-sidebar-nav-houses",
+      },
+    ],
+  },
+  {
+    title: "ADMISSIONS",
     items: [
       {
         Icon: UserPlus2,
@@ -458,6 +472,11 @@ export const menuSections: MenuSection[] = [
         visible: ["super_admin", "institution_admin", "spectator"],
         id: "tour-sidebar-nav-registrations",
       },
+    ],
+  },
+  {
+    title: "ADMINISTRATION",
+    items: [
       {
         Icon: CalendarDays,
         label: "Academic Calendar",
@@ -466,12 +485,36 @@ export const menuSections: MenuSection[] = [
         id: "tour-sidebar-nav-academic-calendar",
       },
       {
+        Icon: CalendarRange,
+        label: "Terms",
+        href: "/dashboard/list/terms",
+        visible: ["super_admin", "institution_admin", "spectator"],
+        id: "tour-sidebar-nav-terms",
+      },
+      {
         Icon: RefreshCw,
         label: "Backfill Classes",
         href: "/dashboard/admin/backfill-student-classes",
         visible: ["super_admin", "institution_admin"],
         id: "tour-sidebar-nav-backfill-classes",
       },
+      {
+        Icon: FileClock,
+        label: "Audit Log",
+        href: "/dashboard/admin/audit-log",
+        visible: ["super_admin", "institution_admin", "spectator"],
+      },
+      {
+        Icon: KeyRound,
+        label: "Password Requests",
+        href: "/dashboard/admin/password-requests",
+        visible: ["super_admin", "institution_admin", "spectator"],
+      },
+    ],
+  },
+  {
+    title: "SYSTEM",
+    items: [
       {
         Icon: Upload,
         label: "Import Data",
@@ -490,18 +533,6 @@ export const menuSections: MenuSection[] = [
         href: "/dashboard/admin/rebuild-attendance-summaries",
         visible: ["institution_admin"],
         id: "tour-sidebar-nav-rebuild-summaries",
-      },
-      {
-        Icon: FileClock,
-        label: "Audit Log",
-        href: "/dashboard/admin/audit-log",
-        visible: ["super_admin", "institution_admin", "spectator"],
-      },
-      {
-        Icon: KeyRound,
-        label: "Password Requests",
-        href: "/dashboard/admin/password-requests",
-        visible: ["super_admin", "institution_admin", "spectator"],
       },
     ],
   },
@@ -569,60 +600,4 @@ export const STUDENT_TEMPORARILY_HIDDEN = new Set([
 // rendering. Delete an entry here to bring it back.
 export const TEACHER_TEMPORARILY_HIDDEN = new Set(["Teachers", "Parents"]);
 
-const TEACHER_ROLES = new Set(["senior_teacher", "regular_teacher"]);
-
-// Same rule NavLink uses: segment-aware prefix match, with "/dashboard" exact.
-export function isItemActive(href: string, pathname: string): boolean {
-  return (
-    matchPath({ path: href, end: href === "/dashboard" }, pathname) !== null
-  );
-}
-
-// Items this role actually sees: role-gated, minus the student and teacher temporary hides.
-export function visibleItems(
-  section: MenuSection,
-  role: string | null,
-): MenuItem[] {
-  return section.items.filter(
-    (item) =>
-      role &&
-      item.visible.includes(role) &&
-      !(role === "student" && STUDENT_TEMPORARILY_HIDDEN.has(item.label)) &&
-      !(TEACHER_ROLES.has(role) && TEACHER_TEMPORARILY_HIDDEN.has(item.label)),
-  );
-}
-
-// The titled group containing the current route, among items this role can see.
-export function findActiveSectionTitle(
-  pathname: string,
-  role: string | null,
-): string | null {
-  const section = menuSections.find(
-    (s) =>
-      s.title &&
-      visibleItems(s, role).some((i) => isItemActive(i.href, pathname)),
-  );
-  return section?.title ?? null;
-}
-
-// A group collapses only when this role sees two or more of its items: toggling a
-// single link saves nothing. The untitled Home section never collapses.
-export function isGroupCollapsible(
-  section: MenuSection,
-  role: string | null,
-): boolean {
-  return !!section.title && visibleItems(section, role).length >= 2;
-}
-
-// True when one of the group's visible items is flagged as needing attention (today only
-// Institution Profile while the institution profile is incomplete). Lets a collapsed
-// group's header carry the indicator its hidden item would have shown.
-export function groupNeedsAttention(
-  section: MenuSection,
-  role: string | null,
-  attentionLabels: ReadonlySet<string>,
-): boolean {
-  return visibleItems(section, role).some((item) =>
-    attentionLabels.has(item.label),
-  );
-}
+// The helpers that read menuSections live in sidebarNavHelpers.ts.
