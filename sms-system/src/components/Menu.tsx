@@ -128,7 +128,7 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
           onClick={onToggle}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="w-7 h-7 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:text-slate-600 dark:hover:text-slate-400 dark:hover:bg-slate-800 transition-all duration-150"
+          className="w-7 h-7 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 motion-safe:transition-colors motion-safe:duration-150"
         >
           {collapsed ? (
             <ChevronRight className="w-4 h-4" />
@@ -161,7 +161,7 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                   onClick={() => toggleGroup(section.title)}
                   aria-expanded={isOpen}
                   aria-controls={`sidebar-group-${slug}`}
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-400 hover:text-slate-600 dark:text-slate-600 dark:hover:text-slate-400 ${mobile ? "min-h-11" : ""}`}
+                  className={`flex w-full items-center justify-between rounded-md px-2.5 text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300 ${mobile ? "min-h-11" : ""}`}
                 >
                   <span className="flex items-center gap-1.5">
                     {section.title}
@@ -174,13 +174,13 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                     )}
                   </span>
                   <ChevronDown
-                    className={`w-3 h-3 shrink-0 transition-transform duration-150 ${isOpen ? "" : "-rotate-90"}`}
+                    className={`w-3 h-3 shrink-0 motion-safe:transition-transform motion-safe:duration-150 ${isOpen ? "" : "-rotate-90"}`}
                   />
                 </button>
               </h2>
             )}
             {section.title && !collapsed && !collapsible && (
-              <h2 className="text-[10px] uppercase tracking-[0.12em] text-slate-400 dark:text-slate-600 font-semibold mt-4 mb-1 px-2.5">
+              <h2 className="text-[10px] uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 font-semibold mt-4 mb-1 px-2.5">
                 {section.title}
               </h2>
             )}
@@ -208,7 +208,7 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                     onBlur={() => prefetchIntent.cancel(item.href)}
                     className={({ isActive }) =>
                       [
-                        "group flex items-center gap-2.5 rounded-lg transition-all duration-150 text-[13px] font-medium",
+                        "group flex items-center gap-2.5 rounded-lg motion-safe:transition-colors motion-safe:duration-150 text-[13px] font-medium",
                         mobile ? "min-h-11 py-2.5 text-sm" : "py-2",
                         collapsed ? "justify-center px-2" : "px-2.5",
                         isActive
@@ -217,7 +217,7 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                       ].join(" ")
                     }
                   >
-                    <Icon className="shrink-0 w-4 h-4 transition-transform duration-150 group-hover:scale-105" />
+                    <Icon className="shrink-0 w-4 h-4 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-105" />
 
                     {!collapsed && (
                       <span className="truncate leading-none">{item.label}</span>
@@ -231,7 +231,10 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                     {item.href === "/dashboard/institution-profile" &&
                       profileIncomplete &&
                       !collapsed && (
-                        <span className="ml-auto h-2 w-2 rounded-full bg-amber-400 shrink-0" />
+                        <>
+                          <span className="sr-only">(needs attention)</span>
+                          <span aria-hidden="true" className="ml-auto h-2 w-2 rounded-full bg-amber-400 shrink-0" />
+                        </>
                       )}
                   </NavLink>
                 );
@@ -250,9 +253,9 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
           onClick={() => confirmLeave(() => { onNavigate?.(); navigate('/dashboard'); startNextStep(role ?? ''); })}
           title="Start Tour"
           aria-label="Start Tour"
-          className={`group flex items-center gap-2.5 py-2 rounded-lg transition-all duration-150 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${collapsed ? "justify-center px-2" : "px-2.5 w-full"}`}
+          className={`group flex items-center gap-2.5 py-2 rounded-lg motion-safe:transition-colors motion-safe:duration-150 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${mobile ? "min-h-11" : ""} ${collapsed ? "justify-center px-2" : "px-2.5 w-full"}`}
         >
-          <Route className="shrink-0 w-4 h-4 transition-transform duration-150 group-hover:scale-105" />
+          <Route className="shrink-0 w-4 h-4 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-105" />
           {!collapsed && <span className="truncate leading-none">Start Tour</span>}
         </button>
       </div>
