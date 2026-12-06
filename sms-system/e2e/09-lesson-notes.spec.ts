@@ -184,7 +184,7 @@ test('fixtures: QA teacher in a department, their subject, Class B student, two-
 test('regular_teacher UI: sidebar, validation, create with file + links, ground-truth in Firestore', async ({ page, context }) => {
   await forceLiveData(context);
   await loginAs(page, 'teacher');
-  await expect(page.getByRole('link', { name: 'Lessons', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Lesson Notes', exact: true })).toHaveCount(1);
   await openLessonsViaSidebar(page);
   await expect(page.getByRole('heading', { name: 'Lesson Notes', level: 1 })).toBeVisible();
 
@@ -358,8 +358,8 @@ test('senior_teacher UI: own + same-department regular_teacher notes, can replac
   await forceLiveData(context);
   await loginAs(page, 'senior');
 
-  await test.step('dashboard "View My Lessons" card', async () => {
-    const card = quickActions(page).getByRole('link', { name: /^View My Lessons/ });
+  await test.step('dashboard "View Lesson Notes" card', async () => {
+    const card = quickActions(page).getByRole('link', { name: /^View Lesson Notes/ });
     await expect(card).toHaveAttribute('href', LESSONS_HREF);
     await card.click();
     await expect(page).toHaveURL(new RegExp(`${LESSONS_HREF}$`));
@@ -409,7 +409,7 @@ test('student UI: own-class notes only, read-only, safe links, download; Quick A
   await test.step('Quick Actions panel', async () => {
     await expect(page.getByRole('heading', { name: 'Quick Actions' })).toBeVisible();
     const cards: [string, string][] = [
-      ['View My Lessons', LESSONS_HREF],
+      ['View Lesson Notes', LESSONS_HREF],
       ['Assignments', '/dashboard/list/assignments'],
       ['Results', '/dashboard/list/results'],
       ['My Attendance', '/dashboard/attendance/my'],
@@ -425,7 +425,7 @@ test('student UI: own-class notes only, read-only, safe links, download; Quick A
   });
 
   await openLessonsViaSidebar(page);
-  await expect(page.getByRole('heading', { name: 'My Lessons', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lesson Notes', level: 1 })).toBeVisible();
   await expectRowVisible(page, N.classA);
   await expectRowVisible(page, N.badLink);
   await expectRowAbsent(page, N.classB); // another class
@@ -457,19 +457,18 @@ test('student UI: a student in Class B sees only Class B notes', async ({ page, 
   await forceLiveData(context);
   await loginAs(page, 'studentB');
   await openLessonsViaSidebar(page);
-  await expect(page.getByRole('heading', { name: 'My Lessons', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lesson Notes', level: 1 })).toBeVisible();
   await expectRowVisible(page, N.classB);
   await expectRowAbsent(page, N.classA);
   await expectNoWriteControls(page);
 });
 
-test('parent UI: notes for every linked child\'s class; "View Lessons" card', async ({ page, context }) => {
+test('parent UI: notes for every linked child\'s class; "View Lesson Notes" card', async ({ page, context }) => {
   await forceLiveData(context);
   await loginAs(page, 'parent');
 
   await test.step('Quick Actions panel (parent wording)', async () => {
-    await expect(quickActions(page).getByRole('link', { name: /^View Lessons/ })).toHaveAttribute('href', LESSONS_HREF);
-    await expect(quickActions(page).getByRole('link', { name: /^View My Lessons/ })).toHaveCount(0);
+    await expect(quickActions(page).getByRole('link', { name: /^View Lesson Notes/ })).toHaveAttribute('href', LESSONS_HREF);
     for (const [label, href] of [
       ['Assignments', '/dashboard/list/assignments'],
       ['Results', '/dashboard/list/results'],
@@ -482,19 +481,20 @@ test('parent UI: notes for every linked child\'s class; "View Lessons" card', as
     }
   });
 
-  await quickActions(page).getByRole('link', { name: /^View Lessons/ }).click();
+  await quickActions(page).getByRole('link', { name: /^View Lesson Notes/ }).click();
   await expect(page).toHaveURL(new RegExp(`${LESSONS_HREF}$`));
-  await expect(page.getByRole('heading', { name: 'Lessons', exact: true, level: 1 })).toBeVisible();
+  // One heading for every role (SIDEBAR_REGROUP_BY_TASK_SPEC.md C11).
+  await expect(page.getByRole('heading', { name: 'Lesson Notes', exact: true, level: 1 })).toBeVisible();
   await expectRowVisible(page, N.classA); // child 1's class
   await expectRowVisible(page, N.classB); // child 2's class
   await expectRowAbsent(page, N.subjectOnly);
   await expectNoWriteControls(page);
 });
 
-test('super_admin UI: no Lessons nav item, and the route redirects', async ({ page, context }) => {
+test('super_admin UI: no Lesson Notes nav item, and the route redirects', async ({ page, context }) => {
   await forceLiveData(context);
   await loginAs(page, 'superadmin');
-  await expect(page.getByRole('link', { name: 'Lessons', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Lesson Notes', exact: true })).toHaveCount(0);
   await page.goto(LESSONS_HREF);
   await expect(page).toHaveURL(/\/dashboard\/?$/);
 });

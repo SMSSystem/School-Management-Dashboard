@@ -142,14 +142,14 @@ export async function loginAs(page: Page, who: Who): Promise<void> {
 
 // Opens the page through the sidebar item, so the nav entry itself is under test.
 export async function openLessonsViaSidebar(page: Page) {
-  await page.getByRole('link', { name: 'Lessons', exact: true }).click();
+  await page.getByRole('link', { name: 'Lesson Notes', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${LESSONS_HREF}$`));
 }
 
 export const row = (page: Page, name: string) => page.locator('tr', { hasText: name }).first();
 
 // The dashboard's Quick Actions panel. Scoped explicitly because the sidebar
-// has same-named links ("Assignments", "Results", "Lessons"), which would
+// has same-named links ("Assignments", "Results", "Lesson Notes"), which would
 // otherwise make every card locator ambiguous.
 export const quickActions = (page: Page) =>
   page.getByRole('heading', { name: 'Quick Actions' }).locator('xpath=..');

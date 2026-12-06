@@ -27,7 +27,7 @@ const STUDENT = {
 
 // Items students must not see for now (Menu.tsx STUDENT_TEMPORARILY_HIDDEN).
 const HIDDEN_FOR_STUDENT = ['Report Cards', 'Progress Reports', 'Disciplinary Action'];
-const SHOWN_FOR_STUDENT = ['Home', 'Schedule', 'Lessons', 'Exams', 'Assignments', 'Results', 'My Attendance', 'User Profile', 'Institution Info'];
+const SHOWN_FOR_STUDENT = ['Home', 'Schedule', 'Lesson Notes', 'Exams', 'Assignments', 'Results', 'My Attendance', 'User Profile', 'Institution Info'];
 
 const sidebar = (page: Page) => page.locator('#tour-sidebar');
 
