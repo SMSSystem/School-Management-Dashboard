@@ -24,15 +24,16 @@ const visibleLabels = (role: string | null, title: string) =>
   visibleItems(sectionOf(title), role).map((i) => i.label);
 
 describe("sidebar membership", () => {
+  // The owner's order (2026-12-05): attendance and the timetable, used daily, sit right under people.
   it("keeps the group order", () => {
     expect(menuSections.map((s) => s.title)).toEqual([
       "",
       "PEOPLE",
-      "CURRICULUM",
+      "ATTENDANCE",
       "TIMETABLE",
+      "CURRICULUM",
       "OUTCOMES",
       "REPORTS",
-      "ATTENDANCE",
       "ADMINISTRATION",
       "OTHER",
     ]);
