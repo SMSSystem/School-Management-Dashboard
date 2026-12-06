@@ -2,6 +2,8 @@
 
 > **Status (2026-11-28): shipped** in v2.21.0 (#72, 2026-10-03).
 >
+> _Later change (2026-12-05):_ Part C regroups the sidebar by task into 13 groups ([SIDEBAR_REGROUP_BY_TASK_SPEC.md](SIDEBAR_REGROUP_BY_TASK_SPEC.md)). The groups, orders and per-role lists in §5 describe the eight groups before it, and the helpers of §6.1 now live in `src/lib/sidebarNavHelpers.ts`.
+>
 > _Later change (2026-12-05):_ the group order is now PEOPLE, ATTENDANCE, TIMETABLE, CURRICULUM, OUTCOMES, REPORTS, ADMINISTRATION, OTHER, for every role (§5.1). Membership is unchanged.
 >
 > _Later change (v2.67.0, 2026-11-29):_ **Lesson Plans** joined CURRICULUM for admins, both teacher roles and the spectator (`LESSON_PLANS_FEATURE_SPEC.md` L11), with a review-count badge. A teacher's CURRICULUM now holds Classes and Lesson Plans, so it is no longer a one-item group and can be collapsed; the one-item lists in §5.4 and §6.3 predate this.
@@ -420,7 +422,11 @@ Also update the now-superseded placement note in `STUDENT_REGISTRATION_FORM_IMPL
 - **Removing the unused `tour-sidebar-nav-*` ids** — kept for future tour steps.
 - **Renaming ADMINISTRATION** (e.g. to TOOLS, which would read better for a teacher whose only item is Import Data) — offered and declined; the name stays.
 - **Follow-ups noticed during review, not changed here:**
-  - `src/components/Navbar.tsx` is imported nowhere (the header is `TopHeader.tsx`) and its comment cites a Logout button "in Menu.tsx" that does not exist: dead code to delete in a cleanup.
+  - `src/components/Navbar.tsx` is imported nowhere (the header is `TopHeader.tsx`) and its comment cites a Logout button "in Menu.tsx" that does not exist: dead code to delete in a cleanup. _Done:_ the file was deleted in #86 (2026-10-20).
   - The user guide says **Create User** (~179, 200, 231, 238) but the sidebar item is **Create Account**: fix the guide wording.
   - A `super_admin` sees items whose pages are empty for it (its institution is `*`: Teachers, Students, Gradebook and similar); the regroup keeps who-sees-what as is.
   - `TopHeader`'s menu button points `aria-controls` at `tour-sidebar`, an id named for tours; harmless, but a rename would need the layout and any tour that targets it updated together.
+
+## 12. Part C — Regroup by task (2026-12-05)
+
+Moved to its own spec: [SIDEBAR_REGROUP_BY_TASK_SPEC.md](SIDEBAR_REGROUP_BY_TASK_SPEC.md). It covers 13 task-based groups, "Lessons" renamed to Lesson Notes (sidebar, page heading and Home cards), and five small accessibility fixes.

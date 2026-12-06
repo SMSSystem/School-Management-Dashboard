@@ -251,7 +251,7 @@ All interactive elements on all tour pages receive `id` attributes regardless of
 | Classes NavLink | `tour-sidebar-nav-classes` |
 | Terms NavLink | `tour-sidebar-nav-terms` |
 | Schedule NavLink | `tour-sidebar-nav-schedule` |
-| Lessons NavLink | `tour-sidebar-nav-lessons` |
+| Lesson Notes NavLink | `tour-sidebar-nav-lessons` |
 | Exams NavLink | `tour-sidebar-nav-exams` |
 | Assignments NavLink | `tour-sidebar-nav-assignments` |
 | Results NavLink | `tour-sidebar-nav-results` |
