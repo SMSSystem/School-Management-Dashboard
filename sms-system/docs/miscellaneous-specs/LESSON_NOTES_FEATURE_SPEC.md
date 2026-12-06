@@ -259,7 +259,7 @@ Review before building found defects in the §5 pseudocode and left several prod
 - `super_admin` is hidden from the nav and route in v1; an institution picker is deferred. Rules already allow super_admin.
 - Route: `/dashboard/list/lesson-notes`. Sidebar label **"Lessons"** for institution_admin, senior_teacher, regular_teacher, student, parent (the old non-functional Lessons nav item was replaced; its route, `LessonForm` and `lessons` rules are untouched for a future real Lessons feature).
 - Page heading: "Lesson Notes" (staff), "My Lessons" (student), "Lessons" (parent).
-- _Later change (2026-12-05, [SIDEBAR_REGROUP_BY_TASK_SPEC.md](SIDEBAR_REGROUP_BY_TASK_SPEC.md)):_ the sidebar item is **Lesson Notes** (under TEACHING), the page heading is "Lesson Notes" for every role, and the Home cards read "View Lesson Notes".
+- _Later change (2026-12-05, [SIDEBAR_REGROUP_BY_TASK_SPEC.md](SIDEBAR_REGROUP_BY_TASK_SPEC.md)):_ the sidebar item is **Lesson Notes** (under TEACHING), the page heading is "Lesson Notes" for every role, and the Home cards read "View Lesson Notes". _Since 2026-12-05,_ the students' and parents' card reads "Lesson Notes"; the senior teacher's keeps "View Lesson Notes".
 - Quick Actions panels (Lessons / Assignments / Results / Attendance) added to the student ("View My Lessons") and parent ("View Lessons") dashboards; the senior-teacher "View My Lessons" card now links here.
 - The 500KB cap is unchanged; there is no hard per-institution quota.
 
