@@ -53,7 +53,7 @@ function ReviewBadge({ count, collapsed }: { count: number; collapsed: boolean }
   if (count <= 0) return null;
   return (
     <>
-      <span className="sr-only">({count} to review)</span>
+      <span className="sr-only">{` (${count} to review)`}</span>
       {collapsed ? (
         <span aria-hidden="true" className="absolute ml-4 -mt-4 h-2 w-2 rounded-full bg-amber-400" />
       ) : (
@@ -232,7 +232,7 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                       profileIncomplete &&
                       !collapsed && (
                         <>
-                          <span className="sr-only">(needs attention)</span>
+                          <span className="sr-only"> (needs attention)</span>
                           <span aria-hidden="true" className="ml-auto h-2 w-2 rounded-full bg-amber-400 shrink-0" />
                         </>
                       )}
