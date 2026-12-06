@@ -97,7 +97,7 @@ Once logged in, the screen is divided into two areas:
 - **Top bar (Navbar):** Displays your name on the right side. Also contains the theme toggle and the sign-out button. For teachers and administrators it also shows any attendance saved on this device but not yet sent ("N unsent"), and, while the device is offline, a **Lock** button.
 - **Version:** The small number at the bottom of the sidebar (for example **v2.39.0**) is the version of the app you are using; it is also on the sign-in screen and under **Settings → About**. Include it when you report a problem.
 
-Navigation is grouped into sections (e.g., **PEOPLE**, **CURRICULUM**, **TIMETABLE**, **OUTCOMES**, **REPORTS**, **ATTENDANCE**, **ADMINISTRATION**, **OTHER**).
+Navigation is grouped into sections (e.g., **PEOPLE**, **ATTENDANCE**, **TIMETABLE**, **CURRICULUM**, **OUTCOMES**, **REPORTS**, **ADMINISTRATION**, **OTHER**).
 
 ---
 

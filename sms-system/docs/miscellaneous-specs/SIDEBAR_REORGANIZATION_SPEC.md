@@ -2,6 +2,8 @@
 
 > **Status (2026-11-28): shipped** in v2.21.0 (#72, 2026-10-03).
 >
+> _Later change (2026-12-05):_ the group order is now PEOPLE, ATTENDANCE, TIMETABLE, CURRICULUM, OUTCOMES, REPORTS, ADMINISTRATION, OTHER, for every role (§5.1). Membership is unchanged.
+>
 > _Later change (v2.67.0, 2026-11-29):_ **Lesson Plans** joined CURRICULUM for admins, both teacher roles and the spectator (`LESSON_PLANS_FEATURE_SPEC.md` L11), with a review-count badge. A teacher's CURRICULUM now holds Classes and Lesson Plans, so it is no longer a one-item group and can be collapsed; the one-item lists in §5.4 and §6.3 predate this.
 >
 > _Earlier status:_ Implemented on branch `multiple-enhancements` (2026-10-03), all nine steps of §9, in nine commits; not yet merged. Unit-tested (`sidebarNav.test.ts`, including the per-role table of §5.4) and verified live by `e2e/16-sidebar.spec.ts` (desktop, teacher, student, parent and a 390px phone drawer; 5 passed). The one skipped case, the amber dot on a collapsed OTHER header, skips when the QA institution's profile is complete, so that behaviour is covered by the `groupNeedsAttention` unit test only. Built as specified, with two small departures: the item list inside a group has no `gap-0.5` (items have no gap today, and the look is unchanged), and the group state and auto-expand effect live in `Menu.tsx` rather than a hook. Spec written before code, per this repo's standing convention. Earlier revision notes: re-baselined against `main` at `fc280c3` (PR #71) after the mobile drawer shell (PR #67), the Rubrics item (PR #64) and the temporary student sidebar hides.
@@ -80,6 +82,8 @@ No type changes: `MenuItem`/`MenuSection` keep their shape; they and `menuSectio
 ## 5. Part A — Regrouping and extraction (data only)
 
 ### 5.1 Final group order and membership
+
+> _Changed 2026-12-05:_ the groups now run PEOPLE, ATTENDANCE, TIMETABLE, CURRICULUM, OUTCOMES, REPORTS, ADMINISTRATION, OTHER (after Home), for every role. Each group keeps the items below, in the same order. The list below is the order as first shipped.
 
 ```text
 "" (Home)
