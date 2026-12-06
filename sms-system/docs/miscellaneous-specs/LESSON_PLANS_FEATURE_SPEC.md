@@ -54,7 +54,7 @@ Several things in the codebase shape this design:
 | L8 | Sections | Objectives, key concepts, prior knowledge, activities and procedures with timing, resources, assessment, differentiation (Ready, Near Ready, Not Ready), homework and follow-up, and a reflection after the lesson. |
 | L9 | Reuse | A teacher can duplicate a plan. The school sets a template: which optional sections show, and their headings. |
 | L10 | Offline | Saving needs the internet; the Save button is disabled while offline. Unsaved typing is kept in the tab, so an offline lock or a reload doesn't lose it. The offline outbox is not used. |
-| L11 | Sidebar | Lesson Plans goes in the **CURRICULUM** group, next to where Syllabus and Curriculum will go. |
+| L11 | Sidebar | Lesson Plans goes in the **CURRICULUM** group, next to where Syllabus and Curriculum will go. _Later change (2026-12-05, [SIDEBAR_REGROUP_BY_TASK_SPEC.md](SIDEBAR_REGROUP_BY_TASK_SPEC.md)):_ Lesson Plans now sits under **TEACHING**, with Subjects and Lesson Notes. |
 | O1 | Admin's plans | An admin's own plan skips review: **Draft → Ready**. Ready is a final status, labelled differently from Reviewed. |
 | O2 | Reflection | The author's own judgement after teaching. It can be written from the first lesson date, at any status. Reviewers can read it, but it is never reviewed. |
 | O3 | Limits | At most **10 lesson dates** and **5 classes** per plan for now (see 3.3). Limits that scale with the plan's time span are deferred to the BACKLOG. |
@@ -316,7 +316,7 @@ Spark limits: 50,000 reads, 20,000 writes and 20,000 deletes a day; 1 GiB of Fir
 - `/dashboard/lesson-plans/outdated`: the admin confirm screen.
 - `/dashboard/lesson-plans/template`: the admin template page (LP2).
 
-The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` and `spectator`; the edit and confirm routes leave out the spectator. The sidebar item "Lesson Plans" goes in **CURRICULUM**, after Classes, with the review badge for admins and senior teachers. The pages follow the Schedule layout: a scene folder, a data hook, a pure view file, and page state in the URL (checked, never holding a student id).
+The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` and `spectator`; the edit and confirm routes leave out the spectator. The sidebar item "Lesson Plans" goes in **CURRICULUM**, after Classes, with the review badge for admins and senior teachers. _Later change (2026-12-05, [SIDEBAR_REGROUP_BY_TASK_SPEC.md](SIDEBAR_REGROUP_BY_TASK_SPEC.md)):_ Lesson Plans now sits under **TEACHING**, with Subjects and Lesson Notes. The pages follow the Schedule layout: a scene folder, a data hook, a pure view file, and page state in the URL (checked, never holding a student id).
 
 ### 11.2 List
 

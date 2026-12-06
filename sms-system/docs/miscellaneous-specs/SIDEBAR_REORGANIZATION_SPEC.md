@@ -423,7 +423,7 @@ Also update the now-superseded placement note in `STUDENT_REGISTRATION_FORM_IMPL
 - **Renaming ADMINISTRATION** (e.g. to TOOLS, which would read better for a teacher whose only item is Import Data) — offered and declined; the name stays.
 - **Follow-ups noticed during review, not changed here:**
   - `src/components/Navbar.tsx` is imported nowhere (the header is `TopHeader.tsx`) and its comment cites a Logout button "in Menu.tsx" that does not exist: dead code to delete in a cleanup. _Done:_ the file was deleted in #86 (2026-10-20).
-  - The user guide says **Create User** (~179, 200, 231, 238) but the sidebar item is **Create Account**: fix the guide wording.
+  - The user guide says **Create User** (~179, 200, 231, 238) but the sidebar item is **Create Account**: fix the guide wording. _Done 2026-12-05_ with the regroup by task.
   - A `super_admin` sees items whose pages are empty for it (its institution is `*`: Teachers, Students, Gradebook and similar); the regroup keeps who-sees-what as is.
   - `TopHeader`'s menu button points `aria-controls` at `tour-sidebar`, an id named for tours; harmless, but a rename would need the layout and any tour that targets it updated together.
 

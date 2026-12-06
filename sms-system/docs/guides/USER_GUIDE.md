@@ -183,7 +183,7 @@ You can return to this page at any time to update your details. Changes take eff
 
 New accounts for teachers, students, and parents must be created by an Institution Admin.
 
-1. In the sidebar, click **Create User** (under **PEOPLE**).
+1. In the sidebar, click **Create Account** (under **PEOPLE**).
 2. Select the **Role** for the new user: **Teacher** (Regular or Senior), **Student**, or **Parent**.
 3. Fill in the required fields:
    - All roles: **Full Name**, **Email**, **Password**
@@ -212,7 +212,7 @@ The Teachers list shows all teacher accounts registered to your institution.
 9. Click a teacher's name to open their page, which shows their email, phone, **Gender** (or _Not recorded_), department and homeroom.
 10. **Take a tour** (beside the heading) walks you through the filters, the count line, a row and the **+**. It appears once the list has a row; the Students, Parents and Spectators lists have one too.
 
-**To create a teacher**, use **Create User** (see Section 2.2) rather than the Teachers list directly.
+**To create a teacher**, use **Create Account** (see Section 2.2) rather than the Teachers list directly.
 
 **To edit a teacher's details:**
 
@@ -250,14 +250,14 @@ On the other lists, **Subjects** has a **Teacher** menu (including **No teacher*
 
 Deleting a student also removes their attempts, scores and extra-time entries in the online exams of the classes they are in now; the confirmation lists them ("exam attempts", "exam scores", "exam extra time"). The exams themselves stay.
 
-To create a new student account, use **Create User** (see Section 2.2).
+To create a new student account, use **Create Account** (see Section 2.2).
 
 ---
 
 ### 2.5 Managing Parents
 
 1. In the sidebar, click **Parents** (under **PEOPLE**).
-2. Parent records are created via **Create User** (see Section 2.2), where you link the parent to their child's student account.
+2. Parent records are created via **Create Account** (see Section 2.2), where you link the parent to their child's student account.
 3. Edit and delete controls follow the same pattern as Sections 2.3 and 2.4.
 4. The search, the **Gender** and **Signed in** menus, the letter chips, **Clear all filters** and **Take a tour** work as on the Teachers list (Section 2.3), and the table has the same **Gender** column. A parent's gender is optional; set or clear it with the **Gender (optional)** menu when you edit the parent. The Spectators list has the same filters and column, but a spectator's gender can only be chosen when the account is created.
 

@@ -188,7 +188,7 @@ Worked out on 2026-12-05 by running the live `visible` arrays and hides through 
 
 - The fixes A1–A5 (§10.1).
 - Import the helpers from `sidebarNavHelpers`.
-- Merge the two `@/routes/lazyPages` imports into one.
+- Keep the two `@/routes/lazyPages` imports separate: `routePrefetch.test.ts` pins the first.
 - No change to state, effects, the tour button logic or the side effects.
 
 **`src/scenes/(dashboard)/list/lesson-notes/index.tsx`:**
@@ -405,7 +405,7 @@ Run `npm run lint` (confirms the line limit), `npm run quality`, and `npm run bu
   - consider a native `<dialog>` drawer to match `DialogShell`.
 - **Landmarks:** the `<aside>` around the `<nav>` has no label. Label it or drop the extra landmark.
 - **Tour id:** `tour-sidebar-nav-lessons` could become `tour-sidebar-nav-lesson-notes`. This is optional, with docs and e2e updated together.
-- **User Guide wording:** it still says **Create User** in 4 places; the item is **Create Account**.
+- **User Guide wording:** _Done before the PR:_ the guide now says **Create Account**, the item's name, in all 4 places that said **Create User**.
 
 ## 16. Sources
 
