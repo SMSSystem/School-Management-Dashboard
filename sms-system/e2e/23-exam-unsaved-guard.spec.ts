@@ -118,6 +118,38 @@ test('Leave goes where the link was going, and the unsaved questions are not sav
   await expect(page).toHaveURL(new RegExp(`${state.examId}/build$`));
 });
 
+// On a phone the sidebar is a drawer, and the page behind it is inert while it is open (scenes/(dashboard)/index.tsx). The
+// question comes from outside that page, so it can be answered; Stay gives focus back to the link, still in the open drawer,
+// and Leave closes the drawer with focus on the menu button.
+test('on a phone, a drawer link asks, Stay keeps focus in the drawer, and Leave puts it on the menu button', async () => {
+  // The questions are imported at desktop size (the import helper uses the desktop toolbar), then the window turns into a phone.
+  await dirtyBuilder(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  try {
+    const menuButton = page.locator('header button[aria-controls="tour-sidebar"]');
+    const homeLink = page.locator('#tour-sidebar a[href="/dashboard"]').first();
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+    await expect(page.locator('#tour-sidebar')).toBeInViewport();
+
+    await test.step('Stay', async () => {
+      await homeLink.click();
+      await stay(page);
+      await expect(page.locator('#tour-sidebar')).toBeInViewport();
+      await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#tour-sidebar'))).toBe(true);
+    });
+
+    await test.step('Leave', async () => {
+      await homeLink.click();
+      await asking(page).getByRole('button', { name: 'Leave without saving' }).click();
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await expect(page.locator('#tour-sidebar')).not.toBeInViewport();
+      await expect(menuButton).toBeFocused();
+    });
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+});
+
 test('Leave by the Back button goes to the page before the builder', async () => {
   await page.goto('/dashboard/list/exams');
   await page.goto(buildUrl());
