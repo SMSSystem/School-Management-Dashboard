@@ -122,7 +122,7 @@ Create accounts via the **Create Account** page (sidebar → **PEOPLE** → **Cr
 
 **Role: institution_admin**
 
-22. Navigate to **Houses** (sidebar → **CURRICULUM**).
+22. Navigate to **Houses** (sidebar → **COLLECTIVES**).
 23. Create a house (e.g., "Red House").
 24. In the **edit modal** for the house, check the students to assign to it. The student list loads automatically — check any students created in Phase E.
 
