@@ -141,7 +141,7 @@ test('on a phone the preview has the student’s bars without a clock or Submit,
 test('a tablet held upright gets it beside the sidebar', async () => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect(page.locator('[data-exam-preview]')).toBeVisible();
-  const sidebar = await box(page.locator('aside#tour-sidebar'));
+  const sidebar = await box(page.locator('#tour-sidebar'));
   const main = await box(page.locator('main'));
   expect(sidebar.x + sidebar.width, 'the sidebar is beside the page, not under it').toBeLessThanOrEqual(main.x + 1);
   await makeTall(page);

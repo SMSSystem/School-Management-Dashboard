@@ -8,7 +8,7 @@ import subjectReads from "../../hooks/useSubjectRegisterReads.ts?raw";
 import generalReads from "../../hooks/useGeneralRegisterReads.ts?raw";
 import registerReads from "../offline/registerReads.ts?raw";
 import prefetchSrc from "../offline/prefetchRegisters.ts?raw";
-import menuSrc from "../../components/Menu.tsx?raw";
+import layoutSrc from "../../scenes/(dashboard)/index.tsx?raw";
 import lazyPagesSrc from "../../routes/lazyPages.ts?raw";
 import { flat } from "./sourceText";
 
@@ -79,8 +79,8 @@ describe("register working copies", () => {
     }
   });
 
-  it("the sidebar loads both register pages' code for staff who work offline, while online", () => {
-    expect(flat(menuSrc)).toContain(
+  it("the dashboard layout loads both register pages' code for staff who work offline, while online", () => {
+    expect(flat(layoutSrc)).toContain(
       flat(
         "if (worksOffline(role) && browserOnline()) preloadRegisterPages();",
       ),

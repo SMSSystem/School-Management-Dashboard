@@ -10,7 +10,7 @@ const LESSONS_HREF = "/dashboard/list/lesson-notes";
 
 const studentActions: QuickAction[] = [
   {
-    label: "View Lesson Notes",
+    label: "Lesson Notes",
     description: "Notes, files, and links for your class",
     Icon: Presentation,
     href: LESSONS_HREF,
@@ -42,7 +42,7 @@ const studentActions: QuickAction[] = [
 // Same layout as the student panel; the lessons card is worded for a parent.
 const parentActions: QuickAction[] = [
   {
-    label: "View Lesson Notes",
+    label: "Lesson Notes",
     description: "Notes, files, and links for your child's class",
     Icon: Presentation,
     href: LESSONS_HREF,

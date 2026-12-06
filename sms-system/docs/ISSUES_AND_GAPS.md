@@ -649,6 +649,8 @@ Related gaps closed in the same change:
 
 **Temporary, UI-only:** students do not see **Exams**, **Report Cards**, **Progress Reports**, **Disciplinary Action** or **Start Tour** in the sidebar. Routes and `firestore.rules` are untouched, so those pages still open by URL. To restore an item, delete its label from `STUDENT_TEMPORARILY_HIDDEN` in `Menu.tsx` (and the `role !== "student"` guard around Start Tour).
 
+_Later change (2026-12-05, v2.82.1):_ Exams is shown to students again (online exams). The hides live in `STUDENT_TEMPORARILY_HIDDEN` in `src/lib/sidebarNav.ts` and name items by id, such as `tour-sidebar-nav-report-cards`: delete an item's id there to bring it back.
+
 **Schedule and Lessons (follow-up):**
 
 - The Schedule page queried `timetable_slots` by term only, so students and parents saw **every class's** slots. Students now see their own class and parents the selected child's class (`classId ==` + `termId ==`, equality only, no new index); teachers and admins keep the institution-wide term view. _Superseded by #50: students and parents no longer pick a term._

@@ -2,7 +2,7 @@
 
 > **Status (2026-11-28): shipped** in v2.21.0 (#72, 2026-10-03).
 >
-> _Later change (2026-12-05):_ Part C regroups the sidebar by task into 13 groups ([SIDEBAR_REGROUP_BY_TASK_SPEC.md](SIDEBAR_REGROUP_BY_TASK_SPEC.md)). The groups, orders and per-role lists in §5 describe the eight groups before it, and the helpers of §6.1 now live in `src/lib/sidebarNavHelpers.ts`.
+> _Later change (2026-12-05, shipped in v2.82.0, SMS-072):_ Part C regroups the sidebar by task into 13 groups ([SIDEBAR_REGROUP_BY_TASK_SPEC.md](SIDEBAR_REGROUP_BY_TASK_SPEC.md)). Since 2026-12-06 the items, hides and dots are keyed by item id, not label, the drawer moves focus in and out, and `#tour-sidebar` is a `<div>`, not the `<aside>` this spec describes (that spec, §6 and §15). The groups, orders and per-role lists in §5 describe the eight groups before it, and the helpers of §6.1 now live in `src/lib/sidebarNavHelpers.ts`.
 >
 > _Later change (2026-12-05):_ the group order is now PEOPLE, ATTENDANCE, TIMETABLE, CURRICULUM, OUTCOMES, REPORTS, ADMINISTRATION, OTHER, for every role (§5.1). Membership is unchanged.
 >

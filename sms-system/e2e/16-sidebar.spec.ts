@@ -213,6 +213,17 @@ test.describe('phone (390x844)', () => {
     await forceLiveData(context);
     await loginAs(page, 'admin');
     await openDrawer(page);
+    const menuButton = page.locator('header button[aria-controls="tour-sidebar"]');
+
+    await test.step('opening moves focus into the drawer and the page behind goes inert; a backdrop tap brings focus back', async () => {
+      await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#tour-sidebar'))).toBe(true);
+      await expect(page.locator('main')).toHaveAttribute('inert', '');
+      await page.locator('#sidebar-backdrop').click({ position: { x: 370, y: 400 } });
+      await expect(sidebar(page)).not.toBeInViewport();
+      await expect(menuButton).toBeFocused();
+      await expect(page.locator('main')).not.toHaveAttribute('inert', '');
+      await openDrawer(page);
+    });
 
     await test.step('headers are tappable (44px) and collapsing works in the drawer', async () => {
       const box = await toggle(page, 'people').boundingBox();
@@ -225,6 +236,7 @@ test.describe('phone (390x844)', () => {
     await test.step('the state is kept when the drawer is closed and re-opened', async () => {
       await page.keyboard.press('Escape');
       await expect(sidebar(page)).not.toBeInViewport();
+      await expect(menuButton, 'Esc puts focus back on the menu button').toBeFocused();
       await openDrawer(page);
       await expect(toggle(page, 'people')).toHaveAttribute('aria-expanded', 'false');
     });

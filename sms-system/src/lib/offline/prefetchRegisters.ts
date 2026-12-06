@@ -3,7 +3,7 @@
 // a senior teacher's homeroom, and each subject class a regular teacher has a session with today. A subject taught
 // to the whole institution is skipped (too many classes); it gets its copy when opened. Once a day per device, one read
 // at a time, and it stops at the first sign of being offline. Costs about one read per student per register. The
-// register pages' code is loaded by the sidebar (components/Menu.tsx).
+// register pages' code is loaded by the dashboard layout (scenes/(dashboard)/index.tsx).
 
 import type { Role } from "@/types/people";
 import { fetchInstitutionSubjects } from "@/lib/subjectsQuery";

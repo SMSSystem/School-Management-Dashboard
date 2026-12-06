@@ -893,7 +893,7 @@ Your home dashboard shows:
 
 #### Lesson Notes
 
-In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **View Lesson Notes** on your dashboard, to see the notes your teachers have shared with your class. Notes are read-only, and you see the notes shared with any class you are in (your own class and any additional class).
+In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **Lesson Notes** on your dashboard, to see the notes your teachers have shared with your class. Notes are read-only, and you see the notes shared with any class you are in (your own class and any additional class).
 
 On a phone each note is a card showing its subject, class, teacher, and whether it has a file or links; tap a card to open it. Open notes slide up from the bottom of the screen with large **Download** and link buttons; swipe the note's handle down or tap the **X** to close it. Use the **search box** to find a note by name, and the **Subject** menu to show one subject at a time (pick **All subjects** to clear it; on a wider screen, subject chips do the same).
 
@@ -991,7 +991,7 @@ If more than one child is linked to your account, a **Showing** row with each ch
 
 #### Lesson Notes
 
-In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **View Lesson Notes** on your dashboard, to see the notes teachers have shared with your children's classes. Open a note to read its links and download its file. Notes are read-only. Opening a link first shows a **You're leaving** check with the full address: teachers add these links, and the app doesn't check what's on them.
+In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **Lesson Notes** on your dashboard, to see the notes teachers have shared with your children's classes. Open a note to read its links and download its file. Notes are read-only. Opening a link first shows a **You're leaving** check with the full address: teachers add these links, and the app doesn't check what's on them.
 
 ---
 

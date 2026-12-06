@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.82.0 · **Last updated:** 2026-12-05
+**Current version:** v2.82.1 · **Last updated:** 2026-12-05
 
 ## Unreleased
 
@@ -10,8 +10,23 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.82.0"></a>
+<a id="v2.82.1"></a>
 <details open>
+<summary><strong>v2.82.1</strong> · 2026-12-05 · Sidebar Follow-ups</summary>
+
+**Changed**
+
+- Students' and parents' Home card now reads **Lesson Notes**, like their other cards. Senior teachers keep "View Lesson Notes".
+
+**Fixed**
+
+- On phones, opening the menu moves focus into it and keeps the page behind it out of reach; closing it by tapping outside or picking a page puts focus back on the menu button.
+- Screen readers no longer hear an unnamed region around the main navigation.
+
+</details>
+
+<a id="v2.82.0"></a>
+<details>
 <summary><strong>v2.82.0</strong> · 2026-12-05 · Sidebar Regroup by Task</summary>
 
 **Changed**

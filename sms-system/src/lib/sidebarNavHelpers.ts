@@ -5,6 +5,7 @@ import {
   menuSections,
   STUDENT_TEMPORARILY_HIDDEN,
   TEACHER_TEMPORARILY_HIDDEN,
+  type MenuBadge,
   type MenuItem,
   type MenuSection,
 } from "./sidebarNav";
@@ -27,8 +28,8 @@ export function visibleItems(
     (item) =>
       role &&
       item.visible.includes(role) &&
-      !(role === "student" && STUDENT_TEMPORARILY_HIDDEN.has(item.label)) &&
-      !(TEACHER_ROLES.has(role) && TEACHER_TEMPORARILY_HIDDEN.has(item.label)),
+      !(role === "student" && STUDENT_TEMPORARILY_HIDDEN.has(item.id)) &&
+      !(TEACHER_ROLES.has(role) && TEACHER_TEMPORARILY_HIDDEN.has(item.id)),
   );
 }
 
@@ -54,15 +55,15 @@ export function isGroupCollapsible(
   return !!section.title && visibleItems(section, role).length >= 2;
 }
 
-// True when one of the group's visible items is flagged as needing attention (today only
-// Institution Profile while the institution profile is incomplete). Lets a collapsed
+// True when one of the group's visible items carries a badge that is flagged now (Institution Profile
+// while the profile is incomplete, Lesson Plans while plans wait for review). Lets a collapsed
 // group's header carry the indicator its hidden item would have shown.
 export function groupNeedsAttention(
   section: MenuSection,
   role: string | null,
-  attentionLabels: ReadonlySet<string>,
+  flagged: ReadonlySet<MenuBadge>,
 ): boolean {
-  return visibleItems(section, role).some((item) =>
-    attentionLabels.has(item.label),
+  return visibleItems(section, role).some(
+    (item) => item.badge !== undefined && flagged.has(item.badge),
   );
 }

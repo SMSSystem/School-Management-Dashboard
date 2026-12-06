@@ -7,6 +7,11 @@ import { useInactivityLogout } from "@/hooks/useInactivityLogout";
 import { BrandApplicator } from "@/components/BrandApplicator";
 import { SidebarContext } from "@/lib/SidebarContext";
 import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { useAuth } from "@/lib/AuthContext";
+import { preloadRegisterPages } from "@/routes/lazyPages";
+import { worksOffline } from "@/lib/offline/offlineStart";
+import { useOutboxSender } from "@/hooks/useOutboxSender";
+import { browserOnline } from "@/lib/connectionStatus";
 
 // Watches tour visibility and restores the sidebar to its pre-tour state once a
 // tour started via collapseForTour() ends (completed or skipped). Rendered inside
@@ -25,15 +30,9 @@ function TourSidebarRestorer({ onTourEnd }: { onTourEnd: () => void }) {
   return null;
 }
 
-export default function DashboardLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  useInactivityLogout();
-
-  // Below md the sidebar is an off-canvas drawer (always shown expanded); from
-  // md up it is the persistent, collapsible column it has always been.
+// Below md the sidebar is an off-canvas drawer (always shown expanded); from
+// md up it is the persistent, collapsible column it has always been.
+function useMobileDrawer() {
   const isMobile = useMediaQuery(MOBILE_QUERY);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -51,12 +50,48 @@ export default function DashboardLayout({
     // such as the "Start tour" confirm or the unsaved-changes prompt opened from the drawer.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      setDrawerOpen(false);
-      menuButtonRef.current?.focus();
+      setDrawerOpen(false); // the effect below puts focus back on the menu button
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
+
+  // Opening the drawer on a phone moves focus to its first link (after the frame that lifts its `inert`); closing it by
+  // Esc, the backdrop or a link puts focus back on the menu button. Not on a resize up to desktop, where the drawer is gone.
+  const drawerWasOpenRef = useRef(false);
+  useEffect(() => {
+    const wasOpen = drawerWasOpenRef.current;
+    drawerWasOpenRef.current = drawerOpen && isMobile;
+    if (drawerOpen && isMobile) {
+      const frame = requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>("#tour-sidebar a[href]")?.focus();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    if (wasOpen && isMobile) menuButtonRef.current?.focus();
+  }, [drawerOpen, isMobile]);
+
+  return { isMobile, drawerOpen, setDrawerOpen, closeDrawer, menuButtonRef };
+}
+
+export default function DashboardLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  useInactivityLogout();
+  const { role } = useAuth();
+
+  // Staff who can work offline get the register pages' code while online, so a register still opens if the
+  // connection drops before they reach it (routes/lazyPages.ts, preloadRegisterPages).
+  useEffect(() => {
+    if (worksOffline(role) && browserOnline()) preloadRegisterPages();
+  }, [role]);
+
+  // Unsent register saves are sent from any dashboard page where the outbox is on (slice C).
+  useOutboxSender();
+
+  const { isMobile, drawerOpen, setDrawerOpen, closeDrawer, menuButtonRef } = useMobileDrawer();
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
@@ -114,6 +149,7 @@ export default function DashboardLayout({
           {/* Mobile drawer backdrop */}
           {isMobile && drawerOpen && (
             <button
+              id="sidebar-backdrop"
               type="button"
               aria-label="Close navigation menu"
               onClick={closeDrawer}
@@ -122,7 +158,8 @@ export default function DashboardLayout({
           )}
 
           {/* Sidebar: off-canvas drawer below md, persistent column from md up */}
-          <aside
+          {/* A plain box, not an <aside>: the <nav> inside is the one landmark, with no unnamed region around it. */}
+          <div
             id="tour-sidebar"
             // Closed drawer: off-screen, so keep it out of the tab order and
             // the accessibility tree too.
@@ -148,10 +185,12 @@ export default function DashboardLayout({
               mobile={isMobile}
               onNavigate={closeDrawer}
             />
-          </aside>
+          </div>
 
-          {/* Main content */}
-          <main className="min-w-0 flex-1 overflow-auto pb-[var(--offline-banner-h,0px)] text-slate-900 dark:text-slate-100 print:overflow-visible print:pb-0">
+          {/* Main content: inert behind the open drawer on a phone, so focus and screen readers stay in the menu. */}
+          <main
+            inert={isMobile && drawerOpen}
+            className="min-w-0 flex-1 overflow-auto pb-[var(--offline-banner-h,0px)] text-slate-900 dark:text-slate-100 print:overflow-visible print:pb-0">
             <NextStepViewport id="main-viewport">
               {children}
             </NextStepViewport>

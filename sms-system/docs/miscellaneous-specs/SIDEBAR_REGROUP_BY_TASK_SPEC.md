@@ -1,6 +1,8 @@
 # Sidebar Regroup by Task — Spec
 
-> **Status (2026-12-05): built on branch `sidebar-regroup`, not yet merged.** The owner approved the groups, the rename and the accessibility fixes on 2026-12-05. It ships in one pull request with a minor version bump.
+> **Status: shipped in v2.82.0** (SMS-072, #161, merged as b73728df on 2026-12-05). The owner approved the groups, the rename and the accessibility fixes on 2026-12-05.
+>
+> **Follow-ups (§15) done 2026-12-05 in v2.82.1**, the pull request after SMS-072. Where they change what this spec says, a dated note sits beside the old text.
 >
 > **Built as specified, with three small departures:** the two `@/routes/lazyPages` imports in `Menu.tsx` stay separate, because `routePrefetch.test.ts` pins the first one; the item links' `transition-all` became `motion-safe:transition-colors`, the only property they animate; and e2e 16 now finds the Institution Profile dot by the link's id, because the dot's new `sr-only` text adds "(needs attention)" to the link's name.
 >
@@ -54,6 +56,8 @@ There are no Firebase changes. No rules, collections, indexes, reads or writes a
 | C15 | The helpers move from `sidebarNav.ts` into a new `sidebarNavHelpers.ts` so the data file stays under the 600-line limit. The limit isn't raised.         |
 | C16 | The group headings and the collapse toggle get readable colours in both themes (A1, A2).                                                                 |
 
+_Later change (2026-12-05):_ the students' and parents' Home card now reads **"Lesson Notes"**, like their other cards (Assignments, Results, My Attendance), which have no verb. The senior teacher's card keeps "View Lesson Notes", beside Manage Exams and Grade Results.
+
 ## 4. Final groups and items
 
 Home stays first, with no heading. Then:
@@ -80,7 +84,7 @@ Home stays first, with no heading. Then:
 
 - No route changes.
 - No item's `visible` roles change.
-- No tour id changes. `tour-sidebar-nav-lessons` keeps its id, because nothing selects it by label.
+- No tour id changes. `tour-sidebar-nav-lessons` keeps its id, because nothing selects it by label. _Later change (2026-12-05): renamed to `tour-sidebar-nav-lesson-notes` (§15)._
 
 **What each group is for**, written as a comment above `menuSections`:
 
@@ -163,6 +167,13 @@ Worked out on 2026-12-05 by running the live `visible` arrays and hides through 
 | `outboxWiring.test.ts`           | `useOutboxSender();`                                                                                                                                              |
 | `registerCopiesWiring.test.ts`   | `preloadRegisterPages`                                                                                                                                            |
 | `spectatorPages.test.ts:113–116` | The Lesson Notes heading ternary (changes, §8).                                                                                                                   |
+
+_Later changes (2026-12-05, §15):_
+
+- Every item has an `id`, and the two hide sets, the React keys and the attention dots use it instead of the label. The Institution Profile dot comes from `badge: "profileIncomplete"`, so `groupNeedsAttention` takes the set of badges flagged now, not a set of labels.
+- `Menu.tsx` shares its repeated class strings (`NAV_ROW`, `NAV_ROW_IDLE`, `NAV_ICON`, `GROUP_HEADING_TEXT`, `ATTENTION_DOT`), and a `GroupHeading` component draws each group's heading.
+- `useOutboxSender()` and `preloadRegisterPages()` run in the dashboard layout, not in `Menu`. The `outboxWiring` and `registerCopiesWiring` pins read the layout now.
+- In the layout, `#tour-sidebar` is a `<div>`, not an `<aside>`. On a phone, opening the drawer moves focus to its first link and makes `<main>` inert; closing it by the backdrop or a link puts focus back on the menu button.
 
 ## 7. Changes, file by file
 
@@ -396,15 +407,17 @@ Run `npm run lint` (confirms the line limit), `npm run quality`, and `npm run bu
 
 ## 15. Follow-ups (not in this build)
 
-- **Key items by `id` or `href`, not label:** the hide sets, `attentionFor` and React keys all use labels. The Institution Profile dot could use the `badge` field like Lesson Plans.
-- **Shared class strings in `Menu.tsx`:** the link class string is repeated by the Start Tour button, the two heading class strings are near-duplicates, and the amber dot class appears three times.
-- **Move app-wide side effects out of `Menu`:** `useOutboxSender()` and `preloadRegisterPages()` belong in the dashboard layout. Each has a pin test to move with it.
+All done on 2026-12-05 in v2.82.1, except the `<dialog>` drawer, which the owner turned down.
+
+- **Key items by `id` or `href`, not label:** the hide sets, `attentionFor` and React keys all use labels. The Institution Profile dot could use the `badge` field like Lesson Plans. _Done:_ every item has an `id` (five were added); the hides, keys and dots use it, and the Institution Profile dot uses `badge: "profileIncomplete"`.
+- **Shared class strings in `Menu.tsx`:** the link class string is repeated by the Start Tour button, the two heading class strings are near-duplicates, and the amber dot class appears three times. _Done:_ shared constants and a `GroupHeading` component; the rendered classes are unchanged.
+- **Move app-wide side effects out of `Menu`:** `useOutboxSender()` and `preloadRegisterPages()` belong in the dashboard layout. Each has a pin test to move with it. _Done,_ pins moved.
 - **Drawer focus:**
-  - move focus into the drawer when it opens;
-  - return focus to the menu button after a backdrop tap or route change;
-  - consider a native `<dialog>` drawer to match `DialogShell`.
-- **Landmarks:** the `<aside>` around the `<nav>` has no label. Label it or drop the extra landmark.
-- **Tour id:** `tour-sidebar-nav-lessons` could become `tour-sidebar-nav-lesson-notes`. This is optional, with docs and e2e updated together.
+  - move focus into the drawer when it opens; _done;_
+  - return focus to the menu button after a backdrop tap or route change; _done;_ the page behind is also inert while the drawer is open;
+  - consider a native `<dialog>` drawer to match `DialogShell`. _Not done:_ the owner chose focus handling and an inert page instead.
+- **Landmarks:** the `<aside>` around the `<nav>` has no label. Label it or drop the extra landmark. _Done:_ it is a `<div>`, so the `<nav>` is the one landmark.
+- **Tour id:** `tour-sidebar-nav-lessons` could become `tour-sidebar-nav-lesson-notes`. This is optional, with docs and e2e updated together. _Done._
 - **User Guide wording:** _Done before the PR:_ the guide now says **Create Account**, the item's name, in all 4 places that said **Create User**.
 
 ## 16. Sources

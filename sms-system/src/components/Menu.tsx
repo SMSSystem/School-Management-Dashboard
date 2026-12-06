@@ -4,9 +4,6 @@ import { useAuth } from "@/lib/AuthContext";
 import { useConfirmLeave } from "@/hooks/useNavigationGuard";
 import { getPersistedFilter, setPersistedFilter } from "@/lib/filterPersistence";
 import { prefetchIntent } from "@/routes/lazyPages";
-import { preloadRegisterPages } from "@/routes/lazyPages";
-import { worksOffline } from "@/lib/offline/offlineStart";
-import { useOutboxSender } from "@/hooks/useOutboxSender";
 import AppVersionTag from "@/components/AppVersionTag";
 import { useLessonPlanReviewCount } from "@/hooks/useLessonPlanReviewCount";
 import { useNextStep } from "nextstepjs";
@@ -16,14 +13,13 @@ import {
   ChevronRight,
   Route,
 } from "lucide-react";
-import { menuSections } from "@/lib/sidebarNav";
+import { menuSections, type MenuBadge } from "@/lib/sidebarNav";
 import {
   findActiveSectionTitle,
   groupNeedsAttention,
   isGroupCollapsible,
   visibleItems,
 } from "@/lib/sidebarNavHelpers";
-import { browserOnline } from "@/lib/connectionStatus";
 
 interface MenuProps {
   collapsed?: boolean;
@@ -39,12 +35,26 @@ interface MenuProps {
 // cleared on logout with the other persisted filters). "1" = open, "0" = closed.
 const SIDEBAR_PERSIST_PAGE = "sidebar";
 
-// The items whose collapsed group shows a dot: an incomplete institution profile, and plans waiting for review.
-function attentionFor(profileIncomplete: boolean, reviewCount: number): ReadonlySet<string> {
-  const labels = new Set<string>();
-  if (profileIncomplete) labels.add("Institution Profile");
-  if (reviewCount > 0) labels.add("Lesson Plans");
-  return labels;
+// Class strings the sidebar repeats. Kept whole, so Tailwind finds every class in this file.
+// A sidebar row: the links and the Start Tour button.
+const NAV_ROW =
+  "group flex items-center gap-2.5 rounded-lg motion-safe:transition-colors motion-safe:duration-150 text-[13px] font-medium";
+const NAV_ROW_IDLE =
+  "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100";
+const NAV_ICON =
+  "shrink-0 w-4 h-4 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-105";
+// A group's heading text, with or without a collapse button.
+const GROUP_HEADING_TEXT = "text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-500 dark:text-slate-400";
+// The amber "needs attention" dot.
+const ATTENTION_DOT = "h-2 w-2 rounded-full bg-amber-400";
+
+// The badges flagged now, whose collapsed group shows a dot: an incomplete institution profile, and plans waiting
+// for review.
+function flaggedBadges(profileIncomplete: boolean, reviewCount: number): ReadonlySet<MenuBadge> {
+  const flagged = new Set<MenuBadge>();
+  if (profileIncomplete) flagged.add("profileIncomplete");
+  if (reviewCount > 0) flagged.add("lessonPlanReviews");
+  return flagged;
 }
 
 // The count of plans waiting for review on the Lesson Plans item: a number beside the label, or a dot on the icon when
@@ -55,7 +65,7 @@ function ReviewBadge({ count, collapsed }: { count: number; collapsed: boolean }
     <>
       <span className="sr-only">{` (${count} to review)`}</span>
       {collapsed ? (
-        <span aria-hidden="true" className="absolute ml-4 -mt-4 h-2 w-2 rounded-full bg-amber-400" />
+        <span aria-hidden="true" className={`absolute ml-4 -mt-4 ${ATTENTION_DOT}`} />
       ) : (
         <span
           aria-hidden="true"
@@ -65,6 +75,47 @@ function ReviewBadge({ count, collapsed }: { count: number; collapsed: boolean }
         </span>
       )}
     </>
+  );
+}
+
+// A titled group's heading: a button that opens and closes the group when it has two or more items,
+// otherwise plain text. A closed group's button carries the dot its hidden item would show.
+function GroupHeading({
+  title,
+  collapsible,
+  isOpen,
+  attention,
+  mobile,
+  onToggle,
+}: {
+  title: string;
+  collapsible: boolean;
+  isOpen: boolean;
+  attention: boolean;
+  mobile: boolean;
+  onToggle: () => void;
+}) {
+  if (!collapsible) {
+    return <h2 className={`${GROUP_HEADING_TEXT} mt-4 mb-1 px-2.5`}>{title}</h2>;
+  }
+  return (
+    <h2 className="mt-4 mb-1">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        aria-controls={`sidebar-group-${title.toLowerCase()}`}
+        className={`flex w-full items-center justify-between rounded-md px-2.5 ${GROUP_HEADING_TEXT} hover:text-slate-700 dark:hover:text-slate-300 ${mobile ? "min-h-11" : ""}`}
+      >
+        <span className="flex items-center gap-1.5">
+          {title}
+          {attention && <span role="img" aria-label="Needs attention" className={`${ATTENTION_DOT} shrink-0`} />}
+        </span>
+        <ChevronDown
+          className={`w-3 h-3 shrink-0 motion-safe:transition-transform motion-safe:duration-150 ${isOpen ? "" : "-rotate-90"}`}
+        />
+      </button>
+    </h2>
   );
 }
 
@@ -96,15 +147,6 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
     setPersistedFilter(SIDEBAR_PERSIST_PAGE, title, "1");
   }, [pathname, role]);
 
-  // Staff who can work offline get the register pages' code while online, so a register still opens if the
-  // connection drops before they reach it (routes/lazyPages.ts, preloadRegisterPages).
-  useEffect(() => {
-    if (worksOffline(role) && browserOnline()) preloadRegisterPages();
-  }, [role]);
-
-  // Unsent register saves are sent from any page where the outbox is on (slice C).
-  useOutboxSender();
-
   const { startNextStep } = useNextStep();
   const navigate = useNavigate();
   const confirmLeave = useConfirmLeave();
@@ -114,7 +156,7 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
     !institution.profileComplete;
   // Plans waiting for review (an admin's or a senior teacher's, else 0): a count on the item, and the collapsed group's dot.
   const reviewCount = useLessonPlanReviewCount();
-  const attentionLabels = attentionFor(profileIncomplete, reviewCount);
+  const flagged = flaggedBadges(profileIncomplete, reviewCount);
 
   return (
     <nav
@@ -149,40 +191,18 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
         const slug = section.title.toLowerCase();
         const isOpen = !collapsible || openGroups[section.title];
         const open = collapsed || isOpen;
-        // A collapsed group's header carries the dot its hidden item would show.
-        const attention = !isOpen && groupNeedsAttention(section, role, attentionLabels);
 
         return (
           <div key={section.title || "home"} className="flex flex-col">
-            {section.title && !collapsed && collapsible && (
-              <h2 className="mt-4 mb-1">
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(section.title)}
-                  aria-expanded={isOpen}
-                  aria-controls={`sidebar-group-${slug}`}
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300 ${mobile ? "min-h-11" : ""}`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    {section.title}
-                    {attention && (
-                      <span
-                        role="img"
-                        aria-label="Needs attention"
-                        className="h-2 w-2 rounded-full bg-amber-400 shrink-0"
-                      />
-                    )}
-                  </span>
-                  <ChevronDown
-                    className={`w-3 h-3 shrink-0 motion-safe:transition-transform motion-safe:duration-150 ${isOpen ? "" : "-rotate-90"}`}
-                  />
-                </button>
-              </h2>
-            )}
-            {section.title && !collapsed && !collapsible && (
-              <h2 className="text-[10px] uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400 font-semibold mt-4 mb-1 px-2.5">
-                {section.title}
-              </h2>
+            {section.title && !collapsed && (
+              <GroupHeading
+                title={section.title}
+                collapsible={collapsible}
+                isOpen={isOpen}
+                attention={!isOpen && groupNeedsAttention(section, role, flagged)}
+                mobile={mobile}
+                onToggle={() => toggleGroup(section.title)}
+              />
             )}
             {section.title && collapsed && (
               <div className="my-2 border-t border-slate-200 dark:border-slate-800" />
@@ -196,7 +216,7 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                 return (
                   <NavLink
                     to={item.href}
-                    key={item.label}
+                    key={item.id}
                     id={item.id}
                     end={item.href === "/dashboard"}
                     title={collapsed ? item.label : undefined}
@@ -208,16 +228,14 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                     onBlur={() => prefetchIntent.cancel(item.href)}
                     className={({ isActive }) =>
                       [
-                        "group flex items-center gap-2.5 rounded-lg motion-safe:transition-colors motion-safe:duration-150 text-[13px] font-medium",
+                        NAV_ROW,
                         mobile ? "min-h-11 py-2.5 text-sm" : "py-2",
                         collapsed ? "justify-center px-2" : "px-2.5",
-                        isActive
-                          ? "nav-item-active"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100",
+                        isActive ? "nav-item-active" : NAV_ROW_IDLE,
                       ].join(" ")
                     }
                   >
-                    <Icon className="shrink-0 w-4 h-4 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-105" />
+                    <Icon className={NAV_ICON} />
 
                     {!collapsed && (
                       <span className="truncate leading-none">{item.label}</span>
@@ -228,12 +246,12 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
                       collapsed={collapsed}
                     />
 
-                    {item.href === "/dashboard/institution-profile" &&
-                      profileIncomplete &&
+                    {item.badge === "profileIncomplete" &&
+                      flagged.has("profileIncomplete") &&
                       !collapsed && (
                         <>
                           <span className="sr-only"> (needs attention)</span>
-                          <span aria-hidden="true" className="ml-auto h-2 w-2 rounded-full bg-amber-400 shrink-0" />
+                          <span aria-hidden="true" className={`ml-auto ${ATTENTION_DOT} shrink-0`} />
                         </>
                       )}
                   </NavLink>
@@ -253,9 +271,9 @@ const Menu = ({ collapsed = false, onToggle, mobile = false, onNavigate }: MenuP
           onClick={() => confirmLeave(() => { onNavigate?.(); navigate('/dashboard'); startNextStep(role ?? ''); })}
           title="Start Tour"
           aria-label="Start Tour"
-          className={`group flex items-center gap-2.5 py-2 rounded-lg motion-safe:transition-colors motion-safe:duration-150 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 ${mobile ? "min-h-11" : ""} ${collapsed ? "justify-center px-2" : "px-2.5 w-full"}`}
+          className={`${NAV_ROW} py-2 ${NAV_ROW_IDLE} ${mobile ? "min-h-11" : ""} ${collapsed ? "justify-center px-2" : "px-2.5 w-full"}`}
         >
-          <Route className="shrink-0 w-4 h-4 motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-105" />
+          <Route className={NAV_ICON} />
           {!collapsed && <span className="truncate leading-none">Start Tour</span>}
         </button>
       </div>
