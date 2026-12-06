@@ -97,7 +97,7 @@ Once logged in, the screen is divided into two areas:
 - **Top bar (Navbar):** Displays your name on the right side. Also contains the theme toggle and the sign-out button. For teachers and administrators it also shows any attendance saved on this device but not yet sent ("N unsent"), and, while the device is offline, a **Lock** button.
 - **Version:** The small number at the bottom of the sidebar (for example **v2.39.0**) is the version of the app you are using; it is also on the sign-in screen and under **Settings → About**. Include it when you report a problem.
 
-Navigation is grouped into sections (e.g., **PEOPLE**, **ATTENDANCE**, **TIMETABLE**, **CURRICULUM**, **OUTCOMES**, **REPORTS**, **ADMINISTRATION**, **OTHER**).
+Navigation is grouped by task: **PEOPLE**, **ATTENDANCE**, **TIMETABLE**, **TEACHING**, **ASSESSMENT**, **OUTCOMES**, **CONDUCT**, **REPORTS**, **COLLECTIVES**, **ADMISSIONS**, **ADMINISTRATION**, **SYSTEM** and **OTHER**. You see only the groups and pages your role can use.
 
 ---
 
@@ -183,7 +183,7 @@ You can return to this page at any time to update your details. Changes take eff
 
 New accounts for teachers, students, and parents must be created by an Institution Admin.
 
-1. In the sidebar, click **Create User** (under **PEOPLE**).
+1. In the sidebar, click **Create Account** (under **PEOPLE**).
 2. Select the **Role** for the new user: **Teacher** (Regular or Senior), **Student**, or **Parent**.
 3. Fill in the required fields:
    - All roles: **Full Name**, **Email**, **Password**
@@ -212,7 +212,7 @@ The Teachers list shows all teacher accounts registered to your institution.
 9. Click a teacher's name to open their page, which shows their email, phone, **Gender** (or _Not recorded_), department and homeroom.
 10. **Take a tour** (beside the heading) walks you through the filters, the count line, a row and the **+**. It appears once the list has a row; the Students, Parents and Spectators lists have one too.
 
-**To create a teacher**, use **Create User** (see Section 2.2) rather than the Teachers list directly.
+**To create a teacher**, use **Create Account** (see Section 2.2) rather than the Teachers list directly.
 
 **To edit a teacher's details:**
 
@@ -243,21 +243,21 @@ A deactivated account shows a red **Inactive** badge. Its owner is signed out an
 
 The Students list works identically to the Teachers list, with a **Class** menu (including **No class**) in place of the Subject menu, and a **Gender** menu (**Male**, **Female**, or **Not recorded**).
 
-On the other lists, **Subjects** has a **Teacher** menu (including **No teacher**), **Houses** has a **Class** menu (houses with a student in that class), and **Lessons** has a **Subject** menu next to its search box and a **Sort** menu (**Newest first** or **A–Z**). **Assignments** and **Exams** have a **Subject** menu too when the list holds two or more subjects; on a wider screen, subject chips under the menu do the same job. The first column of **Subjects**, **Classes** and **Houses** is in natural order (1A, 2B, 10A; numbers before letters).
+On the other lists, **Subjects** has a **Teacher** menu (including **No teacher**), **Houses** has a **Class** menu (houses with a student in that class), and **Lesson Notes** has a **Subject** menu next to its search box and a **Sort** menu (**Newest first** or **A–Z**). **Assignments** and **Exams** have a **Subject** menu too when the list holds two or more subjects; on a wider screen, subject chips under the menu do the same job. The first column of **Subjects**, **Classes** and **Houses** is in natural order (1A, 2B, 10A; numbers before letters).
 
 1. In the sidebar, click **Students** (under **PEOPLE**).
 2. Search, edit, or delete student records using the same controls described in Section 2.3.
 
 Deleting a student also removes their attempts, scores and extra-time entries in the online exams of the classes they are in now; the confirmation lists them ("exam attempts", "exam scores", "exam extra time"). The exams themselves stay.
 
-To create a new student account, use **Create User** (see Section 2.2).
+To create a new student account, use **Create Account** (see Section 2.2).
 
 ---
 
 ### 2.5 Managing Parents
 
 1. In the sidebar, click **Parents** (under **PEOPLE**).
-2. Parent records are created via **Create User** (see Section 2.2), where you link the parent to their child's student account.
+2. Parent records are created via **Create Account** (see Section 2.2), where you link the parent to their child's student account.
 3. Edit and delete controls follow the same pattern as Sections 2.3 and 2.4.
 4. The search, the **Gender** and **Signed in** menus, the letter chips, **Clear all filters** and **Take a tour** work as on the Teachers list (Section 2.3), and the table has the same **Gender** column. A parent's gender is optional; set or clear it with the **Gender (optional)** menu when you edit the parent. The Spectators list has the same filters and column, but a spectator's gender can only be chosen when the account is created.
 
@@ -267,7 +267,7 @@ To create a new student account, use **Create User** (see Section 2.2).
 
 Subjects are the academic disciplines taught at your institution (e.g., Mathematics, English, Biology). Each subject has a **Coursework weight** and an **Exam weight**, which determine how final grades are calculated.
 
-1. In the sidebar, click **Subjects** (under **CURRICULUM**).
+1. In the sidebar, click **Subjects** (under **TEACHING**).
 2. Click the **+** button in the top-right corner to add a new subject.
 3. Fill in the **Subject Name**, **Coursework weight (%)**, and **Exam weight (%)**.
    - The two weights must sum to 100.
@@ -285,7 +285,7 @@ Click the round **eye** button on a subject's row to see its description, attend
 
 Departments group subjects and teachers under a head of department (Senior Teacher).
 
-1. In the sidebar, click **Departments** (under **CURRICULUM**).
+1. In the sidebar, click **Departments** (under **COLLECTIVES**).
 2. Click **+** to create a new department. Enter a **Department Name** and optionally assign a **Head Teacher**.
 3. Click **Create**.
 
@@ -299,7 +299,7 @@ Edit and delete controls follow the standard pattern.
 
 Houses are pastoral groups that students can be assigned to. House membership appears on report cards.
 
-1. In the sidebar, click **Houses** (under **CURRICULUM**).
+1. In the sidebar, click **Houses** (under **COLLECTIVES**).
 2. Click **+** to create a new house. Enter a **House Name** and optional additional details.
 3. Click **Create**.
 4. The list shows each house's **Class** column (the classes its students are in, for example _1A, 1B +2_; hover for the full list) and its **Students** count. Deactivated students are not counted.
@@ -311,7 +311,7 @@ Houses are pastoral groups that students can be assigned to. House membership ap
 
 Classes are the teaching groups that students are enrolled in and teachers are assigned to.
 
-1. In the sidebar, click **Classes** (under **CURRICULUM**).
+1. In the sidebar, click **Classes** (under **COLLECTIVES**).
 2. Click **+** to create a new class. Enter the **Class Name** and assign a **Teacher** and any **Students**.
 3. Click **Create**.
 
@@ -327,7 +327,7 @@ To see a class at a glance, click the round **eye** button on its row. The class
 
 Terms define the academic periods used for attendance, results, and report cards.
 
-1. In the sidebar, click **Terms** (under **TIMETABLE**).
+1. In the sidebar, click **Terms** (under **ADMINISTRATION**).
 2. Click **+** to add a new term. Enter the **Term Name**, **Start Date**, and **End Date**.
 3. Click **Create**.
 
@@ -382,7 +382,7 @@ New to the page? **Take a tour** (beside the heading) walks you through it; it a
 
 #### Lesson Notes
 
-Lesson Notes are the teaching material (a file and/or links) that teachers share with a class. In the sidebar, click **Lessons**; the page is titled **Lesson Notes**. As an Institution Administrator you see every note in the institution and can create, edit or delete any of them.
+Lesson Notes are the teaching material (a file and/or links) that teachers share with a class. In the sidebar, click **Lesson Notes** (under **TEACHING**). As an Institution Administrator you see every note in the institution and can create, edit or delete any of them.
 
 1. Click **+**, enter a name, and optionally tick the subjects (up to 5) and the classes (up to 20).
 2. Optionally add **up to 12 files** (5 MB each, 15 MB in total) and up to 10 links. A bar shows how much of the 15 MB you have used. If you choose more than fit, the form adds what it can and names the files it left out. Anyone opening a link from a note first sees a **You're leaving** check with the full address; **Continue to site** opens it in a new tab, **Go back** stays.
@@ -396,7 +396,7 @@ Only the 100 most recently created notes are listed (editing a note does not mov
 
 ### 2.13a Lesson Plans
 
-In the sidebar, under **CURRICULUM**, click **Lesson Plans**. A lesson plan is your roadmap for one lesson (one or more periods): what students will learn, the key concepts, the activities with their minutes, the resources and web links, how learning will be checked, how the lesson adapts for different learners, homework and notes.
+In the sidebar, under **TEACHING**, click **Lesson Plans**. A lesson plan is your roadmap for one lesson (one or more periods): what students will learn, the key concepts, the activities with their minutes, the resources and web links, how learning will be checked, how the lesson adapts for different learners, homework and notes.
 
 - **New plan** opens the editor. Choose the subject, the classes (up to 5) and the term (or time block), and add the lesson dates (up to 10); the week of the term is worked out for you. At least one learning objective is needed.
 - **Save draft** keeps it as a draft. As an administrator, **Save and mark ready** finishes your own plan; it needs no review.
@@ -415,7 +415,7 @@ In the sidebar, under **CURRICULUM**, click **Lesson Plans**. A lesson plan is y
 
 Exams are scheduled assessments visible to students, parents, and all teacher roles.
 
-1. In the sidebar, click **Exams** (under **TIMETABLE**).
+1. In the sidebar, click **Exams** (under **ASSESSMENT**).
 2. Click **+** to add a new exam. Enter the term, subject, class, date, and any additional details. You can also give the exam a **title**, a **type** (Quiz, Test, Exam, End of term Exam, End of year Exam, Mock Exam, Open Book or Other) and a **category** (Multiple Choice is the only one that can be chosen for now; the others are shown as "coming soon"). For Multiple Choice, choose the **answer mode**: Single-answer, Multiple-answer or Both.
 3. Click **Create**.
 
@@ -461,7 +461,7 @@ The list shows each exam's title, class, type, teacher, date and, for online exa
 
 Assignments are coursework tasks due by a specific date, visible to students and parents.
 
-1. In the sidebar, click **Assignments** (under **TIMETABLE**).
+1. In the sidebar, click **Assignments** (under **ASSESSMENT**).
 2. Click **+** to add a new assignment. Enter the subject, class, due date, and description.
 3. Click **Create**.
 
@@ -469,7 +469,7 @@ Assignments are coursework tasks due by a specific date, visible to students and
 
 > **Deleting an assignment** also deletes every student's submission for it, with each attempt and file. The dialog says how many. Grades already given stay in Results, the gradebook and report cards.
 
-**Rubrics.** Click **Rubrics** (under **TIMETABLE**) to see your school's shared rubrics. Any teacher can type a rubric with **+** or edit one's criteria. A rubric is shared, so editing its criteria changes every assignment using it that hasn't been graded yet; graded ones keep the criteria they were graded with. The Edit form says so when you change them. Click **Take a tour** for a short guide to the page.
+**Rubrics.** Click **Rubrics** (under **ASSESSMENT**) to see your school's shared rubrics. Any teacher can type a rubric with **+** or edit one's criteria. A rubric is shared, so editing its criteria changes every assignment using it that hasn't been graded yet; graded ones keep the criteria they were graded with. The Edit form says so when you change them. Click **Take a tour** for a short guide to the page.
 
 - **Finding a rubric.** Search by title or description, or choose a type: Grid, Grid + file or File only.
 
@@ -512,7 +512,7 @@ To update a score, click the pencil icon on the result's row.
 
 Feedback comments allow teachers to record a conduct grade and a comment for each student in each subject, per term. These comments appear on the report card.
 
-1. In the sidebar, click **Feedback** (under **OUTCOMES**).
+1. In the sidebar, click **Feedback** (under **CONDUCT**).
 2. You can view all feedback comments submitted by teachers across your institution. Each row shows the student, class, subject, term, teacher, conduct grade and the comment. The comment is built from the comment numbers chosen in the Gradebook or the feedback form, and reads "he/she" because the record does not store a gender.
 3. To add or update a feedback comment:
    - Click **+** or the edit icon.
@@ -631,7 +631,7 @@ These tools are for maintenance tasks and are not part of daily workflow.
 
 If attendance summary data is out of sync (e.g., after bulk edits), use this tool to recompute it.
 
-1. In the sidebar, click **Rebuild Summaries** (under **ADMINISTRATION**).
+1. In the sidebar, click **Rebuild Summaries** (under **SYSTEM**).
 2. Select the **Class** and **Term** to rebuild.
 3. Click **Rebuild**. The system recomputes all summary records for that class and term from the raw attendance documents.
 
@@ -736,7 +736,7 @@ The Teachers and Parents lists are not shown to teachers; opening their address 
 
 #### Lesson Notes
 
-Share teaching material with your classes. In the sidebar, click **Lessons** (the page is titled **Lesson Notes**).
+Share teaching material with your classes. In the sidebar, click **Lesson Notes** (under **TEACHING**).
 
 1. Click **+**, enter a name, and tick one or more of the subjects (up to 5) and classes you teach (ticking subjects narrows the class list to the classes where you teach any of them).
 2. Optionally add **up to 12 files** (5 MB each, 15 MB in total) and up to 10 links, then click **Create**. A bar shows how much of the 15 MB you have used.
@@ -748,7 +748,7 @@ You see your own notes. A Senior Teacher also sees the notes of Regular Teachers
 
 ### 3.4a Lesson Plans
 
-In the sidebar, under **CURRICULUM**, click **Lesson Plans** and then **New plan**. Fill in the subject, your classes (up to 5), the term and the lesson dates (up to 10), at least one learning objective, and whichever other sections help: key concepts, prior knowledge, activities with their minutes, materials and web links, assessment, differentiation, homework and notes.
+In the sidebar, under **TEACHING**, click **Lesson Plans** and then **New plan**. Fill in the subject, your classes (up to 5), the term and the lesson dates (up to 10), at least one learning objective, and whichever other sections help: key concepts, prior knowledge, activities with their minutes, materials and web links, assessment, differentiation, homework and notes.
 
 - **Save draft** to keep working on it; **Save and submit for review** sends it to your head of department or an administrator (a senior teacher's own plans go to an administrator). A submitted plan is locked; **Withdraw** takes it back to a draft before it is reviewed. A returned plan shows the reviewer's comment, and you can edit and submit it again.
 - Your typing is kept on this tab if the page reloads or locks while offline. Saving needs the internet.
@@ -767,13 +767,13 @@ You can create and manage exams and assignments for your classes. Students and p
 
 **Exams:**
 
-1. Click **Exams** (under **TIMETABLE**).
+1. Click **Exams** (under **ASSESSMENT**).
 2. Click **+** to schedule a new exam. Fill in the subject, class, and date. A title, a type and a category are optional (see section 2.14), and **Online exam** prepares an exam for students to sit in the app.
 3. Click **Create**.
 
 **Assignments:**
 
-1. Click **Assignments** (under **TIMETABLE**).
+1. Click **Assignments** (under **ASSESSMENT**).
 2. Click **+** to add a new assignment. Fill in the subject, class, due date, and description.
 3. Click **Create**.
 
@@ -801,7 +801,7 @@ To correct an error, click the pencil icon on the result's row.
 
 Feedback comments must be submitted for each student you teach, for each term, before report cards are generated.
 
-1. In the sidebar, click **Feedback** (under **OUTCOMES**).
+1. In the sidebar, click **Feedback** (under **CONDUCT**).
 2. Click **+** to add a new comment, or click the pencil icon to edit an existing one.
 3. Select the **Student**, **Subject**, and **Term**.
 4. Choose a **Conduct Grade** from the dropdown:
@@ -891,9 +891,9 @@ Your home dashboard shows:
 
 ---
 
-#### Lessons
+#### Lesson Notes
 
-In the sidebar, click **Lessons** (or use **View My Lessons** on your dashboard) to see the notes your teachers have shared with your class. Notes are read-only, and you see the notes shared with any class you are in (your own class and any additional class).
+In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **View Lesson Notes** on your dashboard, to see the notes your teachers have shared with your class. Notes are read-only, and you see the notes shared with any class you are in (your own class and any additional class).
 
 On a phone each note is a card showing its subject, class, teacher, and whether it has a file or links; tap a card to open it. Open notes slide up from the bottom of the screen with large **Download** and link buttons; swipe the note's handle down or tap the **X** to close it. Use the **search box** to find a note by name, and the **Subject** menu to show one subject at a time (pick **All subjects** to clear it; on a wider screen, subject chips do the same).
 
@@ -912,8 +912,8 @@ On a phone each note is a card showing its subject, class, teacher, and whether 
 
 You can view the assignments for your class.
 
-1. Click **Assignments** (under **TIMETABLE**) to see all assignments and their due dates. On a phone each assignment is a card with a coloured due-date label (red when overdue, amber when due within three days).
-2. Click **Exams** (under **TIMETABLE**) to see the exams of your classes: the date, the time allowed, a status (_Scheduled_, _Open now_, _In progress_, _Submitted_, _Result released_, _Missed_ or _Closed_) and, once your teacher has released it, your score.
+1. Click **Assignments** (under **ASSESSMENT**) to see all assignments and their due dates. On a phone each assignment is a card with a coloured due-date label (red when overdue, amber when due within three days).
+2. Click **Exams** (under **ASSESSMENT**) to see the exams of your classes: the date, the time allowed, a status (_Scheduled_, _Open now_, _In progress_, _Submitted_, _Result released_, _Missed_ or _Closed_) and, once your teacher has released it, your score.
 
 These lists are read-only. Contact your teacher if details appear incorrect.
 
@@ -989,9 +989,9 @@ If more than one child is linked to your account, a **Showing** row with each ch
 
 ---
 
-#### Lessons
+#### Lesson Notes
 
-In the sidebar, click **Lessons** (or use **View Lessons** on your dashboard) to see the notes teachers have shared with your children's classes. Open a note to read its links and download its file. Notes are read-only. Opening a link first shows a **You're leaving** check with the full address: teachers add these links, and the app doesn't check what's on them.
+In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **View Lesson Notes** on your dashboard, to see the notes teachers have shared with your children's classes. Open a note to read its links and download its file. Notes are read-only. Opening a link first shows a **You're leaving** check with the full address: teachers add these links, and the app doesn't check what's on them.
 
 ---
 
@@ -1008,8 +1008,8 @@ In the sidebar, click **Lessons** (or use **View Lessons** on your dashboard) to
 
 You can view upcoming exams and assignments for your child's classes.
 
-1. Click **Exams** (under **TIMETABLE**) to see the exams of your children's classes. Each row names the child, the date and time allowed, and a status (_Scheduled_, _Open_ or _Closed_). Once the teacher has released a child's score it appears in the **Result** column.
-2. Click **Assignments** (under **TIMETABLE**) to see coursework tasks and their due dates.
+1. Click **Exams** (under **ASSESSMENT**) to see the exams of your children's classes. Each row names the child, the date and time allowed, and a status (_Scheduled_, _Open_ or _Closed_). Once the teacher has released a child's score it appears in the **Result** column.
+2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates.
 
 These lists are read-only. A parent cannot sit the exam or see its questions.
 

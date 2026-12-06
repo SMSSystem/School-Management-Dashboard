@@ -58,17 +58,26 @@ test.describe('desktop', () => {
     await test.step('items sit in the new groups', async () => {
       await expect(group(page, 'reports').getByRole('link', { name: 'Report Cards', exact: true })).toBeVisible();
       await expect(group(page, 'reports').getByRole('link', { name: 'Report Builder', exact: true })).toBeVisible();
-      for (const name of ['Registrations', 'Audit Log', 'Rebuild Summaries', 'Import Data']) {
+      for (const name of ['Academic Calendar', 'Terms', 'Audit Log']) {
         await expect(group(page, 'administration').getByRole('link', { name, exact: true }), name).toBeVisible();
       }
-      await expect(group(page, 'timetable').getByRole('link', { name: 'Rubrics', exact: true })).toBeVisible();
+      for (const name of ['Subjects', 'Lesson Plans', 'Lesson Notes']) {
+        await expect(group(page, 'teaching').getByRole('link', { name, exact: true }), name).toBeVisible();
+      }
+      await expect(group(page, 'assessment').getByRole('link', { name: 'Rubrics', exact: true })).toBeVisible();
+      await expect(group(page, 'conduct').getByRole('link', { name: 'Feedback', exact: true })).toBeVisible();
+      await expect(group(page, 'collectives').getByRole('link', { name: 'Houses', exact: true })).toBeVisible();
+      await expect(group(page, 'admissions').getByRole('link', { name: 'Registrations', exact: true })).toBeVisible();
+      await expect(group(page, 'system').getByRole('link', { name: 'Import Data', exact: true })).toBeVisible();
       // And no longer where they used to be.
-      await expect(group(page, 'outcomes').getByRole('link', { name: 'Report Cards', exact: true })).toHaveCount(0);
-      await expect(group(page, 'attendance').getByRole('link', { name: 'Audit Log', exact: true })).toHaveCount(0);
+      await expect(group(page, 'timetable').getByRole('link', { name: 'Terms', exact: true })).toHaveCount(0);
+      await expect(group(page, 'outcomes').getByRole('link', { name: 'Feedback', exact: true })).toHaveCount(0);
+      await expect(group(page, 'administration').getByRole('link', { name: 'Import Data', exact: true })).toHaveCount(0);
     });
 
     await test.step('every group starts open', async () => {
-      for (const slug of ['people', 'curriculum', 'timetable', 'outcomes', 'reports', 'attendance', 'administration', 'other']) {
+      // TIMETABLE and ADMISSIONS hold one item each, so they have no toggle.
+      for (const slug of ['people', 'attendance', 'teaching', 'assessment', 'outcomes', 'conduct', 'reports', 'collectives', 'administration', 'system', 'other']) {
         await expect(toggle(page, slug), slug).toHaveAttribute('aria-expanded', 'true');
       }
     });
@@ -78,7 +87,7 @@ test.describe('desktop', () => {
       await expect(toggle(page, 'people')).toHaveAttribute('aria-expanded', 'false');
       await expect(group(page, 'people')).toBeHidden();
       await expect(link(page, 'Teachers')).toBeHidden();
-      await expect(toggle(page, 'curriculum')).toHaveAttribute('aria-expanded', 'true'); // others untouched
+      await expect(toggle(page, 'collectives')).toHaveAttribute('aria-expanded', 'true'); // others untouched
 
       await page.reload();
       await expect(toggle(page, 'people')).toHaveAttribute('aria-expanded', 'false');
@@ -92,24 +101,24 @@ test.describe('desktop', () => {
     });
 
     await test.step('going to a route inside a collapsed group re-opens it, and collapsing it again sticks', async () => {
-      await toggle(page, 'curriculum').click();
+      await toggle(page, 'collectives').click();
       await expect(link(page, 'Classes')).toBeHidden();
 
       await page.goto('/dashboard/list/classes');
-      await expect(toggle(page, 'curriculum')).toHaveAttribute('aria-expanded', 'true');
+      await expect(toggle(page, 'collectives')).toHaveAttribute('aria-expanded', 'true');
       await expect(link(page, 'Classes')).toBeVisible();
 
-      await toggle(page, 'curriculum').click();
-      await expect(toggle(page, 'curriculum')).toHaveAttribute('aria-expanded', 'false');
+      await toggle(page, 'collectives').click();
+      await expect(toggle(page, 'collectives')).toHaveAttribute('aria-expanded', 'false');
       await page.waitForTimeout(500); // no delayed re-open from the navigation nudge
-      await expect(toggle(page, 'curriculum')).toHaveAttribute('aria-expanded', 'false');
+      await expect(toggle(page, 'collectives')).toHaveAttribute('aria-expanded', 'false');
     });
 
     await test.step('icon-only mode still shows every icon, including a collapsed group', async () => {
       await toggle(page, 'people').click(); // collapsed group
       await page.locator('#tour-sidebar-collapse-toggle').click();
       await expect(sidebar(page).locator('a[title="Teachers"]')).toBeVisible();
-      await expect(sidebar(page).locator('a[title="Classes"]')).toBeVisible(); // CURRICULUM is collapsed too
+      await expect(sidebar(page).locator('a[title="Classes"]')).toBeVisible(); // COLLECTIVES is collapsed too
       await expect(sidebar(page).locator('a[title="Audit Log"]')).toBeVisible();
       await page.locator('#tour-sidebar-collapse-toggle').click(); // restore for later runs
       await expect(toggle(page, 'people')).toHaveAttribute('aria-expanded', 'false');
@@ -118,7 +127,7 @@ test.describe('desktop', () => {
     await test.step('signing out and back in resets every group to open', async () => {
       await logout(page);
       await loginAs(page, 'admin');
-      for (const slug of ['people', 'curriculum']) {
+      for (const slug of ['people', 'collectives']) {
         await expect(toggle(page, slug), slug).toHaveAttribute('aria-expanded', 'true');
       }
     });
@@ -130,7 +139,8 @@ test.describe('desktop', () => {
     await forceLiveData(context);
     await loginAs(page, 'admin');
 
-    const itemDot = link(page, 'Institution Profile').locator('span.bg-amber-400');
+    // By id: while the dot shows, the link's name gains "(needs attention)".
+    const itemDot = sidebar(page).locator('#tour-sidebar-nav-institution-profile span.bg-amber-400');
     test.skip((await itemDot.count()) === 0, 'The QA institution profile is complete, so there is no dot to move.');
 
     await expect(toggle(page, 'other').getByLabel('Needs attention')).toHaveCount(0); // open: dot is on the item
@@ -148,14 +158,17 @@ test.describe('desktop', () => {
     await forceLiveData(context);
     await loginAs(page, 'teacher');
 
-    await expect(toggle(page, 'administration')).toHaveCount(0);
-    await expect(group(page, 'administration').getByRole('link', { name: 'Import Data', exact: true })).toBeVisible();
+    await expect(group(page, 'administration')).toHaveCount(0);
+    await expect(toggle(page, 'system')).toHaveCount(0);
+    await expect(group(page, 'system').getByRole('link', { name: 'Import Data', exact: true })).toBeVisible();
     await expect(toggle(page, 'people')).toHaveCount(0);
     await expect(group(page, 'people').getByRole('link', { name: 'Students', exact: true })).toBeVisible();
-    // Groups with several items still collapse. CURRICULUM has two for a teacher since Lesson Plans (Classes, Lesson Plans).
-    await expect(toggle(page, 'timetable')).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggle(page, 'curriculum')).toHaveAttribute('aria-expanded', 'true');
-    await expect(group(page, 'curriculum').getByRole('link', { name: 'Lesson Plans', exact: true })).toBeVisible();
+    await expect(toggle(page, 'timetable')).toHaveCount(0);
+    await expect(toggle(page, 'collectives')).toHaveCount(0);
+    // Groups with several items still collapse: TEACHING holds Lesson Plans and Lesson Notes for a teacher.
+    await expect(toggle(page, 'teaching')).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle(page, 'assessment')).toHaveAttribute('aria-expanded', 'true');
+    await expect(group(page, 'teaching').getByRole('link', { name: 'Lesson Plans', exact: true })).toBeVisible();
 
     await signOutQuietly(page);
   });
@@ -172,17 +185,17 @@ test.describe('desktop', () => {
     await signOutQuietly(page);
   });
 
-  test('parent: REPORTS and OUTCOMES hold the right pages', async ({ page, context }) => {
+  test('parent: REPORTS, OUTCOMES and CONDUCT hold the right pages', async ({ page, context }) => {
     await forceLiveData(context);
     await loginAs(page, 'parent');
 
     for (const name of ['Report Cards', 'Progress Reports']) {
       await expect(group(page, 'reports').getByRole('link', { name, exact: true }), name).toBeVisible();
     }
-    for (const name of ['Results', 'Disciplinary Action']) {
-      await expect(group(page, 'outcomes').getByRole('link', { name, exact: true }), name).toBeVisible();
-    }
-    await expect(group(page, 'outcomes').getByRole('link', { name: 'Report Cards', exact: true })).toHaveCount(0);
+    await expect(group(page, 'outcomes').getByRole('link', { name: 'Results', exact: true })).toBeVisible();
+    await expect(group(page, 'conduct').getByRole('link', { name: 'Disciplinary Action', exact: true })).toBeVisible();
+    await expect(group(page, 'outcomes').getByRole('link', { name: 'Disciplinary Action', exact: true })).toHaveCount(0);
+    await expect(group(page, 'teaching').getByRole('link', { name: 'Lesson Notes', exact: true })).toBeVisible();
 
     await signOutQuietly(page);
   });

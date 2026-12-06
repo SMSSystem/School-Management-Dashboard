@@ -223,7 +223,7 @@ test('lesson_note_edit: a teacher creating a lesson note logs an entry', async (
 
   try {
     await loginAs(page, 'teacher');
-    await page.getByRole('link', { name: 'Lessons', exact: true }).click();
+    await page.getByRole('link', { name: 'Lesson Notes', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Lesson Notes', level: 1 })).toBeVisible();
     await page.getByRole('button', { name: 'Add new lesson note' }).click();
     await page.locator('input[name="name"]').fill(name);

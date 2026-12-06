@@ -110,10 +110,11 @@ describe("batch B: list and detail pages", () => {
     );
   });
 
-  it("lesson notes page: the staff heading for a spectator, with no write control", () => {
+  it("lesson notes page: the one Lesson Notes heading for a spectator too, with no write control", () => {
     expect(flat(lessonNotesPage)).toContain(
-      flat('isStaff || role === "spectator" ? "Lesson Notes"'),
+      flat('<h1 className="text-lg font-semibold">Lesson Notes</h1>'),
     );
+    expect(lessonNotesPage).not.toMatch(/"My Lessons"|"Lessons"/);
     expect(lessonNotesPage).toContain(
       '{isStaff && <FormModal table="lesson_note" type="create" />}',
     );
