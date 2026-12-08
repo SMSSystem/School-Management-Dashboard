@@ -55,6 +55,8 @@ const ExamPaperPage = () => {
     hasPaper: !!paper,
     paperKeyRevision: paper?.keyRevision,
     examKeyRevision: exam.keyRevision ?? 1,
+    autoGradeKeyRevision:
+      grade?.method === "auto" ? grade.keyRevision : undefined,
     finalized: exam.status === "finalized",
     papersKept: exam.papersKept === true,
     hasGrade: !!grade,

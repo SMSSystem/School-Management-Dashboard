@@ -69,8 +69,10 @@ export function paperFields(p: {
   let partialMarks = false;
   for (const q of p.questions.slice(0, EXAM_LIMITS.maxQuestions)) {
     const chosen = p.answers?.[q.id];
-    if (Array.isArray(chosen) && chosen.length > 0)
-      answers[q.id] = chosen.filter((id) => typeof id === "string");
+    // Only the question's own option ids, once each: the attempt rule cannot bound the strings a student writes,
+    // and the paper is kept for good (scoring ignores anything else too).
+    const kept = Array.isArray(chosen) ? [...new Set(validIds(q, chosen))] : [];
+    if (kept.length > 0) answers[q.id] = kept;
     const outcome = questionOutcome(
       q,
       chosen,
@@ -230,15 +232,24 @@ export function paperNotice(p: {
   hasPaper: boolean;
   paperKeyRevision?: number;
   examKeyRevision: number;
+  /** The key revision of an automatic score; a teacher's score does not follow the key. */
+  autoGradeKeyRevision?: number;
   finalized: boolean;
   papersKept: boolean;
   hasGrade: boolean;
   attempt: { status: "in_progress" | "submitted" } | null;
 }): { text: string; showQuestions: boolean; showAnswers: boolean } | null {
   if (p.hasPaper) {
-    return (p.paperKeyRevision ?? 0) < p.examKeyRevision
+    if ((p.paperKeyRevision ?? 0) < p.examKeyRevision)
+      return {
+        text: "These answers were marked with an earlier answer key. Grade now brings them up to date.",
+        showQuestions: true,
+        showAnswers: true,
+      };
+    // The paper is on the new key but the automatic score is not yet, so the points shown may not add up to it.
+    return (p.autoGradeKeyRevision ?? p.examKeyRevision) < p.examKeyRevision
       ? {
-          text: "These answers were marked with an earlier answer key. Grade now brings them up to date.",
+          text: "The score was worked out with an earlier answer key, so the points below may not add up to it. Grade now brings it up to date.",
           showQuestions: true,
           showAnswers: true,
         }

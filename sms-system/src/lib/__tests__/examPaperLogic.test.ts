@@ -146,6 +146,23 @@ describe("paperFields", () => {
     });
     expect(plain.partialMarks).toBe(false);
   });
+
+  it("keeps only the question's own option ids, once each, so junk a student wrote is not kept", () => {
+    const junk = "x".repeat(10_000);
+    const kept = paperFields({
+      institutionId: "inst",
+      student: { studentId: "s1", studentName: "Ann", classId: "c1" },
+      answers: { q1: [junk], q2: ["a", "a", junk, "b"] },
+      questions,
+      key: { q1: ["b"], q2: ["a", "b"] },
+      scoringMode: "partial",
+      keyRevision: 1,
+      writerUid: "t",
+      serverTime: "NOW",
+    });
+    expect(kept.answers).toEqual({ q2: ["a", "b"] });
+    expect(kept.results).toMatchObject({ q1: "unanswered", q2: "correct" });
+  });
 });
 
 describe("the summary line", () => {
@@ -271,6 +288,25 @@ describe("the header and notices of the staff paper", () => {
     expect(
       paperNotice({ ...base, hasPaper: true, paperKeyRevision: 1 })?.text,
     ).toContain("earlier answer key");
+  });
+
+  it("flags an automatic score still on an older key, but not a teacher's score", () => {
+    expect(
+      paperNotice({
+        ...base,
+        hasPaper: true,
+        paperKeyRevision: 2,
+        autoGradeKeyRevision: 1,
+      })?.text,
+    ).toContain("may not add up");
+    expect(
+      paperNotice({
+        ...base,
+        hasPaper: true,
+        paperKeyRevision: 2,
+        autoGradeKeyRevision: undefined,
+      }),
+    ).toBeNull();
   });
 
   it("explains a missing paper", () => {

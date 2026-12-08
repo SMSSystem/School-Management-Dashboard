@@ -89,7 +89,7 @@ export default function ResultsTable({
       <a
         href={href}
         className={`${btn} inline-flex items-center`}
-        aria-label={`View the paper of ${r.name}`}
+        aria-label={`View paper of ${r.name}`}
         onClick={(e) => {
           if (!onPaper || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
           e.preventDefault();

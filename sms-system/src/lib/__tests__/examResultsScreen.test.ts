@@ -140,7 +140,7 @@ describe('ResultsTable', () => {
     const href = () => '/dashboard/list/exams/e1/results/s1';
     const spectator = table([row()], { canChange: false, paperHref: href });
     expect(spectator).toContain('href="/dashboard/list/exams/e1/results/s1"');
-    expect(spectator).toContain('aria-label="View the paper of Ann Lee"');
+    expect(spectator).toContain('aria-label="View paper of Ann Lee"');
     expect(spectator).not.toContain('<button');
     expect(table([row()], { paperHref: () => null })).not.toContain('View paper');
     expect(table([row()])).not.toContain('View paper');

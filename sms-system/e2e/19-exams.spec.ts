@@ -162,7 +162,7 @@ test('the teacher closes the exam, it is graded and released, and the student an
   const paper = await subDoc(state.examId, 'papers', state.studentUid);
   expect(paper, 'the paper is saved with the grade').toMatchObject({ studentId: state.studentUid, keyRevision: 1 });
   expect(Object.values(paper!.results as Record<string, string>).length, 'one result per question').toBeGreaterThan(0);
-  await page.getByRole('link', { name: /^View the paper of / }).first().click();
+  await page.getByRole('link', { name: /^View paper of / }).first().click();
   await expect(page).toHaveURL(new RegExp(`/exams/${state.examId}/results/${state.studentUid}$`));
   await expect(page.getByRole('heading', { name: 'Question 1' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Chosen').first()).toBeVisible();
