@@ -236,6 +236,7 @@ describe('spectator rules: pinned read access (spec section 3.3)', () => {
     `${INST}/exams/{examId}/attempts/{studentUid}`,
     `${INST}/exams/{examId}/grades/{studentUid}`,
     `${INST}/exams/{examId}/accommodations/{studentUid}`,
+    `${INST}/exams/{examId}/papers/{studentUid}`,
   ];
 
   for (const p of paths) {
@@ -254,8 +255,8 @@ describe('spectator rules: pinned read access (spec section 3.3)', () => {
     expect(callsAny(rule!.expr, realTainted)).toBe(true);
   });
 
-  it('pins 34 read paths', () => {
-    expect(paths.length + 1).toBe(34);
+  it('pins 35 read paths', () => {
+    expect(paths.length + 1).toBe(35);
   });
 
   it('still finds the real rules (guards the parser itself)', () => {
