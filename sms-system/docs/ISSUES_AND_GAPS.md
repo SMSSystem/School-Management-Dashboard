@@ -1444,6 +1444,16 @@ See [`LESSON_PLANS_FEATURE_SPEC.md`](miscellaneous-specs/LESSON_PLANS_FEATURE_SP
 - **Linked lesson notes and rubrics open their lists, not the record.** Neither list opens one record from the address yet (BACKLOG).
 - **The mobile app has no lesson plans** (staff-only feature; the mobile app is for students and parents).
 
+## 🟡 Online exam papers — accepted gaps
+
+See [`EXAM_PAPER_REVIEW_SPEC.md`](miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md).
+
+- **Exams finalized before papers were kept have none.** Finalize used to delete the attempts, the only copy of the chosen options, so those papers can't be recovered. View paper says so.
+- **Students don't see their papers yet.** The student review, its rules and the review setting come in a later pull request; parents see the score only, by design.
+- **No PDF yet.** The one-student and class PDFs come in a later pull request.
+- **Deleting a student finds papers only in the exams of their current classes**, the same limit as their attempts and scores.
+- **A grading run on an older app version writes no papers.** The results screen fills them in when staff who manage the exam open it after the exam closes, and Finalize writes any still missing; an older app can't finalize.
+
 ## 🟡 Rubric files — accepted gaps
 
 See [`RUBRICS_UPLOAD_SPEC.md`](miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md).

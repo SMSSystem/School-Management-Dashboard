@@ -113,6 +113,7 @@ We keep information only as long as necessary for the purposes above (fifth stan
 | Applications that are not accepted | **[CONFIRM: e.g., 12 months]** after the decision |
 | Behaviour records | **[CONFIRM: X years]** after the student leaves |
 | Audit and activity records | **[CONFIRM: X years]**, then deleted or anonymised |
+| Online exam papers (each question's chosen options and whether they were correct) | Kept as long as the exam record exists; deleted with the exam, the student's account or the institution |
 | Exam activity record (page left, copy/print, fullscreen) | The attempt's record is deleted when the exam is finalized; the summary kept on the score (at most 50 timed entries) is kept as long as the score is, **[CONFIRM: X years]** |
 | Submitted work (assignments) | Until the institution's retention date, then deleted |
 | Email delivery records at our email providers | Held briefly by EmailJS and SMTP2GO **[CONFIRM: exact periods with the providers]** |

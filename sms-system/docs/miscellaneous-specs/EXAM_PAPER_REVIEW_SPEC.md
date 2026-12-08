@@ -1,6 +1,6 @@
 # Online Exam Paper Review: Spec
 
-> **Status (2026-12-08): spec only, nothing built.** The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
+> **Status (2026-12-08): PR A built** (papers kept at grading and Finalize, the key lock, the staff paper view; section 13 item 1); PRs B and C not started. The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
 > **Base:** app v2.82.1. Where this spec says "today", it means the app as of that version.
 > **Extends:** [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) (online multiple-choice exams) and [EXAM_IMAGES_AND_INTEGRITY_SPEC.md](EXAM_IMAGES_AND_INTEGRITY_SPEC.md) (pictures, activity log). It changes two of that spec's decisions (§3 rows 9 and 12); section 12 lists the edits.
 
