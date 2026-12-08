@@ -4,11 +4,11 @@ import { DAILY_READ_LIMIT, DAILY_WRITE_LIMIT, EXAM_DAILY_DOWNLOAD_MB, EXAM_DAILY
 // The write estimate on the exam form (EXAMS_FEATURE_SPEC.md §9).
 
 describe('estimateExamWrites', () => {
-  it('counts a start, the checkpoints, a submit, a grade and a result per student', () => {
+  it('counts a start, the checkpoints, a submit, a grade, a paper and a result per student', () => {
     // 45 minutes at a checkpoint every 10: 4 checkpoints.
     const b = estimateExamWrites({ students: 30, durationMinutes: 45, checkpointMinutes: 10, releaseMode: 'auto' });
-    expect(b.writesPerStudent).toBe(1 + 4 + 1 + 1 + 1);
-    expect(b.writes).toBe(30 * 8 + 6);
+    expect(b.writesPerStudent).toBe(1 + 4 + 1 + 1 + 1 + 1);
+    expect(b.writes).toBe(30 * 9 + 6);
     expect(b.deletes).toBe(30);
     expect(b.reads).toBe(30 * 25 + 10);
   });
@@ -43,15 +43,15 @@ describe('estimateExamWrites', () => {
 
   it('shows the share for the three-student sitting of the form’s note', () => {
     const b = estimateExamWrites({ students: 3, durationMinutes: 45, checkpointMinutes: 10, releaseMode: 'auto' });
-    expect(b.writes).toBe(30);
+    expect(b.writes).toBe(33);
     expect(b.percentOfDailyWrites).toBe(0.3);
   });
 
   it('copes with no students and with odd inputs', () => {
     expect(estimateExamWrites({ students: 0, durationMinutes: 45, checkpointMinutes: 10, releaseMode: 'auto' }).writes).toBe(6);
     expect(estimateExamWrites({ students: -4, durationMinutes: 45, checkpointMinutes: 10, releaseMode: 'auto' }).deletes).toBe(0);
-    expect(estimateExamWrites({ students: 5, durationMinutes: 45, checkpointMinutes: 0, releaseMode: 'auto' }).writesPerStudent).toBe(4);
-    expect(estimateExamWrites({ students: 5, durationMinutes: -10, checkpointMinutes: 10, releaseMode: 'auto' }).writesPerStudent).toBe(4);
+    expect(estimateExamWrites({ students: 5, durationMinutes: 45, checkpointMinutes: 0, releaseMode: 'auto' }).writesPerStudent).toBe(5);
+    expect(estimateExamWrites({ students: 5, durationMinutes: -10, checkpointMinutes: 10, releaseMode: 'auto' }).writesPerStudent).toBe(5);
   });
 });
 

@@ -269,9 +269,9 @@ export function resultsFileName(title: string): string {
 }
 
 /**
- * A plain count of the writes still to come, for the line under the counts: each score to grade or re-grade is a grade
- * and a results entry, each score the Release button will release is a grade update and a results entry.
+ * A plain count of the writes still to come, for the line under the counts: each score to grade or re-grade is a grade,
+ * a paper and a results entry, each score the Release button will release is a grade update and a results entry.
  */
 export function writesLeft(input: { toGrade: number; toRelease: number; toSync: number }): number {
-  return input.toGrade * 2 + input.toRelease * 2 + input.toSync * 2;
+  return input.toGrade * 3 + input.toRelease * 2 + input.toSync * 2;
 }

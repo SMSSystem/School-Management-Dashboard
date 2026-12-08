@@ -18,6 +18,8 @@ import { millisOf } from './examListLogic';
 import { finalizeBlockers } from './examRelease';
 import { questionStatsFrom } from './examStats';
 import { examPhase } from './examTiming';
+import { addPaper, paperRef, syncPapers } from './examPapers';
+import { planPapers } from './examPaperLogic';
 import {
   examExtraTimeDetail,
   examFinalizeDetail,
@@ -37,8 +39,9 @@ export type GradingContext = {
   actor: { uid: string; name: string };
 };
 
-// A run of students per batch: each student is a grade and possibly a results entry (two writes), well inside 500.
-const STUDENTS_PER_BATCH = 200;
+// A run of students per batch: each student is a grade, a paper and possibly a results entry (three writes), plus one
+// audit entry, inside 500.
+const STUDENTS_PER_BATCH = 150;
 const DELETES_PER_BATCH = 450;
 
 // A batch or a transaction: both queue `set` and `update`, so the same helpers serve a run of students and one student.
@@ -170,6 +173,7 @@ export async function gradeAttempts(
         markers: m,
       });
       batch.set(gradeRef(c, uid), out.fields);
+      addPaper(batch, c, data, attempt);
       if (out.releasedNow) addResult(batch, c, { studentId: uid, studentName: attempt.studentName }, out.score, out.maxScore, prior?.resultSynced === true);
     }
     if (index === parts.length - 1) {
@@ -199,8 +203,13 @@ export async function saveManualGrade(
 ): Promise<void> {
   const maxScore = maxScoreOf(c, data);
   await runTransaction(db, async (tx) => {
-    const stored = await tx.get(gradeRef(c, p.studentId));
+    const [stored, attemptSnap, paperSnap] = await Promise.all([
+      tx.get(gradeRef(c, p.studentId)),
+      tx.get(attemptRef(c, p.studentId)),
+      tx.get(paperRef(c, p.studentId)),
+    ]);
     const prior = stored.exists() ? gradeFrom(stored.data()) : undefined;
+    const attempt = attemptSnap.exists() ? attemptFrom(attemptSnap.data()) : null;
     const out = manualGradeFields({
       institutionId: c.institutionId,
       student: { studentId: p.studentId, studentName: p.studentName, classId: c.exam.classId },
@@ -209,7 +218,7 @@ export async function saveManualGrade(
       reason: p.reason,
       comment: p.comment,
       existing: prior,
-      attempt: data.attempts?.find((a) => a.studentId === p.studentId),
+      attempt: attempt ?? data.attempts?.find((a) => a.studentId === p.studentId),
       exam: examForGrades(c),
       grader: c.actor,
       nowMs: Date.now(),
@@ -217,6 +226,11 @@ export async function saveManualGrade(
     });
     if (!out.ok) throw new Error(out.error);
     tx.set(gradeRef(c, p.studentId), out.fields);
+    // The paper records what a student who sat the exam chose; a score for a student with no attempt has none.
+    const papers = new Map(paperSnap.exists() ? [[p.studentId, Number(paperSnap.data().keyRevision ?? 0)]] : []);
+    if (attempt && planPapers({ attempts: [attempt], papers, keyRevision: c.exam.keyRevision ?? 1, nowMs: Date.now() }).length > 0) {
+      addPaper(tx, c, data, attempt);
+    }
     if (out.releasedNow) addResult(tx, c, p, out.score, out.maxScore, prior?.resultSynced === true);
     addAudit(tx, c, 'exam_grade', examGradeDetail({ ...names(c), kind: prior ? 'override' : 'manual', studentName: p.studentName }));
   });
@@ -242,6 +256,7 @@ export async function regradeStudent(c: GradingContext, data: ResultsData, p: { 
       markers: markers(),
     });
     tx.set(gradeRef(c, p.studentId), out.fields);
+    addPaper(tx, c, data, attempt);
     if (out.releasedNow) addResult(tx, c, p, out.score, out.maxScore, prior?.resultSynced === true);
     addAudit(tx, c, 'exam_grade', examGradeDetail({ ...names(c), kind: 'regrade', studentName: p.studentName }));
   });
@@ -344,9 +359,10 @@ async function deleteAttempts(c: GradingContext, attempts: readonly { studentId:
 }
 
 /**
- * Finalize: every attempt is graded, every score released and in `results`, and the exam is closed. The exam document
- * is written first (status, the time, and the per-question counts, so difficulty survives), then the attempts are
- * deleted in batches; if some deletes fail the exam is already finalized and `cleanupAttempts` finishes the job.
+ * Finalize: every attempt is graded, every score released and in `results`, and the exam is closed. Every paper is
+ * written first (a failure stops here, before anything is deleted). Then the exam document (status, the time, the
+ * per-question counts, so difficulty survives, and `papersKept`), then the attempts are deleted in batches; if some
+ * deletes fail the exam is already finalized and `cleanupAttempts` finishes the job.
  */
 export async function finalizeExam(c: GradingContext, data: ResultsData): Promise<{ removed: number; failed: number }> {
   const nowMs = Date.now();
@@ -360,11 +376,12 @@ export async function finalizeExam(c: GradingContext, data: ResultsData): Promis
   });
   if (blockers.length > 0) throw new FinalizeBlockedError(blockers.map((b) => b.message));
 
+  await syncPapers(c, data, attempts);
   const stats = questionStatsFrom(attempts, data.questions, data.key);
   // Only a closed exam can be finalized; one that closed by the clock is still stored as published.
   if (c.exam.status === 'published') await updateDoc(examRef(c), { status: 'closed' });
   const batch = writeBatch(db);
-  batch.update(examRef(c), { status: 'finalized', finalizedAt: serverTimestamp(), questionStats: stats });
+  batch.update(examRef(c), { status: 'finalized', finalizedAt: serverTimestamp(), questionStats: stats, papersKept: true });
   addAudit(batch, c, 'exam_finalize', examFinalizeDetail({ ...names(c), attemptsRemoved: attempts.length, grades: data.grades.length }));
   await batch.commit();
   return deleteAttempts(c, attempts);

@@ -49,7 +49,7 @@ export type ExamBudget = {
 
 /**
  * What a sitting costs. Per student: one write to start, a save at most once per checkpoint interval, one to
- * submit, one grade and one result, and one more when the score is released later than it was graded (by hand, or
+ * submit, one grade, one paper and one result, and one more when the score is released later than it was graded (by hand, or
  * at a set time: the grade is updated and the result written then). Deleting the attempts when the exam is
  * finalized is one delete each.
  */
@@ -65,7 +65,7 @@ export function estimateExamWrites(input: {
   const students = Math.max(0, Math.floor(input.students));
   const checkpoints =
     input.checkpointMinutes > 0 ? Math.floor(Math.max(0, input.durationMinutes) / input.checkpointMinutes) : 0;
-  const writesPerStudent = 1 + checkpoints + 1 + 1 + 1 + (input.releaseMode === 'auto' ? 0 : 1);
+  const writesPerStudent = 1 + checkpoints + 1 + 1 + 1 + 1 + (input.releaseMode === 'auto' ? 0 : 1);
   const writes = students * writesPerStudent + STAFF_WRITES;
   const packs = Math.max(0, Math.floor(input.imagePacks ?? 0));
   const imageMb = Math.max(0, input.imageBytes ?? 0) / BYTES_PER_MB;

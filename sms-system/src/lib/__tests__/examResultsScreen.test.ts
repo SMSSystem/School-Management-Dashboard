@@ -188,7 +188,9 @@ describe('FinalizeDialog', () => {
   it('says what it removes and keeps when nothing stops it', () => {
     const html = renderToStaticMarkup(createElement(FinalizeDialog, { blockers: [], attemptCount: 30, gradeCount: 31, busy: false, error: null, onConfirm: noop, onClose: noop }));
     expect(html).toContain('removes the 30 student attempts');
-    expect(html).toContain('The 31 scores, the results, the per-question counts and each student’s activity summary are kept');
+    expect(html).toContain('Each student’s paper (the answers they gave and the result of each question) is saved first and kept');
+    expect(html).not.toContain('the answers each student gave');
+    expect(html).toContain('The 31 scores, the results, the per-question counts and each student’s activity summary are kept too');
     expect(html).toContain('cannot be re-graded or edited');
     expect(html).toContain('Finalize exam');
   });
@@ -266,8 +268,8 @@ describe('DifficultyTable', () => {
 });
 
 describe('writesLeft', () => {
-  it('counts a grade and a results entry for each score still to come', () => {
-    expect(writesLeft({ toGrade: 3, toRelease: 2, toSync: 1 })).toBe(12);
+  it('counts a grade, a paper and a results entry for each score still to come', () => {
+    expect(writesLeft({ toGrade: 3, toRelease: 2, toSync: 1 })).toBe(15);
     expect(writesLeft({ toGrade: 0, toRelease: 0, toSync: 0 })).toBe(0);
   });
 });

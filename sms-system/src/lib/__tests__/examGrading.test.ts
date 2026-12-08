@@ -15,8 +15,8 @@ const fn = (source: string, name: string) => {
 };
 
 describe('batches', () => {
-  it('put at most 200 students (two writes each) in a batch and 450 deletes, well inside the 500-operation limit', () => {
-    expect(grading).toContain('const STUDENTS_PER_BATCH = 200');
+  it('put at most 150 students (a grade, a paper and a result each) in a batch and 450 deletes, inside the 500-operation limit', () => {
+    expect(grading).toContain('const STUDENTS_PER_BATCH = 150');
     expect(grading).toContain('const DELETES_PER_BATCH = 450');
   });
 
@@ -111,6 +111,19 @@ describe('finalizeExam', () => {
 
   it('counts the per-question results before the attempts go', () => {
     expect(finalize.indexOf('questionStatsFrom(')).toBeLessThan(finalize.indexOf('deleteAttempts('));
+  });
+
+  it('keeps every paper before the exam is finalized and the attempts go (EXAM_PAPER_REVIEW_SPEC.md §5.5)', () => {
+    expect(finalize).toContain('await syncPapers(c, data, attempts);');
+    expect(finalize.indexOf('syncPapers(')).toBeLessThan(finalize.indexOf("status: 'finalized'"));
+    expect(finalize).toContain('questionStats: stats, papersKept: true');
+  });
+
+  it('writes the paper beside the grade in a run, a re-grade and a hand score', () => {
+    expect(fn(grading, 'gradeAttempts')).toContain('addPaper(batch, c, data, attempt);');
+    expect(fn(grading, 'regradeStudent')).toContain('addPaper(tx, c, data, attempt);');
+    expect(fn(grading, 'saveManualGrade')).toContain('tx.get(paperRef(c, p.studentId))');
+    expect(fn(grading, 'saveManualGrade')).toContain('addPaper(tx, c, data, attempt);');
   });
 
   it('can finish the clean-up of leftover attempts', () => {

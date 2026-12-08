@@ -34,8 +34,9 @@ export default function FinalizeDialog({
       ) : (
         <div className="flex flex-col gap-2 text-sm text-gray-700 dark:text-gray-300">
           <p>
-            Finalizing removes the {attemptCount} student attempt{attemptCount === 1 ? "" : "s"} (the answers each student gave). The {gradeCount} score
-            {gradeCount === 1 ? "" : "s"}, the results, the per-question counts and each student’s activity summary are kept.
+            Finalizing removes the {attemptCount} student attempt{attemptCount === 1 ? "" : "s"}. Each student’s paper (the answers they gave and
+            the result of each question) is saved first and kept. The {gradeCount} score{gradeCount === 1 ? "" : "s"}, the results, the
+            per-question counts and each student’s activity summary are kept too.
           </p>
           <p className="font-medium">After this the exam cannot be re-graded or edited.</p>
         </div>
