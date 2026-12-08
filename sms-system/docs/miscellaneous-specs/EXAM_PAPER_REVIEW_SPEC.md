@@ -178,7 +178,7 @@ A key fix bumps `keyRevision`. **Grade now** with re-grading, and **Re-grade** f
 
 `finalizeExam` already reads every attempt. Before it writes the exam's `finalized` status it:
 
-1. writes or rewrites a paper for every submitted attempt whose paper is missing or has a `keyRevision` below the exam's (normally none, after 5.1 to 5.4);
+1. writes or rewrites a paper for every submitted attempt whose paper is missing or has a `keyRevision` below the exam's (normally none, after 5.1 to 5.4). It reads the paper ids and compares them with the attempts student by student (about one read per paper, once), not by count, so a paper left from a reset attempt cannot hide a missing one;
 2. then, in the batch that sets `status: 'finalized'`, also sets `papersKept: true`;
 3. then deletes the attempts, as today.
 

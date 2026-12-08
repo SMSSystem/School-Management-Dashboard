@@ -376,7 +376,7 @@ export async function finalizeExam(c: GradingContext, data: ResultsData): Promis
   });
   if (blockers.length > 0) throw new FinalizeBlockedError(blockers.map((b) => b.message));
 
-  await syncPapers(c, data, attempts);
+  await syncPapers(c, data, attempts, { strict: true });
   const stats = questionStatsFrom(attempts, data.questions, data.key);
   // Only a closed exam can be finalized; one that closed by the clock is still stored as published.
   if (c.exam.status === 'published') await updateDoc(examRef(c), { status: 'closed' });

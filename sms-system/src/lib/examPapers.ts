@@ -63,12 +63,15 @@ export function addPaper(
  * Writes every missing or out-of-date paper. First a count and a query of papers on an older key (two reads); when
  * every finished attempt already has a current paper it stops there. Otherwise it reads the attempts (unless given)
  * and the papers, and writes what is missing. Returns how many papers it wrote. Throws on a failed write, so Finalize
- * stops before it deletes anything.
+ * stops before it deletes anything. `strict` (Finalize) skips the count check and always compares the papers with the
+ * attempts student by student: a paper left from an attempt that was reset could make the count match while another
+ * student's paper is missing.
  */
 export async function syncPapers(
   c: GradingContext,
   data: ResultsData,
   attemptsIn?: readonly LoadedAttempt[],
+  options: { strict?: boolean } = {},
 ): Promise<number> {
   const keyRevision = c.exam.keyRevision ?? 1;
   const papersRef = institutionSubcollection(
@@ -79,15 +82,17 @@ export async function syncPapers(
   );
   const nowMs = Date.now();
   const known = attemptsIn ?? data.attempts;
-  const [count, stale] = await Promise.all([
-    getCountFromServer(papersRef),
-    getDocs(query(papersRef, where("keyRevision", "<", keyRevision))),
-  ]);
-  const finished = known
-    ? planPapers({ attempts: known, papers: new Map(), keyRevision, nowMs })
-        .length
-    : data.attemptCount;
-  if (stale.empty && count.data().count >= finished) return 0;
+  if (!options.strict) {
+    const [count, stale] = await Promise.all([
+      getCountFromServer(papersRef),
+      getDocs(query(papersRef, where("keyRevision", "<", keyRevision))),
+    ]);
+    const finished = known
+      ? planPapers({ attempts: known, papers: new Map(), keyRevision, nowMs })
+          .length
+      : data.attemptCount;
+    if (stale.empty && count.data().count >= finished) return 0;
+  }
 
   const attempts = known ?? (await loadAttempts(c.institutionId, c.exam.id));
   const stored = await getDocs(papersRef);

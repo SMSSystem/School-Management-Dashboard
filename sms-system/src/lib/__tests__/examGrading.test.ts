@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import gradingRaw from '../examGrading.ts?raw';
 import dataRaw from '../examResultsData.ts?raw';
+import papersRaw from '../examPapers.ts?raw';
 
 // The Firestore side of the staff results screen (EXAMS_FEATURE_SPEC.md §6, §9). The documents themselves are checked
 // against the real rules in rules-tests/examGradingClient.rules.test.ts; these pins keep the shape of each operation.
@@ -114,9 +115,18 @@ describe('finalizeExam', () => {
   });
 
   it('keeps every paper before the exam is finalized and the attempts go (EXAM_PAPER_REVIEW_SPEC.md §5.5)', () => {
-    expect(finalize).toContain('await syncPapers(c, data, attempts);');
+    // Strict: the papers are compared with the attempts student by student, never by count alone.
+    expect(finalize).toContain('await syncPapers(c, data, attempts, { strict: true });');
     expect(finalize.indexOf('syncPapers(')).toBeLessThan(finalize.indexOf("status: 'finalized'"));
     expect(finalize).toContain('questionStats: stats, papersKept: true');
+  });
+
+  it('skips the count shortcut when strict, so Finalize always plans the papers by student', () => {
+    const papers = papersRaw.split('\r\n').join('\n');
+    const strict = papers.indexOf('if (!options.strict) {');
+    expect(strict).toBeGreaterThan(-1);
+    expect(papers.indexOf('getCountFromServer(papersRef)')).toBeGreaterThan(strict);
+    expect(papers.indexOf('const stored = await getDocs(papersRef);')).toBeGreaterThan(papers.indexOf('getCountFromServer(papersRef)'));
   });
 
   it('writes the paper beside the grade in a run, a re-grade and a hand score', () => {
