@@ -1862,7 +1862,7 @@ service cloud.firestore {
           'title','valueType','valueTypeLabel','categoryType','answerMode','online','status','opensAt','closesAt',
           'questionCount','totalPoints','scoringMode','autoGrade','releaseMode','releaseAt','shuffle',
           'checkpointMinutes','keyRevision','finalizedAt','questionStats','imagePacks','imageBytes',
-          'integrity','forwardOnly'
+          'integrity','forwardOnly','papersKept'
         ])
         && d.keys().hasAll([
           'title','valueType','categoryType','answerMode','status','opensAt','closesAt','duration',
@@ -1890,7 +1890,8 @@ service cloud.firestore {
         && (d.releaseMode != 'scheduled' || d.releaseAt is timestamp)
         && (!('releaseAt' in d) || d.releaseAt == null || d.releaseAt is timestamp)
         && d.checkpointMinutes is int && d.checkpointMinutes >= 5 && d.checkpointMinutes <= 15
-        && d.keyRevision is int && d.keyRevision >= 1;
+        && d.keyRevision is int && d.keyRevision >= 1
+        && (!('papersKept' in d) || d.papersKept is bool);
     }
 
     // A new online exam starts as a draft, at key revision 1, written by a teacher for themselves (an
@@ -1903,6 +1904,7 @@ service cloud.firestore {
             && d.keyRevision == 1
             && !('finalizedAt' in d)
             && !('questionStats' in d)
+            && !('papersKept' in d)
             && d.createdBy == request.auth.uid
             && (isAdminOrAbove() || d.teacherId == request.auth.uid));
     }
@@ -1925,8 +1927,8 @@ service cloud.firestore {
                     ? changed.hasOnly(['releaseAt'])
                     : examStatusMayChange(o.status, d.status)))
             && ((d.status == 'finalized' && o.get('status', '') != 'finalized')
-                ? (d.finalizedAt == request.time && d.questionStats is map)
-                : !changed.hasAny(['finalizedAt','questionStats']))
+                ? (d.finalizedAt == request.time && d.questionStats is map && d.get('papersKept', false) == true)
+                : !changed.hasAny(['finalizedAt','questionStats','papersKept']))
             && d.keyRevision >= o.get('keyRevision', 1));
     }
 
@@ -2031,8 +2033,11 @@ service cloud.firestore {
     match /institutions/{institutionId}/exams/{examId}/private/key {
       allow read: if inMyInstitution(institutionId)
         && (canReadAdminData() || examStaffOf(examData(institutionId, examId)));
+      // Locked once the exam is finalized, so a kept paper always matches the key it was marked with
+      // (EXAM_PAPER_REVIEW_SPEC.md D1).
       allow create, update: if inMyInstitution(institutionId)
         && examStaffMay(institutionId, examId)
+        && examData(institutionId, examId).status != 'finalized'
         && isValidExamKey();
       allow delete: if inMyInstitution(institutionId) && examStaffMay(institutionId, examId);
     }
@@ -2199,6 +2204,42 @@ service cloud.firestore {
       allow update: if inMyInstitution(institutionId)
         && examStaffMay(institutionId, examId)
         && (isValidExamGrade(institutionId, studentUid) || isExamGradeReleaseUpdate());
+      allow delete: if inMyInstitution(institutionId) && examStaffMay(institutionId, examId);
+    }
+
+    // A student's paper: the options they chose and the result of each question, kept after Finalize deletes the
+    // attempt (EXAM_PAPER_REVIEW_SPEC.md §4.1 and §7). Read by exam staff and spectators; never by a parent. Written
+    // by exam staff while the exam is not finalized. The write rule reads only the person and the exam (both cached),
+    // so a grading batch of 150 papers stays inside the 20 access calls a batch may make.
+    function isValidExamPaper(institutionId, studentUid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'institutionId','studentId','studentName','classId','answers','results','partialMarks',
+          'keyRevision','writtenBy','writtenAt'
+        ])
+        && d.keys().hasAll([
+          'institutionId','studentId','studentName','classId','answers','results','partialMarks',
+          'keyRevision','writtenBy','writtenAt'
+        ])
+        && d.institutionId == institutionId
+        && d.studentId == studentUid
+        && d.studentName is string && d.studentName.size() <= 200
+        && d.classId is string
+        && d.answers is map && d.answers.size() <= 100
+        && d.results is map && d.results.size() <= 100
+        && d.partialMarks is bool
+        && d.keyRevision is int && d.keyRevision >= 1
+        && d.writtenBy == request.auth.uid
+        && d.writtenAt == request.time;
+    }
+
+    match /institutions/{institutionId}/exams/{examId}/papers/{studentUid} {
+      allow read: if inMyInstitution(institutionId)
+        && (canReadAdminData() || examStaffOf(examData(institutionId, examId)));
+      allow create, update: if inMyInstitution(institutionId)
+        && examStaffMay(institutionId, examId)
+        && examData(institutionId, examId).status != 'finalized'
+        && isValidExamPaper(institutionId, studentUid);
       allow delete: if inMyInstitution(institutionId) && examStaffMay(institutionId, examId);
     }
 
