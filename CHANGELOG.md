@@ -28,6 +28,7 @@ _Nothing yet._
 **Deploy notes**
 
 - Deploy the Firestore rules **before** this version goes live: `firebase deploy --only firestore:rules`. The new app writes papers that the old rules refuse. Under the new rules an older app can still grade but can't finalize until it reloads.
+- Deploy the Firestore indexes too: `firebase deploy --only firestore:indexes`. It stops Firestore indexing every answer in each kept paper, which would otherwise take several times the paper's own storage.
 
 </details>
 

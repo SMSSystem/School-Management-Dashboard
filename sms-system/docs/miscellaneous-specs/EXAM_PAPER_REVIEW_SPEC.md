@@ -137,6 +137,7 @@ export type ExamPaperDocument = {
 - `partialMarks` is true when some question is `incorrect` with `earned > 0`.
 - **A pure builder** `paperFields(...)` goes in `src/lib/examGradingLogic.ts` beside `autoGradeFields`, so the app and the rules tests build the same document.
 - **Size:** about 30 bytes per question for `answers` and 15 for `results`. A 100-question paper is under 6 KB.
+- **Indexes:** `answers` and `results` are exempt from indexing (`fieldOverrides` in `firestore.indexes.json`). Left indexed, each question would add four or five index entries of about 150 bytes (ascending, descending, and array-contains for each chosen option), about 35 KB for a 50-question paper, and papers are never deleted. No query filters on them; `keyRevision` stays indexed for the sync query.
 
 ### 4.2 Exam document: two new fields
 
@@ -325,7 +326,7 @@ Each tour has a source test that its targets exist, like `lessonPlanTourTargets.
 | Student, one review                      | about 8–10 in all: the paper and the questions (with their rule reads), the grade if not cached, + 1 per picture pack | 0                                                                 |
 | Turn on review                           | 0                                                                                                                     | 2 (exam, audit)                                                   |
 
-A class of 35 where each student opens the review twice uses about 700 reads against 50,000 a day. The extra grading writes are 35 against 20,000. Storage is about 1–6 KB per student per exam: 1,000 students and 40 exams a year come to well under 100 MB a year against 1 GiB.
+A class of 35 where each student opens the review twice uses about 700 reads against 50,000 a day. The extra grading writes are 35 against 20,000. Storage is about 1–6 KB per student per exam with the index exemptions of §4.1: 1,000 students and 40 exams a year come to well under 250 MB a year against 1 GiB. Without them it would be about 1.4 GB.
 
 `examDayBudget.ts` / `examDayLoad.ts`: the writes per student of a sitting gain the paper (+1), so the publish guard's estimate stays honest; update EXAMS_FEATURE_SPEC §9's table.
 
