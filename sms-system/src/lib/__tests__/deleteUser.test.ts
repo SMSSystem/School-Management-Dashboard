@@ -112,9 +112,9 @@ describe('what a student deletion covers', () => {
 });
 
 describe('the online-exam records of a student', () => {
-  it('lists the three per-student documents of an exam, matched by the student uid as the document id', () => {
-    expect(STUDENT_EXAM_RECORDS.map((r) => r.collection)).toEqual(['attempts', 'grades', 'accommodations']);
-    expect(STUDENT_EXAM_RECORDS.map((r) => r.label)).toEqual(['exam attempts', 'exam scores', 'exam extra time']);
+  it('lists the four per-student documents of an exam, matched by the student uid as the document id', () => {
+    expect(STUDENT_EXAM_RECORDS.map((r) => r.collection)).toEqual(['attempts', 'grades', 'accommodations', 'papers']);
+    expect(STUDENT_EXAM_RECORDS.map((r) => r.label)).toEqual(['exam attempts', 'exam scores', 'exam extra time', 'exam papers']);
     for (const r of STUDENT_EXAM_RECORDS) expect(rules).toContain(`/exams/{examId}/${r.collection}/{studentUid}`);
   });
 

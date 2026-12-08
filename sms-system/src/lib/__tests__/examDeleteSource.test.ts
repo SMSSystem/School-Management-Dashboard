@@ -68,13 +68,13 @@ describe("the scripts that remove or count an online exam", () => {
     const teardown = norm(teardownRaw);
     const count = norm(countRaw);
     expect(teardown).toContain(
-      "const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations'];",
+      "const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations', 'papers'];",
     );
     expect(teardown).toContain(
       "const docs = await examDoc.ref.collection(sub).get();",
     );
     expect(count).toContain(
-      "const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations'];",
+      "const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations', 'papers'];",
     );
     expect(teardown + count).not.toContain("'questions'");
   });

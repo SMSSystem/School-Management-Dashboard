@@ -36,6 +36,7 @@ async function seedFullExam(): Promise<void> {
   await seedDoc(subPath('attempts/studentA2'), attemptDoc({ studentId: 'studentA2', status: 'in_progress' }));
   await seedDoc(subPath('grades/studentA'), gradeDoc());
   await seedDoc(subPath('accommodations/studentA'), { extraMinutes: 10, addedBy: 'teacherA', addedAt: minutesFromNow(-30) });
+  await seedDoc(subPath('papers/studentA'), { institutionId: INST, studentId: 'studentA', answers: {}, results: {}, keyRevision: 1 });
   await seedDoc(results, { institutionId: INST, studentId: 'studentA', examId: EXAM, teacherId: 'teacherA' });
 }
 
@@ -46,6 +47,7 @@ const cascadeRefs = (uid: string) => [
   doc(as(uid), subPath('attempts/studentA2')),
   doc(as(uid), subPath('grades/studentA')),
   doc(as(uid), subPath('accommodations/studentA')),
+  doc(as(uid), subPath('papers/studentA')),
 ];
 
 describe('deleting an online exam', () => {
@@ -58,7 +60,7 @@ describe('deleting an online exam', () => {
 
   it('lets an administrator read the preflight: three counts and the attempts still in progress', async () => {
     const db = as('admin');
-    for (const sub of ['attempts', 'grades', 'accommodations']) {
+    for (const sub of ['attempts', 'grades', 'accommodations', 'papers']) {
       await assertSucceeds(getCountFromServer(collection(db, subPath(sub))));
     }
     const inProgress = await assertSucceeds(getDocs(query(collection(db, subPath('attempts')), where('status', '==', 'in_progress'))));
@@ -119,14 +121,14 @@ describe('deleting an online exam', () => {
     expect(exams.docs.map((d) => d.id)).toEqual([EXAM]);
     await assertSucceeds(getDoc(doc(db, subPath('attempts/studentB'))));
     const batch = writeBatch(db);
-    for (const sub of ['attempts', 'grades', 'accommodations']) batch.delete(doc(db, subPath(`${sub}/studentA`)));
+    for (const sub of ['attempts', 'grades', 'accommodations', 'papers']) batch.delete(doc(db, subPath(`${sub}/studentA`)));
     await assertSucceeds(batch.commit());
     expect((await getDoc(doc(db, subPath('grades/studentA')))).exists()).toBe(false);
     expect((await getDoc(doc(db, subPath('attempts/studentA2')))).exists()).toBe(true);
   });
 
   it('refuses a student deleting an attempt, a grade or an extra-time entry', async () => {
-    for (const path of ['attempts/studentA', 'grades/studentA', 'accommodations/studentA']) {
+    for (const path of ['attempts/studentA', 'grades/studentA', 'accommodations/studentA', 'papers/studentA']) {
       const batch = writeBatch(as('studentA'));
       batch.delete(doc(as('studentA'), subPath(path)));
       await assertFails(batch.commit());

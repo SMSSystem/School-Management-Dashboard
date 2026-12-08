@@ -78,7 +78,7 @@ const TEARDOWN_NESTED_COLLECTIONS = [
 ];
 const GRADEBOOKS = 'gradebooks';
 // An online exam's subcollections (teardown drains them with the exam; the bulk seed writes none).
-const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations'];
+const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations', 'papers'];
 
 const printUsageAndExit = usageExit(`
 Usage: node scripts/count-seed-institution.mjs --key=<path> --project=<id> [--verify]

@@ -38,7 +38,7 @@ function sittingOf(docs: readonly QueryDocumentSnapshot[]): SittingAttempt[] {
 }
 
 /**
- * What the confirmation shows: how many attempts, grades and extra-time entries go with the exam (three aggregate
+ * What the confirmation shows: how many attempts, grades, extra-time entries and papers go with the exam (aggregate
  * reads) and how many students are still sitting it (one read per attempt still in progress).
  */
 export async function loadExamDeletePreflight(
@@ -46,10 +46,11 @@ export async function loadExamDeletePreflight(
   examId: string,
   nowMs: number = Date.now(),
 ): Promise<{ counts: ExamDeleteCounts; sitting: number }> {
-  const [attempts, grades, accommodations, packs, inProgress] = await Promise.all([
+  const [attempts, grades, accommodations, papers, packs, inProgress] = await Promise.all([
     getCountFromServer(attemptsOf(institutionId, examId)),
     getCountFromServer(institutionSubcollection(institutionId, 'exams', examId, 'grades')),
     getCountFromServer(institutionSubcollection(institutionId, 'exams', examId, 'accommodations')),
+    getCountFromServer(institutionSubcollection(institutionId, 'exams', examId, 'papers')),
     // The picture packs are the documents of `content` whose id starts with images_ (one aggregate read, no download).
     getCountFromServer(
       query(institutionSubcollection(institutionId, 'exams', examId, 'content'), where(documentId(), '>=', 'images_'), where(documentId(), '<', 'images`')),
@@ -62,13 +63,14 @@ export async function loadExamDeletePreflight(
       grades: grades.data().count,
       accommodations: accommodations.data().count,
       imagePacks: packs.data().count,
+      papers: papers.data().count,
     },
     sitting: sittingNow(sittingOf(inProgress.docs), nowMs),
   };
 }
 
 /**
- * Deletes an exam. An online exam's questions, pictures, key, attempts, grades and extra-time entries go first (refused, before
+ * Deletes an exam. An online exam's questions, pictures, key, attempts, grades, extra-time entries and papers go first (refused, before
  * anything is deleted, while a student is still sitting it), then the exam with an `exam_edit` entry. A schedule-only
  * exam is the exam document and the entry alone.
  */
@@ -83,10 +85,11 @@ export async function deleteExamCascade(p: { institutionId: string; examId: stri
   let attempts = 0;
   let grades = 0;
   if (online) {
-    const [attemptDocs, gradeDocs, accommodationDocs, contentDocs] = await Promise.all([
+    const [attemptDocs, gradeDocs, accommodationDocs, paperDocs, contentDocs] = await Promise.all([
       getDocs(attemptsOf(p.institutionId, p.examId)),
       getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'grades')),
       getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'accommodations')),
+      getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'papers')),
       // Every document of `content`: the questions and the picture packs, including packs a failed save left behind.
       getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'content')),
     ]);
@@ -106,6 +109,7 @@ export async function deleteExamCascade(p: { institutionId: string; examId: stri
       ...attemptDocs.docs.map((d) => d.ref),
       ...gradeDocs.docs.map((d) => d.ref),
       ...accommodationDocs.docs.map((d) => d.ref),
+      ...paperDocs.docs.map((d) => d.ref),
     );
   }
 

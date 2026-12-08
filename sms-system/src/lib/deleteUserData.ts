@@ -40,6 +40,7 @@ export const STUDENT_EXAM_RECORDS = [
   { collection: 'attempts', label: 'exam attempts' },
   { collection: 'grades', label: 'exam scores' },
   { collection: 'accommodations', label: 'exam extra time' },
+  { collection: 'papers', label: 'exam papers' },
 ] as const;
 
 /**
