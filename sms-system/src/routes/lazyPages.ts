@@ -26,6 +26,7 @@ const load = {
   ExamPreviewPage: () => import("@/scenes/(dashboard)/list/exams/preview"),
   ExamTakePage: () => import("@/scenes/(dashboard)/list/exams/take"),
   ExamResultsPage: () => import("@/scenes/(dashboard)/list/exams/results"),
+  ExamPaperPage: () => import("@/scenes/(dashboard)/list/exams/results/paper"),
   AssignmentListPage: () => import("@/scenes/(dashboard)/list/assignments"),
   AssignmentDetailPage: () =>
     import("@/scenes/(dashboard)/list/assignments/[id]"),
@@ -116,6 +117,7 @@ export const ExamBuilderPage = lazy(load.ExamBuilderPage);
 export const ExamPreviewPage = lazy(load.ExamPreviewPage);
 export const ExamTakePage = lazy(load.ExamTakePage);
 export const ExamResultsPage = lazy(load.ExamResultsPage);
+export const ExamPaperPage = lazy(load.ExamPaperPage);
 export const AssignmentListPage = lazy(load.AssignmentListPage);
 export const AssignmentDetailPage = lazy(load.AssignmentDetailPage);
 export const ResultListPage = lazy(load.ResultListPage);

@@ -5,16 +5,16 @@ import { isPastDeadline } from './examTiming';
 // unit-tested directly; examDelete.ts does the reads and writes.
 
 /** The subcollections of an exam document. Firestore does not cascade, so each is removed before the exam itself. */
-export const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations'] as const;
+export const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations', 'papers'] as const;
 
-/** The two documents that always have a fixed id; the other three subcollections hold one document per student. */
+/** The two documents that always have a fixed id; the other four subcollections hold one document per student. */
 export const EXAM_FIXED_DOCUMENTS = [
   { collection: 'content', id: 'questions' },
   { collection: 'private', id: 'key' },
 ] as const;
 
 /** What the confirmation counts (and what goes with the exam). `imagePacks` are the documents that hold the questions' pictures. */
-export type ExamDeleteCounts = { attempts: number; grades: number; accommodations: number; imagePacks?: number };
+export type ExamDeleteCounts = { attempts: number; grades: number; accommodations: number; imagePacks?: number; papers?: number };
 
 /** An attempt as the check needs it: the stored status and deadline (milliseconds). */
 export type SittingAttempt = { status: string; deadlineAtMs?: number };
@@ -42,6 +42,7 @@ export function examDeleteSummary(c: ExamDeleteCounts): string[] {
   if (c.attempts > 0) parts.push(plural(c.attempts, 'attempt'));
   if (c.grades > 0) parts.push(plural(c.grades, 'score'));
   if (c.accommodations > 0) parts.push(plural(c.accommodations, 'extra-time entry', 'extra-time entries'));
+  if ((c.papers ?? 0) > 0) parts.push(plural(c.papers ?? 0, 'student paper'));
   if ((c.imagePacks ?? 0) > 0) parts.push(plural(c.imagePacks ?? 0, 'picture pack'));
   return parts;
 }

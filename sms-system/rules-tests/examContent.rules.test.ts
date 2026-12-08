@@ -184,6 +184,14 @@ describe('the answer key', () => {
     await assertFails(write('teacherA', { ...next, updatedAt: minutesFromNow(-1) }));
   });
 
+  it('cannot change once the exam is finalized, so a kept paper matches its key (EXAM_PAPER_REVIEW_SPEC.md D1)', async () => {
+    await seedExam({ status: 'finalized', finalizedAt: minutesFromNow(-5), questionStats: {}, papersKept: true });
+    await assertFails(write('teacherA', next));
+    await assertFails(write('admin', { ...next, updatedBy: 'admin' }));
+    await seedExam({ status: 'closed' });
+    await assertSucceeds(write('teacherA', next));
+  });
+
   it('is refused to everyone else, and refuses a malformed key', async () => {
     for (const uid of ['teacherB', 'seniorOther', 'studentA', 'parentA', 'spectator']) {
       await assertFails(write(uid, { ...next, updatedBy: uid }));

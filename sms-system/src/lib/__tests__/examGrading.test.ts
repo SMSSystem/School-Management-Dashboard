@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import gradingRaw from '../examGrading.ts?raw';
 import dataRaw from '../examResultsData.ts?raw';
+import papersRaw from '../examPapers.ts?raw';
 
 // The Firestore side of the staff results screen (EXAMS_FEATURE_SPEC.md §6, §9). The documents themselves are checked
 // against the real rules in rules-tests/examGradingClient.rules.test.ts; these pins keep the shape of each operation.
@@ -15,8 +16,8 @@ const fn = (source: string, name: string) => {
 };
 
 describe('batches', () => {
-  it('put at most 200 students (two writes each) in a batch and 450 deletes, well inside the 500-operation limit', () => {
-    expect(grading).toContain('const STUDENTS_PER_BATCH = 200');
+  it('put at most 150 students (a grade, a paper and a result each) in a batch and 450 deletes, inside the 500-operation limit', () => {
+    expect(grading).toContain('const STUDENTS_PER_BATCH = 150');
     expect(grading).toContain('const DELETES_PER_BATCH = 450');
   });
 
@@ -111,6 +112,28 @@ describe('finalizeExam', () => {
 
   it('counts the per-question results before the attempts go', () => {
     expect(finalize.indexOf('questionStatsFrom(')).toBeLessThan(finalize.indexOf('deleteAttempts('));
+  });
+
+  it('keeps every paper before the exam is finalized and the attempts go (EXAM_PAPER_REVIEW_SPEC.md §5.5)', () => {
+    // Strict: the papers are compared with the attempts student by student, never by count alone.
+    expect(finalize).toContain('await syncPapers(c, data, attempts, { strict: true });');
+    expect(finalize.indexOf('syncPapers(')).toBeLessThan(finalize.indexOf("status: 'finalized'"));
+    expect(finalize).toContain('questionStats: stats, papersKept: true');
+  });
+
+  it('skips the count shortcut when strict, so Finalize always plans the papers by student', () => {
+    const papers = papersRaw.split('\r\n').join('\n');
+    const strict = papers.indexOf('if (!options.strict) {');
+    expect(strict).toBeGreaterThan(-1);
+    expect(papers.indexOf('getCountFromServer(papersRef)')).toBeGreaterThan(strict);
+    expect(papers.indexOf('const stored = await getDocs(papersRef);')).toBeGreaterThan(papers.indexOf('getCountFromServer(papersRef)'));
+  });
+
+  it('writes the paper beside the grade in a run, a re-grade and a hand score', () => {
+    expect(fn(grading, 'gradeAttempts')).toContain('addPaper(batch, c, data, attempt);');
+    expect(fn(grading, 'regradeStudent')).toContain('addPaper(tx, c, data, attempt);');
+    expect(fn(grading, 'saveManualGrade')).toContain('tx.get(paperRef(c, p.studentId))');
+    expect(fn(grading, 'saveManualGrade')).toContain('addPaper(tx, c, data, attempt);');
   });
 
   it('can finish the clean-up of leftover attempts', () => {

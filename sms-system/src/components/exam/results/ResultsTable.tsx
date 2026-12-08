@@ -49,6 +49,8 @@ export default function ResultsTable({
   onExtraTime,
   onRegrade,
   onTimeline,
+  paperHref,
+  onPaper,
 }: {
   rows: readonly ResultRow[];
   loading: boolean;
@@ -58,6 +60,10 @@ export default function ResultsTable({
   onExtraTime: (row: ResultRow) => void;
   onRegrade: (row: ResultRow) => void;
   onTimeline: (row: ResultRow) => void;
+  /** Where a row's paper is, or null when it has none to show (EXAM_PAPER_REVIEW_SPEC.md §8.1). Shown to a spectator too. */
+  paperHref?: (row: ResultRow) => string | null;
+  /** Opens a paper inside the app; a plain click only, so a new tab still works from the link. */
+  onPaper?: (row: ResultRow) => void;
 }) {
   const integrity = (r: ResultRow, btn: string) => (
     <div className="flex flex-wrap items-center gap-1">
@@ -75,9 +81,31 @@ export default function ResultsTable({
     </div>
   );
 
-  const buttons = (r: ResultRow, btn: string) =>
-    canChange && (
-      <div className="flex flex-wrap gap-1">
+  // A link, not a button: it goes to a page, and a spectator, who has nothing to press, may read the paper.
+  const paperLink = (r: ResultRow, btn: string) => {
+    const href = paperHref?.(r);
+    if (!href) return null;
+    return (
+      <a
+        href={href}
+        className={`${btn} inline-flex items-center`}
+        aria-label={`View paper of ${r.name}`}
+        onClick={(e) => {
+          if (!onPaper || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          onPaper(r);
+        }}
+      >
+        View paper
+      </a>
+    );
+  };
+
+  const buttons = (r: ResultRow, btn: string) => (
+    <div className="flex flex-wrap gap-1">
+      {paperLink(r, btn)}
+      {canChange && (
+      <>
         <button type="button" className={btn} onClick={() => onScore(r)} aria-label={`${r.hasGrade ? "Change the score of" : "Enter a score for"} ${r.name}`}>
           {r.hasGrade ? "Change score" : "Enter score"}
         </button>
@@ -91,8 +119,10 @@ export default function ResultsTable({
             Re-grade
           </button>
         )}
-      </div>
-    );
+      </>
+      )}
+    </div>
+  );
 
   const chip = (r: ResultRow) => <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CHIP[r.status]}`}>{r.status}</span>;
 

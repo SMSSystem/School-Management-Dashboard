@@ -257,6 +257,8 @@ export type ExamDocument = {
   keyRevision?: number;
   finalizedAt?: Timestamp;
   questionStats?: Record<string, ExamQuestionStat>;
+  /** Written true by Finalize once every paper is kept (EXAM_PAPER_REVIEW_SPEC.md §4.2). An exam finalized before papers has none. */
+  papersKept?: boolean;
 };
 
 // How many students answered a question and how many got it right; saved at Finalize so the difficulty table
@@ -379,6 +381,27 @@ export type ExamGradeDocument = {
   submitReason?: ExamSubmitReason;
   // The activity summary and compact timeline, copied with the fields above so the report survives Finalize.
   integrity?: ExamIntegritySummary;
+};
+
+// exams/{examId}/papers/{studentUid} — one student's paper (docs/miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md §4.1):
+// what they chose and the result of each question, kept after Finalize deletes the attempt. Read by exam staff and
+// spectators; never by a parent.
+export type ExamQuestionResult = 'correct' | 'incorrect' | 'unanswered' | 'unmarked';
+
+export type ExamPaperDocument = {
+  institutionId: string;
+  studentId: string;
+  studentName: string;
+  classId: string;
+  /** Question id -> the option ids chosen, copied from the attempt. At most EXAM_LIMITS.maxQuestions keys. */
+  answers: Record<string, string[]>;
+  /** Question id -> the result, worked out with the key at keyRevision. One key per question of the exam. */
+  results: Record<string, ExamQuestionResult>;
+  /** True when some incorrect question earned points under partial credit. */
+  partialMarks: boolean;
+  keyRevision: number;
+  writtenBy: string;
+  writtenAt: Timestamp;
 };
 
 // exams/{examId}/accommodations/{studentUid}

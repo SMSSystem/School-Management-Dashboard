@@ -48,6 +48,7 @@ export const INSTITUTION_TREE = {
     attempts: {},
     grades: {},
     accommodations: {},
+    papers: {},
   },
   assignments: {
     submissions: { attempts: {} },

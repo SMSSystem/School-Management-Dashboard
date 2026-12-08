@@ -1,6 +1,6 @@
 # Online Exam Paper Review: Spec
 
-> **Status (2026-12-08): spec only, nothing built.** The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
+> **Status (2026-12-08): PR A built** (papers kept at grading and Finalize, the key lock, the staff paper view; section 13 item 1); PRs B and C not started. The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
 > **Base:** app v2.82.1. Where this spec says "today", it means the app as of that version.
 > **Extends:** [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) (online multiple-choice exams) and [EXAM_IMAGES_AND_INTEGRITY_SPEC.md](EXAM_IMAGES_AND_INTEGRITY_SPEC.md) (pictures, activity log). It changes two of that spec's decisions (§3 rows 9 and 12); section 12 lists the edits.
 
@@ -137,6 +137,7 @@ export type ExamPaperDocument = {
 - `partialMarks` is true when some question is `incorrect` with `earned > 0`.
 - **A pure builder** `paperFields(...)` goes in `src/lib/examGradingLogic.ts` beside `autoGradeFields`, so the app and the rules tests build the same document.
 - **Size:** about 30 bytes per question for `answers` and 15 for `results`. A 100-question paper is under 6 KB.
+- **Indexes:** `answers` and `results` are exempt from indexing (`fieldOverrides` in `firestore.indexes.json`). Left indexed, each question would add four or five index entries of about 150 bytes (ascending, descending, and array-contains for each chosen option), about 35 KB for a 50-question paper, and papers are never deleted. No query filters on them; `keyRevision` stays indexed for the sync query.
 
 ### 4.2 Exam document: two new fields
 
@@ -177,7 +178,7 @@ A key fix bumps `keyRevision`. **Grade now** with re-grading, and **Re-grade** f
 
 `finalizeExam` already reads every attempt. Before it writes the exam's `finalized` status it:
 
-1. writes or rewrites a paper for every submitted attempt whose paper is missing or has a `keyRevision` below the exam's (normally none, after 5.1 to 5.4);
+1. writes or rewrites a paper for every submitted attempt whose paper is missing or has a `keyRevision` below the exam's (normally none, after 5.1 to 5.4). It reads the paper ids and compares them with the attempts student by student (about one read per paper, once), not by count, so a paper left from a reset attempt cannot hide a missing one;
 2. then, in the batch that sets `status: 'finalized'`, also sets `papersKept: true`;
 3. then deletes the attempts, as today.
 
@@ -320,12 +321,12 @@ Each tour has a source test that its targets exist, like `lessonPlanTourTargets.
 | Key fix, then Grade now                  | as today                                                                                                              | +1 per paper rewritten (D2)                                       |
 | Backfill for an exam graded before (5.3) | 1 count, then 1 per attempt                                                                                           | 1 per missing paper                                               |
 | Finalize                                 | as today                                                                                                              | +1 per missing or stale paper (usually 0); the exam gains a field |
-| Staff, one paper                         | 1 (the paper or attempt) + up to 3 rule reads                                                                         | 0                                                                 |
+| Staff, one paper                         | first paper of an exam: the exam, questions, key and picture packs (cached for the exam); then 2–3 per student (grade, paper or attempt) + rule reads | 0 |
 | Staff, PDF download                      | one student: 0 more; the class: 1 per student + the picture packs                                                     | 1 (audit)                                                         |
 | Student, one review                      | about 8–10 in all: the paper and the questions (with their rule reads), the grade if not cached, + 1 per picture pack | 0                                                                 |
 | Turn on review                           | 0                                                                                                                     | 2 (exam, audit)                                                   |
 
-A class of 35 where each student opens the review twice uses about 700 reads against 50,000 a day. The extra grading writes are 35 against 20,000. Storage is about 1–6 KB per student per exam: 1,000 students and 40 exams a year come to well under 100 MB a year against 1 GiB.
+A class of 35 where each student opens the review twice uses about 700 reads against 50,000 a day. The extra grading writes are 35 against 20,000. Storage is about 1–6 KB per student per exam with the index exemptions of §4.1: 1,000 students and 40 exams a year come to well under 250 MB a year against 1 GiB. Without them it would be about 1.4 GB.
 
 `examDayBudget.ts` / `examDayLoad.ts`: the writes per student of a sitting gain the paper (+1), so the publish guard's estimate stays honest; update EXAMS_FEATURE_SPEC §9's table.
 

@@ -44,6 +44,7 @@ describe('creating an online exam', () => {
     await assertFails(create('teacherA', { status: 'published' }));
     await assertFails(create('teacherA', { keyRevision: 2 }));
     await assertFails(create('teacherA', { finalizedAt: serverTimestamp() }));
+    await assertFails(create('teacherA', { papersKept: true }));
     await assertFails(create('teacherA', { questionStats: {} }));
   });
 
@@ -125,7 +126,7 @@ describe('creating an online exam', () => {
 
 describe('the status graph', () => {
   const change = (uid: string, status: string, extra: Record<string, unknown> = {}) => patch(uid, { status, ...extra });
-  const finalize = { finalizedAt: serverTimestamp(), questionStats: { q1: { answered: 1, correct: 1 } } };
+  const finalize = { finalizedAt: serverTimestamp(), questionStats: { q1: { answered: 1, correct: 1 } }, papersKept: true };
 
   it('allows draft to published and refuses draft to closed or finalized', async () => {
     await seedExam({ status: 'draft' });
@@ -148,6 +149,9 @@ describe('the status graph', () => {
     await assertFails(change('teacherA', 'finalized'));
     await assertFails(change('teacherA', 'finalized', { finalizedAt: minutesFromNow(-1), questionStats: {} }));
     await assertFails(change('teacherA', 'finalized', { finalizedAt: serverTimestamp(), questionStats: 'x' }));
+    // An app from before papers were kept would delete the attempts without them (EXAM_PAPER_REVIEW_SPEC.md D4).
+    await assertFails(change('teacherA', 'finalized', { finalizedAt: serverTimestamp(), questionStats: {} }));
+    await assertFails(change('teacherA', 'finalized', { ...finalize, papersKept: false }));
     await assertSucceeds(change('teacherA', 'published'));
     await assertSucceeds(change('teacherA', 'closed'));
     await assertSucceeds(change('teacherA', 'finalized', finalize));
@@ -164,6 +168,7 @@ describe('the status graph', () => {
   it('refuses finalize fields on an exam that is not being finalized', async () => {
     await seedExam({ status: 'published' });
     await assertFails(patch('teacherA', { finalizedAt: serverTimestamp() }));
+    await assertFails(patch('teacherA', { papersKept: true }));
     await assertFails(patch('teacherA', { questionStats: {} }));
   });
 });

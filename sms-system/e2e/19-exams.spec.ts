@@ -158,6 +158,17 @@ test('the teacher closes the exam, it is graded and released, and the student an
   expect(grade).toMatchObject({ ...EXPECTED_SCORE, method: 'auto', resultSynced: true });
   expect(await resultEntry(state.examId, state.studentUid), 'the score is copied into the results').toMatchObject({ score: EXPECTED_SCORE.score });
 
+  // The paper is saved beside the grade (EXAM_PAPER_REVIEW_SPEC.md §5.1) and the teacher can open it (§8.1).
+  const paper = await subDoc(state.examId, 'papers', state.studentUid);
+  expect(paper, 'the paper is saved with the grade').toMatchObject({ studentId: state.studentUid, keyRevision: 1 });
+  expect(Object.values(paper!.results as Record<string, string>).length, 'one result per question').toBeGreaterThan(0);
+  await page.getByRole('link', { name: /^View paper of / }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/exams/${state.examId}/results/${state.studentUid}$`));
+  await expect(page.getByRole('heading', { name: 'Question 1' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Chosen').first()).toBeVisible();
+  await expect(page.getByText('Correct answer').first()).toBeVisible();
+  await page.getByRole('link', { name: '← Back to results' }).click();
+
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.csv$/i);
 
@@ -184,6 +195,11 @@ test('the administrator finalizes the exam and then deletes it with everything u
   await poll(statusOf, (s) => s === 'finalized', 60_000);
   expect(await subCount(state.examId, 'attempts'), 'the attempts are removed at Finalize').toBe(0);
   expect(await subCount(state.examId, 'grades'), 'the grades are kept').toBe(1);
+  expect(await subCount(state.examId, 'papers'), 'the papers are kept (EXAM_PAPER_REVIEW_SPEC.md §5.5)').toBe(1);
+  expect((await examByTitle(TITLE))?.data.papersKept, 'Finalize records that the papers are kept').toBe(true);
+  await page.goto(`/dashboard/list/exams/${state.examId}/results/${state.studentUid}`);
+  await expect(page.getByRole('heading', { name: 'Question 1' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Chosen').first()).toBeVisible();
 
   await page.goto('/dashboard/list/exams');
   await page.locator('tr', { hasText: TITLE }).getByRole('button', { name: 'Delete exam' }).click();
@@ -195,5 +211,6 @@ test('the administrator finalizes the exam and then deletes it with everything u
     expect(await subDoc(state.examId, collection, id), `${collection}/${id} is deleted with the exam`).toBeNull();
   }
   expect(await subCount(state.examId, 'grades')).toBe(0);
+  expect(await subCount(state.examId, 'papers'), 'the papers go with the exam').toBe(0);
   expect(await resultEntry(state.examId, state.studentUid), 'the results entry stays: it is the academic record').not.toBeNull();
 });

@@ -72,6 +72,40 @@ describe('the picture packs and the indexes', () => {
     expect(images).toHaveLength(1);
     expect(images[0].indexes).toEqual([]);
   });
+
+  it('exempt a kept paper’s answers and results, which no query filters on, so their index entries do not fill the storage', () => {
+    const overrides = indexes.fieldOverrides as { collectionGroup: string; fieldPath: string; indexes: unknown[] }[];
+    for (const field of ['answers', 'results']) {
+      const found = overrides.filter((o) => o.collectionGroup === 'papers' && o.fieldPath === field);
+      expect(found, field).toHaveLength(1);
+      expect(found[0].indexes).toEqual([]);
+    }
+    expect(overrides.some((o) => o.collectionGroup === 'papers' && o.fieldPath === 'keyRevision')).toBe(false);
+  });
+});
+
+describe('the kept papers', () => {
+  const rule = block('match /institutions/{institutionId}/exams/{examId}/papers/{studentUid} {', '    // Extra time a teacher gave');
+
+  it('are read by staff and the admin-level readers only, never a parent, and no student yet', () => {
+    const read = rule.slice(rule.indexOf('allow read'), rule.indexOf('allow create, update'));
+    expect(read).toContain('canReadAdminData() || examStaffOf(examData(institutionId, examId))');
+    expect(read).not.toContain('isParent');
+    expect(read).not.toContain("myRole() == 'student'");
+  });
+
+  it('are written by staff, with a valid shape, only until the exam is finalized', () => {
+    const write = rule.slice(rule.indexOf('allow create, update'), rule.indexOf('allow delete'));
+    expect(write).toContain('examStaffMay(institutionId, examId)');
+    expect(write).toContain("examData(institutionId, examId).status != 'finalized'");
+    expect(write).toContain('isValidExamPaper(institutionId, studentUid)');
+  });
+
+  it('lock the key once the exam is finalized, so a kept paper matches the key it was marked with', () => {
+    const key = block('match /institutions/{institutionId}/exams/{examId}/private/key {', 'allow delete');
+    const write = key.slice(key.indexOf('allow create, update'));
+    expect(write).toContain("examData(institutionId, examId).status != 'finalized'");
+  });
 });
 
 describe('the activity log rules', () => {

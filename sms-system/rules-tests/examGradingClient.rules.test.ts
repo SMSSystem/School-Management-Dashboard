@@ -306,7 +306,7 @@ describe('extra time', () => {
 describe('Finalize', () => {
   const stats = { q1: { answered: 2, correct: 1 }, q2: { answered: 2, correct: 2 } };
   const finalize = (uid: string, over: Record<string, unknown> = {}) =>
-    updateDoc(doc(as(uid), `institutions/${INST}/exams/${EXAM}`), { status: 'finalized', finalizedAt: serverTimestamp(), questionStats: stats, ...over });
+    updateDoc(doc(as(uid), `institutions/${INST}/exams/${EXAM}`), { status: 'finalized', finalizedAt: serverTimestamp(), questionStats: stats, papersKept: true, ...over });
   const finalizeWithoutCounts = (uid: string) =>
     updateDoc(doc(as(uid), `institutions/${INST}/exams/${EXAM}`), { status: 'finalized', finalizedAt: serverTimestamp() });
 

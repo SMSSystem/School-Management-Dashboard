@@ -11,7 +11,7 @@ const MIN = 60_000;
 
 describe('what hangs off an exam', () => {
   it('lists the five subcollections, two of them holding one fixed document each', () => {
-    expect([...EXAM_SUBCOLLECTIONS]).toEqual(['content', 'private', 'attempts', 'grades', 'accommodations']);
+    expect([...EXAM_SUBCOLLECTIONS]).toEqual(['content', 'private', 'attempts', 'grades', 'accommodations', 'papers']);
     expect(EXAM_FIXED_DOCUMENTS.map((f) => `${f.collection}/${f.id}`)).toEqual(['content/questions', 'private/key']);
   });
 });
@@ -54,6 +54,7 @@ describe('the dialog text', () => {
     expect(examDeleteSummary({ attempts: 0, grades: 0, accommodations: 0, imagePacks: 1 })).toEqual(['1 picture pack']);
     expect(examDeleteSummary({ attempts: 2, grades: 2, accommodations: 0, imagePacks: 3 })).toEqual(['2 attempts', '2 scores', '3 picture packs']);
     expect(examDeleteSummary({ attempts: 0, grades: 0, accommodations: 0, imagePacks: 0 })).toEqual([]);
+    expect(examDeleteSummary({ attempts: 0, grades: 3, accommodations: 0, papers: 3 })).toEqual(['3 scores', '3 student papers']);
     expect(examDeleteWarning({ attempts: 0, grades: 0, accommodations: 0, imagePacks: 2 })).toBe(
       "Its questions, pictures and answer key go with it, along with 2 picture packs. Scores already copied to students' results stay.",
     );

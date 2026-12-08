@@ -27,6 +27,7 @@ import {
   writesLeft,
   type ResultRow,
 } from "@/lib/examResultsRows";
+import { syncPapers } from "@/lib/examPapers";
 import { loadAttempts, loadResultsData, loadRoster, loadStudentRecord, type ResultsData } from "@/lib/examResultsData";
 import { questionStatsFrom } from "@/lib/examStats";
 import { examPhase } from "@/lib/examTiming";
@@ -40,6 +41,21 @@ const friendly = (err: unknown): string =>
   err instanceof Error && (err.name === "FinalizeBlockedError" || /^(The score|Give a reason|Extra time|This (student|exam))/.test(err.message))
     ? err.message
     : describeError(classifyError(err), "the results");
+
+/**
+ * Opening the screen after the window has closed: the papers of students graded before papers were kept, or left on an
+ * older key (EXAM_PAPER_REVIEW_SPEC.md §5.3). Nothing on a finalized exam. A failure is a notice, not an error page.
+ */
+async function savePapersOnOpen(ctx: GradingContext, data: ResultsData, phase: string): Promise<{ notes: string[]; error?: string }> {
+  if (phase !== "closed" || data.exam.status === "finalized") return { notes: [] };
+  try {
+    const written = await syncPapers(ctx, data);
+    return { notes: written > 0 ? [`Saved ${written} student paper${written === 1 ? "" : "s"}.`] : [] };
+  } catch (err) {
+    reportError(err, { what: "saving the student papers", quiet: true });
+    return { notes: [], error: `The student papers were not all saved. ${friendly(err)}` };
+  }
+}
 
 // Everything the staff results screen needs (EXAMS_FEATURE_SPEC.md §4.7, §6, §9): the exam's grades and counts, the class
 // roster (cached), the rows and figures built from them, and the actions. Opening the screen after the window has closed
@@ -162,13 +178,16 @@ export function useExamResults(examId: string | undefined) {
           notes.push(`Copied ${pending} released score${pending === 1 ? "" : "s"} into the results.`);
           current = (await fetchData()) ?? current;
         }
-        if (notes.length > 0) {
-          setData(current);
-          setAutoNote(notes.join(" "));
-        }
       } catch (err) {
         reportError(err, { what: "the automatic grading", quiet: true });
         setNotice({ kind: "error", text: `The automatic step did not finish. ${friendly(err)}` });
+      }
+      const saved = await savePapersOnOpen({ ...ctx, exam: current.exam }, current, phase);
+      notes.push(...saved.notes);
+      if (saved.error) setNotice({ kind: "error", text: saved.error });
+      if (notes.length > 0) {
+        setData(current);
+        setAutoNote(notes.join(" "));
       }
     })();
     // The effect runs once, when the data first arrives.
@@ -245,6 +264,7 @@ export function useExamResults(examId: string | undefined) {
     gradeNow: () =>
       act(async () => {
         const run = await gradeAttempts(ctx!, data!);
+        await syncPapers(ctx!, data!);
         setLiveStats(run.questionStats);
         return run.graded === 0 ? "Nothing needed grading." : `Graded ${plural(run.graded, "attempt")}${run.regraded ? `, ${run.regraded} re-graded` : ""}.`;
       }),
@@ -269,7 +289,7 @@ export function useExamResults(examId: string | undefined) {
         const out = await finalizeExam(ctx!, data!);
         return out.failed > 0
           ? `Finalized, but ${plural(out.failed, "attempt")} could not be removed yet. Use Finish clean-up.`
-          : `Finalized. ${plural(out.removed, "attempt")} removed; the scores and results are kept.`;
+          : `Finalized. ${plural(out.removed, "attempt")} removed; the scores, results and papers are kept.`;
       }),
     cleanup: () =>
       act(async () => {

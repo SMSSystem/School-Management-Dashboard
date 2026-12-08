@@ -333,7 +333,7 @@ async function runTeardownGradebooks(ctx, cp, opts, budgetRemaining) {
 // behind. The bulk seed writes only schedule-only exams (no `online` field), so those are deleted in shared batches
 // exactly as before, with NO extra reads; an online exam has its subcollections drained first, then itself in the last
 // batch. Nothing here depends on the seed: an online exam someone created in the seed institution is handled the same.
-const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations'];
+const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations', 'papers'];
 
 async function runTeardownExams(ctx, cp, opts, budgetRemaining) {
   const { db } = ctx;

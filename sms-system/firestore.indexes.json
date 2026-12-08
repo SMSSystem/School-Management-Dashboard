@@ -601,6 +601,16 @@
       "indexes": []
     },
     {
+      "collectionGroup": "papers",
+      "fieldPath": "answers",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "papers",
+      "fieldPath": "results",
+      "indexes": []
+    },
+    {
       "collectionGroup": "file",
       "fieldPath": "dataUrl",
       "indexes": []
