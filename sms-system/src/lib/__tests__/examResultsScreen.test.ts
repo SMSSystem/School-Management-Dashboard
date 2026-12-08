@@ -136,6 +136,16 @@ describe('ResultsTable', () => {
     expect(finalized).not.toContain('Re-grade');
   });
 
+  it('gives everyone who can see the results a View paper link (EXAM_PAPER_REVIEW_SPEC.md §8.1), but no button to a spectator', () => {
+    const href = () => '/dashboard/list/exams/e1/results/s1';
+    const spectator = table([row()], { canChange: false, paperHref: href });
+    expect(spectator).toContain('href="/dashboard/list/exams/e1/results/s1"');
+    expect(spectator).toContain('aria-label="View the paper of Ann Lee"');
+    expect(spectator).not.toContain('<button');
+    expect(table([row()], { paperHref: () => null })).not.toContain('View paper');
+    expect(table([row()])).not.toContain('View paper');
+  });
+
   it('shows a score as a dash before it exists', () => {
     expect(table([row({ hasGrade: false, score: null, percent: null, status: 'Not started' })])).toContain('<td>—</td>');
   });

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useExamResults } from "@/hooks/useExamResults";
 import DifficultyTable from "@/components/exam/results/DifficultyTable";
 import ExtraTimeDialog from "@/components/exam/results/ExtraTimeDialog";
@@ -14,6 +14,7 @@ import RouteFallback from "@/components/RouteFallback";
 import { downloadCSV } from "@/lib/spreadsheetExport";
 import { resultCsvColumns, resultsFileName, type ResultRow } from "@/lib/examResultsRows";
 import { EXAM_STATUS_LABELS } from "@/types/exams";
+import { paperLinks } from "@/lib/examPaperLinks";
 
 type Dialog = { kind: "score" | "extra" | "finalize" | "timeline"; row?: ResultRow } | null;
 
@@ -22,6 +23,7 @@ type Dialog = { kind: "score" | "extra" | "finalize" | "timeline"; row?: ResultR
 // spectator sees it and can export, with nothing to press.
 const ExamResultsPage = () => {
   const { examId } = useParams();
+  const navigate = useNavigate();
   const r = useExamResults(examId);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -58,6 +60,7 @@ const ExamResultsPage = () => {
   };
 
   const leftovers = finalized && r.data.attemptCount > 0;
+  const { paperHref, paperOrder } = paperLinks(exam, r.rows);
 
   return (
     <div className="m-4 flex flex-1 flex-col gap-4 rounded-md bg-white p-4 dark:bg-gray-800">
@@ -129,6 +132,11 @@ const ExamResultsPage = () => {
         onExtraTime={(row) => setDialog({ kind: "extra", row })}
         onRegrade={(row) => void r.regrade({ studentId: row.studentId, studentName: row.name })}
         onTimeline={(row) => setDialog({ kind: "timeline", row })}
+        paperHref={(row) => paperHref(row)}
+        onPaper={(row) => {
+          const href = paperHref(row);
+          if (href) navigate(href, { state: { order: paperOrder } });
+        }}
       />
 
       {r.difficulty !== null && (

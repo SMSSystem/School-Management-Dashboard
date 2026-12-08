@@ -23,6 +23,7 @@ import {
   ExamPreviewPage,
   ExamTakePage,
   ExamResultsPage,
+  ExamPaperPage,
   AssignmentListPage,
   AssignmentDetailPage,
   RubricsListPage,
@@ -109,6 +110,17 @@ export function academicRoutes(role: Role | null) {
         element={
           hasStaffView(role) ? (
             <ExamResultsPage />
+          ) : (
+            <Navigate to="/dashboard" replace />
+          )
+        }
+      />
+      {/* One student's paper, for the same staff and the spectator; the page checks access to the exam. */}
+      <Route
+        path="/dashboard/list/exams/:examId/results/:studentId"
+        element={
+          hasStaffView(role) ? (
+            <ExamPaperPage />
           ) : (
             <Navigate to="/dashboard" replace />
           )

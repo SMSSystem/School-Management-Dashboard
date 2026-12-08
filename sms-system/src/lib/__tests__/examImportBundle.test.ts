@@ -50,6 +50,7 @@ describe("the readers’ libraries", () => {
     ]);
     expect(importersOf(/from ['"](@\/lib|\.)\/examImagePack['"]/)).toEqual([
       "src/hooks/useExamBuilder.ts",
+      "src/hooks/useExamPaper.ts",
       "src/hooks/useExamPreview.ts",
       "src/lib/examAttemptSession.ts",
       "src/lib/examBuilderLogic.ts",
