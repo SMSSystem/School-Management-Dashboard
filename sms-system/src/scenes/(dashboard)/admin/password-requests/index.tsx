@@ -10,6 +10,7 @@ import {
   usePasswordRequestTab,
 } from "@/hooks/usePasswordRequests";
 import { useForgotPasswordEntry } from "@/hooks/useForgotPasswordSwitch";
+import { useMonthEmailCount } from "@/hooks/useChangeEmails";
 import ForgotPasswordSwitchBar from "./ForgotPasswordSwitchBar";
 import PasswordRequestRow from "./PasswordRequestRow";
 import ApproveRequestDialog from "./ApproveRequestDialog";
@@ -18,6 +19,7 @@ import {
   InstitutionPicker,
   ListState,
   NoticeLine,
+  PageHeading,
   MonthEmailCount,
   RequestTabs,
 } from "./PageParts";
@@ -80,6 +82,18 @@ function useTabRows(
   };
 }
 
+// The tour spotlights the switch bar, the tabs and, for a school administrator, this month's email count (the same
+// cached count query as MonthEmailCount), so its button waits for the count (lib/passwordRequestsTourSteps.ts).
+function useTourReady(
+  role: string | null,
+  demo: boolean,
+  scope: string | null,
+) {
+  const adminScope = role === "institution_admin" && !demo ? scope : null;
+  const quota = useMonthEmailCount(adminScope, true);
+  return adminScope === null || quota.data !== undefined;
+}
+
 export default function PasswordRequestsPage() {
   const { role, institutionId } = useAuth();
   const demo = DATA_MODE !== "live";
@@ -95,10 +109,11 @@ export default function PasswordRequestsPage() {
 
   const { rows, ...listState } = useTabRows(scope, tab, demo, canAct);
   const { dialog } = decisions;
+  const showTour = useTourReady(role, demo, scope);
 
   return (
     <div className="m-4 flex-1 space-y-4 rounded-md bg-white p-4 dark:bg-gray-800">
-      <h1 className="text-lg font-semibold">Password requests</h1>
+      <PageHeading showTour={showTour} />
 
       {isSuper && (
         <InstitutionPicker

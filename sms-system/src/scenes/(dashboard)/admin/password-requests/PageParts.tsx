@@ -2,6 +2,7 @@ import { REQUEST_TABS, type RequestTab } from "@/lib/passwordRequests";
 import { ALL_ADMIN_ACCOUNTS } from "@/hooks/usePasswordRequests";
 import { useMonthEmailCount } from "@/hooks/useChangeEmails";
 import type { Notice } from "./useRequestDecisions";
+import TourButton from "@/components/TourButton";
 
 // The smaller pieces of the Password requests page: the super admin's institution picker, the month's email count, the
 // tabs, the notice and the list's loading, error and empty lines.
@@ -150,5 +151,15 @@ export function MonthEmailCount({
       EmailJS emails sent this month: {n} of {MONTHLY_EMAILS} (sign-in emails
       included).
     </p>
+  );
+}
+
+/** The page's heading, with "Take a tour" once everything the tour spotlights has loaded. */
+export function PageHeading({ showTour }: { showTour: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h1 className="text-lg font-semibold">Password requests</h1>
+      {showTour && <TourButton tour="passwordRequests" />}
+    </div>
   );
 }

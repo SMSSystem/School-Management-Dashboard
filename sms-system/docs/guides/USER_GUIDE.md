@@ -38,6 +38,7 @@
   - [2.21 Attendance Summary Register](#221-attendance-summary-register)
   - [2.22 Administrative Utilities](#222-administrative-utilities)
   - [2.23 The Audit Log](#223-the-audit-log)
+  - [2.24 Password Requests](#224-password-requests)
 - [Part 3 — Teachers](#part-3--teachers)
   - [3.1 Your Dashboard](#31-your-dashboard)
   - [3.2 People Directory](#32-people-directory)
@@ -84,7 +85,23 @@ If the account you sign in with does not belong to the institution you selected,
 
 An account can be signed in in **one place at a time**. If you try to sign in while the same account is already signed in on another device or browser tab, you are signed back out and told so. Sign out of the other place first (closing its tab also does this), or ask your Institution Administrator to clear the session (see Section 2.3).
 
-If you cannot log in, contact your Institution Administrator to confirm your account details or reset your password.
+If you cannot log in, contact your Institution Administrator to confirm your account details, or ask for a new password as below.
+
+#### Forgot your password?
+
+If your school takes password requests, the sign-in page shows **Forgot password?** under the password (and after three failed tries).
+
+1. Click **Forgot password?**, choose your **Institution**, type the email address you sign in with and, if you like, a short message for your administrator (your class or a phone number, so they can check it is you). Never type your password.
+2. Read **Before you continue**, tick **I understand** and click **Send request**. The page always ends on **Request received**, whether or not an account matches, so it never tells anyone which addresses have accounts.
+3. Your school's administrator checks that the request is really yours, in person or by calling you back. If they approve it, you get **two emails**:
+   - one from your school saying a link is on its way;
+   - one from **School Portal** (noreply@school-sms-v1.firebaseapp.com), subject **"Change your School Portal password"**, with the link.
+4. Open the link, confirm the address and choose a new password. The link works **once** and for about **one hour**. If it has expired, send a new request.
+5. Sign in with the new password. Your current password keeps working until you finish, and nothing changes if you ignore the emails.
+
+If the link opens the sign-in page instead of **Choose a new password**, your browser had an older copy of the app saved: click the link in the email again. If nothing arrives, check your spam folder and that you typed the address you sign in with, or contact your school. If your school has not turned requests on, the link is not shown: ask your administrator.
+
+We will never ask for your password by email, phone or message. After a change through the link, **My activity** on your profile shows **Changed password** the next time you sign in.
 
 ---
 
@@ -210,7 +227,7 @@ The Teachers list shows all teacher accounts registered to your institution.
 7. Every menu, the letters and the search work together. A line above the table shows how many teachers match, for example _Showing 1-20 of 42 teachers (240 total)_; it updates with every change. While anything is narrowed, **Clear all filters** next to it resets them all. Your choices are remembered until you sign out; the search is not.
 8. The list is paginated — click the page numbers at the bottom to navigate.
 9. Click a teacher's name to open their page, which shows their email, phone, **Gender** (or _Not recorded_), department and homeroom.
-10. **Take a tour** (beside the heading) walks you through the filters, the count line, a row and the **+**. It appears once the list has a row; the Students, Parents and Spectators lists have one too.
+10. **Take a tour** (beside the heading) walks you through the filters, the count line, a row and the **+**. It appears once the list has a row; the Students, Parents and Spectators lists have one too. While your school takes password requests, the tour also explains the key badge (Section 2.24).
 
 **To create a teacher**, use **Create Account** (see Section 2.2) rather than the Teachers list directly.
 
@@ -669,6 +686,10 @@ Each entry shows what was done, the event type, who did it, who or what it was d
 | Edit a student, teacher or parent                                                                   | Profile edited: names the _fields_ changed ("Updated phone, class for Jane Doe"). Nothing is recorded if nothing changed.                           |
 | Deactivate or reactivate an account, clear a sign-in session, change a photo, decide a registration | Account deactivated / reactivated, sign-in session cleared, photo changed, registration status changed                                              |
 | Send an administrator a password reset email (super admin)                                          | Password reset sent                                                                                                                                 |
+| Approve a password request (or resend its link) | Password change link sent |
+| Reject a password request | Password change request rejected |
+| Open or close password requests | Password requests opened / closed |
+| Email the heads-up or the "was this you?" notice | Password change heads-up emailed / Password changed notice emailed (also under **Emails sent**) |
 | Grant or revoke schedule-generation access                                                          | Permission changed                                                                                                                                  |
 | Save an attendance register                                                                         | Attendance saved: class, date and how many students were recorded. A General Attendance **Save All** records one entry listing the registers saved. |
 | Save the gradebook, delete a gradebook column, or add or edit a result                              | Results saved                                                                                                                                       |
@@ -682,6 +703,33 @@ Each entry shows what was done, the event type, who did it, who or what it was d
 - Entries cannot be edited or removed by anyone. They are written from the browser, so they show what the app recorded rather than being tamper-proof against a compromised account.
 
 > If a save fails with "Failed to save", the record and its audit entry are written together, so neither was saved. Try again.
+
+---
+
+### 2.24 Password Requests
+
+People who forget their password can ask your school for a link to choose a new one, from the sign-in page (Section 1.1). Their requests come to **Password requests** (under **ADMINISTRATION**). Spectators see the same page read-only; the super admin approves requests for administrator accounts.
+
+**Opening and closing requests.** Requests are **closed** until you open them, at the top of the page or on **Institution Profile**. They can be opened only once your school's email settings hold the password-change email template. Close them again at any time; requests already received are not affected. While they are open, your home shows a **Password requests** card with the number waiting, and the People lists show a key badge (**Password change requested** or **Change link sent**) under that person's name, linking here.
+
+**The tabs.** **Waiting** (not handled yet), **Link sent** (approved), **Changed** (the password was changed) and **Done** (rejected or notified). After 7 days a request is hidden and deleted, whatever its tab.
+
+**Approving.**
+
+1. Check that the request really comes from the account's owner: in person, or by **calling back on the number your school has on file**. Never call a number from the request's message.
+2. Click **Approve**, choose how you checked, and leave **Also send a heads-up** ticked. Firebase emails a one-time link to the account's own address, and your school's heads-up says it is on its way.
+3. **Resend link** (at most every 5 minutes) sends a new link if the first did not arrive; tell the person to use the newest email. **Send heads-up** sends the heads-up if it was not sent.
+4. When the person has changed their password, the request moves to **Changed**. **Send notice** emails them a short "was this you?" note.
+
+**Rejecting.** **Reject** emails nothing. Use it when you cannot confirm who asked.
+
+**"No account with this address".** No account in your school uses that sign-in address (for example, it was typed wrongly, or the account's stored email differs from its sign-in email). The request can only be rejected.
+
+**Limits.** The heads-up and the notice are your school's own emails, shared with sign-in emails: 200 a month, counted at the top of the page. Each person gets at most 12 of them in all, and one heads-up a day. Firebase sends at most 150 password emails a day for the whole platform; if that runs out, the page says so and **Resend link** works the next day.
+
+**The approval is a check, not a lock.** Anyone can ask Firebase for a password email directly; what keeps an account safe is that the link only ever goes to the account's own mailbox. Your check catches wrong, shared or old mailboxes and leaves a record in the audit log. Help young students without their own mailbox in person.
+
+**Take a tour** (beside the heading) walks you through the switch, the email count, the tabs and what each request and button does. It appears once the page has loaded.
 
 ---
 

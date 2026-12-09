@@ -4,9 +4,9 @@ import type { PeopleTourName } from "@/lib/peopleTourSteps";
 
 // "Take a tour" on the Lesson Plans list ("lessonPlans", lib/lessonPlanTourSteps.ts), in the editor
 // ("lessonPlanEditor", lib/lessonPlanEditorTourSteps.ts), on the four people lists (lib/peopleTourSteps.ts), on an
-// online exam's results page ("examResults", lib/examResultsTourSteps.ts) and on a student's paper review ("examReview",
-// lib/examReviewTourSteps.ts): each page tour starts only from this button, never by itself, and only once the page
-// has drawn what it spotlights.
+// online exam's results page ("examResults", lib/examResultsTourSteps.ts), on a student's paper review ("examReview",
+// lib/examReviewTourSteps.ts) and on Password requests ("passwordRequests", lib/passwordRequestsTourSteps.ts): each
+// page tour starts only from this button, never by itself, and only once the page has drawn what it spotlights.
 
 export default function TourButton({
   tour,
@@ -16,6 +16,7 @@ export default function TourButton({
     | "lessonPlanEditor"
     | "examResults"
     | "examReview"
+    | "passwordRequests"
     | PeopleTourName;
 }) {
   const { startNextStep } = useNextStep();

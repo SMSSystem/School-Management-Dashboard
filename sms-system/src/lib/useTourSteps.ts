@@ -11,6 +11,9 @@ import { lessonPlanEditorTourSteps } from '@/lib/lessonPlanEditorTourSteps';
 import { PEOPLE_TOURS, peopleTourSteps } from '@/lib/peopleTourSteps';
 import { examResultsTourSteps } from '@/lib/examResultsTourSteps';
 import { examReviewTourSteps } from '@/lib/examReviewTourSteps';
+import { passwordRequestsTourSteps } from '@/lib/passwordRequestsTourSteps';
+import { useForgotPasswordEntry } from '@/hooks/useForgotPasswordSwitch';
+import { isForgotPasswordOpen } from '@/lib/forgotPasswordSwitch';
 
 const stub: Step[] = [
   {
@@ -214,9 +217,24 @@ const reportBuilderSteps: Step[] = [
 
 type CalendarStatus = 'none' | 'draft' | 'active';
 
+// The home's Password requests card shows only while the school's switch is open (scenes/(dashboard)/admin/index.tsx),
+// so its step does too (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md §15).
+const passwordRequestsCardStep: Step = {
+  icon: null,
+  title: 'Password requests',
+  content:
+    'While your school takes password requests from the sign-in page, this card counts the people waiting for a link to choose a new password. Open it to check and approve them.',
+  selector: '#tour-home-password-requests',
+  side: 'top',
+  viewportID: 'main-viewport',
+  showControls: true,
+  showSkip: true,
+};
+
 function buildInstitutionAdminSteps(
   profileComplete: boolean,
   calendarStatus: CalendarStatus,
+  passwordRequestsOpen = false,
 ): Step[] {
   const profileStep: Step = profileComplete
     ? {
@@ -305,6 +323,8 @@ function buildInstitutionAdminSteps(
       showControls: true,
       showSkip: true,
     },
+    // Home: Password requests card, only while the switch is open
+    ...(passwordRequestsOpen ? [passwordRequestsCardStep] : []),
     // Step 3 — Home: Attendance chart
     {
       icon: null,
@@ -347,6 +367,19 @@ function buildInstitutionAdminSteps(
   ];
 }
 
+// Whether the school takes password requests: the same cached directory read as the home card and the People badges,
+// so it costs nothing more. Only school administrators and spectators see those. `loading` holds the home tour's
+// auto-start until it is known, so the card step is never added to a tour already running.
+function usePasswordRequestsOpen(
+  role: string | null,
+  institutionId: string | null | undefined,
+): { open: boolean; loading: boolean } {
+  const watched = role === 'institution_admin' || role === 'spectator';
+  const id = watched && institutionId && institutionId !== '*' ? institutionId : null;
+  const entry = useForgotPasswordEntry(id);
+  return { open: isForgotPasswordOpen(entry.data), loading: entry.isLoading };
+}
+
 export function useTourSteps(institutionId: string | null | undefined): {
   tours: Tour[];
   isLoading: boolean;
@@ -375,13 +408,14 @@ export function useTourSteps(institutionId: string | null | undefined): {
           ? 'draft'
           : 'none';
 
-  const isLoading = calendarStatus === null;
+  const { open: passwordRequestsOpen, loading: switchLoading } = usePasswordRequestsOpen(role, institutionId);
+  const isLoading = calendarStatus === null || switchLoading;
 
   const tours = useMemo<Tour[]>(
     () => [
       {
         tour: 'institution_admin',
-        steps: buildInstitutionAdminSteps(profileComplete, calendarStatus ?? 'none'),
+        steps: buildInstitutionAdminSteps(profileComplete, calendarStatus ?? 'none', passwordRequestsOpen),
       },
       { tour: 'gradebook', steps: gradebookSteps },
       { tour: 'report_builder', steps: reportBuilderSteps },
@@ -390,20 +424,22 @@ export function useTourSteps(institutionId: string | null | undefined): {
       { tour: 'lessonPlans', steps: lessonPlanTourSteps(role) },
       { tour: 'lessonPlanEditor', steps: lessonPlanEditorTourSteps(role) },
       // The people lists' tours (lib/peopleTourSteps.ts), one per page.
-      { tour: PEOPLE_TOURS.students, steps: peopleTourSteps('students', role) },
-      { tour: PEOPLE_TOURS.teachers, steps: peopleTourSteps('teachers', role) },
-      { tour: PEOPLE_TOURS.parents, steps: peopleTourSteps('parents', role) },
-      { tour: PEOPLE_TOURS.spectators, steps: peopleTourSteps('spectators', role) },
+      { tour: PEOPLE_TOURS.students, steps: peopleTourSteps('students', role, passwordRequestsOpen) },
+      { tour: PEOPLE_TOURS.teachers, steps: peopleTourSteps('teachers', role, passwordRequestsOpen) },
+      { tour: PEOPLE_TOURS.parents, steps: peopleTourSteps('parents', role, passwordRequestsOpen) },
+      { tour: PEOPLE_TOURS.spectators, steps: peopleTourSteps('spectators', role, passwordRequestsOpen) },
       // The online exam paper tours (EXAM_PAPER_REVIEW_SPEC.md §8.5): the staff results page and the student's review.
       { tour: 'examResults', steps: examResultsTourSteps(role) },
       { tour: 'examReview', steps: examReviewTourSteps(role) },
+      // The Password requests page (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md §15).
+      { tour: 'passwordRequests', steps: passwordRequestsTourSteps(role) },
       { tour: 'super_admin', steps: stub },
       { tour: 'senior_teacher', steps: stub },
       { tour: 'regular_teacher', steps: stub },
       { tour: 'student', steps: stub },
       { tour: 'parent', steps: stub },
     ],
-    [profileComplete, calendarStatus, role],
+    [profileComplete, calendarStatus, role, passwordRequestsOpen],
   );
 
   return { tours, isLoading };
