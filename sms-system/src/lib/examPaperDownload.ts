@@ -70,7 +70,7 @@ async function renderPdf(
     { pdf, Font },
     { default: ExamPaperPDF },
     { pdfImageSources },
-    { registerPaperFont },
+    { registerPaperFont, forgetPaperFont },
   ] = await Promise.all([
     import("@react-pdf/renderer"),
     import("@/components/exam/paper/ExamPaperPDF"),
@@ -89,7 +89,14 @@ async function renderPdf(
     images,
     cover: p.cover,
   }) as unknown as Parameters<typeof pdf>[0];
-  return pdf(document).toBlob();
+  try {
+    return await pdf(document).toBlob();
+  } catch (err) {
+    // The PDF engine keeps a failed font download for the rest of the page's life; forgetting the fonts lets the next
+    // press fetch them again (a brief network drop would otherwise break every later paper PDF until a reload).
+    forgetPaperFont(Font);
+    throw err;
+  }
 }
 
 /** Writes the download to the audit log, then saves the file. A failed entry saves nothing. */

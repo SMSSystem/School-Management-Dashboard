@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createElement } from "react";
@@ -545,6 +545,29 @@ describe("paper PDF fonts", () => {
   });
 });
 
+describe("paper font registration", () => {
+  it("registers once, and again after a failed PDF made it forget", async () => {
+    const { registerPaperFont, forgetPaperFont } = await import(
+      "../examPaperPdfFont"
+    );
+    const font = { register: vi.fn(), clear: vi.fn() };
+    registerPaperFont(font);
+    registerPaperFont(font);
+    expect(font.register).toHaveBeenCalledTimes(2); // text and maths families, once
+    forgetPaperFont(font);
+    expect(font.clear).toHaveBeenCalledTimes(1);
+    registerPaperFont(font);
+    expect(font.register).toHaveBeenCalledTimes(4);
+    forgetPaperFont(font); // leave the module as a fresh page would have it
+  });
+
+  it("forgets the fonts when making a PDF fails, so the next press fetches them again", () => {
+    const src = flat(downloadRaw);
+    expect(src).toContain(flat("return await pdf(document).toBlob();"));
+    expect(src).toMatch(/catch \(err\) \{[^}]*forgetPaperFont\(Font\); throw err;/);
+  });
+});
+
 describe("picture packs for the paper PDFs", () => {
   it("one cached entry serves the paper screen and the class PDF", () => {
     expect(flat(downloadRaw)).toContain(
@@ -552,6 +575,10 @@ describe("picture packs for the paper PDFs", () => {
     );
     expect(flat(paperHookRaw)).toContain(flat("...paperPacksQuery("));
     expect(flat(paperHookRaw)).not.toContain("loadExamPacks");
+    // The paper screen starts the packs beside the questions, after the access check.
+    expect(flat(paperHookRaw)).toContain(
+      flat("void queryClient.prefetchQuery(paperPacksQuery(institutionId, exam));"),
+    );
     expect(flat(resultsHookRaw)).toContain(
       flat("queryClient.fetchQuery(paperPacksQuery(ctx.institutionId, ctx.exam))"),
     );

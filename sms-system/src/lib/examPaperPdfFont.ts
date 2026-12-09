@@ -19,7 +19,7 @@ type FontApi = {
 
 let registered = false;
 
-/** Registers the paper fonts with the PDF engine, once per page load. */
+/** Registers the paper fonts with the PDF engine, once until forgotten. */
 export function registerPaperFont(font: FontApi): void {
   if (registered) return;
   font.register({
@@ -29,4 +29,13 @@ export function registerPaperFont(font: FontApi): void {
   // One weight: a bold maths symbol is drawn regular.
   font.register({ family: PAPER_MATH_FONT_FAMILY, fonts: [{ src: mathUrl }] });
   registered = true;
+}
+
+/**
+ * Forgets the paper fonts after a PDF failed, so the next one registers and fetches them again: the PDF engine keeps a
+ * failed font download otherwise. Clearing is safe because nothing else in the app registers fonts with the engine.
+ */
+export function forgetPaperFont(font: { clear: () => void }): void {
+  font.clear();
+  registered = false;
 }

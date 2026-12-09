@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { getDoc } from "firebase/firestore";
 import { useAuth } from "@/lib/AuthContext";
 import { actorName, staffFallback } from "@/lib/auditLog";
@@ -58,6 +58,7 @@ async function loadPaperExam(
   institutionId: string,
   examId: string,
   person: Person,
+  queryClient: QueryClient,
 ): Promise<{ refused: string } | ExamPart> {
   const examSnap = await getDoc(institutionDoc(institutionId, "exams", examId));
   if (!examSnap.exists()) return { refused: "This exam could not be found." };
@@ -66,6 +67,9 @@ async function loadPaperExam(
     return { refused: "This exam is not an online exam." };
   if (!canViewExamContent(exam, person))
     return { refused: "You do not have access to this exam's results." };
+  // Start the picture packs now, beside the questions: the hook's packs query joins this fetch (same key) rather than
+  // waiting for the questions first. Nothing private is read before the check above.
+  void queryClient.prefetchQuery(paperPacksQuery(institutionId, exam));
   const content = await loadExamContent(institutionId, examId);
   return {
     exam,
@@ -251,6 +255,7 @@ export function useExamPaper(
   order: readonly PaperStudent[] | undefined,
 ) {
   const { user, role, institutionId, departmentId } = useAuth();
+  const queryClient = useQueryClient();
   const person = useMemo(
     () => ({ uid: user?.uid, role, departmentId }),
     [user?.uid, role, departmentId],
@@ -269,7 +274,7 @@ export function useExamPaper(
       person.role,
       person.departmentId,
     ],
-    queryFn: () => loadPaperExam(institutionId!, examId!, person),
+    queryFn: () => loadPaperExam(institutionId!, examId!, person, queryClient),
     enabled: where !== null,
     staleTime: LIST_STALE_MS,
   });

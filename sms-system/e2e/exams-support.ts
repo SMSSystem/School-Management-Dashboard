@@ -109,6 +109,11 @@ export async function downloadHead(download: Download, bytes = 5): Promise<strin
   return (await readFile(path)).subarray(0, bytes).toString('latin1');
 }
 
+/** The whole downloaded file as latin1 text, so a PDF's own dictionaries (its fonts, for one) can be searched. */
+export async function downloadText(download: Download): Promise<string> {
+  return (await readFile(await download.path())).toString('latin1');
+}
+
 /** Removes every exam this spec made (and the subcollections and results that went with it), for a clean start or end. */
 export async function sweepQaExams(): Promise<number> {
   const iid = await institutionId();

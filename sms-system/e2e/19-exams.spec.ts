@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { forceLiveData } from './helpers';
 import { HAS_ADMIN_SDK, expectDenied, openProbe, userByEmail } from './lesson-notes-support';
 import { doc, getDoc } from 'firebase/firestore';
-import { answerQuestions, confirm, createOnlineExam, downloadHead, EXAM_MINUTES, EXAM_PREFIX, examByTitle, EXPECTED_SCORE, importQuestions, institutionId, loginAs, paperDownloadEntries, poll, QUESTIONS_CSV, resultEntry, skewDeviceClock, subCount, subDoc, sweepQaExams, timerSeconds } from './exams-support';
+import { answerQuestions, confirm, createOnlineExam, downloadHead, downloadText, EXAM_MINUTES, EXAM_PREFIX, examByTitle, EXPECTED_SCORE, importQuestions, institutionId, loginAs, paperDownloadEntries, poll, QUESTIONS_CSV, resultEntry, skewDeviceClock, subCount, subDoc, sweepQaExams, timerSeconds } from './exams-support';
 
 // Online exams, end to end (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §15 step 8) against the live QA
 // institution, with the exam rules DEPLOYED (`npm run firebase:deploy:rules`): the teacher builds and publishes an exam,
@@ -175,10 +175,13 @@ test('the teacher closes the exam, it is graded and released, and the student an
   const fileTitle = TITLE.replace(/:/g, ' ');
   expect(onePdf.suggestedFilename()).toBe(`${fileTitle} - ${String(paper!.studentName)}.pdf`);
   expect(await downloadHead(onePdf), 'the file is a PDF').toBe('%PDF-');
+  // The paper fonts load from the app's own assets in a real browser and are embedded (not the built-in Helvetica).
+  expect(await downloadText(onePdf), 'the PDF embeds Noto Sans').toMatch(/\/BaseFont \/[A-Z]{6}\+NotoSans-/);
   await page.getByRole('link', { name: '← Back to results' }).click();
   const [classPdf] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.getByRole('button', { name: 'Download all papers (PDF)' }).click()]);
   expect(classPdf.suggestedFilename()).toBe(`${fileTitle} - all papers.pdf`);
   expect(await downloadHead(classPdf), 'the class file is a PDF').toBe('%PDF-');
+  expect(await downloadText(classPdf), 'the class PDF embeds Noto Sans').toMatch(/\/BaseFont \/[A-Z]{6}\+NotoSans-/);
   await expect(page.getByText('Downloaded 1 paper in one PDF.')).toBeVisible();
   await poll(() => paperDownloadEntries(state.examId), (e) => e.length >= 2);
   const entries = await paperDownloadEntries(state.examId);
