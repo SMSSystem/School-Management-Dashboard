@@ -234,6 +234,7 @@ const ExamForm = ({
         releaseMode={watchedReleaseMode}
         integrity={watchedIntegrity}
         published={saved?.status === "published"}
+        reviewOn={!alreadyOnline || saved?.review === true}
         budget={budget}
         students={students}
         onWindowEdited={() => {

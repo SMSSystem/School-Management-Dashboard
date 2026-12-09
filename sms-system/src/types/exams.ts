@@ -259,6 +259,11 @@ export type ExamDocument = {
   questionStats?: Record<string, ExamQuestionStat>;
   /** Written true by Finalize once every paper is kept (EXAM_PAPER_REVIEW_SPEC.md §4.2). An exam finalized before papers has none. */
   papersKept?: boolean;
+  /**
+   * Students may review their own paper once their score is released and the exam is over (EXAM_PAPER_REVIEW_SPEC.md
+   * R11–R14): true on every new online exam and never turned off; absent (off) on an exam from before the review.
+   */
+  review?: boolean;
 };
 
 // How many students answered a question and how many got it right; saved at Finalize so the difficulty table

@@ -210,6 +210,9 @@ export function onlineFields(
   if (existing?.online !== true) {
     fields.status = 'draft';
     fields.keyRevision = 1;
+    // Students review their paper after the exam (EXAM_PAPER_REVIEW_SPEC.md R12): on for every new online exam, and the
+    // rules refuse an exam becoming online without it.
+    fields.review = true;
     fields.questionCount = 0;
     fields.totalPoints = 0;
   }

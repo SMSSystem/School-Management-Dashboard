@@ -127,6 +127,7 @@ describe('onlineFields', () => {
       checkpointMinutes: 10,
       status: 'draft',
       keyRevision: 1,
+      review: true,
       questionCount: 0,
       totalPoints: 0,
     });
@@ -136,7 +137,7 @@ describe('onlineFields', () => {
 
   it('does not send the status, key revision or counts for an exam that is already online', () => {
     const f = onlineFields(valid, { online: true });
-    for (const key of ['status', 'keyRevision', 'questionCount', 'totalPoints']) expect(f, key).not.toHaveProperty(key);
+    for (const key of ['status', 'keyRevision', 'review', 'questionCount', 'totalPoints']) expect(f, key).not.toHaveProperty(key);
     expect(onlineFields(valid, { online: false })).toHaveProperty('status', 'draft');
   });
 

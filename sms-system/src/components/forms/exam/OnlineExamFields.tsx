@@ -48,6 +48,7 @@ export default function OnlineExamFields({
   releaseMode,
   integrity,
   published,
+  reviewOn,
   budget,
   students,
   onWindowEdited,
@@ -63,6 +64,8 @@ export default function OnlineExamFields({
   integrity: string;
   /** The saved exam is published (students may be sitting it). */
   published: boolean;
+  /** Students will review their paper after the exam: a new exam, or a saved one with review on (R13). */
+  reviewOn: boolean;
   budget: ExamBudget | null;
   students: number | null;
   /** Called when the person edits the opening or closing time, so the form stops filling them in. */
@@ -212,6 +215,9 @@ export default function OnlineExamFields({
               Auto-Grade needs a complete answer key before the exam can be published. Marking runs when you open the exam's
               results.
             </p>
+            {reviewOn && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">Students can review their paper after the exam.</p>
+            )}
           </div>
 
           <div className={FULL_ROW_CLS}>
