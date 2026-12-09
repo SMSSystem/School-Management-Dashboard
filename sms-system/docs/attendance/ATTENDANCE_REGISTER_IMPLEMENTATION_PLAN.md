@@ -1440,6 +1440,8 @@ Use `setDoc` with `{ merge: false }` (the default) to fully overwrite each sessi
 
 **Overdue detection** (for the column header chip):
 
+> **Superseded (v2.86.2):** the snippets in this plan use UTC+9; the app checks 15:00 on Jamaica's clock (UTC−5) with `jamaicaNow` from `src/lib/isoDate.ts`, and "today" with `todayIso`. Kept as the original plan.
+
 ```typescript
 function isOverdue(dateStr: string): boolean {
   const today = toISO(new Date());

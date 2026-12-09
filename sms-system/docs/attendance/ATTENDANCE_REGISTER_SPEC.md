@@ -992,6 +992,8 @@ export function purgeExpiredDrafts(termStartDate: string): void {
 
 ### 10.4 School day checker
 
+> **Superseded (v2.86.2):** the day-off part now lives in `src/lib/nonSchoolDays.ts` (one rule for every page: a day counts only while `isActive` is true) and the date maths in `src/lib/isoDate.ts`. The template below is the original design.
+
 ```typescript
 // src/lib/attendanceCalendar.ts
 

@@ -255,6 +255,13 @@ Existing helpers move onto it a file at a time (section 12). The twelve found on
 - `addDays` ×3: `holidays.ts`, `generalAttendanceLogic.ts`, `schedule/weekSchedule.ts`;
 - `getWeekStart` in `generalAttendanceLogic.ts` and `mondayOf` in `weekSchedule.ts`.
 
+Status after A2 (v2.86.2):
+
+- moved onto `isoDate.ts`: the copies in `AttendanceChart.tsx`, `academicCalendarLogic.ts` and `schedule/weekSchedule.ts`, and the noon-UTC weekday copies (`AttendanceScopeModal.tsx` and `holidays.ts` went in A1);
+- kept as thin adapters: `toISO`, `getWeekStart` and `addDays` in `generalAttendanceLogic.ts`, because the register pages hold their week as a `Date` (BACKLOG, "Hold the register week as an ISO date string");
+- kept on purpose: `nextClass.isoDate` (reads a Date's local fields, which the Schedule's Jamaica wall clock relies on), `dateValue.toIsoDate` (parses several stored types) and `lessonPlanOutdated.isoOf` (converts instants);
+- added: `isIsoDateString`, so a badly stored date is skipped rather than throwing in the helpers.
+
 The seed `.mjs` files keep their own copies.
 
 **`src/lib/nonSchoolDays.ts`:**
