@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.85.0 · **Last updated:** 2026-12-08
+**Current version:** v2.86.0 · **Last updated:** 2026-12-09
 
 ## Unreleased
 
@@ -10,8 +10,23 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.85.0"></a>
+<a id="v2.86.0"></a>
 <details open>
+<summary><strong>v2.86.0</strong> · 2026-12-09 · Exam Paper Tours</summary>
+
+**Added**
+
+- A **Take a tour** button on an online exam's results page walks staff through the summary, the toolbar, the students' rows, a student's paper and turning on the students' review. Spectators get a shorter tour of what they can view.
+- A **Take a tour** button on a student's paper review walks them through their score, the notes, the summary line and filter, and each question's result.
+
+**Deploy notes**
+
+- None: no Firestore rules, indexes, environment variables or scripts change.
+
+</details>
+
+<a id="v2.85.0"></a>
+<details>
 <summary><strong>v2.85.0</strong> · 2026-12-08 · Student Exam Paper Review</summary>
 
 **Added**
