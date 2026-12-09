@@ -79,8 +79,10 @@
    - **`/password/change`** is the page Firebase's change-link email opens
      (the console's action URL). It removes the one-time code from the
      address bar, asks "Change the password for <email>?" and takes the
-     new password. It marks the school's request `changed`, then links
-     back to `/login/<institution id>`. Nobody is signed in by it.
+     new password. It marks the school's request `changed` when the link
+     carries the school's id (approvals made where `VITE_APP_URL` is
+     set, as in production), then links back to `/login/<institution
+     id>`. Nobody is signed in by it.
    - **The administrator's side** (from v2.78.0):
      the Password requests page (`/dashboard/admin/password-requests`)
      lists requests by tab. Approving asks Firebase to email the one-time
@@ -690,6 +692,8 @@ scripts:
       Administration shows the "contact the platform owner" text.
 - [ ] **`/password/change` with no or a bad code:** shows "This link has
       expired or has already been used", and the address bar has no query.
+- [ ] **Change link from a production approval:** after the new password
+      is set, the request is on Changed (not Link sent).
 - [ ] **`/login/<institution id>`:** opens the form with that institution
       picked; Back goes to `/login`. An unknown id opens the form with
       nothing picked.
