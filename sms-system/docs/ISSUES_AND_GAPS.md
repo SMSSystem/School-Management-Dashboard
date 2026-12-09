@@ -1449,7 +1449,11 @@ See [`LESSON_PLANS_FEATURE_SPEC.md`](miscellaneous-specs/LESSON_PLANS_FEATURE_SP
 See [`EXAM_PAPER_REVIEW_SPEC.md`](miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md).
 
 - **Exams finalized before papers were kept have none.** Finalize used to delete the attempts, the only copy of the chosen options, so those papers can't be recovered. View paper says so.
-- **Students don't see their papers yet.** The student review, its rules and the review setting come in a later pull request; parents see the score only, by design.
+- **Parents never see a paper.** The student's review (v2.85.0) is for the student only; parents see the score, by design (R2).
+- **The Review link on the student's Exams list follows its 14-day window.** The list reads a student's attempt and score only for exams that closed in the last 14 days (`STATUS_READ_DAYS`), so an older exam shows no Review link there; the review page still opens from its link. The owner kept this on 2026-12-08 to hold the list's reads down.
+- **Exams made before v2.85.0 have review off.** Students can review them only after staff press **Turn on review** on the results page; an exam finalized before papers were kept can't be reviewed.
+- **The review page has no guided tour yet.** The staff and student tours come in a later pull request (EXAM_PAPER_REVIEW_SPEC §13, C2).
+- **The review opens on the device's clock in the app, the server's in the rules.** A device whose clock is ahead can show the Review link a little before the rules allow it; the page then says when it opens and works once the time comes.
 - **Spectators can't download paper PDFs.** They view papers on screen only: every download is recorded in the audit log, and the spectator role writes nothing. The owner chose this on 2026-12-08.
 - **A download needs its audit entry.** When the entry can't be written (offline, for example) no file is saved; try again once connected.
 - **The class PDF is made in the browser.** A large class with many pictures takes a while and uses memory on that device; a WebP picture is redrawn as PNG first, which makes the file bigger.
