@@ -2,6 +2,7 @@ import { addDoc, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBa
 import { db, type AcademicYearDocument, type TermDocument, type NonSchoolDayDocument } from '@/lib/firebase';
 import { queryClient } from '@/lib/queryClient';
 import { institutionCollection, institutionDoc } from '@/lib/paths';
+import { todayIso } from '@/lib/isoDate';
 import {
   buildYearName,
   nextYearDraftFor,
@@ -121,8 +122,7 @@ type WizardInput = {
  */
 export async function saveDraftYear({ yearId, ...w }: WizardInput & { yearId: string }): Promise<void> {
   const { institutionId, yearStart, yearEnd, schoolWeekDays, terms, holidays, customNSDs } = w;
-  const now = new Date().toISOString();
-  const todayISO = now.slice(0, 10);
+  const todayISO = todayIso(); // Jamaica's date, not UTC's (isoDate.ts)
 
   const batch = writeBatch(db);
   batch.update(institutionDoc(institutionId, 'academicYears', yearId), {
@@ -218,7 +218,7 @@ export async function saveDraftYear({ yearId, ...w }: WizardInput & { yearId: st
 export async function createAcademicYear({ uid, ...w }: WizardInput & { uid: string }): Promise<void> {
   const { institutionId, yearStart, yearEnd, schoolWeekDays, terms, holidays, customNSDs } = w;
   const now = new Date().toISOString();
-  const todayISO = now.slice(0, 10);
+  const todayISO = todayIso(); // Jamaica's date, not UTC's (isoDate.ts)
 
   const batch = writeBatch(db);
   const yearName = buildYearName(yearStart, yearEnd);
@@ -312,7 +312,7 @@ export async function createTimeBlock({
   schoolWeekDays: number[];
 }): Promise<void> {
   const now = new Date().toISOString();
-  const todayISO = now.slice(0, 10);
+  const todayISO = todayIso(); // Jamaica's date, not UTC's (isoDate.ts)
   const yearRef = doc(institutionCollection(institutionId, 'academicYears'));
   const termRef = doc(institutionCollection(institutionId, 'terms'));
 

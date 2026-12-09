@@ -2,13 +2,13 @@ import { useId, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useDeviceOnline } from "@/hooks/useDeviceOnline";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
-import { toISO } from "@/lib/academicCalendarLogic";
 import { LESSON_PLAN_LIMITS as L } from "@/lib/lessonPlanLimits";
 import { saveLessonPlanReflection, type PlanActor } from "@/lib/lessonPlanSave";
 import type { PlanTemplate } from "@/lib/lessonPlanTemplate";
 import type { LessonPlan } from "@/hooks/useLessonPlans";
 import type { LessonPlanReflectionDocument } from "@/types/lessonPlans";
 import { shortDate } from "./lessonPlansView";
+import { todayIso } from "@/lib/isoDate";
 
 // The author's reflection after teaching (LESSON_PLANS_FEATURE_SPEC.md O2), at the end of the plan's page: written
 // from the first lesson date, at any status, without touching the reviewed sections; read by everyone who can read
@@ -177,7 +177,7 @@ function ReflectionView({
   onWrite: () => void;
 }) {
   const opensOn = plan.firstLessonDate;
-  const open = !!opensOn && opensOn <= toISO(new Date());
+  const open = !!opensOn && opensOn <= todayIso();
   return (
     <>
       {reflection && <ReflectionText reflection={reflection} />}

@@ -17,6 +17,7 @@ import { onLoadError } from "@/lib/reportError";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { institutionCollection } from "@/lib/paths";
 import type { CSSProperties } from "react";
+import { todayIso } from "@/lib/isoDate";
 
 type View = "calendar-week" | "term-week" | "last-30-days";
 
@@ -157,7 +158,7 @@ const AttendanceChart = () => {
   useEffect(() => {
     if (USE_MOCK || !institutionId) return;
 
-    const today = toISO(new Date());
+    const today = todayIso();
     let dateStart: string;
     let dateEnd: string;
     let dates: string[] = [];

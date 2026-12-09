@@ -18,6 +18,7 @@ import {
   homeroomOf,
   todaysSubjectClasses,
 } from "./todaysRegisters";
+import { jamaicaNow, todayIso } from "@/lib/isoDate";
 
 // Once a day on each device, not once per tab: a new tab, or a phone that drops the tab, would otherwise read
 // today's registers again. The copies are kept on the device, so the first run of the day is enough.
@@ -52,9 +53,9 @@ export async function prefetchRegisters({
   now?: Date;
 }): Promise<void> {
   if (role !== "senior_teacher" && role !== "regular_teacher") return;
-  const today = toISO(now);
+  const today = todayIso(now);
   if (doneToday(uid, today)) return;
-  const weekStart = getWeekStart(now);
+  const weekStart = getWeekStart(jamaicaNow(now));
   const from = toISO(weekStart);
   const to = toISO(addDays(weekStart, 6));
   try {

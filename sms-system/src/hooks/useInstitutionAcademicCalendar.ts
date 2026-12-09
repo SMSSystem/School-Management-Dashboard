@@ -9,6 +9,7 @@ import { REFERENCE_STALE_MS } from '@/lib/queryPolicies';
 import { docsThrough } from '@/lib/offline/workingCopyReads';
 import { readThrough } from '@/lib/offline/workingCopy';
 import { fetchTerms, termsQueryKey, type InstitutionTerm } from '@/lib/termsQuery';
+import { todayIso } from '@/lib/isoDate';
 
 export type ActiveTimeBlock = {
   year: AcademicYearDocument & { id: string };
@@ -191,7 +192,7 @@ export function useInstitutionAcademicCalendar() {
 
   const activeTerm = useMemo(() => {
     if (isCustomMode || !allTerms) return null;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     return allTerms.find((t) => today >= t.startDate && today <= t.endDate) ?? null;
   }, [isCustomMode, allTerms]);
 

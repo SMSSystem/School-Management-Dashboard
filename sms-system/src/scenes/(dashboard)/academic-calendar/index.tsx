@@ -12,6 +12,7 @@ import { EditTimeBlockDaysModal } from './EditTimeBlockDaysModal';
 import { CustomTimeBlocksSummaryView } from './CustomTimeBlocksSummaryView';
 import { DraftYearConfirmation } from './DraftYearConfirmation';
 import { AcademicCalendarManagementView } from './ManagementView';
+import { todayIso } from '@/lib/isoDate';
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
@@ -46,7 +47,7 @@ export default function AcademicCalendarPage() {
   // draft the moment its own (much shorter) endDate passed.
   useEffect(() => {
     if (!mayEdit || USE_MOCK || !activeYear || draftYear || !user || !institutionId || institution?.calendarMode === 'custom') return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     if (today <= activeYear.endDate) return;
 
     createNextYearDraft(institutionId, activeYear);

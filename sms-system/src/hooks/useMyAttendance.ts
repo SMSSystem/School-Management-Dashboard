@@ -19,6 +19,7 @@ import {
 import type { ClassMembership } from '@/lib/studentClasses';
 import type { GeneralAttendanceDocument } from '@/types/attendance';
 import { LIST_STALE_MS, LIVE_STALE_MS } from '@/lib/queryPolicies';
+import { todayIso } from '@/lib/isoDate';
 
 // The attendance a student sees on My Attendance and a parent sees for a child on Child Attendance, as cached
 // queries (lib/attendanceRows.ts has the rules and the keys). A visit inside the 60 second window reads nothing and
@@ -84,7 +85,7 @@ export function useMySubjectAttendance({ uid, member, term }: { uid: string | un
   const subjectList = subjects.isError ? null : (subjects.data ?? null);
   const ready = live && enrollments.isSuccess && !subjects.isLoading;
   const eligible = ready ? eligibleEnrollments(enrollments.data, subjectList, member, uid as string) : [];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
 
   const sessions = useQueries({
     queries: eligible.map((enrollment) => ({

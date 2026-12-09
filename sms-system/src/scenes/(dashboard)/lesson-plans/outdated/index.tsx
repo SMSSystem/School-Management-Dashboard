@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import FilterSelect from "@/components/FilterSelect";
 import { useAuth } from "@/lib/AuthContext";
-import { toISO } from "@/lib/academicCalendarLogic";
 import { useDeviceOnline } from "@/hooks/useDeviceOnline";
 import { useInstitutionTerms } from "@/hooks/useInstitutionTerms";
 import { useLessonPlanOutdated } from "@/hooks/useLessonPlanOutdated";
@@ -18,6 +17,7 @@ import {
 import { planActorFrom } from "../planActor";
 import { classList, shortDate } from "../lessonPlansView";
 import { useTermPlans } from "./useTermPlans";
+import { todayIso } from "@/lib/isoDate";
 
 // The admin's outdated check (LESSON_PLANS_FEATURE_SPEC.md section 6.4, O5), one term or time block at a time: that
 // term's possibly outdated plans, filtered by teacher, subject and reason, ticked and confirmed as still current.
@@ -272,8 +272,7 @@ const OutdatedPlansPage = () => {
   const online = useDeviceOnline();
   const { data: terms = [] } = useInstitutionTerms();
   const [chosenTerm, setChosenTerm] = useState("");
-  const termId =
-    chosenTerm || defaultOutdatedTerm(terms, toISO(new Date())) || "";
+  const termId = chosenTerm || defaultOutdatedTerm(terms, todayIso()) || "";
   const [pages, setPages] = useState(1);
   const { rows, loading, failed, capped, reload } = useOutdatedRows(
     termId,
