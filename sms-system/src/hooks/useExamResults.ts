@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
 import { actorName, staffFallback } from "@/lib/auditLog";
 import { canManageExam, canViewExamContent } from "@/lib/examAccess";
@@ -28,7 +28,7 @@ import {
   type ResultRow,
 } from "@/lib/examResultsRows";
 import { syncPapers } from "@/lib/examPapers";
-import { downloadClassPapers, paperDownloadError } from "@/lib/examPaperDownload";
+import { downloadClassPapers, paperDownloadError, paperPacksQuery } from "@/lib/examPaperDownload";
 import { loadAttempts, loadResultsData, loadRoster, loadStudentRecord, type ResultsData } from "@/lib/examResultsData";
 import { questionStatsFrom } from "@/lib/examStats";
 import { examPhase } from "@/lib/examTiming";
@@ -36,7 +36,8 @@ import { LIST_STALE_MS } from "@/lib/queryPolicies";
 import { classifyError, describeError, reportError } from "@/lib/reportError";
 import type { ExamQuestionStat } from "@/types/exams";
 
-type ResultsNotice = { kind: "ok" | "error"; text: string };
+/** "info" is work in progress (the papers PDF being made); "ok" and "error" are outcomes. */
+type ResultsNotice = { kind: "ok" | "error" | "info"; text: string };
 
 const friendly = (err: unknown): string =>
   err instanceof Error && (err.name === "FinalizeBlockedError" || /^(The score|Give a reason|Extra time|This (student|exam))/.test(err.message))
@@ -66,6 +67,7 @@ async function savePapersOnOpen(ctx: GradingContext, data: ResultsData, phase: s
 // scores of a class one by one does not read the whole screen again each time.
 export function useExamResults(examId: string | undefined) {
   const { user, role, institutionId, displayName, departmentId } = useAuth();
+  const queryClient = useQueryClient();
   const [data, setData] = useState<ResultsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -301,9 +303,16 @@ export function useExamResults(examId: string | undefined) {
     downloadAllPapers: async () => {
       if (!ctx || !data || busy) return;
       setBusy(true);
-      setNotice(null);
+      // Making the PDF can take a while for a large class; the status line says so (it is read out politely).
+      setNotice({ kind: "info", text: "Preparing the papers PDF…" });
       try {
-        const n = await downloadClassPapers(ctx, { questions: data.questions, key: data.key, grades: data.grades, maxScore });
+        const n = await downloadClassPapers(ctx, {
+          questions: data.questions,
+          key: data.key,
+          grades: data.grades,
+          maxScore,
+          loadPacks: () => queryClient.fetchQuery(paperPacksQuery(ctx.institutionId, ctx.exam)),
+        });
         setNotice({ kind: "ok", text: n === 0 ? "There are no papers to download yet." : `Downloaded ${plural(n, "paper")} in one PDF.` });
       } catch (err) {
         reportError(err, { what: "the papers PDF", quiet: true });

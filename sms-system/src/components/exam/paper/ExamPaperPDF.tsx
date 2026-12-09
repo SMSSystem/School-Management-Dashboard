@@ -7,7 +7,7 @@ import {
   View,
 } from "@react-pdf/renderer";
 import { ACTIVITY_NOTES } from "@/lib/examActivityReport";
-import type { CoverFigures } from "@/lib/examPaperPdfLogic";
+import { PAPER_FONT_STACK, type CoverFigures } from "@/lib/examPaperPdfLogic";
 import type { PaperPdfQuestion, PaperPdfView } from "@/lib/examPaperPdfView";
 
 // Students' exam papers as a PDF (docs/miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md §8.2): one student, or the class
@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 36,
     fontSize: 10,
     color: "#111827",
-    fontFamily: "Helvetica",
+    fontFamily: PAPER_FONT_STACK,
   },
   header: {
     position: "absolute",
@@ -46,16 +46,22 @@ const styles = StyleSheet.create({
     color: "#6b7280",
     textAlign: "right",
   },
-  title: { fontSize: 16, fontFamily: "Helvetica-Bold", marginBottom: 4 },
+  title: {
+    fontSize: 16,
+    fontFamily: PAPER_FONT_STACK,
+    fontWeight: "bold",
+    marginBottom: 4,
+  },
   heading: {
     fontSize: 12,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PAPER_FONT_STACK,
+    fontWeight: "bold",
     marginTop: 12,
     marginBottom: 6,
   },
   muted: { color: "#4b5563" },
   small: { fontSize: 8, color: "#4b5563" },
-  bold: { fontFamily: "Helvetica-Bold" },
+  bold: { fontFamily: PAPER_FONT_STACK, fontWeight: "bold" },
   notice: { backgroundColor: "#f0f9ff", padding: 6, marginVertical: 6 },
   review: { backgroundColor: "#fffbeb", padding: 6, marginVertical: 4 },
   question: {

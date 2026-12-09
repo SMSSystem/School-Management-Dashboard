@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createElement } from "react";
 import {
   classPdfStudents,
@@ -24,6 +26,7 @@ import type {
 import downloadRaw from "../examPaperDownload.ts?raw";
 import paperHookRaw from "../../hooks/useExamPaper.ts?raw";
 import resultsHookRaw from "../../hooks/useExamResults.ts?raw";
+import pdfDocRaw from "../../components/exam/paper/ExamPaperPDF.tsx?raw";
 import paperPageRaw from "../../scenes/(dashboard)/list/exams/results/paper/index.tsx?raw";
 import { flat } from "./sourceText";
 
@@ -423,55 +426,141 @@ describe("the audit entry of a download (R27)", () => {
   });
 });
 
-describe("ExamPaperPDF", () => {
-  it("renders a class PDF with a cover page", async () => {
-    const [{ pdf }, { default: ExamPaperPDF }] = await Promise.all([
-      import("@react-pdf/renderer"),
-      import("@/components/exam/paper/ExamPaperPDF"),
-    ]);
-    const questions = [q("q1"), q("q2")];
-    const key = { q1: ["a"], q2: ["b"] };
-    const views = [
-      paperPdfView({
-        exam: {
-          keyRevision: 1,
-          status: "closed",
-          scoringMode: "all_or_nothing",
-        },
-        questions,
-        key,
-        student: {
-          name: "Ann Lee",
-          grade: grade("s1", "Ann Lee", 2),
-          paper: paper(
-            "s1",
-            "Ann Lee",
-            { q1: ["a"] },
-            { q1: "correct", q2: "unanswered" },
-          ),
-          attempt: null,
-          activity: null,
-        },
-      }),
-    ];
-    const cover = coverFigures({
+// The fonts the PDF registers (examPaperPdfFont.ts), as files on disk for the render tests.
+const FONT_DIR = resolve(__dirname, "../../assets/fonts");
+const FONT_FILES = [
+  "NotoSans-Regular.ttf",
+  "NotoSans-Bold.ttf",
+  "NotoSansMath-Regular.ttf",
+];
+const SYMBOLS = "√π≤≥θ∑°±×÷∞≈≠µΩαβγΔ½²³→←€’“”…·•—ÑñéüЖж";
+// A 1×1 PNG, the smallest real picture.
+const PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+async function renderPaper(
+  questions: ExamQuestion[],
+  images: ReadonlyMap<string, string>,
+  name = "Ann Lee",
+): Promise<string> {
+  const [{ pdf, Font }, { default: ExamPaperPDF }, logic] = await Promise.all([
+    import("@react-pdf/renderer"),
+    import("@/components/exam/paper/ExamPaperPDF"),
+    import("../examPaperPdfLogic"),
+  ]);
+  Font.register({
+    family: logic.PAPER_FONT_FAMILY,
+    fonts: [
+      { src: resolve(FONT_DIR, FONT_FILES[0]) },
+      { src: resolve(FONT_DIR, FONT_FILES[1]), fontWeight: "bold" },
+    ],
+  });
+  Font.register({
+    family: logic.PAPER_MATH_FONT_FAMILY,
+    fonts: [{ src: resolve(FONT_DIR, FONT_FILES[2]) }],
+  });
+  const key = Object.fromEntries(questions.map((x) => [x.id, ["a"]]));
+  const views = [
+    paperPdfView({
+      exam: { keyRevision: 1, status: "closed", scoringMode: "all_or_nothing" },
       questions,
       key,
-      grades: [grade("s1", "Ann Lee", 2)],
-      papers: [],
-      maxScore: 4,
-    });
-    const element = createElement(ExamPaperPDF, {
-      exam: { title: "Quiz", subtitle: "3A · Maths", teacherName: "Ms T" },
-      views,
-      images: new Map(),
-      cover,
-    }) as unknown as Parameters<typeof pdf>[0];
-    const blob = await pdf(element).toBlob();
-    const head = new TextDecoder().decode(
-      new Uint8Array(await blob.arrayBuffer()).slice(0, 5),
-    );
-    expect(head).toBe("%PDF-");
-    expect(blob.size).toBeGreaterThan(1000);
+      student: {
+        name,
+        grade: grade("s1", name, 2),
+        paper: paper(
+          "s1",
+          name,
+          { [questions[0].id]: ["a"] },
+          { [questions[0].id]: "correct" },
+        ),
+        attempt: null,
+        activity: null,
+      },
+    }),
+  ];
+  const cover = coverFigures({
+    questions,
+    key,
+    grades: [grade("s1", name, 2)],
+    papers: [],
+    maxScore: 4,
+  });
+  const element = createElement(ExamPaperPDF, {
+    exam: { title: "Quiz", subtitle: "3A · Maths", teacherName: "Ms T" },
+    views,
+    images,
+    cover,
+  }) as unknown as Parameters<typeof pdf>[0];
+  const blob = await pdf(element).toBlob();
+  // latin1 keeps every byte, so the PDF's own (uncompressed) dictionaries can be searched as text.
+  return new TextDecoder("latin1").decode(await blob.arrayBuffer());
+}
+
+describe("ExamPaperPDF", () => {
+  it("renders a class PDF with a cover page", async () => {
+    const text = await renderPaper([q("q1"), q("q2")], new Map());
+    expect(text.startsWith("%PDF-")).toBe(true);
+    expect(text.length).toBeGreaterThan(1000);
   }, 30_000);
+
+  it("embeds Noto Sans and Noto Sans Math, so maths symbols and Greek letters print", async () => {
+    const text = await renderPaper(
+      [q("q1", { text: `Solve √x ≤ 2θ, ∑ π ≠ ∞ → ${SYMBOLS}` }), q("q2")],
+      new Map(),
+      "Ζωή Αλεξίου",
+    );
+    expect(text).toMatch(/\/BaseFont \/[A-Z]{6}\+NotoSans-Regular/);
+    expect(text).toMatch(/\/BaseFont \/[A-Z]{6}\+NotoSans-Bold/);
+    expect(text).toMatch(/\/BaseFont \/[A-Z]{6}\+NotoSansMath-Regular/);
+    expect(text).not.toMatch(/\/BaseFont \/Helvetica/);
+  }, 30_000);
+
+  it("embeds a question's picture and still renders when another picture is missing", async () => {
+    const shown = image("p1");
+    const missing = image("p2");
+    const text = await renderPaper(
+      [q("q1", { image: shown }), q("q2", { image: missing })],
+      new Map([[pdfImageKey(shown), PNG]]),
+    );
+    expect(text.startsWith("%PDF-")).toBe(true);
+    expect(text).toMatch(/\/Subtype \/Image/);
+  }, 30_000);
+});
+
+describe("paper PDF fonts", () => {
+  it("ships the fonts with their licences, and loads them only with the PDF", () => {
+    for (const f of FONT_FILES) expect(existsSync(resolve(FONT_DIR, f)), f).toBe(true);
+    for (const l of ["OFL-noto-sans.txt", "OFL-noto-sans-math.txt"]) {
+      const licence = readFileSync(
+        resolve(__dirname, "../../../public/licenses", l),
+        "utf8",
+      );
+      expect(licence).toContain("SIL Open Font License, Version 1.1");
+    }
+    expect(flat(downloadRaw)).toContain(flat("import('./examPaperPdfFont')"));
+    expect(flat(downloadRaw)).toContain("registerPaperFont(Font)");
+    expect(flat(pdfDocRaw)).not.toContain("Helvetica");
+    expect(flat(pdfDocRaw)).toContain("fontFamily: PAPER_FONT_STACK");
+  });
+});
+
+describe("picture packs for the paper PDFs", () => {
+  it("one cached entry serves the paper screen and the class PDF", () => {
+    expect(flat(downloadRaw)).toContain(
+      flat('queryKey: ["examPaperPacks", institutionId, exam.id] as const'),
+    );
+    expect(flat(paperHookRaw)).toContain(flat("...paperPacksQuery("));
+    expect(flat(paperHookRaw)).not.toContain("loadExamPacks");
+    expect(flat(resultsHookRaw)).toContain(
+      flat("queryClient.fetchQuery(paperPacksQuery(ctx.institutionId, ctx.exam))"),
+    );
+    expect(flat(downloadRaw)).toContain(flat("p.loadPacks()"));
+  });
+
+  it("says the class PDF is being prepared while it is made", () => {
+    expect(flat(resultsHookRaw)).toContain(
+      flat('setNotice({ kind: "info", text: "Preparing the papers PDF…" });'),
+    );
+  });
 });

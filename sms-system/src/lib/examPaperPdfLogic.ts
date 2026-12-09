@@ -17,6 +17,15 @@ import type {
 // The pure part of the paper PDFs (docs/miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md §8.2): the file names, the class
 // PDF's order and its cover figures, and which pictures a PDF needs. Firebase-free and DOM-free, so it is tested directly.
 
+/**
+ * The font families of the paper PDFs, registered by examPaperPdfFont.ts before a PDF is made: Noto Sans for the text and
+ * Noto Sans Math for the symbols it lacks, so maths and science questions print (the built-in Helvetica has Western
+ * European letters only). PAPER_FONT_STACK is what the PDF's styles use.
+ */
+export const PAPER_FONT_FAMILY = "PaperSans";
+export const PAPER_MATH_FONT_FAMILY = "PaperMath";
+export const PAPER_FONT_STACK = [PAPER_FONT_FAMILY, PAPER_MATH_FONT_FAMILY];
+
 /** A file name with the characters Windows and macOS refuse taken out, and at most 120 characters. */
 function safeName(text: string, fallback: string): string {
   // Control characters (below a space), which no file system wants in a name, become spaces.

@@ -5,9 +5,13 @@ import { useAuth } from "@/lib/AuthContext";
 import { actorName, staffFallback } from "@/lib/auditLog";
 import { canManageExam, canViewExamContent } from "@/lib/examAccess";
 import { summarizeActivity } from "@/lib/examActivity";
-import { loadExamContent, loadExamPacks } from "@/lib/examContent";
+import { loadExamContent } from "@/lib/examContent";
 import type { PackMap } from "@/lib/examImagePack";
-import { downloadStudentPaper, paperDownloadError } from "@/lib/examPaperDownload";
+import {
+  downloadStudentPaper,
+  paperDownloadError,
+  paperPacksQuery,
+} from "@/lib/examPaperDownload";
 import {
   attemptFrom,
   gradeFrom,
@@ -42,13 +46,13 @@ type ExamPaperData = {
   packs: PackMap;
 };
 
-type ExamPart = Pick<ExamPaperData, "exam" | "questions" | "key" | "packs">;
+type ExamPart = Pick<ExamPaperData, "exam" | "questions" | "key">;
 type StudentPart = Pick<ExamPaperData, "grade" | "paper" | "attempt">;
 type Person = Parameters<typeof canViewExamContent>[1];
 
 /**
- * The exam, its questions and key, and its picture packs, read once for every paper of the exam (Previous / Next reuse
- * them). The exam is checked before anything private is read; a refusal is a message, not an error to report.
+ * The exam, its questions and key, read once for every paper of the exam (Previous / Next reuse them; the picture packs
+ * are their own cached entry, paperPacksQuery). The exam is checked before anything private is read; a refusal is a message, not an error to report.
  */
 async function loadPaperExam(
   institutionId: string,
@@ -62,17 +66,11 @@ async function loadPaperExam(
     return { refused: "This exam is not an online exam." };
   if (!canViewExamContent(exam, person))
     return { refused: "You do not have access to this exam's results." };
-  const [content, packs] = await Promise.all([
-    loadExamContent(institutionId, examId),
-    (exam.imagePacks ?? 0) > 0
-      ? loadExamPacks(institutionId, examId)
-      : Promise.resolve<PackMap>({}),
-  ]);
+  const content = await loadExamContent(institutionId, examId);
   return {
     exam,
     questions: content.questions?.items ?? [],
     key: content.key?.answers ?? {},
-    packs,
   };
 }
 
@@ -277,6 +275,10 @@ export function useExamPaper(
   });
   const examPart =
     examQuery.data && !("refused" in examQuery.data) ? examQuery.data : null;
+  const packsQuery = useQuery({
+    ...paperPacksQuery(institutionId ?? "", examPart?.exam ?? { id: "" }),
+    enabled: examPart !== null && !!institutionId,
+  });
   const { student, error: studentError } = usePaperStudent(
     where,
     examPart ? examPart.exam.status === "finalized" : null,
@@ -284,15 +286,15 @@ export function useExamPaper(
 
   const data: ExamPaperData | null = useMemo(
     () =>
-      examPart && student && student.id === studentId
-        ? { ...examPart, ...student.part }
+      examPart && packsQuery.data && student && student.id === studentId
+        ? { ...examPart, packs: packsQuery.data, ...student.part }
         : null,
-    [examPart, student, studentId],
+    [examPart, packsQuery.data, student, studentId],
   );
   const error = paperError(
     where !== null,
     examQuery.data,
-    examQuery.error,
+    examQuery.error ?? packsQuery.error,
     studentError,
   );
   const activity = useMemo(() => activityOf(data), [data]);

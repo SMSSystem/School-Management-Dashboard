@@ -19,6 +19,7 @@ import {
 import type { ResultsExam } from "./examResultsData";
 import type { GradeForRow } from "./examResultsRows";
 import { institutionCollection, institutionSubcollection } from "./paths";
+import { LIST_STALE_MS } from "./queryPolicies";
 import { classifyError, describeError } from "./reportError";
 import { examPaperDownloadDetail } from "./teacherAudit";
 import type {
@@ -65,12 +66,18 @@ async function renderPdf(
     cover?: CoverFigures;
   },
 ): Promise<Blob> {
-  const [{ pdf }, { default: ExamPaperPDF }, { pdfImageSources }] =
-    await Promise.all([
-      import("@react-pdf/renderer"),
-      import("@/components/exam/paper/ExamPaperPDF"),
-      import("./examPaperPdfImages"),
-    ]);
+  const [
+    { pdf, Font },
+    { default: ExamPaperPDF },
+    { pdfImageSources },
+    { registerPaperFont },
+  ] = await Promise.all([
+    import("@react-pdf/renderer"),
+    import("@/components/exam/paper/ExamPaperPDF"),
+    import("./examPaperPdfImages"),
+    import("./examPaperPdfFont"),
+  ]);
+  registerPaperFont(Font);
   const images = await pdfImageSources(p.packs, p.questions);
   const document = createElement(ExamPaperPDF, {
     exam: {
@@ -151,8 +158,28 @@ export async function downloadStudentPaper(
 }
 
 /**
- * Every paper of the class in one PDF, the cover page first. Reads the papers (one read each) and the picture packs;
- * the grades come from the results screen. Returns how many papers it held; 0 means no file (nothing to download).
+ * An exam's picture packs as one React Query entry, shared by the paper screen and the class PDF, so opening papers and
+ * downloading the class (or downloading twice) reads the packs once while the entry is fresh. A picture-heavy exam's
+ * packs can come to tens of megabytes, which counts against Firestore's free monthly download allowance.
+ */
+export function paperPacksQuery(
+  institutionId: string,
+  exam: { id: string; imagePacks?: number },
+) {
+  return {
+    queryKey: ["examPaperPacks", institutionId, exam.id] as const,
+    queryFn: (): Promise<PackMap> =>
+      (exam.imagePacks ?? 0) > 0
+        ? loadExamPacks(institutionId, exam.id)
+        : Promise.resolve({}),
+    staleTime: LIST_STALE_MS,
+  };
+}
+
+/**
+ * Every paper of the class in one PDF, the cover page first. Reads the papers (one read each); the picture packs come
+ * from `loadPacks` (the shared cache) and the grades from the results screen. Returns how many papers it held; 0 means
+ * no file (nothing to download).
  */
 export async function downloadClassPapers(
   c: PaperDownloadContext,
@@ -161,15 +188,14 @@ export async function downloadClassPapers(
     key: ExamKeyAnswers;
     grades: readonly GradeForRow[];
     maxScore: number;
+    loadPacks: () => Promise<PackMap>;
   },
 ): Promise<number> {
   const [snap, packs] = await Promise.all([
     getDocs(
       institutionSubcollection(c.institutionId, "exams", c.exam.id, "papers"),
     ),
-    (c.exam.imagePacks ?? 0) > 0
-      ? loadExamPacks(c.institutionId, c.exam.id)
-      : Promise.resolve<PackMap>({}),
+    p.loadPacks(),
   ]);
   const papers = snap.docs.map((d) => d.data() as ExamPaperDocument);
   if (papers.length === 0) return 0;
