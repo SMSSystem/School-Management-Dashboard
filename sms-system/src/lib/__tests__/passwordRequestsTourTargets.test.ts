@@ -11,6 +11,7 @@ import cardRaw from "../../components/PasswordRequestsCard.tsx?raw";
 import pageRaw from "../../scenes/(dashboard)/admin/password-requests/index.tsx?raw";
 import partsRaw from "../../scenes/(dashboard)/admin/password-requests/PageParts.tsx?raw";
 import switchRaw from "../../scenes/(dashboard)/admin/password-requests/ForgotPasswordSwitchBar.tsx?raw";
+import { REQUEST_TABS } from "../passwordRequests";
 import { flat } from "./sourceText";
 
 const sources = flat(pageRaw + partsRaw + switchRaw);
@@ -134,5 +135,29 @@ describe("the home tour's Password requests step", () => {
     expect(registry).toContain(
       flat("[profileComplete, calendarStatus, role, passwordRequestsOpen]"),
     );
+  });
+  it("waits for the switch before the home tour can start, so the step is never added mid-tour", () => {
+    const registry = flat(tourStepsRaw);
+    expect(registry).toContain(
+      flat(
+        "return { open: isForgotPasswordOpen(entry.data), loading: entry.isLoading };",
+      ),
+    );
+    expect(registry).toContain(
+      flat("const isLoading = calendarStatus === null || switchLoading;"),
+    );
+  });
+});
+
+describe("the tour's tab wording", () => {
+  it("puts in Done only what the Done tab holds (expired requests are hidden, not done)", () => {
+    const done = REQUEST_TABS.find((t) => t.id === "done")!.statuses;
+    expect(done).toEqual(["notified", "rejected"]);
+    for (const role of [
+      "institution_admin",
+      "super_admin",
+      "spectator",
+    ] as Role[])
+      expect(text(role)).not.toMatch(/Done:[^.]*expired/);
   });
 });

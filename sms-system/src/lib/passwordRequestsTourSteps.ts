@@ -61,7 +61,7 @@ const QUOTA = {
 const TABS = {
   admin: step(
     "Where each request is",
-    "Waiting: not handled yet. Link sent: approved, the link is on its way. Changed: the password was changed. Done: rejected, notified or expired. Requests are deleted after 7 days.",
+    "Waiting: not handled yet. Link sent: approved, the link is on its way. Changed: the password was changed. Done: rejected or notified. After 7 days a request is hidden and deleted.",
     "#tour-pwreq-tabs",
     "bottom-left",
   ),
@@ -96,7 +96,7 @@ const REJECT = step(
 
 const AFTER = step(
   "After approving",
-  'Link sent rows can resend the link (every 5 minutes at most) or send the heads-up. When the password has changed, Send notice emails a "was this you?" note. Each person gets at most 12 of these emails, and one heads-up a day.',
+  'Link sent rows can resend the link (every 5 minutes at most) or send the heads-up. When the password has changed, Send notice emails a "was this you?" note. Each person gets at most 12 of these emails in all, and one heads-up a day.',
 );
 
 /** The steps for this person's role. */

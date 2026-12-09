@@ -712,20 +712,20 @@ People who forget their password can ask your school for a link to choose a new 
 
 **Opening and closing requests.** Requests are **closed** until you open them, at the top of the page or on **Institution Profile**. They can be opened only once your school's email settings hold the password-change email template. Close them again at any time; requests already received are not affected. While they are open, your home shows a **Password requests** card with the number waiting, and the People lists show a key badge (**Password change requested** or **Change link sent**) under that person's name, linking here.
 
-**The tabs.** **Waiting** (not handled yet), **Link sent** (approved), **Changed** (the password was changed) and **Done** (rejected, notified or expired). Requests are deleted after 7 days.
+**The tabs.** **Waiting** (not handled yet), **Link sent** (approved), **Changed** (the password was changed) and **Done** (rejected or notified). After 7 days a request is hidden and deleted, whatever its tab.
 
 **Approving.**
 
 1. Check that the request really comes from the account's owner: in person, or by **calling back on the number your school has on file**. Never call a number from the request's message.
 2. Click **Approve**, choose how you checked, and leave **Also send a heads-up** ticked. Firebase emails a one-time link to the account's own address, and your school's heads-up says it is on its way.
-3. **Resend link** (at most every 5 minutes) sends a new link if the first did not arrive; the older link stops working. **Send heads-up** sends the heads-up if it was not sent.
+3. **Resend link** (at most every 5 minutes) sends a new link if the first did not arrive; tell the person to use the newest email. **Send heads-up** sends the heads-up if it was not sent.
 4. When the person has changed their password, the request moves to **Changed**. **Send notice** emails them a short "was this you?" note.
 
 **Rejecting.** **Reject** emails nothing. Use it when you cannot confirm who asked.
 
 **"No account with this address".** No account in your school uses that sign-in address (for example, it was typed wrongly, or the account's stored email differs from its sign-in email). The request can only be rejected.
 
-**Limits.** The heads-up and the notice are your school's own emails, shared with sign-in emails: 200 a month, counted at the top of the page. Each person gets at most 12 of them, and one heads-up a day. Firebase sends at most 150 password emails a day for the whole platform; if that runs out, the page says so and **Resend link** works the next day.
+**Limits.** The heads-up and the notice are your school's own emails, shared with sign-in emails: 200 a month, counted at the top of the page. Each person gets at most 12 of them in all, and one heads-up a day. Firebase sends at most 150 password emails a day for the whole platform; if that runs out, the page says so and **Resend link** works the next day.
 
 **The approval is a check, not a lock.** Anyone can ask Firebase for a password email directly; what keeps an account safe is that the link only ever goes to the account's own mailbox. Your check catches wrong, shared or old mailboxes and leaves a record in the audit log. Help young students without their own mailbox in person.
 

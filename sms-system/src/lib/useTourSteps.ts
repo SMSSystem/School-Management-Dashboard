@@ -368,11 +368,16 @@ function buildInstitutionAdminSteps(
 }
 
 // Whether the school takes password requests: the same cached directory read as the home card and the People badges,
-// so it costs nothing more. Only school administrators and spectators see those.
-function usePasswordRequestsOpen(role: string | null, institutionId: string | null | undefined): boolean {
+// so it costs nothing more. Only school administrators and spectators see those. `loading` holds the home tour's
+// auto-start until it is known, so the card step is never added to a tour already running.
+function usePasswordRequestsOpen(
+  role: string | null,
+  institutionId: string | null | undefined,
+): { open: boolean; loading: boolean } {
   const watched = role === 'institution_admin' || role === 'spectator';
   const id = watched && institutionId && institutionId !== '*' ? institutionId : null;
-  return isForgotPasswordOpen(useForgotPasswordEntry(id).data);
+  const entry = useForgotPasswordEntry(id);
+  return { open: isForgotPasswordOpen(entry.data), loading: entry.isLoading };
 }
 
 export function useTourSteps(institutionId: string | null | undefined): {
@@ -403,9 +408,8 @@ export function useTourSteps(institutionId: string | null | undefined): {
           ? 'draft'
           : 'none';
 
-  const isLoading = calendarStatus === null;
-
-  const passwordRequestsOpen = usePasswordRequestsOpen(role, institutionId);
+  const { open: passwordRequestsOpen, loading: switchLoading } = usePasswordRequestsOpen(role, institutionId);
+  const isLoading = calendarStatus === null || switchLoading;
 
   const tours = useMemo<Tour[]>(
     () => [
