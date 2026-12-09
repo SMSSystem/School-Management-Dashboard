@@ -18,6 +18,7 @@ import { paperLinks } from "@/lib/examPaperLinks";
 import { papersPdfDisabledReason } from "@/lib/examPaperPdfLogic";
 import { turnOnReviewState } from "@/lib/examReview";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import TourButton from "@/components/TourButton";
 
 type Dialog = { kind: "score" | "extra" | "finalize" | "timeline" | "review"; row?: ResultRow } | null;
 
@@ -75,14 +76,18 @@ const ExamResultsPage = () => {
   return (
     <div className="m-4 flex flex-1 flex-col gap-4 rounded-md bg-white p-4 dark:bg-gray-800">
       {back}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div id="tour-exam-results-heading" className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold">{exam.title || "Untitled exam"} — results</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{[exam.className, exam.subjectName].filter(Boolean).join(" · ")}</p>
         </div>
-        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-          {r.phase === "closed" && exam.status !== "closed" ? "Closed (window ended)" : EXAM_STATUS_LABELS[exam.status ?? "draft"]}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+            {r.phase === "closed" && exam.status !== "closed" ? "Closed (window ended)" : EXAM_STATUS_LABELS[exam.status ?? "draft"]}
+          </span>
+          {/* The tour (EXAM_PAPER_REVIEW_SPEC.md §8.5) once the class list has drawn, so every step's target exists. */}
+          {!r.rosterLoading && <TourButton tour="examResults" />}
+        </div>
       </div>
 
       {r.autoNote && (
@@ -135,6 +140,7 @@ const ExamResultsPage = () => {
         onTurnOnReview={() => setDialog({ kind: "review" })}
       />
 
+      <div id="tour-exam-results-table">
       <ResultsTable
         rows={r.rows}
         loading={r.rosterLoading}
@@ -150,6 +156,7 @@ const ExamResultsPage = () => {
           if (href) navigate(href, { state: { order: paperOrder } });
         }}
       />
+      </div>
 
       {r.difficulty !== null && (
         <DifficultyTable

@@ -6,14 +6,18 @@ import type { scoreView } from "@/lib/examStudentLogic";
 export default function ExamScoreBox({
   score,
   announce = false,
+  id,
   children,
 }: {
   score: NonNullable<ReturnType<typeof scoreView>>;
   announce?: boolean;
+  /** A target for a page's tour. */
+  id?: string;
   children?: ReactNode;
 }) {
   return (
     <div
+      id={id}
       role={announce ? "status" : undefined}
       className="flex flex-col gap-1 rounded-md bg-green-50 p-4 dark:bg-green-900/20"
     >

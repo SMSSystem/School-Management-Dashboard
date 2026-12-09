@@ -85,7 +85,7 @@ export default function ResultsToolbar({
       : []),
   ];
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div id="tour-exam-results-toolbar" className="flex flex-wrap items-center gap-2">
       {canChange && !finalized && (
         <button
           type="button"

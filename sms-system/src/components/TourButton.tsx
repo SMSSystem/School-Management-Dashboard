@@ -3,13 +3,20 @@ import { useSidebar } from "@/lib/SidebarContext";
 import type { PeopleTourName } from "@/lib/peopleTourSteps";
 
 // "Take a tour" on the Lesson Plans list ("lessonPlans", lib/lessonPlanTourSteps.ts), in the editor
-// ("lessonPlanEditor", lib/lessonPlanEditorTourSteps.ts) and on the four people lists (lib/peopleTourSteps.ts): each
-// page tour starts only from this button, never by itself, and only once the page has drawn what it spotlights.
+// ("lessonPlanEditor", lib/lessonPlanEditorTourSteps.ts), on the four people lists (lib/peopleTourSteps.ts), on an
+// online exam's results page ("examResults", lib/examResultsTourSteps.ts) and on a student's paper review ("examReview",
+// lib/examReviewTourSteps.ts): each page tour starts only from this button, never by itself, and only once the page
+// has drawn what it spotlights.
 
 export default function TourButton({
   tour,
 }: {
-  tour: "lessonPlans" | "lessonPlanEditor" | PeopleTourName;
+  tour:
+    | "lessonPlans"
+    | "lessonPlanEditor"
+    | "examResults"
+    | "examReview"
+    | PeopleTourName;
 }) {
   const { startNextStep } = useNextStep();
   const { collapseForTour } = useSidebar();
