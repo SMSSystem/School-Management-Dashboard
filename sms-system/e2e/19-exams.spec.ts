@@ -8,8 +8,8 @@ import { answerQuestions, confirm, createOnlineExam, examRef, downloadHead, down
 // Online exams, end to end (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §15 step 8) against the live QA
 // institution, with the exam rules DEPLOYED (`npm run firebase:deploy:rules`): the teacher builds and publishes an exam,
 // a student sits it with the device clock ten minutes fast, the administrator cannot delete it while the student is
-// sitting it, the teacher closes and grades it, the student and the parent see the score, the administrator finalizes and
-// deletes it. It uses the fixtures of specs 08 and 09 (QaLessons teacher, the fixture student and parent) and makes one
+// sitting it, the teacher closes and grades it, the student and the parent see the score, the student reviews their paper
+// once the review opens (a parent cannot read it), and the administrator finalizes and deletes it. It uses the fixtures of specs 08 and 09 (QaLessons teacher, the fixture student and parent) and makes one
 // exam of its own, swept before and after.
 //
 // The device-clock case needs the Realtime Database offset, which exists only when the app is built with
