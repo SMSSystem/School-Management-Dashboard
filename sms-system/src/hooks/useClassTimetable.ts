@@ -1,29 +1,20 @@
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { getDocs, query, where } from "firebase/firestore";
-import type {
-  NonSchoolDayDocument,
-  TimetableSlotDocument,
-} from "@/lib/firebase";
+import type { TimetableSlotDocument } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { DATA_MODE } from "@/lib/data";
 import { institutionCollection } from "@/lib/paths";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import type { DateRange, SlotLite } from "@/lib/nextClass";
 import { activeTerms } from "@/lib/scheduleDay";
+import { nonSchoolRangeOf, type NonSchoolRange } from "@/lib/nonSchoolDays";
 import {
   classIdsOf,
   takesSubject,
   type ClassMembership,
 } from "@/lib/studentClasses";
 import { REFERENCE_STALE_MS } from "@/lib/queryPolicies";
-
-function nonSchoolRange(n: NonSchoolDayDocument): DateRange | null {
-  if (n.type === "single" && n.date) return { start: n.date, end: n.date };
-  if (n.type === "range" && n.startDate && n.endDate)
-    return { start: n.startDate, end: n.endDate };
-  return null;
-}
 
 // A stable key for the override (sorted, de-duplicated ids), or null when there is none.
 function overrideKeyOf(termIdsOverride: string[] | undefined): string | null {
@@ -164,8 +155,8 @@ export function useClassTimetable(
   const nonSchoolRanges = useMemo(
     () =>
       [...nonSchoolDays, ...Object.values(nonSchoolDaysByTermId).flat()]
-        .map(nonSchoolRange)
-        .filter((r): r is DateRange => r !== null),
+        .map(nonSchoolRangeOf)
+        .filter((r): r is NonSchoolRange => r !== null),
     [nonSchoolDays, nonSchoolDaysByTermId],
   );
 

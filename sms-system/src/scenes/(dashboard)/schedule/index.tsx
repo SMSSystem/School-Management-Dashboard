@@ -9,11 +9,8 @@ import { useNextStep } from "nextstepjs";
 import FormModal from "@/components/FormModal";
 import type { FormRecord } from "@/components/formRegistry";
 import { useSidebar } from "@/lib/SidebarContext";
-import {
-  addDays,
-  type WeekCell,
-  type WeekRow,
-} from "@/lib/schedule/weekSchedule";
+import { type WeekCell, type WeekRow } from "@/lib/schedule/weekSchedule";
+import { addDaysIso } from "@/lib/isoDate";
 import DelegateAccessPanel from "./DelegateAccessPanel";
 import LessonCard, { type CardSlot } from "./LessonCard";
 import ScheduleChildChips from "./ScheduleChildChips";
@@ -252,8 +249,8 @@ const SchedulePage = () => {
           atStart={week.atStart}
           atEnd={week.atEnd}
           edgeNote={edgeNoteFor(week, calendar.bounds)}
-          onPrev={() => go(addDays(state.weekStart, -7))}
-          onNext={() => go(addDays(state.weekStart, 7))}
+          onPrev={() => go(addDaysIso(state.weekStart, -7))}
+          onNext={() => go(addDaysIso(state.weekStart, 7))}
           onToday={
             state.weekStart === page.openingWeek
               ? null

@@ -2,6 +2,7 @@ import type { AttendanceState } from '@/lib/attendanceStates';
 import type { DraftRecord } from '@/lib/attendanceDraft';
 import { isSchoolDay } from '@/lib/attendanceCalendar';
 import { isSessionWindowClosed } from '@/lib/attendanceWindows';
+import { isoOfUtcDate, weekdayOfIso } from '@/lib/isoDate';
 import type { GeneralAttendanceDocument } from '@/types/attendance';
 import type { NonSchoolDayDocument } from '@/types/institution';
 
@@ -21,17 +22,15 @@ export type DraftStore = Record<DraftKey, Record<string, DraftRecord>>;
 
 export type SavedRegister = GeneralAttendanceDocument & { id: string };
 
+// The register pages keep their week as a Date read through its UTC fields; these adapt that Date to isoDate.ts
+// (BACKLOG, "Hold the register week as an ISO date string").
 export function toISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return isoOfUtcDate(d);
 }
 
-/** Monday of the week containing `date`. */
+/** Monday of the week containing `date`, at the same time of day. */
 export function getWeekStart(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getUTCDay(); // 0=Sun
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setUTCDate(d.getUTCDate() + diff);
-  return d;
+  return addDays(date, -((weekdayOfIso(toISO(date)) + 6) % 7));
 }
 
 export function addDays(d: Date, n: number): Date {

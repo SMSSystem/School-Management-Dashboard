@@ -17,7 +17,7 @@ import { onLoadError } from "@/lib/reportError";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { institutionCollection } from "@/lib/paths";
 import type { CSSProperties } from "react";
-import { todayIso } from "@/lib/isoDate";
+import { addDaysIso, mondayOfIso, todayIso } from "@/lib/isoDate";
 
 type View = "calendar-week" | "term-week" | "last-30-days";
 
@@ -37,18 +37,9 @@ const MOCK_DATA: DayBar[] = [
   { label: "Fri", amPresent: 65, amAbsent: 9,  pmPresent: 60, pmAbsent: 14 },
 ];
 
-function toISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
 function getCalendarWeekDays(today: string): string[] {
-  const d = new Date(today + "T12:00:00Z");
-  const dow = d.getUTCDay();
-  const mondayOffset = dow === 0 ? -6 : 1 - dow;
-  const monday = new Date(d.getTime() + mondayOffset * 86_400_000);
-  return Array.from({ length: 5 }, (_, i) =>
-    toISO(new Date(monday.getTime() + i * 86_400_000)),
-  );
+  const monday = mondayOfIso(today);
+  return Array.from({ length: 5 }, (_, i) => addDaysIso(monday, i));
 }
 
 function getDayLabel(iso: string): string {
@@ -61,13 +52,6 @@ function getDayLabel(iso: string): string {
 function getWeekLabel(iso: string): string {
   const d = new Date(iso + "T12:00:00Z");
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
-
-function getMondayOfWeek(iso: string): string {
-  const d = new Date(iso + "T12:00:00Z");
-  const dow = d.getUTCDay();
-  const mondayOffset = dow === 0 ? -6 : 1 - dow;
-  return toISO(new Date(d.getTime() + mondayOffset * 86_400_000));
 }
 
 function buildByDateSession(
@@ -107,7 +91,7 @@ function weeklyAggregation(
 ): DayBar[] {
   const buckets: Record<string, DayBar> = {};
   for (const date of dates) {
-    const monday = getMondayOfWeek(date);
+    const monday = mondayOfIso(date);
     if (!buckets[monday]) {
       buckets[monday] = { label: getWeekLabel(monday), amPresent: 0, amAbsent: 0, pmPresent: 0, pmAbsent: 0 };
     }
@@ -177,15 +161,9 @@ const AttendanceChart = () => {
       dateStart = dates[0];
       dateEnd   = dates[dates.length - 1];
     } else {
-      const d = new Date(today + "T12:00:00Z");
-      const start = new Date(d.getTime() - 29 * 86_400_000);
-      dateStart = toISO(start);
+      dateStart = addDaysIso(today, -29);
       dateEnd   = today;
-      const day = new Date(start);
-      while (toISO(day) <= today) {
-        dates.push(toISO(day));
-        day.setUTCDate(day.getUTCDate() + 1);
-      }
+      for (let day = dateStart; day <= today; day = addDaysIso(day, 1)) dates.push(day);
     }
 
     setLoading(true);

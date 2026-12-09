@@ -1,13 +1,10 @@
+import { addDaysIso, isoOfUtcDate, weekdayOfIso } from '@/lib/isoDate';
 import { publicHolidaysBetween, publicHolidaysFor, type HolidayKey } from '@/lib/publicHolidays';
 
 // The Academic Calendar page's rules (scenes/(dashboard)/academic-calendar): date arithmetic on ISO dates, the
 // default terms and public holidays of a year, the status a term is saved with, the next year's draft, and the
 // checks the set-up wizards run before moving on or saving. Plain functions, so they can be tested without a
 // screen. Dates are "YYYY-MM-DD" strings, read at noon UTC so a time zone never moves the day.
-
-export function toISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
 
 export function buildYearName(start: string, end: string): string {
   return `${start.slice(0, 4)}–${end.slice(0, 4)}`;
@@ -16,7 +13,7 @@ export function buildYearName(start: string, end: string): string {
 export function addOneYear(iso: string): string {
   const d = new Date(iso + 'T12:00:00Z');
   d.setUTCFullYear(d.getUTCFullYear() + 1);
-  return toISO(d);
+  return isoOfUtcDate(d);
 }
 
 export function formatDate(iso: string): string {
@@ -28,11 +25,10 @@ export function formatDate(iso: string): string {
 }
 
 export function nextSchoolMonday(isoDate: string, holidaySet: Set<string>): string {
-  const d = new Date(isoDate + 'T12:00:00Z');
-  const day = d.getUTCDay();
-  d.setUTCDate(d.getUTCDate() + (day === 1 ? 0 : (8 - day) % 7));
-  while (holidaySet.has(toISO(d))) d.setUTCDate(d.getUTCDate() + 7);
-  return toISO(d);
+  const day = weekdayOfIso(isoDate);
+  let monday = addDaysIso(isoDate, day === 1 ? 0 : (8 - day) % 7);
+  while (holidaySet.has(monday)) monday = addDaysIso(monday, 7);
+  return monday;
 }
 
 export type DurationUnit = 'days' | 'weeks' | 'months';
@@ -42,7 +38,7 @@ export function addDuration(startIso: string, count: number, unit: DurationUnit)
   if (unit === 'days') d.setUTCDate(d.getUTCDate() + count);
   else if (unit === 'weeks') d.setUTCDate(d.getUTCDate() + count * 7);
   else d.setUTCMonth(d.getUTCMonth() + count);
-  return toISO(d);
+  return isoOfUtcDate(d);
 }
 
 // Inverse of addDuration — used by the quick-create flow (§9) to express an

@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   GAP_ROW_MINUTES,
-  addDays,
   buildWeek,
   clampWeek,
   dayInfo,
   dayItems,
   defaultWeek,
   isIsoDate,
-  mondayOf,
   termsCovering,
   type CalendarInput,
   type ScheduleSlot,
   type ScheduleTerm,
 } from "../schedule/weekSchedule";
+import { addDaysIso, mondayOfIso } from "../isoDate";
 
 const MON_FRI = [1, 2, 3, 4, 5];
 
@@ -81,10 +80,10 @@ const WED_10AM = new Date(2026, 10, 25, 10, 0);
 
 describe("dates", () => {
   it("finds the Monday of a week, with Sunday belonging to the week before", () => {
-    expect(mondayOf("2026-11-25")).toBe("2026-11-23");
-    expect(mondayOf("2026-11-23")).toBe("2026-11-23");
-    expect(mondayOf("2026-11-29")).toBe("2026-11-23");
-    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(mondayOfIso("2026-11-25")).toBe("2026-11-23");
+    expect(mondayOfIso("2026-11-23")).toBe("2026-11-23");
+    expect(mondayOfIso("2026-11-29")).toBe("2026-11-23");
+    expect(addDaysIso("2026-12-31", 1)).toBe("2027-01-01");
   });
 
   it("accepts only real ISO dates", () => {

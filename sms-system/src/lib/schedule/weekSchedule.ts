@@ -16,6 +16,13 @@
 // blocks that are off that day are listed in `notes`.
 
 import { isoDate } from "@/lib/nextClass";
+import {
+  addDaysIso,
+  inRangeIso,
+  mondayOfIso,
+  weekdayOfIso,
+} from "@/lib/isoDate";
+import { nonSchoolReasonOn } from "@/lib/nonSchoolDays";
 import { DAY_KEYS, type DayKey } from "@/lib/scheduleDay";
 
 /** Whose week: a class's, a teacher's, or a student's merged week (students and parents only, D15). */
@@ -144,24 +151,8 @@ export function isIsoDate(value: string | null | undefined): value is string {
   return isoDate(parseIso(value)) === value;
 }
 
-export function addDays(iso: string, days: number): string {
-  const d = parseIso(iso);
-  return isoDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
-}
-
-/** The Monday of the week holding `iso` (a Sunday belongs to the week before it). */
-export function mondayOf(iso: string): string {
-  const day = parseIso(iso).getDay();
-  return addDays(iso, day === 0 ? -6 : 1 - day);
-}
-
-/** 0 = Sunday … 6 = Saturday, as Date.getDay(); school week days use the same numbers (Mon = 1 … Sat = 6). */
-function weekdayOf(iso: string): number {
-  return parseIso(iso).getDay();
-}
-
 const inRange = (iso: string, r: DateRange): boolean =>
-  r.start <= iso && iso <= r.end;
+  inRangeIso(iso, r.start, r.end);
 
 function minutesOf(hhmm: string | undefined): number | null {
   if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return null;
@@ -181,7 +172,7 @@ export function termsCovering(
   weekStart: string,
   calendar: CalendarInput,
 ): string[] {
-  const week = { start: weekStart, end: addDays(weekStart, 5) };
+  const week = { start: weekStart, end: addDaysIso(weekStart, 5) };
   return calendar.terms
     .filter((t) => t.start <= week.end && t.end >= week.start)
     .map((t) => t.id);
@@ -190,12 +181,12 @@ export function termsCovering(
 type DayInfo = Pick<WeekDay, "teachingTermIds" | "off" | "notes">;
 
 function nonSchoolReason(term: ScheduleTerm, iso: string): string | null {
-  return term.nonSchool.find((r) => inRange(iso, r))?.reason ?? null;
+  return nonSchoolReasonOn(iso, term.nonSchool);
 }
 
 /** Which terms teach on `iso`, and if none, why the day is off. */
 export function dayInfo(iso: string, calendar: CalendarInput): DayInfo {
-  const weekday = weekdayOf(iso);
+  const weekday = weekdayOfIso(iso);
   const covering = calendar.terms.filter((t) => inRange(iso, t));
   const meeting = covering.filter((t) => t.schoolWeekDays.includes(weekday));
   const teaching = meeting.filter((t) => nonSchoolReason(t, iso) === null);
@@ -231,10 +222,10 @@ export function isTeachingDate(iso: string, calendar: CalendarInput): boolean {
 
 /** `weekStart`'s Monday, kept inside the bounds. */
 export function clampWeek(weekStart: string, calendar: CalendarInput): string {
-  const monday = mondayOf(weekStart);
+  const monday = mondayOfIso(weekStart);
   if (!calendar.bounds) return monday;
-  const first = mondayOf(calendar.bounds.start);
-  const last = mondayOf(calendar.bounds.end);
+  const first = mondayOfIso(calendar.bounds.start);
+  const last = mondayOfIso(calendar.bounds.end);
   if (monday < first) return first;
   if (monday > last) return last;
   return monday;
@@ -249,7 +240,11 @@ export function defaultWeek(today: string, calendar: CalendarInput): string {
     calendar.bounds && today < calendar.bounds.start
       ? calendar.bounds.start
       : today;
-  for (let i = 0; i < DEFAULT_WEEK_LOOKAHEAD_DAYS; i++, iso = addDays(iso, 1)) {
+  for (
+    let i = 0;
+    i < DEFAULT_WEEK_LOOKAHEAD_DAYS;
+    i++, iso = addDaysIso(iso, 1)
+  ) {
     if (calendar.bounds && iso > calendar.bounds.end) break;
     if (isTeachingDate(iso, calendar)) return clampWeek(iso, calendar);
   }
@@ -273,7 +268,7 @@ function weekDays(
 ): WeekDay[] {
   const count = showSaturday ? 6 : 5;
   return Array.from({ length: count }, (_, i) => {
-    const date = addDays(weekStart, i);
+    const date = addDaysIso(weekStart, i);
     const d = parseIso(date);
     return {
       date,
@@ -442,7 +437,7 @@ export function buildWeek<S extends ScheduleSlot>(
   calendar: CalendarInput,
   now: Date,
 ): WeekSchedule<S> {
-  const monday = mondayOf(weekStart);
+  const monday = mondayOfIso(weekStart);
   const days = weekDays(
     monday,
     showsSaturday(slots, calendar),
@@ -460,7 +455,7 @@ export function buildWeek<S extends ScheduleSlot>(
     clashes: [...cells.values()].flat().filter((c) => c.clash).length,
     lessonCount: lessons.length,
     showTermNames: new Set(lessons.map((l) => l.slot.termId)).size > 1,
-    atStart: !bounds || monday <= mondayOf(bounds.start),
-    atEnd: !bounds || monday >= mondayOf(bounds.end),
+    atStart: !bounds || monday <= mondayOfIso(bounds.start),
+    atEnd: !bounds || monday >= mondayOfIso(bounds.end),
   };
 }

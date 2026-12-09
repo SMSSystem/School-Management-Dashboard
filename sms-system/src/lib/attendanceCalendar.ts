@@ -1,14 +1,9 @@
 import type { NonSchoolDayDocument } from '@/lib/firebase';
+import { addDaysIso, weekdayOfIso } from '@/lib/isoDate';
+import { indexNonSchoolDays } from '@/lib/nonSchoolDays';
 
-function isNonSchoolDay(dateStr: string, days: NonSchoolDayDocument[]): boolean {
-  return days.some((d) => {
-    if (!d.isActive) return false;
-    if (d.type === 'single' && d.date)
-      return d.date === dateStr;
-    if (d.type === 'range' && d.startDate && d.endDate)
-      return dateStr >= d.startDate && dateStr <= d.endDate;
-    return false;
-  });
+function isSchoolDayWith(dateStr: string, schoolWeekDays: number[], dayOff: (iso: string) => unknown): boolean {
+  return schoolWeekDays.includes(weekdayOfIso(dateStr)) && !dayOff(dateStr);
 }
 
 /** True when the date is a configured instructional day. */
@@ -17,9 +12,7 @@ export function isSchoolDay(
   schoolWeekDays: number[],    // [1,2,3,4,5] = Mon–Fri
   nonSchoolDays: NonSchoolDayDocument[],
 ): boolean {
-  // Parse at noon UTC to avoid any date-boundary edge cases
-  const date = new Date(dateStr + 'T12:00:00Z');
-  return schoolWeekDays.includes(date.getUTCDay()) && !isNonSchoolDay(dateStr, nonSchoolDays);
+  return isSchoolDayWith(dateStr, schoolWeekDays, indexNonSchoolDays(nonSchoolDays));
 }
 
 /**
@@ -48,13 +41,10 @@ export function countExpectedSessions(
   nonSchoolDays: NonSchoolDayDocument[],
   sessionsPerDay: number, // 2 for General Attendance; 1 for Subject Attendance
 ): number {
+  const dayOff = indexNonSchoolDays(nonSchoolDays);
   let count = 0;
-  const cursor = new Date(startISO + 'T12:00:00Z');
-  const end    = new Date(endISO   + 'T12:00:00Z');
-  while (cursor <= end) {
-    const iso = cursor.toISOString().slice(0, 10);
-    if (isSchoolDay(iso, schoolWeekDays, nonSchoolDays)) count++;
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  for (let iso = startISO; iso <= endISO; iso = addDaysIso(iso, 1)) {
+    if (isSchoolDayWith(iso, schoolWeekDays, dayOff)) count++;
   }
   return count * sessionsPerDay;
 }
