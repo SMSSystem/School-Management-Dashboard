@@ -193,6 +193,52 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Needs:** the grid used in a compact form on each page, their tests updated, and a bundle check once the dependency is gone.
 - **Starts when:** the redesign has shipped.
 
+## Holidays and the calendar
+
+These were set aside by decision in the public holidays spec (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md`, section 15, 2026-12-08).
+
+### A platform-wide holiday list for gazette notices
+
+- **What:** one list, kept by the super admin, of the extra days the Minister appoints in the Gazette (a Monday Boxing Day, a one-off national day), which every school's calendar would pick up.
+- **Why it waits:** decision H2 chose per-school edits: each school adds or turns off such a day itself. A shared list needs its own collection, rules and a way to push changes into schools' stored holidays.
+- **Needs:** a super-admin page, a collection and its rules, and a merge with each school's stored holidays that never overwrites a school's own edits.
+- **Starts when:** schools ask for it, or a gazette notice makes many schools enter the same day by hand.
+
+### Other countries' public holidays
+
+- **What:** a country on each institution, and holiday rules for countries other than Jamaica.
+- **Why it waits:** every school on the platform today is in Jamaica, and "today" is on Jamaica's clock.
+- **Needs:** a country field and its rules, a rule table per country in `src/lib/publicHolidays.ts`, and a time zone per country for "today" (`src/lib/isoDate.ts`).
+- **Starts when:** a school outside Jamaica joins.
+
+### A holiday warning on every date input
+
+- **What:** a soft note under a date field (exams, assignments, results, gradebook columns, disciplinary records) when the picked date is a holiday or non-school day.
+- **Why it waits:** the spec limited warnings to lesson plans and the calendar pages. Each form needs the school's non-school days loaded, which costs reads.
+- **Needs:** a shared hook over the calendar data already cached, and a note in each form.
+- **Starts when:** staff report work set on holidays, or the day-off check (PR A2) has shipped.
+
+### Automatic summary rebuilds after a holiday change
+
+- **What:** rebuild the stored attendance summaries on their own when a holiday is added, turned off or moved, instead of asking an admin.
+- **Why it waits:** decision H5 chose a prompt: a rebuild reads every register of the term, and on the free tier with no Cloud Functions it has to run in an admin's browser.
+- **Needs:** a server or Cloud Function, or a background job, and a check of the read cost.
+- **Starts when:** the backend exists, or admins often miss the prompt.
+
+### A super-admin view of holidays across schools
+
+- **What:** a page where the super admin sees each school's holidays and which ones it has turned off or edited.
+- **Why it waits:** nobody needs it yet, and it reads every school's non-school days.
+- **Needs:** a read-only page, paged by school.
+- **Starts when:** support work needs it, or the platform-wide gazette list is built.
+
+### Terms created by `TermForm` without an academic year
+
+- **What:** the term form (`src/components/forms/TermForm.tsx`) saves a term with no `academicYearId`, so the term belongs to no academic year and gets none of that year's public holidays.
+- **Why it waits:** the public holidays work covers years made by the academic calendar wizard; the term form was logged, not changed.
+- **Needs:** a decision to retire the term form or to have it ask for a year, and a fix for terms already saved without one.
+- **Starts when:** a school is found using `TermForm` terms for attendance.
+
 ## Lesson plans and planning
 
 These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`), whose first part (LP1, the pages and the review status) shipped in v2.67.0; LP2 to LP4 added review, the template, duplicating, the outdated check, files, links, slots, the reflection and the tours (v2.68.0 to v2.70.0).

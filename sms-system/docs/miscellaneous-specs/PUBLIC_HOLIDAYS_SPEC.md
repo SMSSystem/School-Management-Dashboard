@@ -11,6 +11,7 @@
 > - filled in the 2034 row;
 > - added the mobile app section (6.5), the rules field set and the H11 notice field;
 > - moved the BACKLOG entries, which the docs pull request did not add, into PR A.
+> - later the same day, while planning PR A: PR A split into A1 and A2 (section 13), and "today" set to Jamaica's clock (section 6.1).
 >
 > **Scope of this document:** which days are public holidays and why, how they are stored and kept up to date, how each calendar in the app shows them, the Firebase cost, the accessibility contract and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -52,7 +53,7 @@ The owner wants three things:
 - **D-3:** "Today" comes from UTC (`new Date().toISOString()`), so after 7 pm in Jamaica it is tomorrow. The sites found on 2026-12-09:
   - `new Date().toISOString().slice(0, 10)` or the same through a variable: `academicCalendarSave.ts` (lines 126, 222, 316), `useInstitutionAcademicCalendar.ts`, `ManagementView.tsx`, `useOverdueRegisterCount.ts`, `academic-calendar/index.tsx`, `useMyAttendance.ts`, `senior-teacher/index.tsx`;
   - `toISO(new Date())` with a UTC `toISO`: the general and subject attendance pages, `QuickTimeBlockModal.tsx`, `AttendanceChart.tsx`, `AttendanceScopeModal.tsx`, `PlanReflection.tsx`, `lesson-plans/outdated/index.tsx`, `prefetchRegisters.ts`.
-  - PR A searches again before it starts (`toISOString()` near `slice(0, 10)` or `split('T')`), because the list may grow.
+  - PR A1 searched again before it started (`toISOString()` near `slice(0, 10)` or `split('T')`), because the list may grow.
 - **D-4:** The names "National Heroes Day" and "National Labour Day" lack the apostrophe the law uses ("National Heroes' Day").
 
 **Set-up:**
@@ -78,6 +79,11 @@ The owner wants three things:
 - **V-3:** The general register greys a holiday column with no reason given, so the meaning is carried by colour alone. The subject register silently leaves the date out.
 - **V-4:** `useOverdueRegisterCount` reads neither `schoolWeekDays` nor the non-school days, so it counts weekends and holidays as overdue registers. It returns 0 in custom mode, because it stops when there is no `activeTerm`, and custom mode never has one.
 - **V-5:** `attendanceGridsheet.ts` takes no non-school-day input at all. A register taken on a date later made a holiday still shows its marks while the rate leaves the day out, so a rate can pass 100%. The fix has to pass the days in from the caller.
+
+**Found while building PR A1 (2026-12-09):**
+
+- `AttendanceScopeModal` (the attendance PDF's "Current week") mixed the device's weekday with a UTC date, so after 7 pm in Jamaica the week started on Tuesday.
+- `prefetchRegisters.ts` (offline register copies) also took "today" and its week from UTC.
 
 **Docs:**
 
@@ -121,7 +127,7 @@ Use "public holiday" in the UI, never "bank holiday" or "stat holiday". "Non-sch
 
 The ten holidays and their weekend rules come from the Schedule to Jamaica's **Holidays (Public General) Act**. The Minister may also appoint a day by notice in the _Gazette_.
 
-The official text is at [laws.moj.gov.jm](https://laws.moj.gov.jm/library/statute/the-holidays-public-general-act/download). It could not be fetched when this spec was written, nor again on 2026-12-09 (certificate error, on both the download and the page). The rules below therefore come from these sources. **Before PR A merges, the owner or a reviewer checks them against the Schedule in a browser.**
+The official text is at [laws.moj.gov.jm](https://laws.moj.gov.jm/library/statute/the-holidays-public-general-act/download). It could not be fetched when this spec was written, nor again on 2026-12-09 (certificate error, on both the download and the page). The rules below therefore come from these sources. **Before PR A1 merges, the owner checks them against the Schedule in a browser.**
 
 - [Gleaner, "When a public holiday falls on a Saturday" (2020)](https://jamaica-gleaner.com/article/news/20200112/legal-scoop-when-public-holiday-falls-saturday);
 - [Observer, Boxing Day observed on Monday 27 December 2021](https://jamaicaobserver.com/2021/12/13/boxing-day-to-be-observed-on-monday-december-27);
@@ -169,7 +175,7 @@ The observed date is in bold where a rule moved it.
 | 2033 | **Sat 1 Jan** (stays)     | 2 Mar   | 15 Apr   | 18 Apr     | Mon 23 May                  | Mon 1 Aug                 | **Sat 6 Aug** (stays)     | 17 Oct  | Sun 25 Dec → **Mon 26 Dec** | → **Tue 27 Dec**                       |
 | 2034 | Sun 1 Jan → **Mon 2 Jan** | 22 Feb  | 7 Apr    | 10 Apr     | Tue 23 May                  | Tue 1 Aug                 | Sun 6 Aug → **Mon 7 Aug** | 16 Oct  | Mon 25 Dec                  | Tue 26 Dec                             |
 
-PR A's unit tests pin every cell of this table. The dates were recomputed independently on 2026-12-09 and all match.
+PR A1's unit tests pin every cell of this table. The dates were recomputed independently on 2026-12-09 and all match.
 
 ### 4.3 What the rules don't decide
 
@@ -238,7 +244,7 @@ export function boxingDayOnSunday(year: number): boolean;
 
 **`src/lib/isoDate.ts`:** the one set of date helpers, all on `YYYY-MM-DD` strings:
 
-- `todayIso()` in **local** time (fixes D-3);
+- `todayIso()` on **Jamaica's** clock (UTC−5, no daylight saving), whatever the device's time zone (fixes D-3). The owner chose this on 2026-12-09 over device-local time: it keeps "today" in step with the register windows and overdue checks, which already use Jamaica's clock (`attendanceWindows.ts`, `subjectAttendanceLogic.ts`). A country setting can change it if a school outside Jamaica ever joins;
 - `addDaysIso`, `weekdayOfIso`, `mondayOfIso`, `isoFromParts`, `inRangeIso`.
 
 Existing helpers move onto it a file at a time (section 12). The twelve found on 2026-12-09:
@@ -478,8 +484,9 @@ Labels come from one helper, `nonSchoolLabel(entry)` in `lib/nonSchoolDays.ts`, 
 
 | PR                             | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Bump  | Deploy                                                |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------- |
-| Docs (done)                    | This spec, merged as SMS-074 (#163). It did **not** add the BACKLOG entries for section 15; PR A does.                                                                                                                                                                                                                                                                                                                                                                                                                                                          | none  | none                                                  |
-| **A: rules and dates**         | `publicHolidays.ts` replaces `holidays.ts`; `isoDate.ts` and `nonSchoolDays.ts`; D-2, D-3 and D-4 fixed; the existing helpers move onto the new modules; the test table (section 4.2); the seed parity test extended; the wizard shows observed dates; the section 15 BACKLOG entries. Before merge: the Act check (section 4.1).                                                                                                                                                                                                                               | patch | none                                                  |
+| Docs (done)                    | This spec, merged as SMS-074 (#163). It did **not** add the BACKLOG entries for section 15; PR A1 does.                                                                                                                                                                                                                                                                                                                                                                                                                                                         | none  | none                                                  |
+| **A1: rules, dates and today** | `publicHolidays.ts` replaces `holidays.ts`; `isoDate.ts`; D-2, D-3 and D-4 fixed (every "today" on Jamaica's clock, the register week included); the wizard shows observed and statutory dates and the Boxing Day hint; the test table (section 4.2); the seed's copy and its parity test for 2026 to 2034; a first `attendanceCalendar` test; the section 15 BACKLOG entries. Carries this spec's 2026-12-09 review. Before merge: the Act check (section 4.1).                                                                                                | patch | none                                                  |
+| **A2: one day-off check**      | `nonSchoolDays.ts` (index and label) replaces the five range checks and the Schedule's near-duplicate; the remaining date helpers move onto `isoDate.ts`; the two `WeekNavigator` copies merge. A refactor: no count, date or screen changes.                                                                                                                                                                                                                                                                                                                   | patch | none                                                  |
 | **B: set-up and management**   | Rules field checks and the H9 delete rule, with the first `nonSchoolDays` rules tests; doc fields and fixed ids; atomic writes; draft holidays; Refresh (with H10), Edit, Delete for hand-added days and Add-as-public-holiday; the shared `HolidayReviewList`; the custom block holiday step and per-block manager; the H5 notice with the H11 flag, and the H6 warning; the custom-mode query limited to active years; the demo seed on `ph_` ids. Before merge: the production field check (section 6.4) and the note to the mobile developer (section 6.5). | minor | `firebase deploy --only firestore:rules` before merge |
 | **C: calendars show holidays** | `MonthCalendar` with the marker, legend and upcoming list; register header labels; the subject-register note; the overdue count; the gridsheet fix; the shared label on Schedule and lesson plans; react-calendar CSS moved out of `index.css`.                                                                                                                                                                                                                                                                                                                 | minor | none                                                  |
 | **D: week calendar**           | The compact Schedule week grid on the teacher and parent dashboards and the teacher detail page; `BigCalender.tsx`, `EventCalendar.tsx`, `moment`, `react-big-calendar` and the `.rbc-*` CSS removed; tours moved.                                                                                                                                                                                                                                                                                                                                              | minor | none                                                  |
@@ -499,7 +506,7 @@ Each PR follows CONTRIBUTING.md: signed commits, `SMS-<n> | <Kind>: <Title>`, th
   - `publicHolidaysBetween` across a September-to-July year;
   - `boxingDayOnSunday`.
 - **`isoDate.test.ts`:**
-  - `todayIso()` at 23:30 local is still today;
+  - `todayIso()` at 19:30 and 23:30 Jamaica time is still today, on any device time zone;
   - the helpers never shift a day, tested with a mocked time zone, east and west of UTC.
 - **`nonSchoolDays.test.ts`:** singles, ranges, inactive docs skipped, overlapping scopes, labels.
 - **`academicCalendarSave` tests:**
@@ -560,7 +567,7 @@ Each PR follows CONTRIBUTING.md: signed commits, `SMS-<n> | <Kind>: <Title>`, th
 | `docs/miscellaneous-specs/BIGCALENDAR_AND_SKELETON_SPEC.md`  | Top note: replaced in PR D.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`      | L5 warnings now work in custom mode.                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `docs/guides/USER_GUIDE.md`                                  | §2.11 rewritten (the manager, Refresh, turn off versus delete, gazette days, custom blocks). It currently tells admins to "click the relevant date on the calendar", and there is no such calendar. The student and parent mini-calendar bullets ("holidays and closures are not marked", about lines 889 and 991 on 2026-12-09) describe the holiday tiles and upcoming list. The teacher dashboard sections describe the week grid. |
-| `docs/BACKLOG.md`                                            | Section 15 items added in PR A. The entry "The dashboards' week calendars on the new Schedule grid" is closed in PR D.                                                                                                                                                                                                                                                                                                                |
+| `docs/BACKLOG.md`                                            | Section 15 items added in PR A1. The entry "The dashboards' week calendars on the new Schedule grid" is closed in PR D.                                                                                                                                                                                                                                                                                                               |
 | `internal/regarding-mobile-app/` (git-ignored)               | `DATA_MODEL.md` and `BUSINESS_RULES.md`: ignore `isActive: false`, the new fields, "(observed)" names (section 6.5). The owner forwards the change to the mobile developer.                                                                                                                                                                                                                                                           |
 | `docs/ISSUES_AND_GAPS.md`                                    | Dated notes where it describes holidays and the mini calendars.                                                                                                                                                                                                                                                                                                                                                                       |
 | `docs/seed/DEMO_PRIMARY_SCHOOL_SEED.md`                      | Observed dates and the `ph_` ids (replacing `nsd_{date}`).                                                                                                                                                                                                                                                                                                                                                                            |
