@@ -119,20 +119,36 @@ function nthMonday(year, month, n) {
   return `${year}-${pad(month, 2)}-${pad(firstMonday + (n - 1) * 7, 2)}`;
 }
 
-/** Mirrors src/lib/holidays.ts getJamaicanPublicHolidays (kept in step by a test). */
+/** A fixed-date holiday that moves to the next Monday from the weekdays in `movesFrom` (0 = Sunday, 6 = Saturday). */
+function fixedHoliday(key, name, date, movesFrom) {
+  const dow = dayOfWeek(date);
+  if (!movesFrom.includes(dow)) return { key, name, date };
+  return { key, name: `${name} (observed)`, date: addDays(date, dow === 6 ? 2 : 1) };
+}
+
+/**
+ * Mirrors src/lib/publicHolidays.ts publicHolidaysFor (observed dates; kept in step by seedDemoPrimaryRoster.test.ts).
+ * The weekend rules are in PUBLIC_HOLIDAYS_SPEC.md section 4.
+ */
 export function jamaicanPublicHolidays(year) {
   const easter = computeEaster(year);
+  const christmas = `${year}-12-25`;
+  const christmasOnSunday = dayOfWeek(christmas) === 0;
   return [
-    { name: "New Year's Day", date: `${year}-01-01` },
-    { name: 'Ash Wednesday', date: addDays(easter, -46) },
-    { name: 'Good Friday', date: addDays(easter, -2) },
-    { name: 'Easter Monday', date: addDays(easter, 1) },
-    { name: 'National Labour Day', date: `${year}-05-23` },
-    { name: 'Emancipation Day', date: `${year}-08-01` },
-    { name: 'Independence Day', date: `${year}-08-06` },
-    { name: 'National Heroes Day', date: nthMonday(year, 10, 3) },
-    { name: 'Christmas Day', date: `${year}-12-25` },
-    { name: 'Boxing Day', date: `${year}-12-26` },
+    fixedHoliday('new_year', "New Year's Day", `${year}-01-01`, [0]),
+    { key: 'ash_wednesday', name: 'Ash Wednesday', date: addDays(easter, -46) },
+    { key: 'good_friday', name: 'Good Friday', date: addDays(easter, -2) },
+    { key: 'easter_monday', name: 'Easter Monday', date: addDays(easter, 1) },
+    fixedHoliday('labour_day', 'National Labour Day', `${year}-05-23`, [6, 0]),
+    fixedHoliday('emancipation_day', 'Emancipation Day', `${year}-08-01`, [0]),
+    fixedHoliday('independence_day', 'Independence Day', `${year}-08-06`, [0]),
+    { key: 'heroes_day', name: "National Heroes' Day", date: nthMonday(year, 10, 3) },
+    christmasOnSunday
+      ? { key: 'christmas', name: 'Christmas Day (observed)', date: `${year}-12-26` }
+      : { key: 'christmas', name: 'Christmas Day', date: christmas },
+    christmasOnSunday
+      ? { key: 'boxing_day', name: 'Boxing Day (observed)', date: `${year}-12-27` }
+      : { key: 'boxing_day', name: 'Boxing Day', date: `${year}-12-26` },
   ];
 }
 

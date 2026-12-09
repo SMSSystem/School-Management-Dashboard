@@ -60,7 +60,7 @@ Verified by direct reads of the codebase, not assumed.
 
 ### 1.2 The Academic Calendar wizard's hard-coded assumptions
 
-- `getJamaicanPublicHolidays()` — Jamaica-specific public holiday defaults.
+- `getJamaicanPublicHolidays()` — Jamaica-specific public holiday defaults. (2026-12-09: now `publicHolidaysFor()` / `publicHolidaysBetween()` in `src/lib/publicHolidays.ts`, with observed dates; see `PUBLIC_HOLIDAYS_SPEC.md`.)
 - Default year range: September → August.
 - `WizardTerm.number: 1 | 2 | 3` — **exactly three terms, every time**, with fixed
   default names ("Christmas Term", "Easter Term", "Summer Term").

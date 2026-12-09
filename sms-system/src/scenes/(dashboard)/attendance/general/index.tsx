@@ -42,6 +42,7 @@ import {
   type DraftStore,
   type Session,
 } from '@/lib/generalAttendanceLogic';
+import { jamaicaNow, todayIso } from '@/lib/isoDate';
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
@@ -68,8 +69,9 @@ export default function GeneralAttendanceRegisterPage() {
   } = useGeneralAttendanceScope();
 
   // Week navigation
-  const [weekStart, setWeekStart] = useState<Date>(getWeekStart(new Date()));
-  const today = toISO(new Date());
+  // The week and today are Jamaica's (isoDate.ts), so after 7 pm the page doesn't jump to tomorrow or next week.
+  const [weekStart, setWeekStart] = useState<Date>(getWeekStart(jamaicaNow()));
+  const today = todayIso();
 
   // Draft state: keyed by `${dateISO}_${session}`
   const [draft, setDraftState] = useState<DraftStore>({});

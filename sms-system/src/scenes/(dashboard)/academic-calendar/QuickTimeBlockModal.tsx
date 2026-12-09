@@ -13,11 +13,11 @@ import {
   addDuration,
   deriveDuration,
   formatDate,
-  toISO,
   validateTimeBlock,
   type DurationUnit,
 } from '@/lib/academicCalendarLogic';
 import { DateInput, Label, SessionDayToggles, TextInput } from './CalendarFields';
+import { todayIso } from '@/lib/isoDate';
 
 // ─── Quick-create ("New Time Block" quick action, §8/§9) ──────────────────────
 //
@@ -43,7 +43,7 @@ export function QuickTimeBlockModal({
   onDone: () => void;
 }) {
   const { user } = useAuth();
-  const today = toISO(new Date());
+  const today = todayIso();
   const dayAfterReference = addDuration(referenceBlock.year.endDate, 1, 'days');
   const referenceDuration = deriveDuration(referenceBlock.year.startDate, referenceBlock.year.endDate);
 

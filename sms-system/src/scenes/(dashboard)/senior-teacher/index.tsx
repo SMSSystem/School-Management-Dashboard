@@ -14,6 +14,7 @@ import { institutionCollection } from "@/lib/paths";
 import { useSeniorTeacherProfile } from "@/hooks/useSeniorTeacherProfile";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { isSessionWindowClosed } from "@/lib/attendanceWindows";
+import { todayIso } from "@/lib/isoDate";
 
 const SeniorTeacherPage = () => {
   const { institutionId } = useAuth();
@@ -24,7 +25,7 @@ const SeniorTeacherPage = () => {
 
   useEffect(() => {
     if (USE_MOCK || !institutionId || !assignedClassId || !activeTerm) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     getDocs(
       query(
         institutionCollection(institutionId, "generalAttendance"),

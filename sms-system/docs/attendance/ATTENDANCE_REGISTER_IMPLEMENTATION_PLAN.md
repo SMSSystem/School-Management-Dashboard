@@ -162,6 +162,8 @@ Apply all changes described in §2.1. This step unblocks all subsequent steps th
 
 Copy the `computeEaster` / `getJamaicanPublicHolidays` template from spec §10.1 verbatim. No modifications needed.
 
+> **Note (2026-12-09):** `holidays.ts` was replaced by `src/lib/publicHolidays.ts`, which applies the Act's weekend rules (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md`).
+
 ---
 
 **A4 — Create `src/lib/attendanceWindows.ts`**
@@ -402,7 +404,7 @@ if (activeYear && new Date() > activeYear.endDate.toDate() && !draftYear) {
 }
 ```
 
-`buildNextYearDraft` increments dates by one year and calls `getJamaicanPublicHolidays` for the new year.
+`buildNextYearDraft` increments dates by one year and calls `getJamaicanPublicHolidays` for the new year. (Since 2026-12-09 the wizard uses `publicHolidaysBetween` from `src/lib/publicHolidays.ts`.)
 
 **`USE_MOCK` guard:** If `USE_MOCK`, render a static placeholder message ("Academic Calendar is not available in demo mode.") — do not attempt any Firestore reads or writes.
 

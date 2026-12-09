@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.86.0 · **Last updated:** 2026-12-09
+**Current version:** v2.86.1 · **Last updated:** 2026-12-09
 
 ## Unreleased
 
@@ -10,8 +10,26 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.86.0"></a>
+<a id="v2.86.1"></a>
 <details open>
+<summary><strong>v2.86.1</strong> · 2026-12-09 · Public Holiday Weekend Rules and Jamaica Time</summary>
+
+**Fixed**
+
+- Public holidays now follow Jamaica's weekend rules. National Labour Day on a Saturday or Sunday moves to the Monday; New Year's Day, Emancipation Day and Independence Day on a Sunday move to the Monday; and a Sunday Christmas makes Monday and Tuesday the days off. New academic years store these observed days, so a day like Monday 24 May 2027 is no longer counted as a school day. Existing years keep their saved days until a later update lets admins refresh them.
+- The academic year set-up shows each moved holiday's statutory date, and a hint in years when Boxing Day falls on a Sunday.
+- "Today" now follows Jamaica's clock on every device. After 7 pm the registers, the attendance pages, the calendar, the lesson plan checks and the offline register copies no longer jump to tomorrow or next week.
+- The attendance PDF's "Current week" no longer starts on a Tuesday in the evening.
+- "National Heroes' Day" is spelled with its apostrophe.
+
+**Deploy notes**
+
+- None: no Firestore rules, indexes or environment variables change, and no script needs running.
+
+</details>
+
+<a id="v2.86.0"></a>
+<details>
 <summary><strong>v2.86.0</strong> · 2026-12-09 · Exam Paper Tours</summary>
 
 **Added**

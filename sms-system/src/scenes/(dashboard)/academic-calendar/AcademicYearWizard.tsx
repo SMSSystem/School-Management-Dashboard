@@ -172,7 +172,8 @@ export function AcademicYearWizard({
   function editHolidayDate(id: number, isoDate: string) {
     setHolidays((prev) =>
       prev.map((h) =>
-        h.id === id ? { ...h, isoDate, date: new Date(isoDate + 'T12:00:00Z') } : h
+        // A date set by hand is no longer the weekend rule's, so the statutory-date line goes.
+        h.id === id ? { ...h, isoDate, statutoryDate: undefined } : h
       )
     );
   }

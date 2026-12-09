@@ -19,7 +19,7 @@ import {
   termStatus,
   type Item,
 } from '../../../scripts/seedDemoPrimaryLogic.mjs';
-import { getJamaicanPublicHolidays } from '../holidays';
+import { publicHolidaysFor } from '../publicHolidays';
 import { ID, TODAY, people, subjects, dated, hasUndefined } from './seedDemoPrimaryFixture';
 
 // The Blue Mountain Primary School demo seed, part: roster. Shared setup is in seedDemoPrimaryFixture.ts.
@@ -95,17 +95,15 @@ describe('the calendar', () => {
     }
   });
 
-  it("agrees with the app's own Jamaican public holidays", () => {
-    const local = (d: Date) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    for (const year of [2026, 2027]) {
+  it("agrees with the app's own Jamaican public holidays, observed dates included, 2026 to 2034", () => {
+    for (let year = 2026; year <= 2034; year++) {
       expect(jamaicanPublicHolidays(year)).toEqual(
-        getJamaicanPublicHolidays(year).map((h) => ({ name: h.name, date: local(h.date) })),
+        publicHolidaysFor(year).map((h) => ({ key: h.key, name: h.name, date: h.observedDate })),
       );
     }
   });
 
-  it('has 29 school days from 7 Sep to 15 Oct 2026, no weekends, and skips National Heroes Day', () => {
+  it("has 29 school days from 7 Sep to 15 Oct 2026, no weekends, and skips National Heroes' Day", () => {
     const days = schoolDays(TODAY);
     expect(days).toHaveLength(29);
     expect(days[0]).toBe('2026-09-07');

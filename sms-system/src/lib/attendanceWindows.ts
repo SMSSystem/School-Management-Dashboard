@@ -1,8 +1,10 @@
+import { jamaicaNow } from './isoDate';
+
 export type AttendanceSession = 'AM' | 'PM';
 
 /** Converts a JS Date to Jamaica Standard Time (UTC-5, no DST). */
 function toJST(date: Date): Date {
-  return new Date(date.getTime() - 5 * 60 * 60 * 1000);
+  return jamaicaNow(date);
 }
 
 function totalMinutesUTC(date: Date): number {

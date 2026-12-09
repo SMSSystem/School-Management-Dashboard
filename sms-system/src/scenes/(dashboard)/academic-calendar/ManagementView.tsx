@@ -9,6 +9,7 @@ import { addNonSchoolDay, saveTermEdits, toggleNonSchoolDay } from '@/lib/academ
 import { formatDate, validateNewNonSchoolDay, type CustomNSD } from '@/lib/academicCalendarLogic';
 import { TermsSection } from './TermsSection';
 import { NonSchoolDaysSection } from './NonSchoolDaysSection';
+import { todayIso } from '@/lib/isoDate';
 
 // ─── Management View ───────────────────────────────────────────────────────────
 
@@ -79,7 +80,7 @@ export function AcademicCalendarManagementView({
     setNewNSD({ type: 'single', date: '', startDate: '', endDate: '', reason: '' });
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const sortedTerms = [...activeTerms].sort((a, b) => (a.termNumber ?? 0) - (b.termNumber ?? 0));
 
   return (

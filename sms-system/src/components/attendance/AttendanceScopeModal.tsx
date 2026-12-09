@@ -9,6 +9,7 @@ import { institutionCollection } from '@/lib/paths';
 import { USE_MOCK } from '@/lib/data';
 import { useInstitutionClasses } from '@/hooks/useInstitutionClasses';
 import type { AttendancePDFData } from '@/components/attendance/AttendancePDF';
+import { mondayOfIso, todayIso } from '@/lib/isoDate';
 
 // The download link carries the PDF engine (@react-pdf/renderer, roughly 1.5 MB), so it is
 // loaded only once a PDF has been generated. This modal itself stays in the attendance page.
@@ -25,17 +26,10 @@ interface Props {
   defaultClassId?: string;
 }
 
-function toISO(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
+// Monday of this week in Jamaica. Mixing the device's day with a UTC date made "Current week" start on Tuesday
+// after 7 pm.
 function getMondayOfCurrentWeek(): string {
-  const now = new Date();
-  const day = now.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  const monday = new Date(now);
-  monday.setDate(now.getDate() + diff);
-  return toISO(monday);
+  return mondayOfIso(todayIso());
 }
 
 function formatRangeLabel(start: string, end: string): string {
@@ -109,7 +103,7 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
     if (!cls || !institutionId) return;
     if (scope !== 'summary' && sessions.length === 0) return;
 
-    const today = toISO(new Date());
+    const today = todayIso();
     const termStart = effectiveTerm?.startDate ?? today;
     const termEnd   = effectiveTerm?.endDate   ?? today;
     const maxEnd    = termEnd < today ? termEnd : today;

@@ -113,32 +113,37 @@ describe('defaultTermsFor', () => {
 describe('initialHolidaysFor', () => {
   const holidays = initialHolidaysFor('2026-09-01', '2027-08-31');
 
-  it('lists the ten public holidays that fall inside the academic year', () => {
-    expect(holidays.map((h) => h.name).sort()).toEqual(
-      [
-        'Ash Wednesday',
-        'Boxing Day',
-        'Christmas Day',
-        'Easter Monday',
-        'Emancipation Day',
-        'Good Friday',
-        'Independence Day',
-        'National Heroes Day',
-        'National Labour Day',
-        "New Year's Day",
-      ].sort(),
-    );
+  it('lists the ten public holidays observed inside the academic year, in date order', () => {
+    expect(holidays.map((h) => `${h.isoDate} ${h.name}`)).toEqual([
+      "2026-10-19 National Heroes' Day",
+      '2026-12-25 Christmas Day',
+      '2026-12-26 Boxing Day',
+      "2027-01-01 New Year's Day",
+      '2027-02-10 Ash Wednesday',
+      '2027-03-26 Good Friday',
+      '2027-03-29 Easter Monday',
+      '2027-05-24 National Labour Day (observed)',
+      '2027-08-02 Emancipation Day (observed)',
+      '2027-08-06 Independence Day',
+    ]);
+  });
+
+  it('keeps the statutory date only on a holiday a weekend rule moved', () => {
+    const moved = holidays.filter((h) => h.statutoryDate);
+    expect(moved.map((h) => [h.key, h.statutoryDate, h.isoDate])).toEqual([
+      ['labour_day', '2027-05-23', '2027-05-24'],
+      ['emancipation_day', '2027-08-01', '2027-08-02'],
+    ]);
   });
 
   it('numbers them from 0, offers them all as observed, and marks none as reviewed', () => {
     expect(holidays.map((h) => h.id)).toEqual(holidays.map((_, i) => i));
     expect(holidays.every((h) => h.confirmed && !h.interacted)).toBe(true);
-    for (const h of holidays) expect(h.isoDate).toBe(toISO(h.date));
   });
 
   it('leaves out a holiday outside the dates', () => {
     const short = initialHolidaysFor('2026-09-01', '2026-11-30');
-    expect(short.map((h) => h.name)).toEqual(['National Heroes Day']);
+    expect(short.map((h) => h.name)).toEqual(["National Heroes' Day"]);
     expect(initialHolidaysFor('2026-09-01', '2026-09-30')).toEqual([]);
   });
 });
@@ -179,7 +184,6 @@ describe('the checks before moving on or saving', () => {
   const holiday = (id: number, interacted: boolean): WizardHoliday => ({
     id,
     name: `H${id}`,
-    date: new Date('2026-12-25T12:00:00Z'),
     isoDate: '2026-12-25',
     interacted,
     confirmed: true,
