@@ -139,27 +139,27 @@ const ExamReviewPage = () => {
         </div>
       )}
       <div id="tour-exam-review-questions" className="flex flex-col gap-4">
-      {shown.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {onlyMissed
-            ? "No incorrect or unanswered questions."
-            : "This exam has no questions to show."}
-        </p>
-      ) : (
-        shown.map((q) => {
-          const image = imageOf.get(q.id);
-          return (
-            <ReviewQuestion
-              key={q.id}
-              view={q}
-              image={image}
-              pictureSrc={
-                image ? data.pictures.get(reviewPictureKey(image)) : undefined
-              }
-            />
-          );
-        })
-      )}
+        {shown.length === 0 ? (
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {onlyMissed
+              ? "No incorrect or unanswered questions."
+              : "This exam has no questions to show."}
+          </p>
+        ) : (
+          shown.map((q) => {
+            const image = imageOf.get(q.id);
+            return (
+              <ReviewQuestion
+                key={q.id}
+                view={q}
+                image={image}
+                pictureSrc={
+                  image ? data.pictures.get(reviewPictureKey(image)) : undefined
+                }
+              />
+            );
+          })
+        )}
       </div>
     </>,
   );

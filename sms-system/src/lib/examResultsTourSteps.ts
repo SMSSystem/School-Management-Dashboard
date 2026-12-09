@@ -27,7 +27,7 @@ const SUMMARY = step(
 const TOOLBAR = {
   staff: step(
     "What you can do",
-    "Grade now marks the submitted attempts, Release shows the scores to students when they release on your press, Export CSV downloads the results, Download all papers (PDF) saves every student's paper in one file, and Finalize exam closes the exam for good. On a phone most of these are under More.",
+    "Grade now marks the submitted attempts, Release shows the graded scores to students, Export CSV downloads the results, Download all papers (PDF) saves every student's paper in one file, and Finalize exam closes the exam for good. Which buttons show depends on the exam's stage; after Finalize only the exports and Refresh are left. On a phone most of these are under More.",
     "#tour-exam-results-toolbar",
     "bottom-left",
   ),

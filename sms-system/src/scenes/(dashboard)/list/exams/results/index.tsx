@@ -141,21 +141,21 @@ const ExamResultsPage = () => {
       />
 
       <div id="tour-exam-results-table">
-      <ResultsTable
-        rows={r.rows}
-        loading={r.rosterLoading}
-        canChange={r.canManage}
-        finalized={finalized}
-        onScore={(row) => setDialog({ kind: "score", row })}
-        onExtraTime={(row) => setDialog({ kind: "extra", row })}
-        onRegrade={(row) => void r.regrade({ studentId: row.studentId, studentName: row.name })}
-        onTimeline={(row) => setDialog({ kind: "timeline", row })}
-        paperHref={(row) => paperHref(row)}
-        onPaper={(row) => {
-          const href = paperHref(row);
-          if (href) navigate(href, { state: { order: paperOrder } });
-        }}
-      />
+        <ResultsTable
+          rows={r.rows}
+          loading={r.rosterLoading}
+          canChange={r.canManage}
+          finalized={finalized}
+          onScore={(row) => setDialog({ kind: "score", row })}
+          onExtraTime={(row) => setDialog({ kind: "extra", row })}
+          onRegrade={(row) => void r.regrade({ studentId: row.studentId, studentName: row.name })}
+          onTimeline={(row) => setDialog({ kind: "timeline", row })}
+          paperHref={(row) => paperHref(row)}
+          onPaper={(row) => {
+            const href = paperHref(row);
+            if (href) navigate(href, { state: { order: paperOrder } });
+          }}
+        />
       </div>
 
       {r.difficulty !== null && (
