@@ -31,6 +31,7 @@ const EXAM_TYPES = [
   "exam_grade",
   "exam_release",
   "exam_finalize",
+  "exam_paper_download",
 ];
 const TEACHER_TYPES = [
   "attendance_edit",
@@ -53,11 +54,11 @@ describe("audit_log rules event types", () => {
     expect([...lists[0]].sort()).toEqual([...allTypes].sort());
   });
 
-  it("lets teachers write only the teacher events (the four record edits and the five exam events)", () => {
+  it("lets teachers write only the teacher events (the record edits and the six exam events)", () => {
     expect([...lists[1]].sort()).toEqual([...TEACHER_TYPES].sort());
   });
 
-  it("treats the five exam events as academic and gives each a label", () => {
+  it("treats the six exam events as academic and gives each a label", () => {
     for (const t of EXAM_TYPES) {
       expect(ACADEMIC_EVENT_TYPES, t).toContain(t);
       expect(SECURITY_EVENT_TYPES, t).not.toContain(t);

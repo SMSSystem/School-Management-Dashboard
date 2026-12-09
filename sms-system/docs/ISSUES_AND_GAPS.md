@@ -1450,7 +1450,12 @@ See [`EXAM_PAPER_REVIEW_SPEC.md`](miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md)
 
 - **Exams finalized before papers were kept have none.** Finalize used to delete the attempts, the only copy of the chosen options, so those papers can't be recovered. View paper says so.
 - **Students don't see their papers yet.** The student review, its rules and the review setting come in a later pull request; parents see the score only, by design.
-- **No PDF yet.** The one-student and class PDFs come in a later pull request.
+- **Spectators can't download paper PDFs.** They view papers on screen only: every download is recorded in the audit log, and the spectator role writes nothing. The owner chose this on 2026-12-08.
+- **A download needs its audit entry.** When the entry can't be written (offline, for example) no file is saved; try again once connected.
+- **The class PDF is made in the browser.** A large class with many pictures takes a while and uses memory on that device; a WebP picture is redrawn as PNG first, which makes the file bigger.
+- **Only downloads are recorded.** Opening a paper on screen is not logged, by design (R27).
+- **The paper PDFs are untagged.** The PDF engine (`@react-pdf/renderer`) writes no structure tags, so "Question 1" and the other headings are bold text, not headings, for a screen reader; the text itself is real and can be selected and read aloud.
+- **The paper PDFs print Latin, Greek and Cyrillic letters and common maths symbols, not every script.** They use Noto Sans with Noto Sans Math; Chinese, Japanese, Korean, Arabic and other scripts print as empty boxes. The app's other PDFs (report cards, rubrics, registers) still use Helvetica, which lacks maths symbols and Greek.
 - **Deleting a student finds papers only in the exams of their current classes**, the same limit as their attempts and scores.
 - **Students still sitting with extra time make the results screen re-check papers.** While some attempts are unfinished, the paper count can't match the attempt count, so each time staff open the screen it reads the attempts and papers (about two reads per student) and writes nothing new until those students hand in.
 - **An automatic score can lag the paper after a key fix.** Opening the results screen brings the papers up to the new key, but automatic scores change only when staff press Grade now. Until then, View paper says the score used an earlier key and its points may not add up.

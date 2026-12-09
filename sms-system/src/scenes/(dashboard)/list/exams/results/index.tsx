@@ -15,12 +15,20 @@ import { downloadCSV } from "@/lib/spreadsheetExport";
 import { resultCsvColumns, resultsFileName, type ResultRow } from "@/lib/examResultsRows";
 import { EXAM_STATUS_LABELS } from "@/types/exams";
 import { paperLinks } from "@/lib/examPaperLinks";
+import { papersPdfDisabledReason } from "@/lib/examPaperPdfLogic";
 
 type Dialog = { kind: "score" | "extra" | "finalize" | "timeline"; row?: ResultRow } | null;
 
 // The staff results screen (EXAMS_FEATURE_SPEC.md §4.7): the class, where each student stands, grading, manual and
 // overridden scores, extra time, release, the figures, the CSV, and Finalize. For the staff who run the exam; a
 // spectator sees it and can export, with nothing to press.
+// The notice's colours: an error, work in progress (the papers PDF being made), or a finished step.
+const NOTICE_COLOURS = {
+  error: "bg-red-50 text-red-800 dark:bg-red-900/20 dark:text-red-200",
+  info: "bg-sky-50 text-sky-900 dark:bg-sky-900/20 dark:text-sky-100",
+  ok: "bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-200",
+} as const;
+
 const ExamResultsPage = () => {
   const { examId } = useParams();
   const navigate = useNavigate();
@@ -83,9 +91,7 @@ const ExamResultsPage = () => {
       {r.notice && (
         <div
           role={r.notice.kind === "error" ? "alert" : "status"}
-          className={`flex items-start justify-between gap-3 rounded-md p-3 text-sm ${
-            r.notice.kind === "error" ? "bg-red-50 text-red-800 dark:bg-red-900/20 dark:text-red-200" : "bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-200"
-          }`}
+          className={`flex items-start justify-between gap-3 rounded-md p-3 text-sm ${NOTICE_COLOURS[r.notice.kind]}`}
         >
           <span>{r.notice.text}</span>
           <button type="button" onClick={r.dismissNotice} className="min-h-11 px-2 text-xs underline md:min-h-0 md:px-0">
@@ -121,6 +127,8 @@ const ExamResultsPage = () => {
         onFinalize={() => setDialog({ kind: "finalize" })}
         onDifficulty={() => void r.loadDifficulty()}
         onRefresh={() => void r.reload()}
+        papersPdf={{ disabledReason: papersPdfDisabledReason(exam) }}
+        onDownloadPapers={() => void r.downloadAllPapers()}
       />
 
       <ResultsTable

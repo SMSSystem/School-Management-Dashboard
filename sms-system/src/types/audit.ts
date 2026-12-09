@@ -51,6 +51,7 @@ export type AuditEventType =
   | "exam_grade"
   | "exam_release"
   | "exam_finalize"
+  | "exam_paper_download"
   | "password_change_link_sent"
   | "password_change_request_rejected"
   | "forgot_password_opened"

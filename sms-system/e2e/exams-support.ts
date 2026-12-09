@@ -1,5 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Download, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { db, institutionId, userByEmail } from './lesson-notes-support';
 import { CLASS_A_NAME, SUBJECT_NAME, loginAs } from './lesson-notes-ui-support';
@@ -89,6 +90,28 @@ export async function resultEntry(examId: string, studentUid: string): Promise<R
   const iid = await institutionId();
   const snap = await db().collection('institutions').doc(iid).collection('results').doc(`exam_${examId}_${studentUid}`).get();
   return snap.exists ? (snap.data() as Record<string, unknown>) : null;
+}
+
+/** The `exam_paper_download` audit entries of an exam (EXAM_PAPER_REVIEW_SPEC.md R27): their details, oldest first. */
+export async function paperDownloadEntries(examId: string): Promise<string[]> {
+  const iid = await institutionId();
+  const snap = await db().collection('institutions').doc(iid).collection('audit_log').where('targetUid', '==', examId).get();
+  return snap.docs
+    .map((d) => d.data())
+    .filter((d) => d.eventType === 'exam_paper_download')
+    .sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)))
+    .map((d) => String(d.detail));
+}
+
+/** The first bytes of a downloaded file, to check it is a PDF. */
+export async function downloadHead(download: Download, bytes = 5): Promise<string> {
+  const path = await download.path();
+  return (await readFile(path)).subarray(0, bytes).toString('latin1');
+}
+
+/** The whole downloaded file as latin1 text, so a PDF's own dictionaries (its fonts, for one) can be searched. */
+export async function downloadText(download: Download): Promise<string> {
+  return (await readFile(await download.path())).toString('latin1');
 }
 
 /** Removes every exam this spec made (and the subcollections and results that went with it), for a clean start or end. */

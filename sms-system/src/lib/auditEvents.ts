@@ -30,6 +30,7 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   exam_grade: "Exam graded",
   exam_release: "Exam scores released",
   exam_finalize: "Exam finalized",
+  exam_paper_download: "Exam paper downloaded",
   password_change_link_sent: "Password change link sent",
   password_change_request_rejected: "Password change request rejected",
   forgot_password_opened: "Password requests opened",
@@ -73,6 +74,7 @@ export const ACADEMIC_EVENT_TYPES: AuditEventType[] = [
   "exam_grade",
   "exam_release",
   "exam_finalize",
+  "exam_paper_download",
 ];
 
 // Emails an administrator sent from the app. Its own category: routine and frequent, so it

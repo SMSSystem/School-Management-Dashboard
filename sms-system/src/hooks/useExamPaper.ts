@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { getDoc } from "firebase/firestore";
 import { useAuth } from "@/lib/AuthContext";
-import { canViewExamContent } from "@/lib/examAccess";
+import { actorName, staffFallback } from "@/lib/auditLog";
+import { canManageExam, canViewExamContent } from "@/lib/examAccess";
 import { summarizeActivity } from "@/lib/examActivity";
-import { loadExamContent, loadExamPacks } from "@/lib/examContent";
+import { loadExamContent } from "@/lib/examContent";
 import type { PackMap } from "@/lib/examImagePack";
+import {
+  downloadStudentPaper,
+  paperDownloadError,
+  paperPacksQuery,
+} from "@/lib/examPaperDownload";
 import {
   attemptFrom,
   gradeFrom,
@@ -40,18 +46,19 @@ type ExamPaperData = {
   packs: PackMap;
 };
 
-type ExamPart = Pick<ExamPaperData, "exam" | "questions" | "key" | "packs">;
+type ExamPart = Pick<ExamPaperData, "exam" | "questions" | "key">;
 type StudentPart = Pick<ExamPaperData, "grade" | "paper" | "attempt">;
 type Person = Parameters<typeof canViewExamContent>[1];
 
 /**
- * The exam, its questions and key, and its picture packs, read once for every paper of the exam (Previous / Next reuse
- * them). The exam is checked before anything private is read; a refusal is a message, not an error to report.
+ * The exam, its questions and key, read once for every paper of the exam (Previous / Next reuse them; the picture packs
+ * are their own cached entry, paperPacksQuery). The exam is checked before anything private is read; a refusal is a message, not an error to report.
  */
 async function loadPaperExam(
   institutionId: string,
   examId: string,
   person: Person,
+  queryClient: QueryClient,
 ): Promise<{ refused: string } | ExamPart> {
   const examSnap = await getDoc(institutionDoc(institutionId, "exams", examId));
   if (!examSnap.exists()) return { refused: "This exam could not be found." };
@@ -60,17 +67,14 @@ async function loadPaperExam(
     return { refused: "This exam is not an online exam." };
   if (!canViewExamContent(exam, person))
     return { refused: "You do not have access to this exam's results." };
-  const [content, packs] = await Promise.all([
-    loadExamContent(institutionId, examId),
-    (exam.imagePacks ?? 0) > 0
-      ? loadExamPacks(institutionId, examId)
-      : Promise.resolve<PackMap>({}),
-  ]);
+  // Start the picture packs now, beside the questions: the hook's packs query joins this fetch (same key) rather than
+  // waiting for the questions first. Nothing private is read before the check above.
+  void queryClient.prefetchQuery(paperPacksQuery(institutionId, exam));
+  const content = await loadExamContent(institutionId, examId);
   return {
     exam,
     questions: content.questions?.items ?? [],
     key: content.key?.answers ?? {},
-    packs,
   };
 }
 
@@ -195,6 +199,52 @@ function usePaperOrder(
   };
 }
 
+/**
+ * Download PDF on the paper screen (EXAM_PAPER_REVIEW_SPEC.md §8.2): from what the screen holds, so no reads, and one
+ * audit entry. Offered only to staff who manage the exam; a spectator views the paper and has no download.
+ */
+function usePaperPdf(data: ExamPaperData | null, activity: ExamIntegritySummary | null) {
+  const { user, role, institutionId, displayName, departmentId } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const canDownload =
+    !!data &&
+    !!user &&
+    canManageExam(data.exam, { uid: user.uid, role, departmentId }) &&
+    (!!data.paper || !!data.attempt);
+  const download = useCallback(
+    async (name: string) => {
+      if (!data || !user || !institutionId || busy) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await downloadStudentPaper(
+          {
+            institutionId,
+            exam: data.exam,
+            actor: { uid: user.uid, name: actorName(displayName, user.email, staffFallback(role)) },
+          },
+          {
+            questions: data.questions,
+            key: data.key,
+            packs: data.packs,
+            student: { name, grade: data.grade, paper: data.paper, attempt: data.attempt, activity },
+          },
+        );
+      } catch (err) {
+        reportError(err, { what: "the paper PDF", quiet: true });
+        setError(paperDownloadError(err, "the paper PDF"));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [data, user, institutionId, busy, displayName, role, activity],
+  );
+  // A message about one student does not stay on the next.
+  useEffect(() => setError(null), [data]);
+  return { canDownload, busy, error, download };
+}
+
 // One student's paper for staff (docs/miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md §8.1): the exam (refused before
 // anything private is read, as the results screen does), its questions, key and picture packs, cached for the exam so
 // Previous / Next read only the next student's grade and paper (or the attempt when there is no paper yet). Read only:
@@ -205,6 +255,7 @@ export function useExamPaper(
   order: readonly PaperStudent[] | undefined,
 ) {
   const { user, role, institutionId, departmentId } = useAuth();
+  const queryClient = useQueryClient();
   const person = useMemo(
     () => ({ uid: user?.uid, role, departmentId }),
     [user?.uid, role, departmentId],
@@ -223,12 +274,16 @@ export function useExamPaper(
       person.role,
       person.departmentId,
     ],
-    queryFn: () => loadPaperExam(institutionId!, examId!, person),
+    queryFn: () => loadPaperExam(institutionId!, examId!, person, queryClient),
     enabled: where !== null,
     staleTime: LIST_STALE_MS,
   });
   const examPart =
     examQuery.data && !("refused" in examQuery.data) ? examQuery.data : null;
+  const packsQuery = useQuery({
+    ...paperPacksQuery(institutionId ?? "", examPart?.exam ?? { id: "" }),
+    enabled: examPart !== null && !!institutionId,
+  });
   const { student, error: studentError } = usePaperStudent(
     where,
     examPart ? examPart.exam.status === "finalized" : null,
@@ -236,19 +291,20 @@ export function useExamPaper(
 
   const data: ExamPaperData | null = useMemo(
     () =>
-      examPart && student && student.id === studentId
-        ? { ...examPart, ...student.part }
+      examPart && packsQuery.data && student && student.id === studentId
+        ? { ...examPart, packs: packsQuery.data, ...student.part }
         : null,
-    [examPart, student, studentId],
+    [examPart, packsQuery.data, student, studentId],
   );
   const error = paperError(
     where !== null,
     examQuery.data,
-    examQuery.error,
+    examQuery.error ?? packsQuery.error,
     studentError,
   );
   const activity = useMemo(() => activityOf(data), [data]);
   const nav = usePaperOrder(order, institutionId, data?.exam, studentId);
+  const pdf = usePaperPdf(data, activity);
 
   return {
     data,
@@ -256,6 +312,7 @@ export function useExamPaper(
     error,
     activity,
     ...nav,
+    pdf,
     srcOf: (image: { pack: number; id: string }) =>
       data?.packs[image.pack]?.images[image.id]?.data,
   };

@@ -41,6 +41,8 @@ const bar = (over: Partial<Parameters<typeof ResultsToolbar>[0]> = {}) =>
       onFinalize: noop,
       onDifficulty: noop,
       onRefresh: noop,
+      papersPdf: { disabledReason: null },
+      onDownloadPapers: noop,
       ...over,
     }),
   );
@@ -57,7 +59,7 @@ describe('the toolbar', () => {
     expect(toolbar).toContain('PRIMARY_BUTTON_CLS + touch');
     expect(toolbar).toContain('SECONDARY_BUTTON_CLS + touch');
     expect(toolbar).toContain('{phone ? (\n        <BuilderMoreMenu items={menu} />');
-    for (const label of ['Export CSV', 'Show question difficulty', 'Refresh', 'Finalize exam']) expect(toolbar).toContain(`label: "${label}"`);
+    for (const label of ['Export CSV', 'Download all papers (PDF)', 'Show question difficulty', 'Refresh', 'Finalize exam']) expect(toolbar).toContain(`label: "${label}"`);
   });
 
   it('leaves Show question difficulty and Finalize out of the menu when they do not apply, and says why Finalize is off', () => {

@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.83.0 · **Last updated:** 2026-12-08
+**Current version:** v2.84.0 · **Last updated:** 2026-12-08
 
 ## Unreleased
 
@@ -10,8 +10,25 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.83.0"></a>
+<a id="v2.84.0"></a>
 <details open>
+<summary><strong>v2.84.0</strong> · 2026-12-08 · Exam Paper PDFs</summary>
+
+**Added**
+
+- Staff who manage an online exam can download one student's paper as a PDF from that student's paper (**Download PDF**).
+- **Download all papers (PDF)** on an exam's results page saves every paper of the class in one file, in name order, with a cover page showing the average, lowest and highest score, how many were graded and how hard each question was.
+- Each paper download is recorded in the audit log as "Exam paper downloaded". If the record can't be written, for example offline, no file is saved. Spectators can view papers on screen but can't download them.
+- Paper PDFs print maths symbols (such as √, ≤ and π), Greek letters and accented names correctly.
+
+**Deploy notes**
+
+- Deploy the Firestore rules (`firebase deploy --only firestore:rules`) before this version goes live: they add the `exam_paper_download` audit event. Until then, downloads are refused and no file is saved. No new indexes, environment variables or scripts.
+
+</details>
+
+<a id="v2.83.0"></a>
+<details>
 <summary><strong>v2.83.0</strong> · 2026-12-08 · Exam Papers Kept and Staff Paper View</summary>
 
 **Added**

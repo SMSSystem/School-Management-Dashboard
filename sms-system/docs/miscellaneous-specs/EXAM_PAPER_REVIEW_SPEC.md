@@ -1,6 +1,6 @@
 # Online Exam Paper Review: Spec
 
-> **Status (2026-12-08): PR A built** (papers kept at grading and Finalize, the key lock, the staff paper view; section 13 item 1); PRs B and C not started. The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
+> **Status (2026-12-08): PR A shipped** as v2.83.0 (papers kept at grading and Finalize, the key lock, the staff paper view; section 13 item 1). **PR B built** (the PDFs and the download audit; section 13 item 2), with three owner changes to R27 and section 8.2 made on 2026-12-08: a spectator has no PDF, the PDF downloads directly with no viewer, and a download whose audit entry cannot be written saves no file. PR C not started. The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
 > **Base:** app v2.82.1. Where this spec says "today", it means the app as of that version.
 > **Extends:** [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) (online multiple-choice exams) and [EXAM_IMAGES_AND_INTEGRITY_SPEC.md](EXAM_IMAGES_AND_INTEGRITY_SPEC.md) (pictures, activity log). It changes two of that spec's decisions (§3 rows 9 and 12); section 12 lists the edits.
 
@@ -85,7 +85,7 @@ How scores are made today (`src/lib/examGrading.ts`, `src/lib/examGradingLogic.t
 | R24 | The summary line counts unmarked questions: for example "12 correct, 5 incorrect, 2 not answered, 6 not marked". A count of 0 is left out.                                                                                                        |
 | R25 | A blank question with no key answer shows **Not answered**.                                                                                                                                                                                       |
 | R26 | When a teacher entered a student's **first** score by hand and the student sat the exam, the review says **"Your score was marked by your teacher."** (R9 is only for a changed score.)                                                           |
-| R27 | **Downloading** a paper PDF, one student or the class, is recorded in the audit log. Viewing a paper on screen is not.                                                                                                                            |
+| R27 | **Downloading** a paper PDF, one student or the class, is recorded in the audit log. Viewing a paper on screen is not. _Changed 2026-12-08:_ only staff who manage the exam can download (a spectator views papers on screen only, because the spectator role writes nothing), and a download whose entry cannot be written saves no file.                                                                                                                            |
 | R28 | The feature adds **guided tours**: one for the staff results page and one for the student's review.                                                                                                                                               |
 
 Where R22, R23 and R26 apply together (a hand-marked exam whose student sat it and got a first score by hand), the review shows R23's note and not R26's: one note about marking is enough. R9 is shown in addition when the score was later changed.
@@ -258,19 +258,22 @@ function examReviewOpenFor(institutionId, examId, e) {
   - for each question: number, text, picture (with its alt text), the options as a list, each marked **Chosen**, **Correct answer**, or both; the result word; "Points: earned / points" (worked out with `scoreQuestion` from the paper's answers and the key);
   - when the paper's `keyRevision` is below the exam's: "These answers were marked with an earlier answer key." (before Grade now has caught up);
   - the **activity summary**: the totals (times away, time away, longest time away, other actions, fast answers, the Review mark) and the **timeline** (up to 50 entries) from `grade.integrity`, reusing the words of `ActivityTimelineDialog` (`EXAM_ACTIVITY_KIND_LABELS`). Before grading, from the attempt's `events` (`summarizeActivity`).
-- **Actions:** **Download PDF** (8.2), **Previous / Next student** (D9), **Back to results**. Nothing to change, so a spectator sees the same screen and may download the PDF.
+- **Actions:** **Download PDF** (8.2), **Previous / Next student** (D9), **Back to results**. Nothing to change, so a spectator sees the same screen, without Download PDF (R27).
 - **No paper:** "This student's answers were not kept: the exam was finalized before papers were saved." (exam finalized without `papersKept`), or "Score entered by a teacher; this student did not sit the exam online." (R10).
 
 ### 8.2 Staff: PDFs
 
-- Built with the app's lazy `@react-pdf/renderer` and shown in `PdfViewerModal` (`src/components/reports/PdfViewerModal.tsx`), as `RubricPDF`, `ReportCardPDF` and `GridsheetPDF` are. No new dependency, nothing loaded until asked.
+- Built with the app's lazy `@react-pdf/renderer` (`src/components/exam/paper/ExamPaperPDF.tsx`, `src/lib/examPaperDownload.ts`) and **saved directly, as the rubric PDF is** (`src/lib/rubricDownload.ts`), with no `PdfViewerModal`: the viewer's own save button would bypass the audit entry. No new dependency, nothing loaded until asked.
+- **Who:** staff who manage the exam (`canManageExam`). A spectator sees no PDF button (R27, changed 2026-12-08).
 - **One student (R18):** the content of 8.1, a page header with the exam title, class, subject and date, and the student's name on every page; the file name `<exam title> - <student name>.pdf`.
 - **The class (R18, R19):** from the results page's **More** menu, **Download all papers (PDF)**:
   - a **cover page**: the exam's title, class, subject, date and teacher; the average, minimum and maximum and the number graded (`classStats`, `src/lib/examStats.ts`); the question difficulty table (the `DifficultyTable` figures: `questionStats` after Finalize, else counted from the papers' results);
   - then each student in name order (D9), each starting on a new page, as the one-student PDF;
-  - reads: the papers subcollection, one read each, and the picture packs once.
+  - reads: the papers subcollection, one read each, and the picture packs once. The packs are one React Query entry per exam (`paperPacksQuery`, fresh for `LIST_STALE_MS`) shared with the paper screen, so opening papers and downloading the class, or downloading twice, reads them once.
+- **Fonts:** the PDF engine's built-in Helvetica has Western European letters only, so the paper PDFs use **Noto Sans** (regular and bold) and fall back to **Noto Sans Math** for the operators Noto Sans lacks (√ ≤ ≥ ∑ ∞ ≈ ≠, arrows). Both are SIL Open Font License fonts in `src/assets/fonts/`, licences in `public/licenses/`, registered by `src/lib/examPaperPdfFont.ts` and fetched only when a PDF is made (about 1.5 MB, once per page load; a failed font download is retried on the next press, because the engine would otherwise keep the failure). No CJK or right-to-left scripts. The app's other PDFs still use Helvetica.
 - **Pictures:** from the image packs, each with its alt text under it. `@react-pdf/renderer` draws only PNG and JPEG, and an exam picture may be WebP (`ExamImagePackDocument`). A WebP picture is drawn to a canvas and exported as PNG first, in the browser, as `src/lib/examImageCanvas.ts` already decodes pictures for the import.
-- **Audit** (R27): each download writes one `exam_paper_download` entry: who, the exam, and "one student (name)" or "the class (N papers)". A spectator's download is recorded too.
+- **Audit** (R27): each download writes one `exam_paper_download` entry: who, the exam, and the student's name or the class's paper count. The PDF is made first, then the entry is written, and only then is the file saved; when the entry cannot be written (offline, or rules not deployed) no file is saved and the screen says why.
+- **Disabled:** Download all papers (PDF) is off, with the reason, for an exam finalized before papers were kept; with no papers yet it says so after the read.
 
 ### 8.3 Staff: turning review on (R14, R16)
 
@@ -322,7 +325,7 @@ Each tour has a source test that its targets exist, like `lessonPlanTourTargets.
 | Backfill for an exam graded before (5.3) | 1 count, then 1 per attempt                                                                                           | 1 per missing paper                                               |
 | Finalize                                 | as today                                                                                                              | +1 per missing or stale paper (usually 0); the exam gains a field |
 | Staff, one paper                         | first paper of an exam: the exam, questions, key and picture packs (cached for the exam); then 2–3 per student (grade, paper or attempt) + rule reads | 0 |
-| Staff, PDF download                      | one student: 0 more; the class: 1 per student + the picture packs                                                     | 1 (audit)                                                         |
+| Staff, PDF download                      | one student: 0 more; the class: 1 per paper + the picture packs (1 query, 1 per pack, then cached with the paper screen's); about 39 for 35 students and 3 packs | 1 (audit)                                                         |
 | Student, one review                      | about 8–10 in all: the paper and the questions (with their rule reads), the grade if not cached, + 1 per picture pack | 0                                                                 |
 | Turn on review                           | 0                                                                                                                     | 2 (exam, audit)                                                   |
 

@@ -5,10 +5,12 @@ import { buildAuditEntry } from '../src/lib/auditEntry';
 import type { AuditEventType } from '../src/types/audit';
 
 // The audit entries of the online exam events and the results an exam produces (EXAMS_FEATURE_SPEC.md §7, §12). The
-// five exam events are accepted for administrators and teachers only, attributed to the person writing them; a student
+// six exam events are accepted for administrators and teachers only, attributed to the person writing them; a student
 // can never write a result, with or without an exam id.
 
-const EVENTS: AuditEventType[] = ['exam_edit', 'exam_publish', 'exam_grade', 'exam_release', 'exam_finalize'];
+// exam_paper_download (EXAM_PAPER_REVIEW_SPEC.md R27): a staff download of a paper PDF. Never a spectator: they view papers
+// on screen only, and the spectator role writes nothing.
+const EVENTS: AuditEventType[] = ['exam_edit', 'exam_publish', 'exam_grade', 'exam_release', 'exam_finalize', 'exam_paper_download'];
 const log = (uid: string, eventType: AuditEventType, performedBy = uid) =>
   addDoc(
     collection(as(uid), `institutions/${INST}/audit_log`),
@@ -20,7 +22,7 @@ afterAll(stopEnv);
 beforeEach(resetAndSeedUsers);
 
 describe('the exam audit events', () => {
-  it('are accepted from an administrator and from a teacher, for every one of the five', async () => {
+  it('are accepted from an administrator and from a teacher, for every one of the six', async () => {
     for (const event of EVENTS) {
       await assertSucceeds(log('admin', event));
       await assertSucceeds(log('teacherA', event));

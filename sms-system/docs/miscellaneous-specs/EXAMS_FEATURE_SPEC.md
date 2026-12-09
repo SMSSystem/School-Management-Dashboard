@@ -424,6 +424,7 @@ The exam form shows a short estimate of the writes the class sitting will use, a
 | `exam_grade`      | A grading run, an override, a re-grade           | Title, class, count graded; "override" with the student's name (never the score) |
 | `exam_release`    | Scores released (manual press, or the scheduled run synced) | Title, class, count released                    |
 | `exam_finalize`   | Finalize                                         | Title, class, count of attempts removed                    |
+| `exam_paper_download` | A paper PDF downloaded, one student or the class ([EXAM_PAPER_REVIEW_SPEC.md](EXAM_PAPER_REVIEW_SPEC.md) R27) | Title, class; the student's name or the paper count; never a score or an answer |
 
 Each entry is written in the same batch as the change it describes where the operation count allows, and the detail stays inside the 300-character limit.
 
