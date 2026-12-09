@@ -24,19 +24,19 @@ afterAll(stopEnv);
 beforeEach(resetAndSeedUsers);
 
 const create = (uid: string, over: Record<string, unknown> = {}, id = `new-${uid}`) =>
-  setDoc(doc(as(uid), examPath(id)), onlineExam({ teacherId: uid, createdBy: uid, ...over }));
+  setDoc(doc(as(uid), examPath(id)), onlineExam({ teacherId: uid, createdBy: uid, review: true, ...over }));
 const patch = (uid: string, data: Record<string, unknown>) => updateDoc(doc(as(uid), examPath()), data);
 
 describe('creating an online exam', () => {
   it('lets a teacher create a draft for themselves and an administrator create one for a teacher', async () => {
     await assertSucceeds(create('teacherA'));
     await assertSucceeds(create('seniorSame'));
-    await assertSucceeds(setDoc(doc(as('admin'), examPath('by-admin')), onlineExam({ teacherId: 'teacherA', createdBy: 'admin' })));
+    await assertSucceeds(setDoc(doc(as('admin'), examPath('by-admin')), onlineExam({ teacherId: 'teacherA', createdBy: 'admin', review: true })));
   });
 
   it('refuses a teacher creating an exam for another teacher, and anyone else creating one', async () => {
-    await assertFails(setDoc(doc(as('teacherB'), examPath('x1')), onlineExam({ teacherId: 'teacherA', createdBy: 'teacherB' })));
-    await assertFails(setDoc(doc(as('teacherA'), examPath('x2')), onlineExam({ teacherId: 'teacherA', createdBy: 'teacherB' })));
+    await assertFails(setDoc(doc(as('teacherB'), examPath('x1')), onlineExam({ teacherId: 'teacherA', createdBy: 'teacherB', review: true })));
+    await assertFails(setDoc(doc(as('teacherA'), examPath('x2')), onlineExam({ teacherId: 'teacherA', createdBy: 'teacherB', review: true })));
     for (const uid of ['studentA', 'parentA', 'spectator', 'outsiderAdmin']) await assertFails(create(uid));
   });
 
@@ -46,6 +46,15 @@ describe('creating an online exam', () => {
     await assertFails(create('teacherA', { finalizedAt: serverTimestamp() }));
     await assertFails(create('teacherA', { papersKept: true }));
     await assertFails(create('teacherA', { questionStats: {} }));
+  });
+
+  it('must start with review on (EXAM_PAPER_REVIEW_SPEC.md R12)', async () => {
+    const noReview: Record<string, unknown> = { ...onlineExam({ teacherId: 'teacherA', createdBy: 'teacherA' }) };
+    delete noReview.review;
+    await assertFails(setDoc(doc(as('teacherA'), examPath('r0')), noReview));
+    await assertFails(create('teacherA', { review: false }, 'r1'));
+    await assertFails(create('teacherA', { review: 'yes' }, 'r2'));
+    await assertSucceeds(create('teacherA', { review: true }, 'r3'));
   });
 
   it('is limited to Multiple Choice and the known value types and answer modes', async () => {
@@ -216,9 +225,11 @@ describe('turning a plain exam into an online one', () => {
 
   const online = { title: 'Unit 3 Quiz', valueType: 'quiz', categoryType: 'multiple_choice', answerMode: 'single', online: true, opensAt: minutesFromNow(-30), closesAt: minutesFromNow(60), duration: 30, questionCount: 0, totalPoints: 0, autoGrade: false, releaseMode: 'manual', shuffle: true, checkpointMinutes: 10, keyRevision: 1 };
 
-  it('is allowed as a draft and refused as anything else', async () => {
-    await assertFails(patch('teacherA', { ...online, status: 'published' }));
-    await assertSucceeds(patch('teacherA', { ...online, status: 'draft' }));
+  it('is allowed as a draft with review on, and refused as anything else', async () => {
+    await assertFails(patch('teacherA', { ...online, review: true, status: 'published' }));
+    await assertFails(patch('teacherA', { ...online, status: 'draft' })); // review must be on (R12)
+    await assertFails(patch('teacherA', { ...online, review: false, status: 'draft' }));
+    await assertSucceeds(patch('teacherA', { ...online, review: true, status: 'draft' }));
   });
 
   it('is refused when the online fields are incomplete', async () => {

@@ -1844,6 +1844,20 @@ service cloud.firestore {
         && request.time <= e.closesAt + duration.value(120, 'm');
     }
 
+    // May this student review their own paper (docs/miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md §6)? The exam has
+    // review on, nobody can still be sitting it (the close plus the longest extra time, EXAM_LIMITS.maxExtraMinutes),
+    // and the student's own score has been released. Keyed on the grade, not the attempt or the class, so a student
+    // with a hand-entered score, or who has changed class since, still passes. Never a parent.
+    function examReviewOpenFor(institutionId, examId, e) {
+      let g = /databases/$(database)/documents/institutions/$(institutionId)/exams/$(examId)/grades/$(request.auth.uid);
+      return myRole() == 'student'
+        && e.get('review', false) == true
+        && request.time >= e.closesAt + duration.value(120, 'm')
+        && exists(g)
+        && get(g).data.releaseAt is timestamp
+        && get(g).data.releaseAt <= request.time;
+    }
+
     // The status changes an exam may make. 'Back to draft only while nobody has started' and 'reopen only before the
     // window ends' need facts a rule cannot see, so the app checks those (src/lib/examSettings.ts canTransition).
     function examStatusMayChange(from, to) {
@@ -1862,7 +1876,7 @@ service cloud.firestore {
           'title','valueType','valueTypeLabel','categoryType','answerMode','online','status','opensAt','closesAt',
           'questionCount','totalPoints','scoringMode','autoGrade','releaseMode','releaseAt','shuffle',
           'checkpointMinutes','keyRevision','finalizedAt','questionStats','imagePacks','imageBytes',
-          'integrity','forwardOnly','papersKept'
+          'integrity','forwardOnly','papersKept','review'
         ])
         && d.keys().hasAll([
           'title','valueType','categoryType','answerMode','status','opensAt','closesAt','duration',
@@ -1891,17 +1905,19 @@ service cloud.firestore {
         && (!('releaseAt' in d) || d.releaseAt == null || d.releaseAt is timestamp)
         && d.checkpointMinutes is int && d.checkpointMinutes >= 5 && d.checkpointMinutes <= 15
         && d.keyRevision is int && d.keyRevision >= 1
-        && (!('papersKept' in d) || d.papersKept is bool);
+        && (!('papersKept' in d) || d.papersKept is bool)
+        && (!('review' in d) || d.review is bool);
     }
 
-    // A new online exam starts as a draft, at key revision 1, written by a teacher for themselves (an
-    // administrator may write it for any teacher).
+    // A new online exam starts as a draft, at key revision 1, with review on (EXAM_PAPER_REVIEW_SPEC.md R12), written by
+    // a teacher for themselves (an administrator may write it for any teacher).
     function isValidNewOnlineExam() {
       let d = request.resource.data;
       return d.get('online', false) != true
         || (isValidOnlineExam(d)
             && d.status == 'draft'
             && d.keyRevision == 1
+            && d.get('review', false) == true
             && !('finalizedAt' in d)
             && !('questionStats' in d)
             && !('papersKept' in d)
@@ -1911,7 +1927,8 @@ service cloud.firestore {
 
     // An update of an exam. A plain exam stays unvalidated; an online exam (or one becoming online) is validated
     // whole, keeps its ownership fields, follows the status graph, may only be finalized with finalizedAt ==
-    // request.time and the saved question statistics, and after that may only change when scores are released.
+    // request.time and the saved question statistics, and after that may only change when scores are released or to turn
+    // review on when its papers were kept. Review never turns off (EXAM_PAPER_REVIEW_SPEC.md R12, R14, R16).
     function isValidExamUpdate() {
       let o = resource.data;
       let d = request.resource.data;
@@ -1922,10 +1939,12 @@ service cloud.firestore {
             && !changed.hasAny(['institutionId','createdBy','createdByRole','createdAt'])
             && (isAdminOrAbove() || !changed.hasAny(['teacherId','departmentId']))
             && (o.get('online', false) != true
-                ? d.status == 'draft'
+                ? (d.status == 'draft' && d.get('review', false) == true)
                 : (o.status == 'finalized'
-                    ? changed.hasOnly(['releaseAt'])
+                    ? (changed.hasOnly(['releaseAt','review'])
+                        && (!changed.hasAny(['review']) || o.get('papersKept', false) == true))
                     : examStatusMayChange(o.status, d.status)))
+            && (o.get('review', false) != true || d.get('review', false) == true)
             && ((d.status == 'finalized' && o.get('status', '') != 'finalized')
                 ? (d.finalizedAt == request.time && d.questionStats is map && d.get('papersKept', false) == true)
                 : !changed.hasAny(['finalizedAt','questionStats','papersKept']))
@@ -1975,7 +1994,8 @@ service cloud.firestore {
       allow read: if inMyInstitution(institutionId)
         && (canReadAdminData()
             || examStaffOf(examData(institutionId, examId))
-            || (examOpenToStudent(examData(institutionId, examId)) && examAttemptInProgress(institutionId, examId)));
+            || (examOpenToStudent(examData(institutionId, examId)) && examAttemptInProgress(institutionId, examId))
+            || examReviewOpenFor(institutionId, examId, examData(institutionId, examId)));
       allow create, update: if inMyInstitution(institutionId)
         && examStaffMay(institutionId, examId)
         && examQuestionsEditable(institutionId, examId)
@@ -2001,14 +2021,14 @@ service cloud.firestore {
     }
 
     // Staff read any document of `content` (so they can list it, and find the packs a failed save left); a student reads
-    // only a pack, and only with their own attempt in progress, as for the questions.
+    // only a pack, by its id, with their own attempt in progress or their review open, as for the questions.
     match /institutions/{institutionId}/exams/{examId}/content/{pack} {
       allow read: if inMyInstitution(institutionId)
         && (canReadAdminData()
             || examStaffOf(examData(institutionId, examId))
             || (isImagePackId(pack)
-                && examOpenToStudent(examData(institutionId, examId))
-                && examAttemptInProgress(institutionId, examId)));
+                && ((examOpenToStudent(examData(institutionId, examId)) && examAttemptInProgress(institutionId, examId))
+                    || examReviewOpenFor(institutionId, examId, examData(institutionId, examId)))));
       allow create, update: if isImagePackId(pack)
         && inMyInstitution(institutionId)
         && examStaffMay(institutionId, examId)
@@ -2109,8 +2129,9 @@ service cloud.firestore {
             : (d.status == 'submitted' && d.submittedAt == request.time && d.submitReason in ['student','timeout']));
     }
 
-    // Staff on an attempt still in progress: mark it expired once its deadline has passed, or give more time.
-    function isValidAttemptStaffUpdate() {
+    // Staff on an attempt still in progress: mark it expired once its deadline has passed, or give more time, never past
+    // the exam's close plus 120 minutes (EXAM_PAPER_REVIEW_SPEC.md D8), so a review cannot open while a student sits.
+    function isValidAttemptStaffUpdate(institutionId, examId) {
       let o = resource.data;
       let d = request.resource.data;
       let changed = d.diff(o).affectedKeys();
@@ -2121,7 +2142,8 @@ service cloud.firestore {
             || (changed.hasOnly(['deadlineAt','extraMinutes'])
               && d.extraMinutes is int && d.extraMinutes >= o.extraMinutes && d.extraMinutes <= 120
               && d.deadlineAt > o.deadlineAt
-              && d.deadlineAt <= o.deadlineAt + duration.value(120, 'm')));
+              && d.deadlineAt <= o.deadlineAt + duration.value(120, 'm')
+              && d.deadlineAt <= examData(institutionId, examId).closesAt + duration.value(120, 'm')));
     }
 
     match /institutions/{institutionId}/exams/{examId}/attempts/{studentUid} {
@@ -2134,7 +2156,7 @@ service cloud.firestore {
         && isValidAttemptStart(institutionId, examId);
       allow update: if inMyInstitution(institutionId)
         && ((myRole() == 'student' && studentUid == request.auth.uid && isValidAttemptCheckpoint())
-            || (examStaffMay(institutionId, examId) && isValidAttemptStaffUpdate()));
+            || (examStaffMay(institutionId, examId) && isValidAttemptStaffUpdate(institutionId, examId)));
       allow delete: if inMyInstitution(institutionId) && examStaffMay(institutionId, examId);
     }
 
@@ -2235,7 +2257,10 @@ service cloud.firestore {
 
     match /institutions/{institutionId}/exams/{examId}/papers/{studentUid} {
       allow read: if inMyInstitution(institutionId)
-        && (canReadAdminData() || examStaffOf(examData(institutionId, examId)));
+        && (canReadAdminData()
+            || examStaffOf(examData(institutionId, examId))
+            || (studentUid == request.auth.uid
+                && examReviewOpenFor(institutionId, examId, examData(institutionId, examId))));
       allow create, update: if inMyInstitution(institutionId)
         && examStaffMay(institutionId, examId)
         && examData(institutionId, examId).status != 'finalized'
