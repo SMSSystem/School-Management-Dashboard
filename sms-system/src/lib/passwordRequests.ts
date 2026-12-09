@@ -25,6 +25,14 @@ export const NOTE_MAX = 200;
  */
 export const CHANGE_LINK_SENDER = "noreply@school-sms-v1.firebaseapp.com";
 
+/**
+ * The sender name and subject of Firebase's change-link email, as Firebase Support set the project's Password reset
+ * template on 2026-12-09 (ISSUES_AND_GAPS item 90). Only Support can change that template's wording, so change these
+ * only after Support has changed it ("Scholarch Portal" once the landing page launches).
+ */
+export const CHANGE_LINK_SENDER_NAME = "School Portal";
+export const CHANGE_LINK_SUBJECT = "Change your School Portal password";
+
 const EMAIL_MIN = 5;
 const EMAIL_MAX = 254;
 const EMAIL_RE = /^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/;

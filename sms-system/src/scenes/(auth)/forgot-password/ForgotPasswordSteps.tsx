@@ -6,7 +6,12 @@ import {
   PUBLIC_PRIMARY_CLS,
   PUBLIC_SECONDARY_CLS,
 } from "@/components/PublicCard";
-import { CHANGE_LINK_SENDER, NOTE_MAX } from "@/lib/passwordRequests";
+import {
+  CHANGE_LINK_SENDER,
+  CHANGE_LINK_SENDER_NAME,
+  CHANGE_LINK_SUBJECT,
+  NOTE_MAX,
+} from "@/lib/passwordRequests";
 import type { DirectoryOption } from "@/lib/registrationDirectory";
 
 // The three steps of /password/forgot (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md, 5.2). Only
@@ -269,9 +274,11 @@ export function ConfirmStep({
           Your school&apos;s administrator will check this request. If they
           approve it, you will get <strong>two emails</strong>: one from{" "}
           {institutionName} saying a link is on its way, and one from{" "}
-          <strong className="break-all">{CHANGE_LINK_SENDER}</strong> with a
-          link to choose a new password. The link works <strong>once</strong>{" "}
-          and for about <strong>one hour</strong>.
+          <strong>{CHANGE_LINK_SENDER_NAME}</strong> (
+          <span className="break-all">{CHANGE_LINK_SENDER}</span>), subject
+          &ldquo;{CHANGE_LINK_SUBJECT}&rdquo;, with a link to choose a new
+          password. The link works <strong>once</strong> and for about{" "}
+          <strong>one hour</strong>.
         </p>
         <p>
           Nothing changes until you choose a new password. If you remember your

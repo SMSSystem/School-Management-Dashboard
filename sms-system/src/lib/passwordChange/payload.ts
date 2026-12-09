@@ -1,8 +1,9 @@
 import type { InstitutionEmailSettings } from "@/lib/loginEmail/emailSettings";
-import { CHANGE_LINK_SENDER } from "@/lib/passwordRequests";
-
-/** How the subject of Firebase's own link email starts (its default template, which the project can't edit yet). */
-export const FIREBASE_LINK_SUBJECT = "Reset your password";
+import {
+  CHANGE_LINK_SENDER,
+  CHANGE_LINK_SENDER_NAME,
+  CHANGE_LINK_SUBJECT,
+} from "@/lib/passwordRequests";
 
 // The two password-change emails' variables (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md §10.2).
 // One EmailJS template serves both: the wording that differs travels as variables, because the template checker
@@ -53,9 +54,8 @@ export function buildHeadsUpParams(input: Common): ChangeEmailParams {
     ...shared(input),
     subject: `Your ${portal} password change link is on its way`,
     intro: `You've received this email because ${input.institutionName} approved a request to change the password for ${input.email}. Nothing has changed on your account yet.`,
-    // Names the subject of Firebase's own email, which can't be reworded while the project's email templates are
-    // locked. Drop the subject from this line once that template is reworded (ISSUES_AND_GAPS item 90).
-    body_1: `In the next few minutes you'll get a separate email from ${CHANGE_LINK_SENDER} (its subject starts with "${FIREBASE_LINK_SUBJECT}") with a link to choose a new password. The link works once and expires in 1 hour.`,
+    // Names the sender and subject of Firebase's own email, so the person can find it (or fish it out of spam).
+    body_1: `In the next few minutes you'll get a separate email from ${CHANGE_LINK_SENDER_NAME} (${CHANGE_LINK_SENDER}), subject "${CHANGE_LINK_SUBJECT}", with a link to choose a new password. The link works once and expires in 1 hour.`,
     body_2:
       "If you didn't ask to change your password, you don't need to do anything: ignore both emails and your password stays the same. We will never ask for your password.",
   };
