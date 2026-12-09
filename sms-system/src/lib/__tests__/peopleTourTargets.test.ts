@@ -42,7 +42,7 @@ describe("the people tours", () => {
     for (const page of pages) {
       expect(flat(tourStepsRaw)).toContain(
         flat(
-          `{ tour: PEOPLE_TOURS.${page}, steps: peopleTourSteps('${page}', role) }`,
+          `{ tour: PEOPLE_TOURS.${page}, steps: peopleTourSteps('${page}', role, passwordRequestsOpen) }`,
         ),
       );
       expect(flat(PAGES[page])).toContain(
@@ -165,5 +165,47 @@ describe("the steps each role sees (section 6)", () => {
       "#tour-people-row",
     ]);
     expect(steps[5].content).toContain("Clear all filters");
+  });
+
+  it("adds the password-request badge step only while the switch is open, for admins and spectators (D13)", () => {
+    const order = (page: PeoplePage, role: Role, badges: boolean) =>
+      peopleTourSteps(page, role, badges).map((s) => s.title);
+    for (const page of pages) {
+      const admin = order(page, "institution_admin", true);
+      expect(admin[admin.indexOf("Password change requested") - 1]).toBe(
+        peopleTourSteps(page, "institution_admin").find(
+          (s) => s.selector === "#tour-people-signin",
+        )?.title,
+      );
+      expect(order(page, "institution_admin", false)).not.toContain(
+        "Password change requested",
+      );
+    }
+    const spectator = peopleTourSteps("spectators", "spectator", true);
+    const at = spectator.findIndex(
+      (s) => s.title === "Password change requested",
+    );
+    expect(spectator[at - 1].selector).toBe("#tour-people-letters");
+    expect(spectator[at].selector).toBeUndefined();
+    expect(String(spectator[at].content)).toContain(
+      "An administrator handles it",
+    );
+    // Super admins never see badges (hooks/useOpenPasswordRequests.ts), and teachers, students and parents don't either.
+    for (const role of [
+      "super_admin",
+      "senior_teacher",
+      "regular_teacher",
+      "student",
+      "parent",
+    ] as Role[]) {
+      for (const page of pages)
+        expect(order(page, role, true)).not.toContain(
+          "Password change requested",
+        );
+    }
+    // The teacher sequence and the default (no badges) are unchanged.
+    expect(peopleTourSteps("teachers", "institution_admin")).toEqual(
+      peopleTourSteps("teachers", "institution_admin", false),
+    );
   });
 });

@@ -160,10 +160,25 @@ const ADD: Record<PeoplePage, string> = {
 const add = (page: PeoplePage) =>
   step("Adding someone", ADD[page], "#tour-people-search-row", "bottom-left");
 
-/** The steps of one people-list tour for this person's role. */
+// The password-request badge (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md §15, D13). Only school
+// administrators and spectators see badges (hooks/useOpenPasswordRequests.ts), and only while the school's switch is
+// open, so useTourSteps passes `badges` from the switch. A badge shows only on someone who asked, so the step is centred.
+const BADGE = {
+  admin: step(
+    "Password change requested",
+    "A key badge on a row means this person asked for a password change. Select it to open Password requests.",
+  ),
+  spectator: step(
+    "Password change requested",
+    "A key badge means this person asked for a password change. An administrator handles it.",
+  ),
+};
+
+/** The steps of one people-list tour for this person's role. `badges`: the school takes password requests. */
 export function peopleTourSteps(
   page: PeoplePage,
   role: Role | null | undefined,
+  badges = false,
 ): Step[] {
   if (!role) return [];
   // A super admin's institution is "*", so these three lists are empty and offer no filters or tour (P8).
@@ -176,7 +191,9 @@ export function peopleTourSteps(
     ...(extra ? [extra] : []),
     gender(page),
     ...(admin ? [SIGN_IN] : []),
+    ...(badges && role === "institution_admin" ? [BADGE.admin] : []),
     LETTERS,
+    ...(badges && role === "spectator" ? [BADGE.spectator] : []),
     STACK,
     COUNT,
     row(page, admin),
