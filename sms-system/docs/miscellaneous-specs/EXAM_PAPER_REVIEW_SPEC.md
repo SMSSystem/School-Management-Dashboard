@@ -1,6 +1,6 @@
 # Online Exam Paper Review: Spec
 
-> **Status (2026-12-08): PR A shipped** as v2.83.0 (papers kept at grading and Finalize, the key lock, the staff paper view; section 13 item 1). **PR B shipped** as v2.84.0 (the PDFs and the download audit; section 13 item 2), with three owner changes to R27 and section 8.2 made on 2026-12-08: a spectator has no PDF, the PDF downloads directly with no viewer, and a download whose audit entry cannot be written saves no file. **PR C1 built** (the student review without the tours; section 13 item 3); PR C2 (the tours) not started. On 2026-12-08 the owner split PR C in two, chose a two-step rules deploy for C1, and kept the 14-day window of the student's Exams list for the Review action (an accepted gap in ISSUES_AND_GAPS). The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
+> **Status (2026-12-08): PR A shipped** as v2.83.0 (papers kept at grading and Finalize, the key lock, the staff paper view; section 13 item 1). **PR B shipped** as v2.84.0 (the PDFs and the download audit; section 13 item 2), with three owner changes to R27 and section 8.2 made on 2026-12-08: a spectator has no PDF, the PDF downloads directly with no viewer, and a download whose audit entry cannot be written saves no file. **PR C1 shipped** as v2.85.0 (the student review without the tours; section 13 item 3), with both rules deploy steps done on 2026-12-09. **PR C2 built** (the tours, section 8.5), with three owner choices made on 2026-12-09: a minor version, the review tour only with a paper, and a read-only results tour for spectators. On 2026-12-08 the owner split PR C in two, chose a two-step rules deploy for C1, and kept the 14-day window of the student's Exams list for the Review action (an accepted gap in ISSUES_AND_GAPS). The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
 > **Base:** app v2.82.1. Where this spec says "today", it means the app as of that version.
 > **Extends:** [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) (online multiple-choice exams) and [EXAM_IMAGES_AND_INTEGRITY_SPEC.md](EXAM_IMAGES_AND_INTEGRITY_SPEC.md) (pictures, activity log). It changes two of that spec's decisions (§3 rows 9 and 12); section 12 lists the edits.
 
@@ -304,10 +304,14 @@ function examReviewOpenFor(institutionId, examId, e) {
 
 Two page tours, built like the existing ones (`src/lib/scheduleTourSteps.ts`, `src/lib/lessonPlanTourSteps.ts`), started from `TourButton` and remembered with `markTourSeen` (`users/{uid}.toursCompleted.{name}`, already allowed by the rules):
 
-- **Results page** (staff and spectator): View paper; Download PDF and Download all papers; Turn on review (when shown). Steps whose target is absent are skipped, as `useTourSteps` does.
-- **Student review:** the summary line, the filter, a question's result word, and the notes.
+As built in C2 (2026-12-09). Each tour starts only from its page's **Take a tour** button, which shows only once every spotlighted part is on the page; what shows only sometimes is explained in a centred step instead. The steps come from the role alone.
 
-Each tour has a source test that its targets exist, like `lessonPlanTourTargets.test.ts`.
+- **Results page** (`examResults`, `src/lib/examResultsTourSteps.ts`). The button sits beside the status and shows once the class list has loaded.
+  - Staff: the heading, the summary, the toolbar (Grade now, Release, Export CSV, Download all papers, Finalize; More on a phone), the students' rows (score, extra time, re-grade, timeline, View paper), then two centred steps: a student's paper (Previous and Next student, Download PDF and its audit entry) and the students' review (when it opens, what it shows, Turn on review and why it may be greyed out).
+  - Spectator: the heading, the summary, the toolbar (Export CSV, difficulty, Refresh), the rows (View paper) and a student's paper, with nothing about changing, downloading or turning on review.
+- **Student review** (`examReview`, `src/lib/examReviewTourSteps.ts`). The button sits beside the heading and shows only when the student has a paper and a released score, so a score entered by hand has no tour (an accepted gap in ISSUES_AND_GAPS). Steps: the heading, the score, the notes (centred), the summary line with its filter, and the questions with their result words; it says the correct answers are not shown.
+
+`src/lib/__tests__/examPaperTourTargets.test.ts` pins every target to the pages' source, the button conditions, and the wording rules above.
 
 ## 9. Deleting and keeping
 
@@ -374,7 +378,7 @@ Rules and code ship together each time: the owner deploys the rules (`firebase d
    - **C1:** `review` on the exam (new exams on), the form note, Turn on review (8.3); the rules clause for the questions, pictures and papers, and the extra-time ceiling (section 7, D8); the student screen and entries (8.4); the EXAMS_FEATURE_SPEC edits of section 12; USER_GUIDE.
      - **Two-step rules deploy.** Before the merge, the owner deploys a transitional copy of the rules that does not yet require `review == true` on a new exam or one becoming online, so the live app (which does not send `review`) keeps saving exams. Once Vercel serves the new build, the owner deploys the repository's rules, which require it.
      - The Review action on the student's Exams list follows the list's 14-day status window (`STATUS_READ_DAYS`); the review page itself stays reachable by its link.
-   - **C2:** the two tours (8.5).
+   - **C2:** the two tours (8.5), built 2026-12-09.
 
 ## 14. Tests
 
