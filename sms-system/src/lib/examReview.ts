@@ -76,6 +76,25 @@ export function gradeReviewEntry(
   );
 }
 
+/** How long the review page waits before asking again after the server refused while the device clock said open. */
+export const REVIEW_SOON_RETRY_MS = 30_000;
+const REVIEW_REFETCH_MARGIN_MS = 1_000;
+/** Longer than this, the page does not wait: the student comes back to it another day. */
+const REVIEW_REFETCH_MAX_MS = 24 * 60 * MINUTE_MS;
+
+/**
+ * When the review page, showing "not open yet", should read again (§8.4): just after the opening time, or after
+ * REVIEW_SOON_RETRY_MS when the server's clock is behind the device's (`soon`). Null when that is more than a day away.
+ */
+export function reviewRefetchDelay(
+  later: { opensAtMs: number; soon: boolean },
+  nowMs: number,
+): number | null {
+  if (later.soon) return REVIEW_SOON_RETRY_MS;
+  const wait = Math.max(0, later.opensAtMs - nowMs) + REVIEW_REFETCH_MARGIN_MS;
+  return wait > REVIEW_REFETCH_MAX_MS ? null : wait;
+}
+
 /** The student's review page of an exam. */
 export const reviewHref = (examId: string) =>
   `/dashboard/list/exams/${examId}/review`;

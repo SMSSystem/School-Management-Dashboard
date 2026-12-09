@@ -77,7 +77,9 @@ const ExamReviewPage = () => {
       <>
         {heading}
         <p role="status" className="text-sm text-gray-700 dark:text-gray-200">
-          You can review your paper from {formatExamDateTime(data.opensAtMs)}.
+          {data.soon
+            ? "Your paper will be ready to review in a moment."
+            : `You can review your paper from ${formatExamDateTime(data.opensAtMs)}.`}
         </p>
       </>,
     );

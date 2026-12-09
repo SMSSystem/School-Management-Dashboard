@@ -230,3 +230,22 @@ describe("turnOnReviewMenu", () => {
     ).toMatchObject({ disabled: true, title: "No papers." });
   });
 });
+
+describe("the review page while it is not open yet", () => {
+  const page = flat(pageRaw);
+  const hook = flat(hookRaw);
+
+  it("reads again when the review opens, and says 'in a moment' when the server's clock is behind", () => {
+    expect(hook).toContain(
+      flat("const delay = reviewRefetchDelay(data, Date.now());"),
+    );
+    expect(hook).toContain(
+      flat("const timer = setTimeout(() => void refetch(), delay);"),
+    );
+    expect(hook).toContain(flat("return () => clearTimeout(timer);"));
+    expect(hook).toContain(flat("soon: true"));
+    expect(page).toContain(
+      flat('"Your paper will be ready to review in a moment."'),
+    );
+  });
+});

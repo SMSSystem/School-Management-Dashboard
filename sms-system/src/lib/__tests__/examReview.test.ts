@@ -5,6 +5,8 @@ import {
   reviewOpen,
   reviewOpensAt,
   reviewQuestions,
+  reviewRefetchDelay,
+  REVIEW_SOON_RETRY_MS,
   turnOnReviewState,
 } from "../examReview";
 import { EXAM_LIMITS, type ExamQuestion } from "@/types/exams";
@@ -210,6 +212,30 @@ describe("turnOnReviewState", () => {
     expect(
       turnOnReviewState({ status: "finalized", papersKept: true })
         .disabledReason,
+    ).toBeNull();
+  });
+});
+
+describe("reviewRefetchDelay", () => {
+  const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
+  it("reads again just after the review opens", () => {
+    expect(
+      reviewRefetchDelay({ opensAtMs: NOW + 90_000, soon: false }, NOW),
+    ).toBe(91_000);
+    expect(
+      reviewRefetchDelay({ opensAtMs: NOW - 5_000, soon: false }, NOW),
+    ).toBe(1_000);
+  });
+
+  it("retries after 30 seconds when the server clock is behind the device", () => {
+    expect(
+      reviewRefetchDelay({ opensAtMs: NOW - 5_000, soon: true }, NOW),
+    ).toBe(REVIEW_SOON_RETRY_MS);
+  });
+
+  it("does not wait for an opening more than a day away", () => {
+    expect(
+      reviewRefetchDelay({ opensAtMs: NOW + 25 * 3_600_000, soon: false }, NOW),
     ).toBeNull();
   });
 });

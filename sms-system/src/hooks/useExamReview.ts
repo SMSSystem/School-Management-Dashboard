@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getDoc } from "firebase/firestore";
 import { useAuth } from "@/lib/AuthContext";
@@ -5,7 +6,11 @@ import { loadAttemptPack, loadGrade } from "@/lib/examAttemptSession";
 import { loadExamQuestions } from "@/lib/examContent";
 import { isImageDataUrl } from "@/lib/examPictureLoad";
 import { millisOf } from "@/lib/examListLogic";
-import { reviewEntry, reviewOpensAt } from "@/lib/examReview";
+import {
+  reviewEntry,
+  reviewOpensAt,
+  reviewRefetchDelay,
+} from "@/lib/examReview";
 import { institutionDoc, institutionSubdoc } from "@/lib/paths";
 import { LIST_STALE_MS } from "@/lib/queryPolicies";
 import { classifyError, describeError, errorCode } from "@/lib/reportError";
@@ -28,6 +33,8 @@ type ExamReviewData =
       exam: ReviewExam;
       grade: ExamGradeDocument;
       opensAtMs: number;
+      /** The device clock said open but the server refused: it opens in a moment. */
+      soon: boolean;
     }
   | {
       state: "open";
@@ -108,7 +115,13 @@ async function loadReview(
         "Your score has not been released yet, so there is nothing to review.",
     };
   if (!entry.open)
-    return { state: "later", exam, grade, opensAtMs: entry.opensAtMs };
+    return {
+      state: "later",
+      exam,
+      grade,
+      opensAtMs: entry.opensAtMs,
+      soon: false,
+    };
   let paperSnap, questionsDoc;
   try {
     [paperSnap, questionsDoc] = await Promise.all([
@@ -123,6 +136,7 @@ async function loadReview(
         exam,
         grade,
         opensAtMs: reviewOpensAt(times) ?? Date.now(),
+        soon: true,
       };
     throw err;
   }
@@ -147,6 +161,16 @@ export function useExamReview(examId: string | undefined) {
     enabled,
     staleTime: LIST_STALE_MS,
   });
+  // While the review is not open yet, read again once it opens, so the student does not wait out the cache (§8.4).
+  const data = query.data;
+  const { refetch } = query;
+  useEffect(() => {
+    if (data?.state !== "later") return;
+    const delay = reviewRefetchDelay(data, Date.now());
+    if (delay === null) return;
+    const timer = setTimeout(() => void refetch(), delay);
+    return () => clearTimeout(timer);
+  }, [data, refetch]);
   return {
     data: query.data ?? null,
     loading: enabled && query.isLoading,
