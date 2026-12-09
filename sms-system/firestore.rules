@@ -1499,7 +1499,7 @@ service cloud.firestore {
                  'registration_status_change','photo_change','session_reset',
                  'profile_edit','attendance_edit','results_edit','comment_edit',
                  'lesson_note_edit','sign_in_email_sent',
-                 'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize',
+                 'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize','exam_paper_download',
                  'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review',
                  'password_change_link_sent','password_change_request_rejected',
                  'forgot_password_opened','forgot_password_closed',
@@ -1509,7 +1509,7 @@ service cloud.firestore {
             && request.resource.data.eventType in [
                  'attendance_edit','results_edit','comment_edit','lesson_note_edit',
                  'lesson_plan_edit','lesson_plan_review',
-                 'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize',
+                 'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize','exam_paper_download',
                  'rubric_file_edit'
                ])
         );
