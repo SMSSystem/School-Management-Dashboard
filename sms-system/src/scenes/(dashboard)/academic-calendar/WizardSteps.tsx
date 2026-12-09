@@ -134,14 +134,11 @@ export function SchoolWeekStep({
   );
 }
 
+// "26 Dec 2026", or "Sun 23 May 2027" with the weekday (en-JM would put a comma after it).
 function holidayDate(iso: string, weekday = false): string {
-  return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-JM', {
-    ...(weekday ? { weekday: 'short' as const } : {}),
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const at = new Date(iso + 'T12:00:00Z');
+  const date = at.toLocaleDateString('en-JM', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return weekday ? `${at.toLocaleDateString('en-JM', { weekday: 'short', timeZone: 'UTC' })} ${date}` : date;
 }
 
 // The holiday's name, labelling its tick box, with the date the Act names when a weekend rule moved it, and the
