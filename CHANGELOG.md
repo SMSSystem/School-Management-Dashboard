@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.84.0 · **Last updated:** 2026-12-08
+**Current version:** v2.85.0 · **Last updated:** 2026-12-08
 
 ## Unreleased
 
@@ -10,8 +10,29 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.84.0"></a>
+<a id="v2.85.0"></a>
 <details open>
+<summary><strong>v2.85.0</strong> · 2026-12-08 · Student Exam Paper Review</summary>
+
+**Added**
+
+- Students can review their own online exam paper once their score is released and the exam closed more than two hours ago: each question, the options they chose and whether each was correct, with a filter for the ones they got wrong or left blank. They never see the correct answers or the points, and parents never see a paper.
+- A **Review your paper** link on the exam's finished screen and a **Review** link on the student's Exams list, or the time the review opens.
+- New online exams allow the review, and the exam form says so. For an older exam, staff can press **Turn on review** on the results page; it cannot be turned off.
+
+**Changed**
+
+- Extra time can no longer take a student past two hours after the exam closes, so nobody is still sitting when reviews open.
+
+**Deploy notes**
+
+- Deploy the Firestore rules in two steps. Before merging, deploy a transitional copy of `sms-system/firestore.rules` that does not yet require `review == true` on a new exam or one becoming online (`firebase deploy --only firestore:rules`), so the live app keeps saving exams. Once Vercel serves this version, deploy the repository's `sms-system/firestore.rules`.
+- No new indexes, environment variables or scripts.
+
+</details>
+
+<a id="v2.84.0"></a>
+<details>
 <summary><strong>v2.84.0</strong> · 2026-12-08 · Exam Paper PDFs</summary>
 
 **Added**
