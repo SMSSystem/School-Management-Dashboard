@@ -326,10 +326,10 @@ Each tour has a source test that its targets exist, like `lessonPlanTourTargets.
 | Finalize                                 | as today                                                                                                              | +1 per missing or stale paper (usually 0); the exam gains a field |
 | Staff, one paper                         | first paper of an exam: the exam, questions, key and picture packs (cached for the exam); then 2–3 per student (grade, paper or attempt) + rule reads | 0 |
 | Staff, PDF download                      | one student: 0 more; the class: 1 per paper + the picture packs (1 query, 1 per pack, then cached with the paper screen's); about 39 for 35 students and 3 packs | 1 (audit)                                                         |
-| Student, one review                      | about 8–10 in all: the paper and the questions (with their rule reads), the grade if not cached, + 1 per picture pack | 0                                                                 |
+| Student, one review                      | about 10–14 in all: the exam, the grade, the paper and the questions (with their rule reads), + 1 per picture pack; cached 5 minutes | 0                                                                 |
 | Turn on review                           | 0                                                                                                                     | 2 (exam, audit)                                                   |
 
-A class of 35 where each student opens the review twice uses about 700 reads against 50,000 a day. The extra grading writes are 35 against 20,000. Storage is about 1–6 KB per student per exam with the index exemptions of §4.1: 1,000 students and 40 exams a year come to well under 250 MB a year against 1 GiB. Without them it would be about 1.4 GB.
+A class of 35 where each student opens the review twice uses about 1,000 reads against 50,000 a day. The extra grading writes are 35 against 20,000. Storage is about 1–6 KB per student per exam with the index exemptions of §4.1: 1,000 students and 40 exams a year come to well under 250 MB a year against 1 GiB. Without them it would be about 1.4 GB.
 
 `examDayBudget.ts` / `examDayLoad.ts`: the writes per student of a sitting gain the paper (+1), so the publish guard's estimate stays honest; update EXAMS_FEATURE_SPEC §9's table.
 
