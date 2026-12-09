@@ -822,9 +822,10 @@ service cloud.firestore {
     // ── Audit log (institution-scoped subcollection) ───────────────────────────
     // The rules text lives in firestore.rules (see the note at the top of this file).
     // Summary, so this stays a record of WHY rather than a second copy of the rules:
-    //   - admins write every event type; a teacher writes only the four teacher types
-    //     (attendance_edit, results_edit, comment_edit, lesson_note_edit), so a teacher
-    //     can never attribute a security event to themselves;
+    //   - admins write every event type; a teacher writes only the teacher types
+    //     (the record edits, the lesson plan events, rubric_file_edit and the six exam
+    //     events, exam_paper_download included), so a teacher can never attribute a
+    //     security event to themselves; a spectator writes none (no paper PDF for them);
     //   - every writer passes validAuditEntry(): performedBy == request.auth.uid,
     //     recordedAt == request.time, an exact key set, detail <= 300 chars;
     //   - a teacher reads only entries they wrote (their list query must filter on
