@@ -1,0 +1,469 @@
+# Larger Assignment Submissions: Spec
+
+> **Status (2026-12-09): spec only, nothing built.** The owner made decisions S1–S11, S12–S24 and S26 (section 2) on 2026-12-09. Seven pull requests follow (section 15).
+> **Base:** written against app v2.87.0 (SMS-083). None of the twelve most recent merges (SMS-072 to SMS-083) touched assignments, submissions or file storage.
+> **Scope of this document:** how large a student's submitted work may be, where the files are kept on the Spark (free) plan, when they are removed, when submissions open and close, how term and due dates are checked, the Firebase cost, the rules, each role's view, the accessibility contract and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
+
+## 1. Context
+
+A student can hand in **one file of at most 500 KB** today. That is too small for the work students actually send:
+
+- phone photos of handwritten pages, which are often 2–5 MB each, and several pages per piece of work;
+- scanned PDFs;
+- slide decks with pictures.
+
+Teachers already have 5 MB per file (see [LARGE_ATTACHMENTS_RTDB_SPEC.md](LARGE_ATTACHMENTS_RTDB_SPEC.md)). That spec's owner decision 4 kept submissions at 500 KB. **This spec replaces that decision.**
+
+The project must stay on the **Spark plan**:
+
+- Since 3 February 2026, Cloud Storage for Firebase needs the Blaze plan, even for its default bucket. A Spark project has no Storage access at all, so Storage is ruled out.
+- The Realtime Database (RTDB) has no per-role read rules in this app (BACKLOG: "Tighten access to large-file storage and its usage counters"). Students' work belongs to minors, so it must not go there.
+- That leaves **Cloud Firestore**, whose 1 MiB document limit is why submissions are capped today.
+
+While planning, two more problems turned up. Both are fixed in this feature (S13, S14, S20):
+
+- A term can be saved with no end date, or with an end date before its start.
+- A student can submit at any time, even long after the term has ended. A student can also backdate a submission so that it is not marked late.
+
+### 1.1 What the app does today
+
+| Piece            | File                                                                                                                           | What it does                                                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Size check       | `src/lib/documentUpload.ts` (`processDocumentUpload`, `MAX_SOURCE_FILE_BYTES = 500 * 1024`)                                    | Checks the size, checks the file type by its first bytes (PDF, DOCX, PPTX, JPEG, PNG, WEBP), and turns the file into a base64 data URL of at most 700,000 characters.                                                                                      |
+| Submit           | `src/lib/submissions.ts:23-136`                                                                                                | One batch writes `submissions/{studentId}`, `submissions/{studentId}/attempts/{n}` and `submissionTombstones/{studentId}`. **The file is stored twice**: in the submission and in the attempt.                                                             |
+| Student form     | `list/assignments/[id]/StudentSubmissionSection.tsx`                                                                           | A hidden file input. Only `files[0]` is used (`index.tsx:93`). It shows "Submitting…" while it works, with no progress, no Cancel and no retry. The student cannot download their own file.                                                                |
+| Teacher roster   | `src/hooks/useAssignmentParticipants.ts:54-70`                                                                                 | Listens to **every** submission document, **file included**: up to about 700 KB × the class size each time the page opens.                                                                                                                                 |
+| Grade dialog     | `list/assignments/[id]/GradeDialog.tsx:101-114`                                                                                | A plain `<a href={fileDataUrl} download>` link.                                                                                                                                                                                                            |
+| Parent view      | `list/assignments/[id]/ParentSubmissionSection.tsx:30-36`                                                                      | The same kind of link.                                                                                                                                                                                                                                     |
+| Retention        | `src/lib/submissionRetention.ts` and `firestore.rules` `expectedDeleteAt`                                                      | The whole record is deleted 182 days after the due date or the submission, whichever is later. Firestore TTL was **never enabled** (owner's choice).                                                                                                       |
+| Clean-up scripts | `scripts/trim-old-submission-attachments.mjs`, `scripts/prune-orphan-submissions.mjs`                                          | Run by hand. The first removes file data from old attempts; the second removes submissions left under deleted assignments.                                                                                                                                 |
+| Rules            | `firestore.rules` 2443–2515                                                                                                    | Check the allowed keys, `isValidAttachmentDataUrl`, `deleteAt` and `status`. They **do not** check `fileSize`, `fileName`, that `mimeType` matches the file, the number of attempts, that `submittedAt` is the server time, the term, or any closing time. |
+| Terms            | `TermForm.tsx`, the year wizard, `saveTermEdits` in `academicCalendarSave.ts:409-412`, `firestore.rules` 900–907 and 1621–1630 | Dates are `'YYYY-MM-DD'` strings. Only the wizard checks that the end is after the start. The term edit on the Academic Calendar page checks nothing and can save `''`. The rules check no term fields.                                                    |
+| Due dates        | `src/lib/assignmentFormLogic.ts:263`                                                                                           | `Timestamp.fromDate(new Date('YYYY-MM-DD'))` is midnight UTC, which is 7 pm the evening before in Jamaica, so work handed in on the due day itself counts as late. The term picker lists finished terms, and the due date may fall outside the term.       |
+| Firestore cache  | `src/lib/firebase.ts:92-108`                                                                                                   | Memory only (`memoryLocalCache`), pinned by `clientCacheHardening.test.ts`. Nothing is written to IndexedDB.                                                                                                                                               |
+
+## 2. Decisions
+
+Owner decisions, 2026-12-09.
+
+### 2.1 Size and storage
+
+| #   | Decision                                                                                                                                          | Why                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| S1  | Up to **5 MB per file**                                                                                                                           | The same as teachers' files. Covers most phone photos, scans and slide decks.                             |
+| S2  | Files are stored as **Firestore chunks** under the submission, not in RTDB or Cloud Storage                                                       | Storage needs Blaze. RTDB cannot limit reads by role. Firestore rules already guard submissions per role. |
+| S3  | **Only the latest attempt keeps its files.** Older attempts keep name, size and type only, and their files are deleted when the student resubmits | Today every attempt copies the whole file. Keeping one copy is the biggest space saving.                  |
+| S7  | **Up to 12 files, 15 MB in total** per submission                                                                                                 | The same limits as lesson notes and lesson plans; several photos of handwritten pages fit.                |
+| S10 | Chunks hold **raw bytes** (Firestore `Bytes`), about 900 KiB each, not base64 text                                                                | About 25% less space and download than base64.                                                            |
+
+### 2.2 Uploading
+
+| #   | Decision                                                             | Why                                                                                                            |
+| --- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| S4  | A progress bar, **Cancel** and automatic **retry**                   | A 15 MB upload over mobile data takes a while; teachers' files already have these.                             |
+| S5  | Large **photos are compressed in the browser** before the size check | Most phone photos then fit easily and use far less space. Re-encoding also removes location data (section 12). |
+
+### 2.3 Space budget
+
+| #   | Decision                                                                                                                                                                 | Why                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| S6  | A **per-school space budget** and a **pause switch**                                                                                                                     | Firestore's 1 GiB is shared by the whole app. When it fills, every save in every feature fails. |
+| S8  | Budget for large submission files: **75 MB per school, 300 MB in total**. These figures are provisional until the owner reads the current Firestore storage (section 16) | Leaves about 700 MB for everything else.                                                        |
+| S11 | Once a budget is reached, a submission of **500 KB or less in total** still goes through. Larger ones are refused with a clear message                                   | Students are never blocked from handing in small work, just as they can today.                  |
+| S16 | **Students don't see the space meter**, only the message when the space is full                                                                                          | The meter is an admin concern.                                                                  |
+
+### 2.4 Retention
+
+| #          | Decision                                                                                                                                                             | Why                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| S9         | Files are removed **14 days after grading or at term end, whichever comes first**. The record (grade, file names, sizes) stays until its existing 182-day `deleteAt` | Keeps space turning over. The grade and the history are kept.                      |
+| S12        | A **re-grade restarts** the 14-day clock                                                                                                                             | The student and parent get a full 14 days to see the new grade alongside the work. |
+| S18        | **Ungraded files are also removed at term end**                                                                                                                      | Term end is a firm limit. Teachers must grade before the term ends.                |
+| S15        | **No Firestore TTL.** Files are removed when the page is opened and by scripts                                                                                       | The owner's earlier decision stands. TTL would also not update the space counters. |
+| S13 (part) | If a term somehow still has no end date, the files are removed 14 days after grading only                                                                            | A defensive fallback. After S13, a term should always have one.                    |
+
+### 2.5 Dates, closing time and resubmission
+
+| #                        | Decision                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S13                      | A term **must always have a valid start and end date**. Both are `'YYYY-MM-DD'`, and the end is after the start. One shared check is used by TermForm, the year wizard and the Academic Calendar term edit, and the Firestore rules enforce the same.                                                                                                      |
+| S14                      | **No submission after the assignment has closed** (S23). This is enforced in the page, in `submissions.ts` and in the rules.                                                                                                                                                                                                                               |
+| S19                      | **Resubmission is blocked once the work is graded.** The teacher has **Return for resubmission** in the grade dialog. It clears the grade and lets the student resubmit until the closing time.                                                                                                                                                            |
+| S20                      | The four gaps found are all fixed in this feature: term dates (S13); the due date must fall inside the term, and the term picker hides finished terms; `submittedAt` must be the server time; and the due day is counted in Jamaica time (UTC-5).                                                                                                          |
+| S21                      | **Due moment:** 23:59:59 UTC-5 on the due day by default. The teacher may pick a time instead, in 15-minute steps, shown as Jamaica time.                                                                                                                                                                                                                  |
+| S22                      | A **backfill script** (dry run first) moves each existing due date from midnight UTC on day D to 23:59:59 UTC-5 on day D. `late` statuses already recorded stay as they are.                                                                                                                                                                               |
+| S23                      | An optional teacher **"Submissions close on"** date. When it is left blank, the closing date is the term's end date. Limits: due date ≤ closing date ≤ term end. It closes at 23:59:59 UTC-5 and has no time field. The teacher may change it later within those limits.                                                                                   |
+| S24                      | **Moving a term's end date earlier:** first the save is refused, with a list of the assignments whose due or closing date would fall outside the term. If the admin confirms, both dates move to the new term end; a due time earlier that day is kept. **Moving the start date later:** the same warning. On confirm, those assignments keep their dates. |
+| S25 (default, not asked) | **Extending a term** moves the stored closing date of the assignments whose closing date was left blank. Closing dates a teacher set stay as they are.                                                                                                                                                                                                     |
+| S26                      | **The spectator cannot download submission files.** They see names, sizes, statuses and grades only. The chunk rules refuse the spectator, and the page shows no download links to them. The same rule as for rubrics (no spectator downloads).                                                                                                            |
+
+### 2.6 Out of scope
+
+| #   | Decision                                                                                                                                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| S17 | **The Flutter mobile app is deferred.** Section 14 lists what it will need.                                                                  |
+| —   | Viewing files inside the app (a Document Viewer) is a separate future item. This spec only makes sure such a viewer stays safe (section 12). |
+
+## 3. Who does what
+
+| Role                                          | What they can do                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Student                                       | Picks up to 12 files, or uses **Take photo** on a phone. Sees each file with its size, a "compressed from X" note and a Remove button. Follows progress, can Cancel, and can retry a failed file. Submits, or resubmits until the work is graded or the assignment closes; a resubmission replaces all files. **Can download their own files** (new). Sees "Files kept until {date}" and "Closes on {date}". Sees a clear message when the school's space is full (S16). |
+| Parent (linked to the student)                | Sees the child's files, downloads them one by one or with **Download all**, and sees the removal date. Cannot submit.                                                                                                                                                                                                                                                                                                                                                    |
+| Teacher (of the assignment) or senior teacher | The roster shows each student's file count and total size, with **no file data loaded**. The grade dialog lists each file with Download and Download all. **Return for resubmission** (S19). Sets the due time (S21) and the closing date (S23). The removal date shows after grading. When the page opens, it removes files already past their removal date (section 8).                                                                                                |
+| institution_admin                             | Everything a teacher can do, for every assignment in the school. Sees a **meter** of the school's submission space (used of 75 MB, with a warning at 80%) and a **Free space now** button that removes files already past their removal date. Gets the refuse, then confirm, flow when editing term dates (S24).                                                                                                                                                         |
+| super_admin                                   | Everything an institution_admin can do. Sees the **global meter** (used of 300 MB) and the **pause switch** (S6). Runs the counter-rebuild and sweep scripts.                                                                                                                                                                                                                                                                                                            |
+| spectator                                     | Sees names, sizes, statuses and grades but **cannot download files** (S26). Today the spectator can read submission documents, file included (`canReadAdminData()`). Rules cannot hide one field of a document, so old submissions that still hold `fileDataUrl` stay readable to the spectator until they are trimmed; the page shows them no download link.                                                                                                            |
+
+## 4. Data model
+
+Every path is under `institutions/{institutionId}/assignments/{assignmentId}`.
+
+### 4.1 Assignment (changed fields)
+
+| Field                | Type      | Notes                                                                                                                                                                        |
+| -------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dueDateTimestamp`   | Timestamp | Now the due moment in UTC-5 (S21). Backfilled for existing assignments (S22).                                                                                                |
+| `dueTime`            | string?   | `'HH:MM'` in 15-minute steps, or absent for the 23:59:59 default. Kept so the form can show what the teacher picked.                                                         |
+| `submissionsCloseOn` | string?   | `'YYYY-MM-DD'` chosen by the teacher, or absent (S23).                                                                                                                       |
+| `submissionsCloseAt` | Timestamp | 23:59:59 UTC-5 on `submissionsCloseOn`, or on the term's end date when it is blank. Stored so the rules need no term lookup on each submission. Kept in step by S24 and S25. |
+| `termEndDate`        | string    | A copy of the term's `endDate`, used for file removal (S9, S18). Kept in step by S24 and S25.                                                                                |
+
+### 4.2 Submission `submissions/{studentId}` (changed fields)
+
+| Field                                             | Type                | Notes                                                                                                                  |
+| ------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `uploadId`                                        | string              | The committed upload holding the current files.                                                                        |
+| `files`                                           | array               | `[{ name, mimeType, size, compressedFrom? }]`, metadata only. At most 12 entries.                                      |
+| `totalBytes`                                      | number              | 0 to 15,728,640.                                                                                                       |
+| `large`                                           | bool                | `totalBytes > 512000`. Only large submissions count against the budget (S11).                                          |
+| `filesDeleteAt`                                   | Timestamp           | When the files go: term end at submission time; `min(gradedAt + 14 days, term end)` after each grading (S9, S12, S18). |
+| `filesRemoved`                                    | bool?               | Set once the files are removed. The page then shows "Files removed on {date}".                                         |
+| `returnedAt`, `returnedBy`                        | Timestamp?, string? | Set by Return for resubmission (S19).                                                                                  |
+| `fileDataUrl`, `fileName`, `mimeType`, `fileSize` | —                   | **Legacy, read only.** No longer written. Old submissions keep them until they are trimmed or deleted.                 |
+
+### 4.3 Attempt `submissions/{studentId}/attempts/{n}`
+
+The attempt keeps `attemptNumber`, `submittedAt`, `assignmentDueDate`, `deleteAt`, `files` (metadata) and `totalBytes`. It holds **no file data** (S3). `attemptNumber` is capped at 20.
+
+### 4.4 Upload record and chunks (new)
+
+```
+submissions/{studentId}/uploads/{uploadId}
+  status:      'pending' | 'committed'
+  files:       [{ name, mimeType, size, chunkCount }]
+  totalBytes:  number
+  large:       bool
+  createdAt:   Timestamp (== request.time)
+  expiresAt:   Timestamp (createdAt + 24 h, used only while pending)
+
+submissions/{studentId}/uploads/{uploadId}/chunks/{fileIndex}_{chunkIndex}
+  data: Bytes (at most 921,600 bytes = 900 KiB)
+```
+
+- `uploadId` is a random Firestore id made in the browser.
+- A 5 MB file is 6 chunks. A 15 MB submission is at most 29 chunks (17 if the files are large, plus up to one partial chunk per file).
+
+### 4.5 Space counters and pause switch (new)
+
+| Path                                                 | Fields                                 | Who writes                                                                                 |
+| ---------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `institutions/{institutionId}/usage/submissionFiles` | `bytes`, `lastUploadPath`, `updatedAt` | A student's batch (reserve or release), the clean-up on page open, and the rebuild script. |
+| `usage/submissionFiles` (top level)                  | `bytes`, `lastUploadPath`, `updatedAt` | The same writers, in the same batches.                                                     |
+| `appConfig/submissionFiles` (top level)              | `largePaused: bool`, `updatedAt`       | super_admin in the app, or the script. Every signed-in user can read it.                   |
+
+Counters hold **raw byte counts** of large submissions only (S11). They use decimal megabytes, like the RTDB budgets: 75,000,000 bytes per school and 300,000,000 bytes in total.
+
+### 4.6 Index exemption
+
+Add a `fieldOverrides` entry in `firestore.indexes.json` for collection group `chunks`, field `data`, with no indexes. Without it, Firestore indexes the first 1,500 bytes of every chunk, which uses space and slows writes. The rubrics work did the same for its file field.
+
+## 5. Upload flow
+
+1. **Prepare in the browser.**
+   - Check the count (at most 12) and the type by first bytes, reusing `documentUpload.ts`.
+   - Compress photos (section 5.1).
+   - Check the size of each file (at most 5 MB) and the total (at most 15 MB), reusing `recordFiles/recordFileLimits.ts`.
+   - Read `appConfig` and the two counters to preview whether a large submission fits. This is a hint only; the rules decide.
+   - Refuse with a clear message if the assignment is closed or the work is graded.
+2. **Reserve.** One batch creates the `pending` upload record and, when `large`, adds `totalBytes` to both counters, setting `lastUploadPath` to the upload's path.
+3. **Send chunks.** One or two chunks per batch, so each request stays well under Firestore's 10 MiB limit and the progress bar moves steadily.
+   - Each batch is retried up to 3 times with a 120-second timeout, reusing the pattern of `MAX_PUT_ATTEMPTS` and `BLOB_UPLOAD_TIMEOUT_MS` from `blobStore.ts` and `blobStoreLogic.ts`.
+   - Cancel is checked between batches.
+4. **Commit.** One batch:
+   - sets the upload record to `committed`;
+   - writes the submission, the new attempt and the tombstone;
+   - deletes the previous upload record (its chunks are deleted in the batches just before);
+   - when the previous upload was large, takes its bytes off both counters.
+5. **Cancel or failure.** Delete the chunks already sent and the pending record, and release the reservation. A pending record left behind (tab closed, phone lost signal) expires after 24 hours. A teacher or admin opening the page, or the sweep script, then removes it and releases its bytes (section 8).
+
+Old chunks are deleted **after** the new upload is safely in, never before. If anything fails part-way, the student still has their previous submission.
+
+### 5.1 Photo compression (S5)
+
+- Applies to JPEG, PNG and WEBP photos over 1 MB or over 2,400 px on the long side.
+- The photo is resized to at most 2,400 px on the long side and saved as JPEG at quality 0.85. The compressed copy is kept only if it is smaller.
+- It uses `createImageBitmap(file, { imageOrientation: 'from-image' })` so photos come out the right way up, and a canvas (`OffscreenCanvas` where supported).
+- It reuses the resize approach of `src/lib/imageUpload.ts`, but with its own limits. Profile photos stay at 180 px.
+- The code loads with a dynamic `import()`, only when a photo needs it.
+- iPhones: when `accept` lists `image/jpeg`, Safari on iOS turns HEIC photos into JPEG before the app sees them.
+- PDFs, Word files and PowerPoint files are never changed.
+
+## 6. Closing time and resubmission
+
+- **Open:** the assignment is published, the work is not graded, and `request.time <= submissionsCloseAt`.
+- **Late:** submitted after `dueDateTimestamp` but before closing. The status is worked out from `request.time` in the rules, never from a time the browser sends.
+- **Closed:** the page shows "Submissions closed on {date}" and no file picker. The rules refuse any write.
+- **Graded:** the page shows the grade and "Resubmission is closed because this work has been graded". The rules refuse a student update while `status == 'graded'`.
+- **Return for resubmission:** the teacher's update clears `grade`, `feedback`, `rubricScores`, `rubricTotal`, `rubricMax`, `gradedBy`, `gradedByName` and `gradedAt`. It sets `status` back to `submitted` or `late` (as first recorded), sets `returnedAt` and `returnedBy`, and resets `filesDeleteAt` to the term end. The student can then resubmit until the closing time.
+
+## 7. Terms and due dates
+
+1. **One shared term-date check**, `validateTermDates(startDate, endDate)`, used by TermForm, the year wizard (`validateTerms`) and `saveTermEdits`. Both dates must be real `'YYYY-MM-DD'` dates, and the end must come after the start.
+2. **Rules** for `institutions/{institutionId}/terms/{termId}` (and the old flat `/terms` path, which no app code uses): on create and update, both dates are strings matching `^\d{4}-\d{2}-\d{2}$`, and `endDate > startDate` (string comparison works for this format).
+3. **Assignment form:**
+   - the term picker hides finished terms, except the assignment's own term when editing;
+   - the due-date input gets `min` and `max` from the term;
+   - an optional due time is offered in 15-minute steps (S21);
+   - an optional "Submissions close on" date is offered (S23);
+   - the schema rejects dates outside these limits. The rules check `dueDateTimestamp <= submissionsCloseAt`.
+4. **Due moment in UTC-5:** one helper, `jamaicaEndOfDay('YYYY-MM-DD')` (and a `jamaicaDateTime(date, 'HH:MM')` partner), beside the existing Jamaica date helpers in `src/lib/isoDate.ts`. Jamaica has no daylight saving, so a fixed −05:00 offset is right all year.
+5. **Term edits (S24, S25):** before saving, the admin page loads the term's assignments, using the term id and one query. It shows any whose due or closing date would fall outside, and asks for confirmation. On confirm, one batch per 400 assignments updates the term and the affected assignments.
+6. **Backfill (S22):** `scripts/backfill-assignment-due-times.mjs`, dry run unless `--live`. It also sets `submissionsCloseAt` and `termEndDate` on every assignment, and lists any whose term is missing or has no valid end date, for the owner to fix by hand.
+
+## 8. Removing files (S9, S12, S15, S18)
+
+Without Cloud Functions or TTL, files are removed in two ways:
+
+1. **When the page opens.** When a teacher, senior teacher or admin opens an assignment, the page looks for submissions with `filesDeleteAt <= now` and `filesRemoved != true`, and for pending uploads past `expiresAt`. For each one, in the background, it:
+   - deletes the chunks and the upload record;
+   - sets `filesRemoved: true` on the submission;
+   - takes the bytes off both counters.
+
+   There are at most 30 submissions per class, so this is cheap. The admin's **Free space now** button does the same for the whole school.
+
+2. **Scripts, run by hand:**
+   - `trim-old-submission-attachments.mjs` is extended to the new format (chunks plus counters) and keeps its legacy part for old `fileDataUrl` submissions.
+   - A new `rebuild-submission-file-usage.mjs` recalculates both counters from the committed and pending upload records. It is a dry run unless `--live`.
+   - `sweep-stale-submission-uploads.mjs` removes pending uploads past their expiry.
+
+When a submission is written, `filesDeleteAt` is the term end. After each grading or re-grading it becomes `min(gradedAt + 14 days, term end)`, or `gradedAt + 14 days` if the term has no end date.
+
+## 9. Firestore rules (sketch)
+
+These are written in the final PRs; this section sets what they must do.
+
+- **Submission, student create or update:**
+  - only their own submission; the allowed keys (section 4.2);
+  - `submittedAt == request.time`;
+  - `status` works out from `request.time` against `dueDateTimestamp`;
+  - `request.time <= assignment.submissionsCloseAt`;
+  - the assignment is published;
+  - on update, `resource.data.status != 'graded'`;
+  - `files.size() <= 12`, each `size <= 5242880`, `totalBytes <= 15728640`, each `name.size() <= 200`, each `mimeType` in the allowed list;
+  - `uploadId` names a `pending` upload record of this student, with the same `totalBytes` (`getAfter`, since the commit batch updates it);
+  - `currentAttemptNumber <= 20`.
+- **Submission, teacher update:** today's grade fields, plus `filesDeleteAt` (which must equal the rule's own calculation), plus the Return fields (section 6).
+- **Upload record:**
+  - Create: only the owning student, `status == 'pending'`, `createdAt == request.time`, `expiresAt == request.time + 24 h`, the same size limits as above, and `large == (totalBytes > 512000)`.
+  - When `large`: the pause switch is off, and both counters go up by exactly `totalBytes` in the same batch, staying at or under 75,000,000 and 300,000,000.
+  - Update: only `pending` to `committed`, by the owning student.
+  - Delete: the owning student (own pending upload, or the previous one during a commit); a teacher or admin after `filesDeleteAt` or `expiresAt`; an admin at any time. When `large`, both counters go down by exactly `totalBytes`.
+- **Chunks:**
+  - Create: only the owning student, the upload is `pending`, `data is bytes && data.size() <= 921600`, and the chunk id falls within the upload's `files[fileIndex].chunkCount`.
+  - Read: the student, the assignment's teacher, a senior teacher, an admin, and a linked parent. **Not the spectator** (S26).
+  - Update: never.
+  - Delete: the same as the upload record.
+- **Counters:** an update is allowed only when `lastUploadPath` names an upload record that this batch creates (increase) or deletes (decrease), and the change equals that record's `totalBytes`. They can never go below 0. They cannot be deleted. Only an admin can read the school counter; only a super_admin can read the global counter.
+- **appConfig:** every signed-in user can read it; only a super_admin can write it.
+- **Rule limits:** a request may make at most 20 document reads (`get`/`exists`/`getAfter`) across a batch. The commit batch is the heaviest, so the rules tests must cover a 12-file commit (section 17).
+
+## 10. Free-tier budget (Spark)
+
+| Quota                   | Spark limit                    | This feature                                                                                                                                                             |
+| ----------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Firestore stored data   | 1 GiB, shared by the whole app | At most 300 MB for large submission files (S8), plus small ones. Retention (S9) keeps it turning over. The index exemption (4.6) stops index entries adding to it.       |
+| Writes per day          | 20,000                         | A 5 MB submission is about 6 chunks, 1 upload record, 2 record updates, the submission, attempt and tombstone, and 2 counters: about 13 writes. A 15 MB one is about 35. |
+| Deletes per day         | 20,000                         | About 6–29 per resubmission or removal.                                                                                                                                  |
+| Reads per day           | 50,000                         | Downloading a 5 MB file is 6 reads. The roster stops loading file data, so opening an assignment gets cheaper. The page-open clean-up adds one small query.              |
+| Outbound data per month | 10 GiB                         | Raw bytes cost about 25% less than base64 today. Download all is only run when asked.                                                                                    |
+| Size of one request     | 10 MiB                         | One or two chunks per batch (section 5).                                                                                                                                 |
+| Size of one document    | 1 MiB                          | Chunks are at most 900 KiB of data.                                                                                                                                      |
+| Writes to one document  | about 1 per second, sustained  | The global counter is shared, so a busy moment causes short retries. Acceptable at the current scale; split the counter if it ever matters.                              |
+
+**What fits:** 300 MB is about 60 submissions at 5 MB, or 20 at 15 MB. Compressed phone photos are usually 300–800 KB, so a typical five-photo submission is 2–4 MB.
+
+**What happens when Spark limits are hit:** daily limits reset the next day. Stored data does not reset. If Firestore storage passes 1 GiB, writes across the app fail until space is freed, which is why S8 caps this feature well below it.
+
+## 11. UX and accessibility
+
+### 11.1 Layout
+
+- **Mobile first.** File rows stack in one column. The Cancel and Submit buttons sit in a bar that sticks to the bottom of the screen on narrow viewports and sits inline on wider ones.
+- Text, spacing and icons use the app's existing tokens and `clamp()` sizes, so they scale from small phones to large monitors and TVs. The file list has a maximum line length on very wide screens.
+- **Take photo** (`<input type="file" accept="image/*" capture="environment">`) shows only on touch devices (`@media (pointer: coarse)`). **Choose files** is always there.
+- The drop zone only shows on devices with a mouse (`@media (hover: hover) and (pointer: fine)`). The button works everywhere.
+- Touch targets are at least 44 × 44 px.
+
+### 11.2 States
+
+| Element    | States, each looking different                                                                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Buttons    | default, hover, active (pressed), focus-visible, disabled                                                                                                                |
+| File row   | waiting, compressing, uploading (with its own small bar), done (tick), failed (error text and Retry), removed. A selected row while keyboard-focused shows a focus ring. |
+| Section    | loading (skeleton rows), error (message with Try again), success ("Submitted {date}. Files kept until {date}."), default                                                 |
+| Assignment | open, late (warning colour and text, never colour alone), closed, graded, returned                                                                                       |
+
+### 11.3 Screen readers and keyboard
+
+- The file list is a `<ul>`. Each row has a heading-free label: "{name}, {size}, {state}".
+- Each Remove button is labelled "Remove {name}".
+- The overall bar is `role="progressbar"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext` ("3 of 7 files, 40%").
+- One `aria-live="polite"` region announces milestones only ("File 3 of 7 uploaded", "Submitted", "Upload cancelled"). Errors use `role="alert"`.
+- Each file's error is tied to its row with `aria-describedby`.
+- The tab order follows the visual order, Escape cancels an open confirmation, and focus returns to the Submit button after Cancel.
+- Return for resubmission and the term-edit confirmation use the existing `DialogShell` (native `<dialog>`, `showModal()`).
+
+### 11.4 Motion
+
+- The progress bar grows with `transform: scaleX()`.
+- Rows fade and slide in and out (opacity and height, about 150 ms).
+- The done state draws a short tick.
+- Under `@media (prefers-reduced-motion: reduce)` all three change instantly, with no movement.
+
+### 11.5 Colour and contrast
+
+- Every state meets WCAG 2.2 AA in light and dark mode: 4.5:1 for text, 3:1 for the bar and for focus rings.
+- Late, closed and error states always carry text or an icon as well as colour.
+
+### 11.6 No JavaScript
+
+The app is a single-page app, and `index.html` already shows a `<noscript>` message for the whole app. Nothing in this feature can work without JavaScript. The user guide says so; no extra `<noscript>` block is needed.
+
+### 11.7 Browser support
+
+- Chrome, Edge, Firefox and Safari (desktop and iOS) all support `Bytes`, `createImageBitmap` with `imageOrientation`, `capture`, and `AbortController`.
+- `OffscreenCanvas` falls back to a normal canvas where it is missing.
+
+### 11.8 Messages (plain words)
+
+- "This file is over 5 MB. Try a smaller file, or take the photo again at a lower size."
+- "You can add up to 12 files, 15 MB in total."
+- "Your school's space for large files is full. You can still hand in files up to 500 KB in total. Ask your teacher."
+- "Submissions for this assignment closed on {date}."
+- "This work has been graded, so it can't be resubmitted. Your teacher can return it if you need to resubmit."
+- "Upload cancelled. Nothing was submitted."
+- "Files were removed on {date} to save space. Your grade and the file names are kept."
+
+## 12. Security and privacy
+
+- **File contents.** Firestore rules cannot look inside bytes, so the file-type check by first bytes stays in the browser. On download, a file is always **saved, never shown in the page**: a `Blob` with the detected type, the `download` attribute, and a cleaned file name. A future Document Viewer must show only PDFs (with pdf.js) and pictures (with `<img>`), never Office files or HTML.
+- **Location data.** Re-encoding photos (S5) strips EXIF, including GPS location, from minors' photos. Files that are not compressed keep their metadata, and the user guide should say so.
+- **Counter abuse.** A hostile student could inflate the counters to block large uploads for the whole school. The rules tie every change to an upload record of the exact size, pending records expire after 24 hours, the admin meter makes such abuse visible, and the rebuild script repairs the counters. A student cannot lower a counter without deleting a matching upload.
+- **Backdating.** `submittedAt == request.time` (S20) ends the trick of backdating a late submission.
+- **Enumeration.** Upload and chunk paths sit under the student's own submission, and the rules check the student id, so no one can list or read another student's uploads.
+- **Pause switch.** If abuse or a cost problem appears, a super_admin turns off large submissions at once without a deploy.
+- **Data protection (Jamaica DPA).** The Privacy Notice and the compliance matrix in `docs/compliance/` must state the new retention: files are removed 14 days after grading or at term end, and records after 182 days. Minors' files stay under per-role Firestore rules.
+- **Repository is public.** No school names, ids or real files in specs, tests or fixtures.
+
+## 13. Clean-up done along the way
+
+| Item                                                                                                                                                                                     | Where                                                                  | PR        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------- |
+| One limits module `src/lib/fileLimits.ts` with a shared `formatBytes`. `MAX_SOURCE_FILE_BYTES` means 500 KB in `documentUpload.ts` but 5 MB in `imageUpload.ts`; give each its own name. | `documentUpload.ts`, `imageUpload.ts`, `rubricFileKinds.ts`            | A         |
+| The 15 MB lesson-plan limit repeats the lesson-note number. Use one constant.                                                                                                            | `lessonPlanFiles.ts:14`, `lessonNoteFiles.ts:19-21`                    | A         |
+| The 2 MB logo and 1 MB signature checks are written inline twice.                                                                                                                        | `BrandForm.tsx:294`, `institution-profile/WizardSteps.tsx:156,277`     | A         |
+| `uploadLimitLabel` returns hardcoded "500KB" and "5MB". Build it from `formatBytes`.                                                                                                     | `documentUpload.ts:71-72`                                              | A         |
+| Split `submissions.ts` into a pure planner (unit-tested, like `submissionRetention.ts`) and the Firestore writes.                                                                        | `src/lib/submissions.ts`                                               | C         |
+| Move the student upload UI into its own folder, `list/assignments/[id]/upload/`, as its own lazy chunk.                                                                                  | assignment page                                                        | D         |
+| Load photo compression and the zip code with dynamic `import()`.                                                                                                                         | `recordFileZip.ts` if not already dynamic                              | D         |
+| Doc fixes: the README says Storage is "not used" with 5 GiB (Spark has no Storage access); `MISCELLANEOUS_INFO.md` says logos are in Storage.                                            | `README.md` 217–225, `docs/firebase/MISCELLANEOUS_INFO.md` 90, 949–972 | Docs or A |
+| The unused `storageBucket` setting in `src/lib/firebase.ts:13` and the `.env` files. Harmless; remove only if the owner agrees.                                                          | —                                                                      | ask       |
+
+## 14. Mobile app (deferred, S17)
+
+The Flutter app (students and parents, v1) may read `fileDataUrl`. When it takes on submissions, it needs:
+
+- to read `files` and download through `uploads/{uploadId}/chunks`, ordered by `fileIndex` and `chunkIndex`;
+- to show the closing date and the graded and returned states;
+- to submit with the two-phase flow (section 5) and the same rules.
+
+Until then, old submissions still show in the mobile app, and new ones show without their files. The handoff docs must say this when PR C ships.
+
+## 15. Pull requests
+
+Ask the owner for a version bump before each pull request.
+
+| PR   | Contents                                                                                                                                                                                                               | Suggested bump |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Docs | This spec.                                                                                                                                                                                                             | none           |
+| A    | The limits module and `formatBytes` (section 13); rule checks on today's submission fields (`fileSize`, `fileName`, `mimeType`), the attempt cap, and `submittedAt == request.time`.                                   | patch          |
+| B1   | Terms and due dates: S13 (shared check and rules), S20 (picker, `min`/`max`), S21 (UTC-5 and the due time), S22 (backfill script), S24 and S25 (term-edit flow).                                                       | minor          |
+| B2   | Closing and resubmission: S23 (closing date and `submissionsCloseAt`), S14 (cutoff in the page and rules), S19 (blocked once graded, Return for resubmission).                                                         | minor          |
+| C    | Chunked storage: upload records, chunks, counters, `appConfig`, the two-phase upload with progress, Cancel and retry, 5 MB for one file, reading both formats, the roster without file data, the index exemption, S11. | minor          |
+| D    | Several files (S7), photo compression (S5), Take photo, student downloads, Download all for teachers and parents.                                                                                                      | minor          |
+| E    | Removal: `filesDeleteAt` (S9, S12, S18), clean-up when the page opens, Free space now, the extended trim script, the rebuild and sweep scripts, the admin and super_admin meters, the pause switch UI.                 | minor          |
+| F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                              | minor          |
+
+**Deploy notes:**
+
+- B1, B2, C and E change `firestore.rules`; C changes `firestore.indexes.json`. Deploy rules and indexes **before** the new build goes live. Each rules change must still accept what the previous build writes until that build is gone, or the deploy has to be done in two steps (as for exam paper review C1).
+- The B1 backfill (S22) runs after B1's rules and build are live, dry run first.
+- Ask the owner before each deploy.
+
+## 16. Open items
+
+1. **Current Firestore storage.** The owner reads it so the 75 MB and 300 MB figures can be confirmed or changed. How to read it:
+   - Google Cloud console → the project → **Monitoring → Metrics explorer** → metric **Firestore Database › Data and Index Storage Size** (`firestore.googleapis.com/storage/data_and_index_storage_bytes`).
+   - Or Google Cloud console → **Firestore → Databases → (default) → Usage**.
+   - The Firebase console's Usage tab shows reads, writes and deletes, but not stored size.
+2. ~~Spectator downloads~~: settled as S26 (no downloads), 2026-12-09.
+3. **Term-end warning for teachers.** With S18, ungraded files go at term end. Should teachers get a reminder (for example a banner a week before term end) listing ungraded work? Not decided.
+4. **Return for resubmission and the attempt cap.** Does a Return give extra attempts beyond 20? Proposed: no, 20 is far above normal use.
+
+## 17. Tests
+
+- **Unit:**
+  - `fileLimits`, `formatBytes`, `validateTermDates`, `jamaicaEndOfDay` and `jamaicaDateTime` (boundaries at 23:59:59 and midnight);
+  - the closing-date limits;
+  - the upload planner (chunk counts, the large flag, the total);
+  - the `filesDeleteAt` calculation, including a re-grade and a missing term end;
+  - photo compression (sizes, orientation, keeping the original when the copy is bigger).
+- **Rules (emulator, `rules-tests/`):**
+  - reading by role (spectator refused for chunks);
+  - chunk size;
+  - pending to committed only;
+  - counter changes that are exact, and refused when they are not;
+  - budget ceilings and the 500 KB fallback;
+  - the pause switch;
+  - the closing time;
+  - a graded submission refused;
+  - backdated `submittedAt` refused;
+  - term date checks;
+  - the get/getAfter count for a 12-file commit.
+- **Pins to update** (compare through `flat()` from `src/lib/__tests__/sourceText.ts`, never weaken a guard):
+  - `documentUpload.test.ts`;
+  - `assignmentLargeFiles.test.ts:125-131` (keep "no blobStore in submissions" and add the chunk path);
+  - `largeAttachmentRules.test.ts:147-162`;
+  - `clientCacheHardening.test.ts` (unchanged; chunks must stay out of IndexedDB).
+- **e2e** (production quota, so only these):
+  - `08-assignments-workflow.spec.ts` (submit, grade, Return, resubmit, closed);
+  - `17-large-attachments.spec.ts` (the 500 KB message changes to the new limits).
+- **By hand:**
+  - a 12-file, 15 MB submission from a phone on mobile data, with a Cancel part-way and a retry after going offline;
+  - reaching the ceiling, then the 500 KB fallback;
+  - removal after grading and at term end;
+  - NVDA and VoiceOver passes;
+  - reduced motion, and light and dark contrast;
+  - phone, tablet and very wide screen layouts.
+
+## 18. Docs to update when the code ships
+
+- `docs/miscellaneous-specs/ASSIGNMENTS_FEATURE_SPEC.md`: line 5, decision 13 (line 54), §9 retention, and line 758.
+- `docs/miscellaneous-specs/LARGE_ATTACHMENTS_RTDB_SPEC.md`: mark owner decision 4 and line 286 as replaced by this spec.
+- `docs/ISSUES_AND_GAPS.md` #46: the submission limit.
+- `docs/BACKLOG.md`: add the deferred items (mobile app, Document Viewer, term-end reminder).
+- `docs/compliance/`: retention wording.
+- `README.md`: the feature line and the Storage row.
+- USER_GUIDE: the student, parent, teacher and admin sections.
+- Code comments: the reason for every new rule helper, the chunk size, the two-phase order (why old chunks go last), and the UTC-5 constant (Jamaica has no daylight saving).
