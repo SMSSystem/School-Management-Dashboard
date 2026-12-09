@@ -1352,7 +1352,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 
 ---
 
-### 90. Forgot password: built except tours (PRs B to C3b)
+### 90. Forgot password (PRs B to D)
 
 **Files:** `src/scenes/(auth)/forgot-password/`, `src/scenes/(auth)/password-change-link/`, `src/scenes/(dashboard)/admin/password-requests/`, `src/components/ForgotPasswordLink.tsx`, `src/components/ForgotPasswordToggle.tsx`, `src/components/PasswordRequestsCard.tsx`, `src/lib/passwordRequests.ts`, `src/lib/passwordRequestActions.ts`, `src/lib/forgotPasswordSwitch.ts`, `src/lib/passwordChangeActivity.ts`, `src/hooks/useOpenPasswordRequests.ts`, `src/components/PasswordRequestBadge.tsx`, `scripts/cleanup-password-requests.mjs`, `firestore.rules` (`password_requests`, `registration_directory`, `activity_log`).
 
@@ -1387,7 +1387,8 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - no repeat while a request is open, or within an hour of when a closed one closed.
 
   App Check enforcement is needed before a second institution opens the switch.
-- **Still to come:** tours and guides, including the People-list badge's tour step (PR D). Each school's switch stays closed until its owner opens it.
+- **Tours and guide (PR D).** The Password requests page has a **Take a tour** button (`src/lib/passwordRequestsTourSteps.ts`). It spotlights only what is always on the page (the switch, this month's email count, the tabs) and explains a request row, Approve, Reject and the email buttons in centred cards, since those exist only on some tabs and only when there are requests. While the switch is open, the People-list tours of school administrators and spectators add a step for the badge, and the administrator's home tour one for the Password requests card. The super admin gets no badge step, because super admins see no badges. The user guide covers asking for a change (§1.1) and handling requests (§2.24).
+- **Each school's switch stays closed until its owner opens it.** Follow-ups are in BACKLOG: hiding a request's internal fields, a project-wide password policy, guardian copies of the emails, and a message when App Check can't run.
 
 **Deploy:** `firebase deploy --only firestore:rules,firestore:indexes` before the app. The password-reset action URL in the Firebase console points to `<live app>/password/change` (set by Firebase Support on 2026-12-09).
 

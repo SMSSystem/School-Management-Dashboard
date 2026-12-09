@@ -331,6 +331,27 @@ These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FE
 - **Needs:** rules changes, rules tests, the page's reads and writes, and `firebase deploy --only firestore:rules`. Probably a patch.
 - **Starts when:** before a second school opens the forgot-password switch.
 
+### Tell people when the security check can't run
+
+- **What:** the web app proves it is genuine with App Check, which gets a token from reCAPTCHA v3 on Google's servers. Ad blockers, privacy browsers (Brave, strict tracking protection), school or office network filters and very poor connections can stop that token. While App Check is only monitoring, nothing breaks; once it is enforced, every Firestore and Realtime Database call from that browser is refused and the app looks empty or broken, with no reason given. Show a plain message instead, such as "Your browser or network is blocking a security check. Turn off the blocker for this site or try another network," with a retry.
+- **Why it waits:** App Check is still in monitoring mode (2026-12-09: about 40% of Firestore, Realtime Database and Authentication requests unverified), so no one is blocked yet.
+- **Needs:** a way to tell a token failure from other errors (the App Check token listener, or permission-denied errors with no token), a banner on the sign-in pages and the dashboard, its wording, and tests. No reads, rules or indexes. Probably a patch.
+- **Starts when:** before App Check enforcement is turned on for any service.
+
+### A project-wide password policy
+
+- **What:** new passwords are checked only in the browser today (`src/lib/passwordPolicy.ts`: 8 to 64 characters, upper and lower case and a digit), so a direct call to Firebase can set a weaker one (security audit S-17). Firebase Authentication can enforce a password policy on its servers, in Notify mode first and then Require, with existing users not forced to change at once. Review the rule itself against NIST SP 800-63B (length over composition rules, a check against common or breached passwords) at the same time.
+- **Why it waits:** the server-side policy is documented under Identity Platform, and whether this project's free plan offers it is not confirmed. Do not upgrade the plan for it; if it needs the paid upgrade, record that in ISSUES_AND_GAPS instead.
+- **Needs:** a check in the console (Authentication, Settings, Password policy); if it is free, the setting, and the app's messages matched to it; if the rule changes, `passwordPolicy.ts`, its tests and the user guide. Probably a patch.
+- **Starts when:** with the next security review, or when the plan's support for it is confirmed.
+
+### Send the password-change emails to guardians too
+
+- **What:** the heads-up and the "was this you?" notice for a forgotten password go only to the account's own address. For a student, a copy to their guardians would let a parent notice a change their child did not make.
+- **Why it waits:** it needs a lookup from a student to their guardians' email addresses that the Password requests page can use cheaply, and each copy is one more of the school's 200 EmailJS emails a month.
+- **Needs:** the guardian lookup, a choice on the page (or a school setting), the extra emails in the monthly count and the per-person limits, and tests. Probably a minor version.
+- **Starts when:** once the guardian lookup exists, or a school asks for it.
+
 ### Open new public pages from an old saved copy of the app
 
 - **What:** the service worker (`src/sw.ts`) answers every page load except `/` with the stored `app.html`. A browser whose stored copy is older than a page does not know that page: a copy from before v2.77.0 sends Firebase's change link (`/password/change`) to `/login`, and the one-time code is lost from that tab. The update installs in the background, so a second click on the link works. Seen in the PR C3b live test (2026-12-09), and every future public page would hit the same thing. Options: load public sign-in pages (`/password/*`, `/register*`) from the network first with a timeout, as `/` already is, falling back to the stored copy offline; or have the app reload once when it meets an unknown path while an update is waiting.
