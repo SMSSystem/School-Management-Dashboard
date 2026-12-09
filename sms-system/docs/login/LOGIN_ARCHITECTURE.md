@@ -79,8 +79,10 @@
    - **`/password/change`** is the page Firebase's change-link email opens
      (the console's action URL). It removes the one-time code from the
      address bar, asks "Change the password for <email>?" and takes the
-     new password. It marks the school's request `changed`, then links
-     back to `/login/<institution id>`. Nobody is signed in by it.
+     new password. It marks the school's request `changed` when the link
+     carries the school's id (approvals made where `VITE_APP_URL` is
+     set, as in production), then links back to `/login/<institution
+     id>`. Nobody is signed in by it.
    - **The administrator's side** (from v2.78.0):
      the Password requests page (`/dashboard/admin/password-requests`)
      lists requests by tab. Approving asks Firebase to email the one-time
@@ -97,11 +99,12 @@
      open, and the first sign-in after a change through the link writes
      "Changed password" to My activity (D18; two reads per sign-in per
      tab, see `docs/firebase/MISCELLANEOUS_INFO.md`).
-   - **The action URL is not set yet.** Firebase has locked this
-     project's email templates (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`,
-     since 2026-12-05), so the link still opens Firebase's own page and
-     `/password/change` is reached only by links the app or tests build
-     themselves. Requests then stay `approved`. See ISSUES_AND_GAPS #90.
+   - **From 2026-12-09** Firebase's email (sender "School Portal",
+     subject "Change your School Portal password") opens
+     `/password/change`: Firebase Support set the template and the
+     action URL after the console locked template edits for this
+     project. Requests now reach `changed`. Further wording changes go
+     through Support. See ISSUES_AND_GAPS #90.
 
 ---
 
@@ -689,6 +692,8 @@ scripts:
       Administration shows the "contact the platform owner" text.
 - [ ] **`/password/change` with no or a bad code:** shows "This link has
       expired or has already been used", and the address bar has no query.
+- [ ] **Change link from a production approval:** after the new password
+      is set, the request is on Changed (not Link sent).
 - [ ] **`/login/<institution id>`:** opens the form with that institution
       picked; Back goes to `/login`. An unknown id opens the form with
       nothing picked.

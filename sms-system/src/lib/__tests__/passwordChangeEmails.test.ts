@@ -4,7 +4,6 @@ import {
   parseEmailSettings,
 } from "../loginEmail/emailSettings";
 import {
-  FIREBASE_LINK_SUBJECT,
   buildChangedNoticeParams,
   buildHeadsUpParams,
 } from "../passwordChange/payload";
@@ -15,7 +14,11 @@ import {
   rowEmailKind,
 } from "../passwordChange/eligibility";
 import { diffChangedFields, STUDENT_EDIT_FIELDS } from "../profileEditDiff";
-import { CHANGE_LINK_SENDER } from "../passwordRequests";
+import {
+  CHANGE_LINK_SENDER,
+  CHANGE_LINK_SENDER_NAME,
+  CHANGE_LINK_SUBJECT,
+} from "../passwordRequests";
 import emails from "../passwordChangeEmails.ts?raw";
 import decisions from "../../scenes/(dashboard)/admin/password-requests/useRequestDecisions.ts?raw";
 import rowEmail from "../../scenes/(dashboard)/admin/password-requests/RowEmailActions.tsx?raw";
@@ -65,10 +68,13 @@ describe("the wording", () => {
     settings,
   };
 
-  it("names Firebase's sender in the heads-up and links to the school's sign-in page", () => {
+  it("names Firebase's sender and subject in the heads-up and links to the school's sign-in page", () => {
     const p = buildHeadsUpParams(input);
-    expect(p.body_1).toContain(CHANGE_LINK_SENDER);
-    expect(p.body_1).toContain(`"${FIREBASE_LINK_SUBJECT}"`);
+    expect(p.body_1).toContain(
+      `${CHANGE_LINK_SENDER_NAME} (${CHANGE_LINK_SENDER})`,
+    );
+    expect(p.body_1).toContain(`"${CHANGE_LINK_SUBJECT}"`);
+    expect(p.body_1).not.toContain("Reset your password");
     expect(p.body_1).toContain("expires in 1 hour");
     expect(p.intro).toContain("Hill School");
     expect(p.intro).toContain("Nothing has changed on your account yet.");
@@ -113,8 +119,10 @@ describe("the wording", () => {
     expect(template).not.toMatch(/\{\{(headline|button_label)\}\}/);
   });
 
-  it("the request page names the same sender", () => {
-    expect(forgotSteps).toContain("CHANGE_LINK_SENDER");
+  it("the request page names the same sender and subject", () => {
+    expect(forgotSteps).toContain("{CHANGE_LINK_SENDER}");
+    expect(forgotSteps).toContain("{CHANGE_LINK_SENDER_NAME}");
+    expect(forgotSteps).toContain("{CHANGE_LINK_SUBJECT}");
     expect(forgotSteps).not.toContain("firebaseapp.com");
   });
 });
