@@ -17,6 +17,7 @@ _Nothing yet._
 **Fixed**
 
 - The Schedule and the next-class card now follow Jamaica's clock on every device, for both the date and the time of day, so "On now", "Today" and the current week match the registers.
+- A badly stored holiday or term date no longer stops the registers or the Schedule from opening; the day is skipped.
 
 **Changed**
 

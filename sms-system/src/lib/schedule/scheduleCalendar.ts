@@ -6,6 +6,7 @@
 // the same time and differ, decision D16). Only what the calendar hook loads is used, which is why the page is
 // bounded to these dates (D14).
 
+import { isIsoDateString } from "@/lib/isoDate";
 import {
   nonSchoolRangeOf,
   type NonSchoolDayLike,
@@ -66,7 +67,10 @@ export function calendarInputFrom(source: CalendarSource): CalendarInput {
           termOf(t, source.activeYear, source.nonSchoolDays),
         )
       : [];
-  const valid = terms.filter((t) => t.start && t.end && t.start <= t.end);
+  const valid = terms.filter(
+    (t) =>
+      isIsoDateString(t.start) && isIsoDateString(t.end) && t.start <= t.end,
+  );
   const bounds = valid.length
     ? {
         start: valid.reduce(

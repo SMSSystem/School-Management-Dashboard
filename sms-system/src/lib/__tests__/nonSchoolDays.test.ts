@@ -5,7 +5,7 @@ import {
   nonSchoolReasonOn,
   type NonSchoolDayLike,
 } from "../nonSchoolDays";
-import { addDaysIso } from "../isoDate";
+import { addDaysIso, isIsoDateString } from "../isoDate";
 
 // The one day-off check (PUBLIC_HOLIDAYS_SPEC.md, sections 6.1 and 12). Turned-off days are skipped everywhere,
 // because holidays are turned off rather than deleted (H9, H10).
@@ -137,5 +137,60 @@ describe("nonSchoolReasonOn", () => {
     );
     expect(nonSchoolReasonOn("2026-10-20", ranges)).toBeNull();
     expect(nonSchoolReasonOn("2026-10-19", [])).toBeNull();
+  });
+});
+
+describe("a badly stored date", () => {
+  it("is skipped rather than failing", () => {
+    for (const date of [
+      "",
+      "2026-5-25",
+      "2026-13-01",
+      "2026-02-30",
+      "25/05/2026",
+    ]) {
+      expect(nonSchoolRangeOf(single(date)), date).toBeNull();
+      expect(
+        indexNonSchoolDays([single(date), single("2026-05-25")])("2026-05-25")
+          ?.reason,
+        date,
+      ).toBe("National Labour Day (observed)");
+    }
+    expect(nonSchoolRangeOf(range("2027-03-29", "2027-4-09"))).toBeNull();
+  });
+
+  it("answers a very long range by comparison, keeping the first one stored", () => {
+    const days = [
+      range("2026-01-01", "9999-12-31", "Typo"),
+      single("2026-05-25"),
+    ];
+    const dayOff = indexNonSchoolDays(days);
+    expect(dayOff("2026-05-25")?.reason).toBe("Typo");
+    expect(dayOff("2500-06-01")?.reason).toBe("Typo");
+    expect(dayOff("2025-12-31")).toBeNull();
+    const shortFirst = indexNonSchoolDays([
+      single("2026-05-25"),
+      range("2026-01-01", "2028-12-31", "Long"),
+    ]);
+    expect(shortFirst("2026-05-25")?.reason).toBe(
+      "National Labour Day (observed)",
+    );
+    expect(shortFirst("2027-01-04")?.reason).toBe("Long");
+  });
+});
+
+describe("isIsoDateString", () => {
+  it("accepts only real dates written as YYYY-MM-DD", () => {
+    expect(isIsoDateString("2028-02-29")).toBe(true);
+    for (const value of [
+      "2027-02-29",
+      "2026-13-01",
+      "2026-5-25",
+      "",
+      undefined,
+      20260525,
+    ]) {
+      expect(isIsoDateString(value), String(value)).toBe(false);
+    }
   });
 });

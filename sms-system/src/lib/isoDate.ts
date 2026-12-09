@@ -53,6 +53,14 @@ function noonUtc(iso: string): Date {
   return new Date(`${iso}T12:00:00Z`);
 }
 
+/** True when `value` is a real calendar date written as "YYYY-MM-DD" (so the helpers below never throw on it). */
+export function isIsoDateString(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return false;
+  const d = noonUtc(value);
+  return !Number.isNaN(d.getTime()) && isoOfUtcDate(d) === value;
+}
+
 /** The date `days` days after `iso` (negative for before). */
 export function addDaysIso(iso: string, days: number): string {
   const d = noonUtc(iso);
