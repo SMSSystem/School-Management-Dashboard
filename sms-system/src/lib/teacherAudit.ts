@@ -326,6 +326,23 @@ export function examExtraTimeDetail(p: {
   );
 }
 
+// The `exam_paper_download` entry (EXAM_PAPER_REVIEW_SPEC.md R27): one student's paper by name, or the class by count.
+// Never a score or an answer.
+export function examPaperDownloadDetail(p: {
+  title: string;
+  className?: string;
+  subjectName?: string;
+  /** The student's name for one paper; absent for the class. */
+  studentName?: string;
+  papers: number;
+}): string {
+  const what =
+    p.studentName !== undefined
+      ? `the paper of ${named(p.studentName, "a student")}`
+      : `all papers (${plural(p.papers, "paper")})`;
+  return `Downloaded ${what} of ${onlineExamFor(p)} as a PDF`.slice(0, 300);
+}
+
 /** A lesson plan saved, or its status changed by its author (LESSON_PLANS_FEATURE_SPEC.md section 8). No content. */
 export function lessonPlanDetail(p: {
   title: string;

@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getDoc } from "firebase/firestore";
 import { useAuth } from "@/lib/AuthContext";
-import { canViewExamContent } from "@/lib/examAccess";
+import { actorName, staffFallback } from "@/lib/auditLog";
+import { canManageExam, canViewExamContent } from "@/lib/examAccess";
 import { summarizeActivity } from "@/lib/examActivity";
 import { loadExamContent, loadExamPacks } from "@/lib/examContent";
 import type { PackMap } from "@/lib/examImagePack";
+import { downloadStudentPaper, paperDownloadError } from "@/lib/examPaperDownload";
 import {
   attemptFrom,
   gradeFrom,
@@ -195,6 +197,52 @@ function usePaperOrder(
   };
 }
 
+/**
+ * Download PDF on the paper screen (EXAM_PAPER_REVIEW_SPEC.md §8.2): from what the screen holds, so no reads, and one
+ * audit entry. Offered only to staff who manage the exam; a spectator views the paper and has no download.
+ */
+function usePaperPdf(data: ExamPaperData | null, activity: ExamIntegritySummary | null) {
+  const { user, role, institutionId, displayName, departmentId } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const canDownload =
+    !!data &&
+    !!user &&
+    canManageExam(data.exam, { uid: user.uid, role, departmentId }) &&
+    (!!data.paper || !!data.attempt);
+  const download = useCallback(
+    async (name: string) => {
+      if (!data || !user || !institutionId || busy) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await downloadStudentPaper(
+          {
+            institutionId,
+            exam: data.exam,
+            actor: { uid: user.uid, name: actorName(displayName, user.email, staffFallback(role)) },
+          },
+          {
+            questions: data.questions,
+            key: data.key,
+            packs: data.packs,
+            student: { name, grade: data.grade, paper: data.paper, attempt: data.attempt, activity },
+          },
+        );
+      } catch (err) {
+        reportError(err, { what: "the paper PDF", quiet: true });
+        setError(paperDownloadError(err, "the paper PDF"));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [data, user, institutionId, busy, displayName, role, activity],
+  );
+  // A message about one student does not stay on the next.
+  useEffect(() => setError(null), [data]);
+  return { canDownload, busy, error, download };
+}
+
 // One student's paper for staff (docs/miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md §8.1): the exam (refused before
 // anything private is read, as the results screen does), its questions, key and picture packs, cached for the exam so
 // Previous / Next read only the next student's grade and paper (or the attempt when there is no paper yet). Read only:
@@ -249,6 +297,7 @@ export function useExamPaper(
   );
   const activity = useMemo(() => activityOf(data), [data]);
   const nav = usePaperOrder(order, institutionId, data?.exam, studentId);
+  const pdf = usePaperPdf(data, activity);
 
   return {
     data,
@@ -256,6 +305,7 @@ export function useExamPaper(
     error,
     activity,
     ...nav,
+    pdf,
     srcOf: (image: { pack: number; id: string }) =>
       data?.packs[image.pack]?.images[image.id]?.data,
   };

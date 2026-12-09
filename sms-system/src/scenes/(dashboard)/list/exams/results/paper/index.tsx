@@ -13,10 +13,38 @@ import {
   submitReasonText,
 } from "@/lib/examPaperLogic";
 
+/** Download PDF (§8.2), with its error under it; nothing for a spectator. */
+function PaperPdfButton({
+  pdf,
+  name,
+}: {
+  pdf: ReturnType<typeof useExamPaper>["pdf"];
+  name: string;
+}) {
+  if (!pdf.canDownload) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        onClick={() => void pdf.download(name)}
+        disabled={pdf.busy}
+        className={`${SECONDARY_BUTTON_CLS} max-md:min-h-11`}
+      >
+        {pdf.busy ? "Preparing PDF…" : "Download PDF"}
+      </button>
+      {pdf.error && (
+        <p role="alert" className="max-w-xs text-sm text-red-700 dark:text-red-300">
+          {pdf.error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // One student's paper for staff (docs/miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md §8.1): who, the score and how it was
 // made, the summary, each question in the teacher's order with what the student chose, the correct options, the result
 // and the points, and the activity report. Read only, so a spectator sees the same. Previous / Next go through the class
-// in the results table's order.
+// in the results table's order. Download PDF (§8.2) is for staff who manage the exam; a spectator has none.
 const ExamPaperPage = () => {
   const { examId, studentId } = useParams();
   const state = useLocation().state as { order?: PaperStudent[] } | null;
@@ -74,7 +102,7 @@ const ExamPaperPage = () => {
       <Link
         to={`${resultsPath}/${s.id}`}
         state={state}
-        className={SECONDARY_BUTTON_CLS}
+        className={`${SECONDARY_BUTTON_CLS} max-md:min-h-11`}
         aria-label={`${label}: ${s.name}`}
       >
         {label}
@@ -111,10 +139,13 @@ const ExamPaperPage = () => {
             </p>
           )}
         </div>
-        <nav className="flex flex-wrap gap-2" aria-label="Other students">
-          {go(p.previous, "Previous student")}
-          {go(p.next, "Next student")}
-        </nav>
+        <div className="flex flex-wrap gap-2">
+          <PaperPdfButton pdf={p.pdf} name={name} />
+          <nav className="flex flex-wrap gap-2" aria-label="Other students">
+            {go(p.previous, "Previous student")}
+            {go(p.next, "Next student")}
+          </nav>
+        </div>
       </div>
 
       {paper && (

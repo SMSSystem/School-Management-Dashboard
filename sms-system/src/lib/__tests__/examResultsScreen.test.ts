@@ -224,6 +224,8 @@ describe('ResultsToolbar', () => {
         onFinalize: noop,
         onDifficulty: noop,
         onRefresh: noop,
+        papersPdf: { disabledReason: null },
+        onDownloadPapers: noop,
         ...over,
       }),
     );
@@ -231,6 +233,16 @@ describe('ResultsToolbar', () => {
   it('has Grade now, Release with the count, Export, Finalize and the difficulty button', () => {
     const html = bar();
     for (const label of ['Grade now', 'Release (3)', 'Export CSV', 'Finalize exam', 'Show question difficulty', 'Refresh']) expect(html).toContain(label);
+  });
+
+  it('offers Download all papers (PDF) to staff who manage the exam, never to a spectator (EXAM_PAPER_REVIEW_SPEC.md §8.2)', () => {
+    expect(bar()).toContain('Download all papers (PDF)');
+    expect(bar({ canChange: false })).not.toContain('Download all papers');
+  });
+
+  it('turns Download all papers (PDF) off with the reason when the exam kept no papers', () => {
+    const html = bar({ finalized: true, papersPdf: { disabledReason: 'No papers were kept.' } });
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="No papers were kept\."[^>]*>.*?Download all papers \(PDF\)/);
   });
 
   it('turns Grade now off with the reason, and Release off when nothing waits', () => {

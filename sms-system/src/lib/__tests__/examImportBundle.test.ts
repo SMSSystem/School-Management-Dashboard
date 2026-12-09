@@ -55,6 +55,9 @@ describe("the readers’ libraries", () => {
       "src/lib/examAttemptSession.ts",
       "src/lib/examBuilderLogic.ts",
       "src/lib/examContent.ts",
+      // The paper PDF (EXAM_PAPER_REVIEW_SPEC.md §8.2) takes only the PackMap type, which the build removes.
+      "src/lib/examPaperDownload.ts",
+      "src/lib/examPaperPdfImages.ts",
     ]);
   });
 

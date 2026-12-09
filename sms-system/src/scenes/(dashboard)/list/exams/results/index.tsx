@@ -15,6 +15,7 @@ import { downloadCSV } from "@/lib/spreadsheetExport";
 import { resultCsvColumns, resultsFileName, type ResultRow } from "@/lib/examResultsRows";
 import { EXAM_STATUS_LABELS } from "@/types/exams";
 import { paperLinks } from "@/lib/examPaperLinks";
+import { papersPdfDisabledReason } from "@/lib/examPaperPdfLogic";
 
 type Dialog = { kind: "score" | "extra" | "finalize" | "timeline"; row?: ResultRow } | null;
 
@@ -121,6 +122,8 @@ const ExamResultsPage = () => {
         onFinalize={() => setDialog({ kind: "finalize" })}
         onDifficulty={() => void r.loadDifficulty()}
         onRefresh={() => void r.reload()}
+        papersPdf={{ disabledReason: papersPdfDisabledReason(exam) }}
+        onDownloadPapers={() => void r.downloadAllPapers()}
       />
 
       <ResultsTable

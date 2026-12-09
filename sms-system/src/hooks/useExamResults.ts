@@ -28,6 +28,7 @@ import {
   type ResultRow,
 } from "@/lib/examResultsRows";
 import { syncPapers } from "@/lib/examPapers";
+import { downloadClassPapers, paperDownloadError } from "@/lib/examPaperDownload";
 import { loadAttempts, loadResultsData, loadRoster, loadStudentRecord, type ResultsData } from "@/lib/examResultsData";
 import { questionStatsFrom } from "@/lib/examStats";
 import { examPhase } from "@/lib/examTiming";
@@ -296,6 +297,21 @@ export function useExamResults(examId: string | undefined) {
         const out = await cleanupAttempts(ctx!);
         return out.failed > 0 ? `${plural(out.failed, "attempt")} still could not be removed.` : `Removed ${plural(out.removed, "attempt")}.`;
       }),
+    // A download changes nothing on the screen, so it does not read the results again (act would).
+    downloadAllPapers: async () => {
+      if (!ctx || !data || busy) return;
+      setBusy(true);
+      setNotice(null);
+      try {
+        const n = await downloadClassPapers(ctx, { questions: data.questions, key: data.key, grades: data.grades, maxScore });
+        setNotice({ kind: "ok", text: n === 0 ? "There are no papers to download yet." : `Downloaded ${plural(n, "paper")} in one PDF.` });
+      } catch (err) {
+        reportError(err, { what: "the papers PDF", quiet: true });
+        setNotice({ kind: "error", text: paperDownloadError(err, "the papers PDF") });
+      } finally {
+        setBusy(false);
+      }
+    },
     loadDifficulty: () =>
       act(async () => {
         const attempts = data!.attempts ?? (await loadAttempts(ctx!.institutionId, ctx!.exam.id));
