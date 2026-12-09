@@ -16,8 +16,10 @@ import { resultCsvColumns, resultsFileName, type ResultRow } from "@/lib/examRes
 import { EXAM_STATUS_LABELS } from "@/types/exams";
 import { paperLinks } from "@/lib/examPaperLinks";
 import { papersPdfDisabledReason } from "@/lib/examPaperPdfLogic";
+import { turnOnReviewState } from "@/lib/examReview";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
-type Dialog = { kind: "score" | "extra" | "finalize" | "timeline"; row?: ResultRow } | null;
+type Dialog = { kind: "score" | "extra" | "finalize" | "timeline" | "review"; row?: ResultRow } | null;
 
 // The staff results screen (EXAMS_FEATURE_SPEC.md §4.7): the class, where each student stands, grading, manual and
 // overridden scores, extra time, release, the figures, the CSV, and Finalize. For the staff who run the exam; a
@@ -129,6 +131,8 @@ const ExamResultsPage = () => {
         onRefresh={() => void r.reload()}
         papersPdf={{ disabledReason: papersPdfDisabledReason(exam) }}
         onDownloadPapers={() => void r.downloadAllPapers()}
+        review={turnOnReviewState(exam)}
+        onTurnOnReview={() => setDialog({ kind: "review" })}
       />
 
       <ResultsTable
@@ -178,6 +182,19 @@ const ExamResultsPage = () => {
           error={dialogError}
           onClose={close}
           onSave={(extraMinutes) => void run(r.giveExtraTime({ studentId: dialog.row!.studentId, studentName: dialog.row!.name, extraMinutes }))}
+        />
+      )}
+      {dialog?.kind === "review" && (
+        <ConfirmDialog
+          title="Turn on review?"
+          message="Students will be able to see each question, what they chose and whether it was correct, once their score is released. This cannot be turned off."
+          confirmLabel="Turn on review"
+          busy={r.busy}
+          onCancel={close}
+          onConfirm={() => {
+            close();
+            void r.turnOnReview();
+          }}
         />
       )}
       {dialog?.kind === "finalize" && (

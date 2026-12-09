@@ -1,14 +1,15 @@
 import { test, expect } from '@playwright/test';
+import { Timestamp } from 'firebase-admin/firestore';
 import { forceLiveData } from './helpers';
 import { HAS_ADMIN_SDK, expectDenied, openProbe, userByEmail } from './lesson-notes-support';
 import { doc, getDoc } from 'firebase/firestore';
-import { answerQuestions, confirm, createOnlineExam, downloadHead, downloadText, EXAM_MINUTES, EXAM_PREFIX, examByTitle, EXPECTED_SCORE, importQuestions, institutionId, loginAs, paperDownloadEntries, poll, QUESTIONS_CSV, resultEntry, skewDeviceClock, subCount, subDoc, sweepQaExams, timerSeconds } from './exams-support';
+import { answerQuestions, confirm, createOnlineExam, examRef, downloadHead, downloadText, EXAM_MINUTES, EXAM_PREFIX, examByTitle, EXPECTED_SCORE, importQuestions, institutionId, loginAs, paperDownloadEntries, poll, QUESTIONS_CSV, resultEntry, skewDeviceClock, subCount, subDoc, sweepQaExams, timerSeconds } from './exams-support';
 
 // Online exams, end to end (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §15 step 8) against the live QA
 // institution, with the exam rules DEPLOYED (`npm run firebase:deploy:rules`): the teacher builds and publishes an exam,
 // a student sits it with the device clock ten minutes fast, the administrator cannot delete it while the student is
-// sitting it, the teacher closes and grades it, the student and the parent see the score, the administrator finalizes and
-// deletes it. It uses the fixtures of specs 08 and 09 (QaLessons teacher, the fixture student and parent) and makes one
+// sitting it, the teacher closes and grades it, the student and the parent see the score, the student reviews their paper
+// once the review opens (a parent cannot read it), and the administrator finalizes and deletes it. It uses the fixtures of specs 08 and 09 (QaLessons teacher, the fixture student and parent) and makes one
 // exam of its own, swept before and after.
 //
 // The device-clock case needs the Realtime Database offset, which exists only when the app is built with
@@ -203,6 +204,46 @@ test('the teacher closes the exam, it is graded and released, and the student an
     } finally {
       await other.close();
     }
+  }
+});
+
+// The student's review (EXAM_PAPER_REVIEW_SPEC.md §6, §8.4). It opens 120 minutes after the close, so the close is moved
+// back with the Admin SDK rather than waited for. Needs the rules with examReviewOpenFor deployed (v2.85.0).
+test('the student reviews their paper once it opens, never seeing the correct answers; a parent cannot', async ({ page, context }) => {
+  await forceLiveData(context);
+  expect((await examByTitle(TITLE))?.data.review, 'a new online exam has review on').toBe(true);
+  const iid = await institutionId();
+  const at = (p: string) => `institutions/${iid}/exams/${state.examId}/${p}`;
+  const student = await openProbe(process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
+  const parent = await openProbe(process.env.QA_ASSIGNMENTS_PARENT_EMAIL!, process.env.QA_ASSIGNMENTS_PARENT_PASSWORD!);
+  try {
+    // Before close + 120 minutes: the page says when it opens, and the rules refuse the paper.
+    await loginAs(page, 'studentA');
+    await page.goto(`/dashboard/list/exams/${state.examId}/review`);
+    await expect(page.getByText(/You can review your paper from /)).toBeVisible({ timeout: 30_000 });
+    await expectDenied('the student reads their paper before the review opens', getDoc(doc(student.db, at(`papers/${state.studentUid}`))));
+
+    const closesAtMs = Date.now() - 3 * 60 * 60_000;
+    await (await examRef(state.examId)).update({ opensAt: Timestamp.fromMillis(closesAtMs - 60 * 60_000), closesAt: Timestamp.fromMillis(closesAtMs) });
+
+    await expect(getDoc(doc(student.db, at(`papers/${state.studentUid}`))).then((d) => d.exists()), 'the student reads their own paper once open').resolves.toBe(true);
+    await expectDenied('the student reads the answer key during the review', getDoc(doc(student.db, at('private/key'))));
+    await expectDenied('a parent reads the paper', getDoc(doc(parent.db, at(`papers/${state.studentUid}`))));
+    await expectDenied('a parent reads the questions during the review', getDoc(doc(parent.db, at('content/questions'))));
+
+    await page.goto('/dashboard/list/exams');
+    await page.locator('tr', { hasText: TITLE }).first().getByRole('link', { name: `Review your paper: ${TITLE}` }).click({ timeout: 30_000 });
+    await expect(page).toHaveURL(new RegExp(`/exams/${state.examId}/review$`));
+    await expect(page.getByRole('heading', { name: 'Question 1' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(`${EXPECTED_SCORE.score} / ${EXPECTED_SCORE.maxScore}`)).toBeVisible();
+    await expect(page.getByText('Your answer').first()).toBeVisible();
+    await expect(page.getByText(/^(Correct|Incorrect|Not answered)$/).first()).toBeVisible();
+    await expect(page.getByText('Correct answer')).toHaveCount(0);
+    await page.getByLabel('Show only incorrect and not answered').check();
+    await expect(page.getByLabel('Show only incorrect and not answered')).toBeChecked();
+  } finally {
+    await student.close();
+    await parent.close();
   }
 });
 

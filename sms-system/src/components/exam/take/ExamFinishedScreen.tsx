@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
 import type { scoreView } from "@/lib/examStudentLogic";
+import { formatExamDateTime } from "@/lib/examDateTime";
+import { reviewHref, type ReviewEntry } from "@/lib/examReview";
+import ExamScoreBox from "./ExamScoreBox";
 
 export type FinishedKind =
   | "submitted"
@@ -23,17 +26,23 @@ const MESSAGES: Record<FinishedKind, string> = {
 };
 
 // After the attempt (EXAMS_FEATURE_SPEC.md §4.5): what happened, and once a score has been released the score, the
-// percentage and the teacher's comment. Never the questions, the answers or the key.
+// percentage and the teacher's comment. Never the questions, the answers or the key here: once the review is open
+// (EXAM_PAPER_REVIEW_SPEC.md §6, §8.4) a link leads to the student's review, and before that it says when it opens.
 export default function ExamFinishedScreen({
   kind,
   title,
   subtitle,
   score,
+  examId,
+  review = null,
 }: {
   kind: FinishedKind;
   title: string;
   subtitle: string;
   score: ReturnType<typeof scoreView>;
+  examId?: string;
+  /** The student's review of their paper: open, opening later, or none (review off, or no release time). */
+  review?: ReviewEntry;
 }) {
   return (
     <div className="m-4 flex max-w-2xl flex-col gap-4 rounded-md bg-white p-5 dark:bg-gray-800">
@@ -48,27 +57,22 @@ export default function ExamFinishedScreen({
         <p className="text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>
       </div>
       {score ? (
-        <div
-          role="status"
-          className="flex flex-col gap-1 rounded-md bg-green-50 p-4 dark:bg-green-900/20"
-        >
-          <p className="text-sm text-green-800 dark:text-green-200">
-            Your score
-          </p>
-          <p className="text-2xl font-semibold text-green-900 dark:text-green-100">
-            {score.text}
-            {score.percent !== null && (
-              <span className="ml-2 text-lg font-normal">
-                ({score.percent}%)
-              </span>
-            )}
-          </p>
-          {score.comment && (
-            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-green-900 dark:text-green-100">
-              {score.comment}
-            </p>
+        <ExamScoreBox score={score} announce>
+          {review && examId && (
+            review.open ? (
+              <Link
+                to={reviewHref(examId)}
+                className="mt-2 inline-flex min-h-11 w-fit items-center rounded-md bg-white px-3 text-sm font-medium text-green-900 underline ring-1 ring-green-300 hover:bg-green-100 md:min-h-0 md:py-1.5 dark:bg-gray-900 dark:text-green-100"
+              >
+                Review your paper
+              </Link>
+            ) : (
+              <p className="mt-1 text-sm text-green-900 dark:text-green-100">
+                You can review your paper from {formatExamDateTime(review.opensAtMs)}.
+              </p>
+            )
           )}
-        </div>
+        </ExamScoreBox>
       ) : (
         // "Time's up!" is a real heading, so a screen reader announces it as one; the box still reads both out.
         <div

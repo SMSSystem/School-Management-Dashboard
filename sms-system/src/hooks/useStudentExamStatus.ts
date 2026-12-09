@@ -36,7 +36,11 @@ export function useStudentExamStatus(targets: readonly StatusTarget[]): { maps: 
             ...(attempt !== undefined && {
               attempt: attempt ? { status: attempt.status, deadlineAtMs: attempt.deadlineAt?.toMillis() } : null,
             }),
-            ...(grade !== undefined && { grade: grade ? { score: grade.score, maxScore: grade.maxScore, comment: grade.comment } : null }),
+            ...(grade !== undefined && {
+              grade: grade
+                ? { score: grade.score, maxScore: grade.maxScore, comment: grade.comment, releaseAtMs: grade.releaseAt?.toMillis() ?? null }
+                : null,
+            }),
           };
         }),
       ),

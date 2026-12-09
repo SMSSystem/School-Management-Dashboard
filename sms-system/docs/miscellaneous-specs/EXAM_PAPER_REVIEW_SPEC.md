@@ -1,6 +1,6 @@
 # Online Exam Paper Review: Spec
 
-> **Status (2026-12-08): PR A shipped** as v2.83.0 (papers kept at grading and Finalize, the key lock, the staff paper view; section 13 item 1). **PR B built** (the PDFs and the download audit; section 13 item 2), with three owner changes to R27 and section 8.2 made on 2026-12-08: a spectator has no PDF, the PDF downloads directly with no viewer, and a download whose audit entry cannot be written saves no file. PR C not started. The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
+> **Status (2026-12-08): PR A shipped** as v2.83.0 (papers kept at grading and Finalize, the key lock, the staff paper view; section 13 item 1). **PR B shipped** as v2.84.0 (the PDFs and the download audit; section 13 item 2), with three owner changes to R27 and section 8.2 made on 2026-12-08: a spectator has no PDF, the PDF downloads directly with no viewer, and a download whose audit entry cannot be written saves no file. **PR C1 built** (the student review without the tours; section 13 item 3); PR C2 (the tours) not started. On 2026-12-08 the owner split PR C in two, chose a two-step rules deploy for C1, and kept the 14-day window of the student's Exams list for the Review action (an accepted gap in ISSUES_AND_GAPS). The owner made decisions R1–R28 (section 3.1) on 2026-12-08. Section 3.2 lists design choices (D1–D9) made while writing this spec; the owner has not ruled on them one by one. The work ships as this docs pull request, then three code pull requests (section 13).
 > **Base:** app v2.82.1. Where this spec says "today", it means the app as of that version.
 > **Extends:** [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) (online multiple-choice exams) and [EXAM_IMAGES_AND_INTEGRITY_SPEC.md](EXAM_IMAGES_AND_INTEGRITY_SPEC.md) (pictures, activity log). It changes two of that spec's decisions (§3 rows 9 and 12); section 12 lists the edits.
 
@@ -326,10 +326,10 @@ Each tour has a source test that its targets exist, like `lessonPlanTourTargets.
 | Finalize                                 | as today                                                                                                              | +1 per missing or stale paper (usually 0); the exam gains a field |
 | Staff, one paper                         | first paper of an exam: the exam, questions, key and picture packs (cached for the exam); then 2–3 per student (grade, paper or attempt) + rule reads | 0 |
 | Staff, PDF download                      | one student: 0 more; the class: 1 per paper + the picture packs (1 query, 1 per pack, then cached with the paper screen's); about 39 for 35 students and 3 packs | 1 (audit)                                                         |
-| Student, one review                      | about 8–10 in all: the paper and the questions (with their rule reads), the grade if not cached, + 1 per picture pack | 0                                                                 |
+| Student, one review                      | about 10–14 in all: the exam, the grade, the paper and the questions (with their rule reads), + 1 per picture pack; cached 5 minutes | 0                                                                 |
 | Turn on review                           | 0                                                                                                                     | 2 (exam, audit)                                                   |
 
-A class of 35 where each student opens the review twice uses about 700 reads against 50,000 a day. The extra grading writes are 35 against 20,000. Storage is about 1–6 KB per student per exam with the index exemptions of §4.1: 1,000 students and 40 exams a year come to well under 250 MB a year against 1 GiB. Without them it would be about 1.4 GB.
+A class of 35 where each student opens the review twice uses about 1,000 reads against 50,000 a day. The extra grading writes are 35 against 20,000. Storage is about 1–6 KB per student per exam with the index exemptions of §4.1: 1,000 students and 40 exams a year come to well under 250 MB a year against 1 GiB. Without them it would be about 1.4 GB.
 
 `examDayBudget.ts` / `examDayLoad.ts`: the writes per student of a sitting gain the paper (+1), so the publish guard's estimate stays honest; update EXAMS_FEATURE_SPEC §9's table.
 
@@ -370,11 +370,11 @@ Rules and code ship together each time: the owner deploys the rules (`firebase d
    - Deleting: the exam cascade, the student and the institution (section 9).
    - Rules, the rules tests and the pins; the Finalize dialog text; the Privacy Notice row.
 2. **PR B: the PDFs.** One student and the whole class, with the cover page and the picture conversion (8.2); the `exam_paper_download` audit event and its rules (R27).
-3. **PR C: student review.**
-   - `review` on the exam (new exams on), the form note, Turn on review (8.3).
-   - The rules clause for the questions, pictures and papers, and the extra-time ceiling (section 7, D8); the student screen and entries (8.4).
-   - The two tours (8.5).
-   - The EXAMS_FEATURE_SPEC edits of section 12; USER_GUIDE.
+3. **PR C: student review**, split by the owner on 2026-12-08:
+   - **C1:** `review` on the exam (new exams on), the form note, Turn on review (8.3); the rules clause for the questions, pictures and papers, and the extra-time ceiling (section 7, D8); the student screen and entries (8.4); the EXAMS_FEATURE_SPEC edits of section 12; USER_GUIDE.
+     - **Two-step rules deploy.** Before the merge, the owner deploys a transitional copy of the rules that does not yet require `review == true` on a new exam or one becoming online, so the live app (which does not send `review`) keeps saving exams. Once Vercel serves the new build, the owner deploys the repository's rules, which require it.
+     - The Review action on the student's Exams list follows the list's 14-day status window (`STATUS_READ_DAYS`); the review page itself stays reachable by its link.
+   - **C2:** the two tours (8.5).
 
 ## 14. Tests
 

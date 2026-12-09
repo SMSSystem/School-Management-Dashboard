@@ -226,6 +226,8 @@ describe('ResultsToolbar', () => {
         onRefresh: noop,
         papersPdf: { disabledReason: null },
         onDownloadPapers: noop,
+        review: { shown: false, disabledReason: null },
+        onTurnOnReview: noop,
         ...over,
       }),
     );
@@ -243,6 +245,19 @@ describe('ResultsToolbar', () => {
   it('turns Download all papers (PDF) off with the reason when the exam kept no papers', () => {
     const html = bar({ finalized: true, papersPdf: { disabledReason: 'No papers were kept.' } });
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="No papers were kept\."[^>]*>.*?Download all papers \(PDF\)/);
+  });
+
+  it('offers Turn on review to staff while review is off, never to a spectator (EXAM_PAPER_REVIEW_SPEC.md §8.3)', () => {
+    expect(bar()).not.toContain('Turn on review');
+    expect(bar({ review: { shown: true, disabledReason: null } })).toMatch(/<button[^>]*id="exam-turn-on-review"[^>]*>.*?Turn on review/);
+    expect(bar({ canChange: false, review: { shown: true, disabledReason: null } })).not.toContain('Turn on review');
+  });
+
+  it('turns Turn on review off, with the reason as visible text, when the exam kept no papers (R16)', () => {
+    const reason = 'This exam was finalized before answers were kept, so there is nothing to review.';
+    const html = bar({ finalized: true, review: { shown: true, disabledReason: reason } });
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="This exam was finalized[^"]*"[^>]*>.*?Turn on review/);
+    expect(html).toContain(`>${reason}</span>`);
   });
 
   it('turns Grade now off with the reason, and Release off when nothing waits', () => {

@@ -7,6 +7,7 @@ import {
   addExtraTime,
   cleanupAttempts,
   finalizeExam,
+  turnOnReview,
   gradeAttempts,
   regradeStudent,
   releaseGrades,
@@ -287,6 +288,11 @@ export function useExamResults(examId: string | undefined) {
         await addExtraTime(ctx!, p);
         return `${p.studentName} now has ${plural(p.extraMinutes, "minute")} of extra time.`;
       }, p.studentId),
+    turnOnReview: () =>
+      act(async () => {
+        await turnOnReview(ctx!);
+        return "Review is on. Each student can review their paper once their score is released and the exam is over.";
+      }),
     finalize: () =>
       act(async () => {
         const out = await finalizeExam(ctx!, data!);

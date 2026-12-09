@@ -47,6 +47,7 @@ function onlineFields(over: Partial<Parameters<typeof OnlineExamFields>[0]> = {}
       releaseMode: 'manual',
       integrity: 'supervised',
       published: false,
+      reviewOn: true,
       budget: null,
       students: null,
       onWindowEdited: vi.fn(),
@@ -55,6 +56,15 @@ function onlineFields(over: Partial<Parameters<typeof OnlineExamFields>[0]> = {}
   }
   return renderToStaticMarkup(createElement(Harness));
 }
+
+describe('OnlineExamFields review note', () => {
+  it('shows the fixed review note for a new exam or one with review on, with no control (R13)', () => {
+    const on = onlineFields({ reviewOn: true });
+    expect(on).toContain('Students can review their paper after the exam.');
+    expect(on).not.toMatch(/name="review"/);
+    expect(onlineFields({ reviewOn: false })).not.toContain('Students can review their paper');
+  });
+});
 
 describe('ExamTypeFields', () => {
   it('lists every type, and the "Other" name box only for the type Other', () => {

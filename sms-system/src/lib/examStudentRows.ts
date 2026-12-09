@@ -1,4 +1,5 @@
-import { examRowInfo } from './examListLogic';
+import { examRowInfo, millisOf } from './examListLogic';
+import { reviewEntry, type ReviewEntry } from './examReview';
 import {
   examsForStudent,
   scoreView,
@@ -28,9 +29,12 @@ export type ExamListDoc = {
   status?: string;
   opensAt?: unknown;
   closesAt?: unknown;
+  /** Students may review their paper (EXAM_PAPER_REVIEW_SPEC.md R11). */
+  review?: boolean;
 };
 
-export type GradeSummary = { score: number; maxScore: number; comment?: string };
+/** A released score; `releaseAtMs` opens the student's review (§6). */
+export type GradeSummary = { score: number; maxScore: number; comment?: string; releaseAtMs?: number | null };
 
 /** `${examId}:${studentUid}` — the key of both maps. */
 export const statusKey = (examId: string, studentUid: string) => `${examId}:${studentUid}`;
@@ -81,6 +85,8 @@ export type StudentListRow<T> = {
   /** What the button does (students only). */
   action: 'start' | 'resume' | 'view' | null;
   result: ReturnType<typeof scoreView>;
+  /** The student's review of their paper (students only): open, opening later, or none. */
+  review: ReviewEntry;
 };
 
 /** The rows, most recent date first, then by child name. */
@@ -95,11 +101,12 @@ export function studentListRows<T extends ExamListDoc>(
     const info = examRowInfo(p.exam, nowMs, 'student_parent');
     const grade = maps.grades.get(key) ?? null;
     const result = scoreView(grade);
-    const base = { key: p.child ? key : p.exam.id, exam: p.exam, child: p.child, title: info.title, online: info.online, result };
+    const base = { key: p.child ? key : p.exam.id, exam: p.exam, child: p.child, title: info.title, online: info.online, result, review: null };
     if (!info.online) return { ...base, status: null, action: null };
     if (role === 'parent') return { ...base, status: result ? 'Result released' : info.status, action: null };
     const state = studentExamState({ exam: p.exam, attempt: maps.attempts.get(key), released: result !== null, nowMs });
-    return { ...base, status: state.label, action: state.action };
+    const review = grade ? reviewEntry({ review: p.exam.review, closesAtMs: millisOf(p.exam.closesAt), releaseAtMs: grade.releaseAtMs }, nowMs) : null;
+    return { ...base, status: state.label, action: state.action, review };
   });
   return rows.sort((a, b) => (b.exam.date ?? '').localeCompare(a.exam.date ?? '') || (a.child?.name ?? '').localeCompare(b.child?.name ?? ''));
 }

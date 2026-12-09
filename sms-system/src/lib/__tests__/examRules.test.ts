@@ -57,11 +57,11 @@ describe('the picture rules', () => {
     expect(pack).toContain('examStaffMay(institutionId, examId)');
   });
 
-  it('let a student read a pack only with an attempt in progress, and staff read any document of content', () => {
+  it('let a student read a pack only with an attempt in progress or their review open, and staff read any document of content', () => {
     const read = pack.slice(pack.indexOf('allow read'), pack.indexOf('allow create, update'));
     expect(read).toContain('canReadAdminData()');
     expect(read).toContain('examStaffOf(examData(institutionId, examId))');
-    expect(read).toMatch(/isImagePackId\(pack\)\s+&& examOpenToStudent\(examData\(institutionId, examId\)\)\s+&& examAttemptInProgress\(institutionId, examId\)/);
+    expect(read).toMatch(/isImagePackId\(pack\)\s+&& \(\(examOpenToStudent\(examData\(institutionId, examId\)\) && examAttemptInProgress\(institutionId, examId\)\)\s+\|\| examReviewOpenFor\(institutionId, examId, examData\(institutionId, examId\)\)\)/);
   });
 });
 
@@ -87,9 +87,12 @@ describe('the picture packs and the indexes', () => {
 describe('the kept papers', () => {
   const rule = block('match /institutions/{institutionId}/exams/{examId}/papers/{studentUid} {', '    // Extra time a teacher gave');
 
-  it('are read by staff and the admin-level readers only, never a parent, and no student yet', () => {
+  it('are read by staff and the admin-level readers, and by the student only their own once the review is open; never a parent', () => {
     const read = rule.slice(rule.indexOf('allow read'), rule.indexOf('allow create, update'));
-    expect(read).toContain('canReadAdminData() || examStaffOf(examData(institutionId, examId))');
+    expect(read).toContain('canReadAdminData()');
+    expect(read).toContain('examStaffOf(examData(institutionId, examId))');
+    expect(read).toContain('studentUid == request.auth.uid');
+    expect(read).toContain('examReviewOpenFor(institutionId, examId, examData(institutionId, examId))');
     expect(read).not.toContain('isParent');
     expect(read).not.toContain("myRole() == 'student'");
   });
@@ -110,7 +113,7 @@ describe('the kept papers', () => {
 
 describe('the activity log rules', () => {
   const start = block('function isValidAttemptStart(institutionId, examId)', 'function isValidAttemptCheckpoint()');
-  const checkpoint = block('function isValidAttemptCheckpoint()', 'function isValidAttemptStaffUpdate()');
+  const checkpoint = block('function isValidAttemptCheckpoint()', 'function isValidAttemptStaffUpdate(institutionId, examId)');
   const grade = block('function isValidExamGrade(institutionId, studentUid)', 'function isValidExamIntegritySummary(s)');
   const summary = block('function isValidExamIntegritySummary(s)', 'function isExamGradeReleaseUpdate()');
 
@@ -172,7 +175,10 @@ describe('the exam document rule', () => {
     const update = block('function isValidExamUpdate()', '    match /institutions/{institutionId}/exams/{examId} {');
     expect(update).toContain("changed.hasAny(['institutionId','createdBy','createdByRole','createdAt'])");
     expect(update).toContain("isAdminOrAbove() || !changed.hasAny(['teacherId','departmentId'])");
-    expect(update).toContain("changed.hasOnly(['releaseAt'])");
+    expect(update).toContain("changed.hasOnly(['releaseAt','review'])");
+    expect(update).toContain("(!changed.hasAny(['review']) || o.get('papersKept', false) == true)");
+    expect(update).toContain("(o.get('review', false) != true || d.get('review', false) == true)");
+    expect(update).toContain("(d.status == 'draft' && d.get('review', false) == true)");
     expect(update).toContain('d.finalizedAt == request.time');
     expect(update).toContain("o.get('online', false) != true && d.get('online', false) != true");
     expect(update).toContain("o.get('keyRevision', 1)");
@@ -221,9 +227,28 @@ describe('the questions and the key', () => {
     expect(rule).not.toContain('isParent');
   });
 
-  it('keeps parents out of the questions', () => {
+  it('keeps parents out of the questions and the picture packs', () => {
     const rule = block('match /institutions/{institutionId}/exams/{examId}/content/questions {', 'allow create, update');
     expect(rule).not.toContain('isParent');
+    const packs = block('match /institutions/{institutionId}/exams/{examId}/content/{pack} {', 'allow create, update');
+    expect(packs).not.toContain('isParent');
+  });
+
+  it('opens the questions and packs to the student for the review, keyed on their released grade (EXAM_PAPER_REVIEW_SPEC.md §6)', () => {
+    const fn = block('function examReviewOpenFor(institutionId, examId, e)', '    // The status changes an exam may make.');
+    expect(fn).toContain("myRole() == 'student'");
+    expect(fn).toContain("e.get('review', false) == true");
+    expect(fn).toContain(`request.time >= e.closesAt + duration.value(${EXAM_LIMITS.maxExtraMinutes}, 'm')`);
+    expect(fn).toContain('/grades/$(request.auth.uid)');
+    expect(fn).toContain('get(g).data.releaseAt <= request.time');
+    expect(fn).not.toContain('isParent');
+    const questions = block('match /institutions/{institutionId}/exams/{examId}/content/questions {', 'allow create, update');
+    expect(questions).toContain('examReviewOpenFor(institutionId, examId, examData(institutionId, examId))');
+    const packs = block('match /institutions/{institutionId}/exams/{examId}/content/{pack} {', 'allow create, update');
+    expect(packs).toContain('isImagePackId(pack)');
+    expect(packs).toContain('examReviewOpenFor(institutionId, examId, examData(institutionId, examId))');
+    const create = block('function isValidNewOnlineExam()', '    // An update of an exam.');
+    expect(create).toContain("d.get('review', false) == true");
   });
 
   it('writes both with the server time and a bounded size', () => {
@@ -260,8 +285,10 @@ describe('attempts', () => {
   });
 
   it('are expired or extended by staff only, and deleted by staff only', () => {
-    const fn = block('function isValidAttemptStaffUpdate()', '    match /institutions/{institutionId}/exams/{examId}/attempts/{studentUid} {');
+    const fn = block('function isValidAttemptStaffUpdate(institutionId, examId)', '    match /institutions/{institutionId}/exams/{examId}/attempts/{studentUid} {');
     expect(fn).toContain("d.submitReason == 'expired'");
+    // Never past the close plus the longest extra time, so a review can't open while a student sits (D8).
+    expect(fn).toContain(`d.deadlineAt <= examData(institutionId, examId).closesAt + duration.value(${EXAM_LIMITS.maxExtraMinutes}, 'm')`);
     expect(fn).toContain('request.time > o.deadlineAt');
     expect(fn).toContain('d.extraMinutes <= 120');
     const rule = block('match /institutions/{institutionId}/exams/{examId}/attempts/{studentUid} {', '    // A score.');

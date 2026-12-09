@@ -43,6 +43,8 @@ const bar = (over: Partial<Parameters<typeof ResultsToolbar>[0]> = {}) =>
       onRefresh: noop,
       papersPdf: { disabledReason: null },
       onDownloadPapers: noop,
+      review: { shown: false, disabledReason: null },
+      onTurnOnReview: noop,
       ...over,
     }),
   );

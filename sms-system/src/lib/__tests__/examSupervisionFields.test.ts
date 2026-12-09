@@ -121,6 +121,7 @@ describe('the fields on the form', () => {
         releaseMode: 'manual',
         integrity,
         published: false,
+        reviewOn: true,
         budget: null,
         students: null,
         onWindowEdited: vi.fn(),
