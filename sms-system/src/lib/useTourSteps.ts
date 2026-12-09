@@ -9,6 +9,8 @@ import { scheduleTourSteps } from '@/lib/scheduleTourSteps';
 import { lessonPlanTourSteps } from '@/lib/lessonPlanTourSteps';
 import { lessonPlanEditorTourSteps } from '@/lib/lessonPlanEditorTourSteps';
 import { PEOPLE_TOURS, peopleTourSteps } from '@/lib/peopleTourSteps';
+import { examResultsTourSteps } from '@/lib/examResultsTourSteps';
+import { examReviewTourSteps } from '@/lib/examReviewTourSteps';
 
 const stub: Step[] = [
   {
@@ -392,6 +394,9 @@ export function useTourSteps(institutionId: string | null | undefined): {
       { tour: PEOPLE_TOURS.teachers, steps: peopleTourSteps('teachers', role) },
       { tour: PEOPLE_TOURS.parents, steps: peopleTourSteps('parents', role) },
       { tour: PEOPLE_TOURS.spectators, steps: peopleTourSteps('spectators', role) },
+      // The online exam paper tours (EXAM_PAPER_REVIEW_SPEC.md §8.5): the staff results page and the student's review.
+      { tour: 'examResults', steps: examResultsTourSteps(role) },
+      { tour: 'examReview', steps: examReviewTourSteps(role) },
       { tour: 'super_admin', steps: stub },
       { tour: 'senior_teacher', steps: stub },
       { tour: 'regular_teacher', steps: stub },

@@ -25,7 +25,7 @@ export default function ResultsSummary({
   writesLeft: number;
 }) {
   return (
-    <section aria-label="Summary" className="flex flex-col gap-3">
+    <section id="tour-exam-results-summary" aria-label="Summary" className="flex flex-col gap-3">
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Started" value={counts.started} />
         <Stat label="Submitted" value={counts.submitted} />

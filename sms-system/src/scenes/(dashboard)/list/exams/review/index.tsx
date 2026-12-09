@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import RouteFallback from "@/components/RouteFallback";
 import ReviewQuestion from "@/components/exam/review/ReviewQuestion";
 import ExamScoreBox from "@/components/exam/take/ExamScoreBox";
+import TourButton from "@/components/TourButton";
 import { reviewPictureKey, useExamReview } from "@/hooks/useExamReview";
 import { formatExamDateTime } from "@/lib/examDateTime";
 import { paperCounts, paperSummaryText } from "@/lib/examPaperLogic";
@@ -64,18 +65,25 @@ const ExamReviewPage = () => {
   const subtitle = [data.exam.subjectName, data.exam.className]
     .filter(Boolean)
     .join(" · ");
-  const heading = (
-    <div>
-      <h1 className="text-xl font-semibold">Review: {title}</h1>
-      {subtitle && (
-        <p className="text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>
-      )}
+  // `tour`: the "Take a tour" button (EXAM_PAPER_REVIEW_SPEC.md §8.5), only where every step's target exists.
+  const heading = (tour = false) => (
+    <div
+      id="tour-exam-review-heading"
+      className="flex flex-wrap items-start justify-between gap-3"
+    >
+      <div>
+        <h1 className="text-xl font-semibold">Review: {title}</h1>
+        {subtitle && (
+          <p className="text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>
+        )}
+      </div>
+      {tour && <TourButton tour="examReview" />}
     </div>
   );
   if (data.state === "later") {
     return shell(
       <>
-        {heading}
+        {heading()}
         <p role="status" className="text-sm text-gray-700 dark:text-gray-200">
           {data.soon
             ? "Your paper will be ready to review in a moment."
@@ -95,10 +103,13 @@ const ExamReviewPage = () => {
   const shown = onlyMissed ? questions.filter(needsAnotherLook) : questions;
   const imageOf = new Map(data.questions.map((q) => [q.id, q.image]));
 
+  // The tour only with a paper and a score, so the score, the summary line and the filter are all on the page.
+  const showTour = data.paper !== null && score !== null;
+
   return shell(
     <>
-      {heading}
-      {score && <ExamScoreBox score={score} />}
+      {heading(showTour)}
+      {score && <ExamScoreBox id="tour-exam-review-score" score={score} />}
       {notes.length > 0 && (
         <ul
           role="status"
@@ -110,7 +121,10 @@ const ExamReviewPage = () => {
         </ul>
       )}
       {data.paper && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          id="tour-exam-review-summary"
+          className="flex flex-wrap items-center justify-between gap-2"
+        >
           <p className="text-sm text-gray-700 dark:text-gray-200">
             {paperSummaryText(paperCounts(data.paper.results, data.questions))}
           </p>
@@ -124,27 +138,29 @@ const ExamReviewPage = () => {
           </label>
         </div>
       )}
-      {shown.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          {onlyMissed
-            ? "No incorrect or unanswered questions."
-            : "This exam has no questions to show."}
-        </p>
-      ) : (
-        shown.map((q) => {
-          const image = imageOf.get(q.id);
-          return (
-            <ReviewQuestion
-              key={q.id}
-              view={q}
-              image={image}
-              pictureSrc={
-                image ? data.pictures.get(reviewPictureKey(image)) : undefined
-              }
-            />
-          );
-        })
-      )}
+      <div id="tour-exam-review-questions" className="flex flex-col gap-4">
+        {shown.length === 0 ? (
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {onlyMissed
+              ? "No incorrect or unanswered questions."
+              : "This exam has no questions to show."}
+          </p>
+        ) : (
+          shown.map((q) => {
+            const image = imageOf.get(q.id);
+            return (
+              <ReviewQuestion
+                key={q.id}
+                view={q}
+                image={image}
+                pictureSrc={
+                  image ? data.pictures.get(reviewPictureKey(image)) : undefined
+                }
+              />
+            );
+          })
+        )}
+      </div>
     </>,
   );
 };

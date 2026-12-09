@@ -1452,7 +1452,7 @@ See [`EXAM_PAPER_REVIEW_SPEC.md`](miscellaneous-specs/EXAM_PAPER_REVIEW_SPEC.md)
 - **Parents never see a paper.** The student's review (v2.85.0) is for the student only; parents see the score, by design (R2).
 - **The Review link on the student's Exams list follows its 14-day window.** The list reads a student's attempt and score only for exams that closed in the last 14 days (`STATUS_READ_DAYS`), so an older exam shows no Review link there; the review page still opens from its link. The owner kept this on 2026-12-08 to hold the list's reads down.
 - **Exams made before v2.85.0 have review off.** Students can review them only after staff press **Turn on review** on the results page; an exam finalized before papers were kept can't be reviewed.
-- **The review page has no guided tour yet.** The staff and student tours come in a later pull request (EXAM_PAPER_REVIEW_SPEC §13, C2).
+- **No review tour for a score entered by hand.** The review page's **Take a tour** shows only when the student has a paper, so its score, summary line and filter are all on the page. A score entered by hand has no paper, and that page has no tour; the owner chose this on 2026-12-09.
 - **The review opens on the device's clock in the app, the server's in the rules.** A device whose clock is ahead can show the Review link a little before the rules allow it; the page then says when it opens and works once the time comes.
 - **Spectators can't download paper PDFs.** They view papers on screen only: every download is recorded in the audit log, and the spectator role writes nothing. The owner chose this on 2026-12-08.
 - **A download needs its audit entry.** When the entry can't be written (offline, for example) no file is saved; try again once connected.
