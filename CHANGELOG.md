@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.86.2 · **Last updated:** 2026-12-09
+**Current version:** v2.86.3 · **Last updated:** 2026-12-09
 
 ## Unreleased
 
@@ -10,8 +10,26 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.86.2"></a>
+<a id="v2.86.3"></a>
 <details open>
+<summary><strong>v2.86.3</strong> · 2026-12-09 · Password Change Email Wording</summary>
+
+**Fixed**
+
+- The password change link now opens the School Portal's own page, so a school's request is marked Changed, **Send notice** can send the "was this you?" email, and "Changed password" appears in My activity. Firebase Support updated the project's email for us.
+
+**Changed**
+
+- The heads-up email and the "Forgot password?" page now say the link comes in an email from School Portal with the subject "Change your School Portal password".
+
+**Deploy notes**
+
+- In EmailJS, each school's password-change template must have **To Email** `{{to_email}}`, **Subject** `{{subject}}` and **Reply To** `{{reply_to}}` (Settings beside the content). With EmailJS's sample `{{email}}`, every heads-up and notice fails with code 422. GENR8-3D's template was corrected on 2026-12-09.
+
+</details>
+
+<a id="v2.86.2"></a>
+<details>
 <summary><strong>v2.86.2</strong> · 2026-12-09 · One Day-Off Check and Jamaica Time on the Schedule</summary>
 
 **Fixed**
