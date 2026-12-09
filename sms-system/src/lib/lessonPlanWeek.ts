@@ -1,4 +1,5 @@
-import { isIsoDate, mondayOf } from "./schedule/weekSchedule";
+import { isIsoDate } from "./schedule/weekSchedule";
+import { mondayOfIso } from "./isoDate";
 
 // The week of a term or time block a plan's first lesson falls in (LESSON_PLANS_FEATURE_SPEC.md section 5, L6), counted
 // from 1, in both calendar modes: whole weeks from the Monday of the term's first week to the Monday of the lesson's
@@ -12,8 +13,8 @@ export function lessonPlanWeek(
   termStartDate: string | undefined,
 ): number | null {
   if (!isIsoDate(firstLessonDate) || !isIsoDate(termStartDate)) return null;
-  const from = Date.parse(`${mondayOf(termStartDate)}T00:00:00Z`);
-  const to = Date.parse(`${mondayOf(firstLessonDate)}T00:00:00Z`);
+  const from = Date.parse(`${mondayOfIso(termStartDate)}T00:00:00Z`);
+  const to = Date.parse(`${mondayOfIso(firstLessonDate)}T00:00:00Z`);
   const weeks = Math.round((to - from) / (7 * DAY_MS));
   return weeks < 0 ? null : weeks + 1;
 }

@@ -2,6 +2,7 @@
 // tests can import it.
 
 import type { SubjectDocument } from "@/types/institution";
+import { weekdayOfIso } from "@/lib/isoDate";
 
 /**
  * Whether a subject may meet on a date, from its weekly days or custom dates. Holidays and the fortnightly
@@ -16,7 +17,7 @@ export function meetsOn(
 ): boolean {
   if (subject.frequency === "custom")
     return (subject.customFrequencyDays ?? []).includes(dateISO);
-  const day = new Date(`${dateISO}T12:00:00Z`).getUTCDay();
+  const day = weekdayOfIso(dateISO);
   return (subject.sessionDayOfWeek ?? []).includes(day);
 }
 

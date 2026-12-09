@@ -6,7 +6,13 @@
 // the same time and differ, decision D16). Only what the calendar hook loads is used, which is why the page is
 // bounded to these dates (D14).
 
-import type { CalendarInput, DateRange, ScheduleTerm } from "./weekSchedule";
+import { isIsoDateString } from "@/lib/isoDate";
+import {
+  nonSchoolRangeOf,
+  type NonSchoolDayLike,
+  type NonSchoolRange,
+} from "@/lib/nonSchoolDays";
+import type { CalendarInput, ScheduleTerm } from "./weekSchedule";
 
 type TermLike = {
   id: string;
@@ -15,15 +21,6 @@ type TermLike = {
   endDate: string;
 };
 type YearLike = { schoolWeekDays?: number[] };
-type NonSchoolLike = {
-  type?: "single" | "range";
-  date?: string;
-  startDate?: string;
-  endDate?: string;
-  reason?: string;
-  isActive?: boolean;
-};
-
 export type CalendarSource = {
   isCustomMode: boolean;
   /** Academic mode: the active year (its school days), or null when none is active. */
@@ -31,29 +28,20 @@ export type CalendarSource = {
   /** Academic mode: the active year's terms. */
   terms: TermLike[];
   /** Academic mode: the active year's non-school days. */
-  nonSchoolDays: NonSchoolLike[];
+  nonSchoolDays: NonSchoolDayLike[];
   /** Custom mode: the active time blocks, each with its year. */
   activeTimeBlocks: { year: YearLike; term: TermLike }[];
   /** Custom mode: each block's non-school days, by the block's term id. */
-  nonSchoolDaysByTermId: Record<string, NonSchoolLike[]>;
+  nonSchoolDaysByTermId: Record<string, NonSchoolDayLike[]>;
 };
 
 /** The default school week when a year has none recorded: Monday to Friday. */
 const MON_TO_FRI = [1, 2, 3, 4, 5];
 
-function rangeOf(n: NonSchoolLike): (DateRange & { reason: string }) | null {
-  if (n.isActive === false) return null;
-  const reason = n.reason ?? "";
-  if (n.type === "range" && n.startDate && n.endDate)
-    return { start: n.startDate, end: n.endDate, reason };
-  if (n.date) return { start: n.date, end: n.date, reason };
-  return null;
-}
-
 function termOf(
   term: TermLike,
   year: YearLike | null,
-  nonSchool: NonSchoolLike[],
+  nonSchool: NonSchoolDayLike[],
 ): ScheduleTerm {
   return {
     id: term.id,
@@ -64,8 +52,8 @@ function termOf(
       ? year.schoolWeekDays
       : MON_TO_FRI,
     nonSchool: nonSchool
-      .map(rangeOf)
-      .filter((r): r is DateRange & { reason: string } => r !== null),
+      .map(nonSchoolRangeOf)
+      .filter((r): r is NonSchoolRange => r !== null),
   };
 }
 
@@ -79,7 +67,10 @@ export function calendarInputFrom(source: CalendarSource): CalendarInput {
           termOf(t, source.activeYear, source.nonSchoolDays),
         )
       : [];
-  const valid = terms.filter((t) => t.start && t.end && t.start <= t.end);
+  const valid = terms.filter(
+    (t) =>
+      isIsoDateString(t.start) && isIsoDateString(t.end) && t.start <= t.end,
+  );
   const bounds = valid.length
     ? {
         start: valid.reduce(

@@ -1,4 +1,6 @@
 import { DAY_KEYS, type DayKey } from "./scheduleDay";
+import { weekdayOfIso } from "./isoDate";
+import { nonSchoolReasonOn } from "./nonSchoolDays";
 
 // Warnings about a lesson plan's dates and timing (LESSON_PLANS_FEATURE_SPEC.md section 5, L5), in both calendar modes.
 // They inform and never block saving: a date outside the chosen term or time block, on a weekday it doesn't meet, on
@@ -22,11 +24,8 @@ export type DateWarning =
   | { kind: "nonSchool"; reason: string }
   | { kind: "notSlotDay" };
 
-/** Mon = 1 … Sun = 0, read at noon UTC so no time zone moves the day. */
-const weekdayOf = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
-
 const dayKeyOf = (iso: string): DayKey | null => {
-  const day = weekdayOf(iso);
+  const day = weekdayOfIso(iso);
   return day >= 1 && day <= 6 ? DAY_KEYS[day - 1] : null;
 };
 
@@ -39,11 +38,11 @@ export function dateWarnings(
   const warnings: DateWarning[] = [];
   if (term) {
     if (iso < term.start || iso > term.end) warnings.push({ kind: "outside" });
-    else if (!term.schoolWeekDays.includes(weekdayOf(iso)))
+    else if (!term.schoolWeekDays.includes(weekdayOfIso(iso)))
       warnings.push({ kind: "notMeeting" });
     else {
-      const off = term.nonSchool.find((r) => r.start <= iso && iso <= r.end);
-      if (off) warnings.push({ kind: "nonSchool", reason: off.reason });
+      const reason = nonSchoolReasonOn(iso, term.nonSchool);
+      if (reason !== null) warnings.push({ kind: "nonSchool", reason });
     }
   }
   if (slots.length > 0) {

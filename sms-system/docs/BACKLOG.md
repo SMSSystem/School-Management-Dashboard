@@ -12,6 +12,13 @@ Move an entry out when the work starts or the owner drops it. Keep school data o
 - **Why it waits:** it means rewriting safety tests such as "a dry run unless `--live`" and changing scripts that write to production. Flags are also part of the scripts' interface, so behaviour must not change.
 - **Starts when:** a parsing bug has to be fixed in several scripts, or several new scripts are about to be written.
 
+### Hold the register week as an ISO date string
+
+- **What:** the General and Subject Attendance pages keep their week as a `Date` read through its UTC fields, with `getWeekStart`, `addDays` and `toISO` in `generalAttendanceLogic.ts` as thin adapters over `isoDate.ts`. Hold the week as a "YYYY-MM-DD" string instead, like the Schedule, and delete the adapters.
+- **Why it waits:** the adapters are correct since PR A2 of the public holidays work, and the change touches both register pages, the prefetch and their tests for no visible gain.
+- **Needs:** both register pages, `prefetchRegisters.ts`, `AttendanceScopeModal` and the `generalAttendanceLogic` tests moved over together.
+- **Starts when:** the next change to the register pages' week handling.
+
 ### Merge remaining app clones
 
 - **What:** consolidate duplicated code not already marked as kept in `ignoredClones`, starting with `FeedbackCommentForm` and `ResultForm`. `npx fallow dupes` lists the candidates.

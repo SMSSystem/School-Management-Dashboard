@@ -135,4 +135,18 @@ describe("calendarInputFrom", () => {
     expect(cal.terms).toEqual([]);
     expect(cal.bounds).toBeNull();
   });
+
+  it("drops a term with a date that isn't a real YYYY-MM-DD date, instead of failing", () => {
+    const cal = calendarInputFrom({
+      ...empty,
+      activeYear: { schoolWeekDays: [1, 2, 3, 4, 5] },
+      terms: [
+        { id: "ok", startDate: "2026-09-07", endDate: "2026-12-18" },
+        { id: "bad-month", startDate: "2026-13-01", endDate: "2027-04-01" },
+        { id: "unpadded", startDate: "2027-4-19", endDate: "2027-07-02" },
+      ],
+    });
+    expect(cal.terms.map((t) => t.id)).toEqual(["ok"]);
+    expect(cal.bounds).toEqual({ start: "2026-09-07", end: "2026-12-18" });
+  });
 });

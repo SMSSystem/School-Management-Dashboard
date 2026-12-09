@@ -37,7 +37,7 @@ import { useSubjectAttendanceScope } from "@/hooks/useSubjectAttendanceScope";
 import { useSubjectRegisterReads } from "@/hooks/useSubjectRegisterReads";
 import { CopyNotice, InfoState, NoStudents, Spinner } from "@/components/attendance/RegisterNotices";
 import { RegisterHeader } from "./RegisterHeader";
-import { WeekNavigator } from "./WeekNavigator";
+import { WeekNavigator } from "@/components/attendance/WeekNavigator";
 import { RegisterGrid } from "./RegisterGrid";
 import { SaveButtons } from "./SaveButtons";
 import { SaveMessages } from "./SaveMessages";

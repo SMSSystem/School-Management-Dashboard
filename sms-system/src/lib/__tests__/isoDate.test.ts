@@ -3,11 +3,14 @@ import {
   addDaysIso,
   inRangeIso,
   isoFromParts,
+  isoOfUtcDate,
   jamaicaNow,
+  jamaicaWallClock,
   mondayOfIso,
   todayIso,
   weekdayOfIso,
 } from "../isoDate";
+import { isoDate } from "../nextClass";
 
 // "Today" is Jamaica's date (UTC−5, no daylight saving) whatever the device's zone, and the arithmetic never moves
 // a day (PUBLIC_HOLIDAYS_SPEC.md, D-2 and D-3).
@@ -69,5 +72,33 @@ describe("date arithmetic", () => {
     expect(inRangeIso("2026-05-25", "2026-05-25", "2026-05-29")).toBe(true);
     expect(inRangeIso("2026-05-29", "2026-05-25", "2026-05-29")).toBe(true);
     expect(inRangeIso("2026-05-30", "2026-05-25", "2026-05-29")).toBe(false);
+  });
+});
+
+describe("jamaicaWallClock", () => {
+  it("reads Jamaica's wall clock through the local fields, on any device", () => {
+    const instant = new Date("2026-05-25T03:30:00Z"); // 22:30 on Sunday 24 May in Jamaica
+    for (const zone of [
+      "Asia/Tokyo",
+      "America/Los_Angeles",
+      "Europe/London",
+      "America/Jamaica",
+    ]) {
+      process.env.TZ = zone;
+      const clock = jamaicaWallClock(instant);
+      expect(
+        [clock.getDay(), clock.getHours(), clock.getMinutes()],
+        zone,
+      ).toEqual([0, 22, 30]);
+      expect(isoDate(clock), zone).toBe(todayIso(instant));
+    }
+  });
+});
+
+describe("isoOfUtcDate", () => {
+  it("gives the UTC date of a Date", () => {
+    process.env.TZ = "Asia/Tokyo";
+    expect(isoOfUtcDate(new Date("2026-10-05T12:00:00Z"))).toBe("2026-10-05");
+    expect(isoOfUtcDate(new Date("2026-10-05T23:59:00Z"))).toBe("2026-10-05");
   });
 });

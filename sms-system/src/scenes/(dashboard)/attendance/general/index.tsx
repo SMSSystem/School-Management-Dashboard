@@ -27,7 +27,7 @@ import { RegisterHeader } from './RegisterHeader';
 import { CopyNotice, InfoState, Spinner } from '@/components/attendance/RegisterNotices';
 import { SaveControls } from './SaveControls';
 import { SaveDialogs } from './SaveDialogs';
-import { WeekNavigator } from './WeekNavigator';
+import { WeekNavigator } from '@/components/attendance/WeekNavigator';
 import {
   addDays,
   buildRegisterRecords,

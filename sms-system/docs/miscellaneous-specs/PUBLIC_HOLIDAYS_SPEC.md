@@ -12,6 +12,7 @@
 > - added the mobile app section (6.5), the rules field set and the H11 notice field;
 > - moved the BACKLOG entries, which the docs pull request did not add, into PR A.
 > - later the same day, while planning PR A: PR A split into A1 and A2 (section 13), and "today" set to Jamaica's clock (section 6.1).
+- A1 merged as SMS-080 (#169, v2.86.1). A2 built the same day (section 13): `nonSchoolLabel` moved to PR C, and `holidayKey` joins the index in PR B, when the field exists.
 >
 > **Scope of this document:** which days are public holidays and why, how they are stored and kept up to date, how each calendar in the app shows them, the Firebase cost, the accessibility contract and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -254,10 +255,18 @@ Existing helpers move onto it a file at a time (section 12). The twelve found on
 - `addDays` ×3: `holidays.ts`, `generalAttendanceLogic.ts`, `schedule/weekSchedule.ts`;
 - `getWeekStart` in `generalAttendanceLogic.ts` and `mondayOf` in `weekSchedule.ts`.
 
+Status after A2 (v2.86.2):
+
+- moved onto `isoDate.ts`: the copies in `AttendanceChart.tsx`, `academicCalendarLogic.ts` and `schedule/weekSchedule.ts`, and the noon-UTC weekday copies (`AttendanceScopeModal.tsx` and `holidays.ts` went in A1);
+- kept as thin adapters: `toISO`, `getWeekStart` and `addDays` in `generalAttendanceLogic.ts`, because the register pages hold their week as a `Date` (BACKLOG, "Hold the register week as an ISO date string");
+- kept on purpose: `nextClass.isoDate` (reads a Date's local fields, which the Schedule's Jamaica wall clock relies on), `dateValue.toIsoDate` (parses several stored types) and `lessonPlanOutdated.isoOf` (converts instants);
+- added: `isIsoDateString`, so a badly stored date is skipped rather than throwing in the helpers.
+
 The seed `.mjs` files keep their own copies.
 
 **`src/lib/nonSchoolDays.ts`:**
 
+- **Built in A2:** `nonSchoolRangeOf(doc)`, `nonSchoolReasonOn(iso, ranges)` and `indexNonSchoolDays(days)`. The index returns the covering range (`start`, `end`, `reason`); `source` and `holidayKey` join it in PR B, when the fields exist.
 - `indexNonSchoolDays(days)` returns `(iso) => { reason, source, holidayKey } | null`. It expands ranges once and **skips inactive docs**. A test pins the skipping, because H9 and H10 make turned-off docs common.
 - It replaces the five range checks:
   - `attendanceCalendar.isNonSchoolDay`;
@@ -266,7 +275,7 @@ The seed `.mjs` files keep their own copies.
   - `nextClass.ts` (`inRange`);
   - the inline check in `lessonPlanDates.ts`.
 
-  Two of them, `useClassTimetable` and `nextClass`, don't check `isActive` today. They are safe only because the calendar hook loads active days alone.
+  Two of them, `useClassTimetable` and `nextClass`, didn't check `isActive` before A2. They were safe only because the calendar hook loads active days alone; since A2 every check uses the one rule (`isActive === true`).
 
 ### 6.2 Doc shape
 
@@ -385,7 +394,7 @@ The mobile app (Flutter, separate repository, same Firebase project) reads the w
 - a tint that is never the only signal;
 - the full name in the accessible name.
 
-Labels come from one helper, `nonSchoolLabel(entry)` in `lib/nonSchoolDays.ts`, so every calendar uses the same words: "Public holiday: National Labour Day (observed)" or "School closed: Sports Day".
+Labels come from one helper, `nonSchoolLabel(entry)` in `lib/nonSchoolDays.ts` (added in PR C, not A2), so every calendar uses the same words: "Public holiday: National Labour Day (observed)" or "School closed: Sports Day".
 
 | Calendar                                                                                                                                                                                          | Who sees it                                               | Change                                                                                                                                                                                                                                                                              |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -461,7 +470,7 @@ Labels come from one helper, `nonSchoolLabel(entry)` in `lib/nonSchoolDays.ts`, 
   - the twelve date helpers listed in section 6.1;
   - the five range checks;
 - `MiniCalendar` and `CalendarCard` merge into `MonthCalendar`;
-- the two `WeekNavigator.tsx` copies (general and subject registers) merge into one. They differ today (52 and 49 lines), so the merge keeps each one's behaviour, behind a prop where needed;
+- the two `WeekNavigator.tsx` copies (general and subject registers) merge into one. Done in A2 as `components/attendance/WeekNavigator.tsx`: they differed only in a fragment wrapper and comments, so no prop was needed;
 - `useSchedulePage.ts` and `usePlanTiming.ts` share one `calendarInputFrom` call through a small hook;
 - `BigCalender.tsx`, `moment`, `react-big-calendar` and their CSS are deleted (PR D);
 - `EventCalendar.tsx` (mock data, senior teacher only) is replaced by the upcoming-days list.
@@ -486,7 +495,7 @@ Labels come from one helper, `nonSchoolLabel(entry)` in `lib/nonSchoolDays.ts`, 
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------- |
 | Docs (done)                    | This spec, merged as SMS-074 (#163). It did **not** add the BACKLOG entries for section 15; PR A1 does.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | none  | none                                                  |
 | **A1: rules, dates and today** | `publicHolidays.ts` replaces `holidays.ts`; `isoDate.ts`; D-2, D-3 and D-4 fixed (every "today" on Jamaica's clock, the register week included); the wizard shows observed and statutory dates and the Boxing Day hint; the test table (section 4.2); the seed's copy and its parity test for 2026 to 2034; a first `attendanceCalendar` test; the section 15 BACKLOG entries. Carries this spec's 2026-12-09 review. Before merge: the Act check (section 4.1).                                                                                                                                                                                                                                                                                                  | patch | none                                                  |
-| **A2: one day-off check**      | `nonSchoolDays.ts` (index and label) replaces the five range checks and the Schedule's near-duplicate; the remaining date helpers move onto `isoDate.ts`; the two `WeekNavigator` copies merge. Also (owner, 2026-12-09): the Schedule side's device-clock "today" (`nextClass.ts`, `scheduleDay.ts`, `weekSchedule.ts`, `BigCalender.tsx`) moves onto `isoDate.ts`, and so does `isOverdueDate`'s own −5 hours. A refactor: no count or date changes, and no screen changes on a device set to Jamaica time.                                                                                                                                                                                                                                                     | patch | none                                                  |
+| **A2: one day-off check** (built 2026-12-09) | `nonSchoolDays.ts` (index; the label moves to PR C) replaces the five range checks and the Schedule's near-duplicate; the remaining date helpers move onto `isoDate.ts`; the two `WeekNavigator` copies merge. Also (owner, 2026-12-09): the Schedule side's device-clock "today" (`nextClass.ts`, `scheduleDay.ts`, `weekSchedule.ts`) moves onto Jamaica's clock through `useMinuteClock` and `jamaicaWallClock` (`BigCalender.tsx` waits for PR D), and so does `isOverdueDate`'s own −5 hours. A refactor: no count or date changes, and no screen changes on a device set to Jamaica time.                                                                                                                                                                                                                                                     | patch | none                                                  |
 | **B: set-up and management**   | Rules field checks and the H9 delete rule, with the first `nonSchoolDays` rules tests; doc fields and fixed ids; atomic writes; draft holidays; Refresh (with H10), Edit, Delete for hand-added days and Add-as-public-holiday; the shared `HolidayReviewList`; the custom block holiday step and per-block manager; the H5 notice with the H11 flag, and the H6 warning; the custom-mode query limited to active years; the demo seed on `ph_` ids. Before merge: the production field check (section 6.4) and the note to the mobile developer (section 6.5). **Ship before May 2027** (owner, 2026-12-09): until Refresh, years saved before A1 count Mon 24 May 2027 (Labour Day observed) as a school day; the fallback is telling admins to add it by hand. | minor | `firebase deploy --only firestore:rules` before merge |
 | **C: calendars show holidays** | `MonthCalendar` with the marker, legend and upcoming list; register header labels; the subject-register note; the overdue count; the gridsheet fix; the shared label on Schedule and lesson plans; react-calendar CSS moved out of `index.css`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | minor | none                                                  |
 | **D: week calendar**           | The compact Schedule week grid on the teacher and parent dashboards and the teacher detail page; `BigCalender.tsx`, `EventCalendar.tsx`, `moment`, `react-big-calendar` and the `.rbc-*` CSS removed; tours moved.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | minor | none                                                  |

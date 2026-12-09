@@ -3,6 +3,8 @@
 // to be computed from them, limited to each slot's term and skipping
 // non-school days.
 
+import { inRangeIso } from './isoDate';
+
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 export type SlotLite = {
@@ -37,14 +39,12 @@ export type UpcomingClass = {
   dayLabel: string;
 };
 
+// The date in a Date's LOCAL fields. The Schedule's clock is Jamaica's wall clock (useMinuteClock), so this gives
+// Jamaica's date there; for an instant or a noon-UTC date use isoDate.ts instead.
 export function isoDate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${m}-${day}`;
-}
-
-function inRange(iso: string, r: DateRange): boolean {
-  return iso >= r.start && iso <= r.end;
 }
 
 export function dayLabel(date: Date, now: Date): string {
@@ -76,13 +76,13 @@ export function upcomingClasses(
   for (let offset = 0; offset <= horizonDays; offset++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
     const iso = isoDate(day);
-    if (nonSchoolDays.some((r) => inRange(iso, r))) continue;
+    if (nonSchoolDays.some((r) => inRangeIso(iso, r.start, r.end))) continue;
     const key = DAY_KEYS[day.getDay()];
 
     for (const slot of slots) {
       if (!slot.days.includes(key)) continue;
       const term = termRanges[slot.termId];
-      if (term && !inRange(iso, term)) continue;
+      if (term && !inRangeIso(iso, term.start, term.end)) continue;
       const [h, m] = slot.startTime.split(':').map(Number);
       if (Number.isNaN(h) || Number.isNaN(m)) continue;
       const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
@@ -126,13 +126,13 @@ export function classDatesInRange(
 
   for (let day = parseIso(startIso); day.getTime() <= last; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
     const iso = isoDate(day);
-    if (nonSchoolDays.some((r) => inRange(iso, r))) continue;
+    if (nonSchoolDays.some((r) => inRangeIso(iso, r.start, r.end))) continue;
     const key = DAY_KEYS[day.getDay()];
 
     for (const slot of slots) {
       if (!slot.days.includes(key)) continue;
       const term = termRanges[slot.termId];
-      if (term && !inRange(iso, term)) continue;
+      if (term && !inRangeIso(iso, term.start, term.end)) continue;
       const [h, m] = slot.startTime.split(':').map(Number);
       if (Number.isNaN(h) || Number.isNaN(m)) continue;
       found.add(iso);

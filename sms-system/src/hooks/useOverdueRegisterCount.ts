@@ -7,7 +7,7 @@ import { isFortnightlySessionDay } from "@/lib/attendanceCalendar";
 import { fetchInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { fetchInstitutionSubjects } from "@/lib/subjectsQuery";
 import type { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
-import { todayIso } from "@/lib/isoDate";
+import { jamaicaNow, todayIso, weekdayOfIso } from "@/lib/isoDate";
 
 type ActiveTerm = ReturnType<typeof useInstitutionAcademicCalendar>["activeTerm"];
 
@@ -24,9 +24,8 @@ export function useOverdueRegisterCount(institutionId: string | null | undefined
   useEffect(() => {
     if (USE_MOCK || !institutionId || !activeTerm) return;
     const today = todayIso();
-    const nowJST = new Date(Date.now() - 5 * 60 * 60 * 1000);
-    const past15 = nowJST.getUTCHours() >= 15;
-    const todayDayOfWeek = new Date(today + 'T12:00:00Z').getUTCDay();
+    const past15 = jamaicaNow().getUTCHours() >= 15;
+    const todayDayOfWeek = weekdayOfIso(today);
 
     (async () => {
       try {

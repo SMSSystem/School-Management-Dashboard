@@ -12,7 +12,6 @@ import {
   nextSchoolMonday,
   nextYearDraftFor,
   termStatusFor,
-  toISO,
   validateCustomNonSchoolDays,
   validateHolidaysReviewed,
   validateNewNonSchoolDay,
@@ -24,13 +23,14 @@ import {
   type WizardHoliday,
   type WizardTerm,
 } from '../academicCalendarLogic';
+import { isoOfUtcDate } from '../isoDate';
 
 // The Academic Calendar page's rules. Written when they were moved out of the page, so the move is pinned to
 // what the page did (including a couple of month-end quirks that are the platform's date arithmetic).
 
 describe('dates', () => {
   it('writes a date as YYYY-MM-DD and a year as "2026–2027" (with an en dash)', () => {
-    expect(toISO(new Date('2026-10-05T12:00:00Z'))).toBe('2026-10-05');
+    expect(isoOfUtcDate(new Date('2026-10-05T12:00:00Z'))).toBe('2026-10-05');
     expect(buildYearName('2026-09-01', '2027-08-31')).toBe('2026–2027');
   });
 

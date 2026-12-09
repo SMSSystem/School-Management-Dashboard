@@ -2,7 +2,7 @@ import { addDoc, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBa
 import { db, type AcademicYearDocument, type TermDocument, type NonSchoolDayDocument } from '@/lib/firebase';
 import { queryClient } from '@/lib/queryClient';
 import { institutionCollection, institutionDoc } from '@/lib/paths';
-import { todayIso } from '@/lib/isoDate';
+import { todayIso, weekdayOfIso } from '@/lib/isoDate';
 import {
   buildYearName,
   nextYearDraftFor,
@@ -97,7 +97,7 @@ export async function findAttendanceOnRemovedDays(
     ...subject.docs.map((d) => d.data().sessionDate as string),
   ];
   for (const date of dates) {
-    const day = new Date(`${date}T12:00:00Z`).getUTCDay();
+    const day = weekdayOfIso(date);
     if (removedDays.includes(day)) return { day, exampleDate: date };
   }
   return null;

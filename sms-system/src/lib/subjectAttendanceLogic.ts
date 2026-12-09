@@ -2,6 +2,7 @@ import type { DraftRecord } from '@/lib/attendanceDraft';
 import { isSchoolDay, isFortnightlySessionDay } from '@/lib/attendanceCalendar';
 import type { StudentRow } from '@/lib/generalAttendanceLogic';
 import type { SubjectDocument, NonSchoolDayDocument } from '@/lib/firebase';
+import { jamaicaNow, weekdayOfIso } from '@/lib/isoDate';
 
 // The Subject Attendance Register page's rules that need no screen or database (scenes/(dashboard)/
 // attendance/subject): which dates a subject meets, when a session is overdue, which mark a student has for a
@@ -27,7 +28,7 @@ export function isSubjectSessionDay(
   if (subject.frequency === 'custom') {
     return (subject.customFrequencyDays ?? []).includes(dateStr);
   }
-  const dayOfWeek = new Date(dateStr + 'T12:00:00Z').getUTCDay();
+  const dayOfWeek = weekdayOfIso(dateStr);
   if (!(subject.sessionDayOfWeek ?? []).includes(dayOfWeek)) return false;
   if (subject.frequency === 'fortnightly') {
     return isFortnightlySessionDay(dateStr, termStartDate, subject.fortnightlyOffset ?? 0);
@@ -47,9 +48,8 @@ export function isOverdueDate(
 ): boolean {
   if (dateStr > today) return false;
   if (dateStr < today) return !savedDates.has(dateStr);
-  // Today: past 15:00 JST (UTC−5 = 20:00 UTC)
-  const nowJST = new Date(now.getTime() - 5 * 60 * 60 * 1000);
-  return nowJST.getUTCHours() >= 15 && !savedDates.has(dateStr);
+  // Today: past 15:00 Jamaica time (20:00 UTC)
+  return jamaicaNow(now).getUTCHours() >= 15 && !savedDates.has(dateStr);
 }
 
 /** The dates of the week the subject meets on. */

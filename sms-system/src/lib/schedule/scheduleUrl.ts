@@ -4,15 +4,14 @@
 
 import type { ScheduleChoices } from "./scheduleChoices";
 import {
-  addDays,
   clampWeek,
   defaultWeek,
   isIsoDate,
   isTeachingDate,
-  mondayOf,
   type CalendarInput,
   type ScheduleOf,
 } from "./weekSchedule";
+import { addDaysIso, mondayOfIso } from "@/lib/isoDate";
 
 export type ScheduleView = "week" | "day";
 
@@ -53,11 +52,11 @@ function dayIn(
   ctx: ScheduleUrlContext,
 ): string {
   const inWeek = (iso: string) =>
-    iso >= weekStart && iso <= addDays(weekStart, 5);
+    iso >= weekStart && iso <= addDaysIso(weekStart, 5);
   if (isIsoDate(wanted) && inWeek(wanted)) return wanted;
   if (inWeek(ctx.today)) return ctx.today;
   for (let i = 0; i < 6; i++) {
-    const iso = addDays(weekStart, i);
+    const iso = addDaysIso(weekStart, i);
     if (isTeachingDate(iso, ctx.calendar)) return iso;
   }
   return weekStart;
@@ -69,7 +68,7 @@ export function parseScheduleUrl(
 ): ScheduleUrlState {
   const week = params.get("week");
   const weekStart = isIsoDate(week)
-    ? clampWeek(mondayOf(week), ctx.calendar)
+    ? clampWeek(mondayOfIso(week), ctx.calendar)
     : defaultWeek(ctx.today, ctx.calendar);
   const view: ScheduleView =
     ctx.isPhone || params.get("view") === "day" ? "day" : "week";

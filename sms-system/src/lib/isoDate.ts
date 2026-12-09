@@ -14,9 +14,32 @@ export function jamaicaNow(now: Date = new Date()): Date {
   return new Date(now.getTime() + JAMAICA_UTC_OFFSET_MS);
 }
 
+/**
+ * A Date whose LOCAL fields (getHours, getDay, …) read as Jamaica's wall clock at `now`, for code that works in local
+ * time, such as the Schedule's "On now" and the next class. Compare it only with other wall-clock Dates; never store it.
+ * On a device whose own zone skips an hour for daylight saving, the one skipped local hour reads an hour late.
+ */
+export function jamaicaWallClock(now: Date = new Date()): Date {
+  const j = jamaicaNow(now);
+  return new Date(
+    j.getUTCFullYear(),
+    j.getUTCMonth(),
+    j.getUTCDate(),
+    j.getUTCHours(),
+    j.getUTCMinutes(),
+    j.getUTCSeconds(),
+    j.getUTCMilliseconds(),
+  );
+}
+
+/** The UTC date of an instant, as "YYYY-MM-DD" (for Dates kept at noon UTC or shifted by jamaicaNow). */
+export function isoOfUtcDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
 /** Today's date in Jamaica, as "YYYY-MM-DD". */
 export function todayIso(now: Date = new Date()): string {
-  return jamaicaNow(now).toISOString().slice(0, 10);
+  return isoOfUtcDate(jamaicaNow(now));
 }
 
 /** The ISO date for a year, a month (1–12) and a day. */
@@ -30,11 +53,19 @@ function noonUtc(iso: string): Date {
   return new Date(`${iso}T12:00:00Z`);
 }
 
+/** True when `value` is a real calendar date written as "YYYY-MM-DD" (so the helpers below never throw on it). */
+export function isIsoDateString(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return false;
+  const d = noonUtc(value);
+  return !Number.isNaN(d.getTime()) && isoOfUtcDate(d) === value;
+}
+
 /** The date `days` days after `iso` (negative for before). */
 export function addDaysIso(iso: string, days: number): string {
   const d = noonUtc(iso);
   d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+  return isoOfUtcDate(d);
 }
 
 /** The weekday of `iso`: 0 = Sunday … 6 = Saturday. */
