@@ -1,6 +1,7 @@
-import { formatDateLabel } from '@/lib/generalAttendanceLogic';
+import { formatDateLabel } from "@/lib/generalAttendanceLogic";
 
-// Previous and next week buttons, the week's first date, and the read-only (past term) badge.
+// The registers' week bar (general and subject): previous and next week buttons, the week's first date, and the
+// read-only (past term) badge.
 export function WeekNavigator({
   prevWeek,
   nextWeek,
