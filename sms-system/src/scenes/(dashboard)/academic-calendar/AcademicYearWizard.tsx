@@ -172,7 +172,7 @@ export function AcademicYearWizard({
   function editHolidayDate(id: number, isoDate: string) {
     setHolidays((prev) =>
       prev.map((h) =>
-        h.id === id ? { ...h, isoDate, date: new Date(isoDate + 'T12:00:00Z') } : h
+        h.id === id ? { ...h, isoDate } : h
       )
     );
   }

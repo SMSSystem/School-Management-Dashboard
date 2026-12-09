@@ -3,6 +3,7 @@ import { BackButton, WizardStepNav } from "./WizardStepNav";
 import { Pencil } from 'lucide-react';
 import type { AcademicYearDocument } from '@/lib/firebase';
 import { ALL_WEEK_DAYS, buildYearName, type CustomNSD, type WizardHoliday, type WizardTerm } from '@/lib/academicCalendarLogic';
+import { boxingDayOnSunday } from '@/lib/publicHolidays';
 import { DateInput, Label, StepCard, TextInput } from './CalendarFields';
 
 // The six steps of the set-up wizard (AcademicYearWizard.tsx). The wizard keeps every value and handler; each
@@ -133,6 +134,39 @@ export function SchoolWeekStep({
   );
 }
 
+function holidayDate(iso: string, weekday = false): string {
+  return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-JM', {
+    ...(weekday ? { weekday: 'short' as const } : {}),
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+// The holiday's name, labelling its tick box, with the date the Act names when a weekend rule moved it, and the
+// Gazette hint on a year when Boxing Day falls on a Sunday (PUBLIC_HOLIDAYS_SPEC.md, sections 4.1 and 7.1).
+function HolidayLabel({ holiday: h }: { holiday: WizardHoliday }) {
+  const sundayBoxingDay = h.key === 'boxing_day' && boxingDayOnSunday(Number(h.isoDate.slice(0, 4)));
+  return (
+    <span className="flex-1 min-w-0 text-sm text-gray-900 dark:text-gray-100">
+      <label htmlFor={`tour-academic-calendar-holiday-${h.id}`} className="cursor-pointer">
+        {h.name}
+      </label>
+      {h.statutoryDate && (
+        <span className="block text-xs text-gray-500 dark:text-gray-400">
+          Statutory date: {holidayDate(h.statutoryDate, true)}. Moved by the weekend rule.
+        </span>
+      )}
+      {sundayBoxingDay && (
+        <span className="block text-xs text-gray-500 dark:text-gray-400">
+          Boxing Day falls on a Sunday this year. If the Minister appoints Monday 27 December, add it in the next step.
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function HolidaysStep({
   holidays,
   toggleHoliday,
@@ -179,7 +213,7 @@ export function HolidaysStep({
               onChange={() => toggleHoliday(h.id)}
               className="h-4 w-4 rounded border-gray-300 text-sky-500 cursor-pointer"
             />
-            <span className="flex-1 text-sm text-gray-900 dark:text-gray-100">{h.name}</span>
+            <HolidayLabel holiday={h} />
             {editingHolidayId === h.id ? (
               <>
                 <DateInput
@@ -198,9 +232,7 @@ export function HolidaysStep({
               </>
             ) : (
               <>
-                <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
-                  {new Date(h.isoDate + 'T12:00:00Z').toLocaleDateString('en-JM', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">{holidayDate(h.isoDate)}</span>
                 <button
                   type="button"
                   onClick={() => setEditingHolidayId(h.id)}

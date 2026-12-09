@@ -44,7 +44,6 @@ export async function fetchDraftYearDetails(institutionId: string, yearId: strin
     .map((n) => ({
       id: holidayIdCounter++,
       name: n.reason,
-      date: new Date(`${n.date}T12:00:00Z`),
       isoDate: n.date as string,
       interacted: true,
       confirmed: true,

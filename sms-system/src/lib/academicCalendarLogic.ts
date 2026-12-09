@@ -1,4 +1,4 @@
-import { getJamaicanPublicHolidays } from '@/lib/holidays';
+import { publicHolidaysBetween, publicHolidaysFor, type HolidayKey } from '@/lib/publicHolidays';
 
 // The Academic Calendar page's rules (scenes/(dashboard)/academic-calendar): date arithmetic on ISO dates, the
 // default terms and public holidays of a year, the status a term is saved with, the next year's draft, and the
@@ -81,8 +81,12 @@ export interface WizardTerm {
 export interface WizardHoliday {
   id: number;
   name: string;
-  date: Date;
+  /** The observed date: the day off actually taken. */
   isoDate: string;
+  /** Which holiday from the rules, when it came from them (publicHolidays.ts). */
+  key?: HolidayKey;
+  /** The date the Act names, when a weekend rule moved the holiday (shown beside the observed date). */
+  statutoryDate?: string;
   interacted: boolean;
   confirmed: boolean;
 }
@@ -102,7 +106,7 @@ export interface CustomNSD {
 export function defaultTermsFor(yearStart: string): WizardTerm[] {
   const year = parseInt(yearStart.slice(0, 4));
   const holidaySet = new Set(
-    [...getJamaicanPublicHolidays(year), ...getJamaicanPublicHolidays(year + 1)].map((h) => toISO(h.date))
+    [...publicHolidaysFor(year), ...publicHolidaysFor(year + 1)].map((h) => h.observedDate)
   );
   return [
     { number: 1, name: 'Christmas Term', defaultName: 'Christmas Term', startDate: nextSchoolMonday(`${year}-09-01`, holidaySet),     endDate: `${year}-12-20` },
@@ -111,22 +115,14 @@ export function defaultTermsFor(yearStart: string): WizardTerm[] {
   ];
 }
 
-/** The public holidays that fall inside the year, all offered as observed but none yet reviewed. */
+/** The public holidays observed inside the year, in date order, all ticked but none yet reviewed. */
 export function initialHolidaysFor(yearStart: string, yearEnd: string): WizardHoliday[] {
-  const year = parseInt(yearStart.slice(0, 4));
-  const raw = getJamaicanPublicHolidays(year);
-  const nextYearRaw = getJamaicanPublicHolidays(year + 1);
-  // Include holidays from both years that fall within the academic year
-  const combined = [...raw, ...nextYearRaw];
-  const filtered = combined.filter((h) => {
-    const iso = toISO(h.date);
-    return iso >= yearStart && iso <= yearEnd;
-  });
-  return filtered.map((h, i) => ({
+  return publicHolidaysBetween(yearStart, yearEnd).map((h, i) => ({
     id: i,
     name: h.name,
-    date: h.date,
-    isoDate: toISO(h.date),
+    isoDate: h.observedDate,
+    key: h.key,
+    ...(h.moved ? { statutoryDate: h.statutoryDate } : {}),
     interacted: false,
     confirmed: true, // default checked, user must explicitly interact
   }));
