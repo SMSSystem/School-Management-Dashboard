@@ -24,7 +24,7 @@ _Nothing yet._
 
 **Deploy notes**
 
-- None: no Firestore rules, indexes, environment variables or scripts change.
+- None: no Firestore rules, indexes or environment variables change, and no script needs running.
 
 </details>
 
