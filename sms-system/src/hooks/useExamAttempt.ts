@@ -20,6 +20,7 @@ import { withRetries } from "@/lib/examPictureLoad";
 import { serverOffsetMs, examPhase, isPastDeadline } from "@/lib/examTiming";
 import { millisOf } from "@/lib/examListLogic";
 import { examsForStudent, scoreView } from "@/lib/examStudentLogic";
+import { gradeReviewEntry, type ReviewEntry } from "@/lib/examReview";
 import { reportError } from "@/lib/reportError";
 import type { ExamAttemptDocument, ExamQuestionsDocument } from "@/types/exams";
 import type { FinishedKind } from "@/components/exam/take/ExamFinishedScreen";
@@ -68,7 +69,7 @@ type AttemptView =
   | { phase: "blocked"; message: string }
   | { phase: "start"; info: StartInfo }
   | { phase: "running"; session: RunningSession }
-  | { phase: "finished"; kind: FinishedKind; exam: StudentExam; score: ReturnType<typeof scoreView> };
+  | { phase: "finished"; kind: FinishedKind; exam: StudentExam; score: ReturnType<typeof scoreView>; review?: ReviewEntry };
 
 // Which screen a student sees for an exam (EXAMS_FEATURE_SPEC.md §4.5): the start screen, the running attempt (new or
 // resumed), or the finished screen. It reads the exam, the student's extra time and their attempt once, with the
@@ -89,7 +90,8 @@ export function useExamAttempt(examId: string | undefined) {
       const score = () => scoreView(null);
       if (attempt.status === "submitted") {
         const grade = await loadGrade(institutionId, exam.id, uid).catch(() => null);
-        setView({ phase: "finished", kind: "submitted", exam, score: grade ? scoreView(grade) : score() });
+        // The score, and the review link or its opening time (EXAM_PAPER_REVIEW_SPEC.md §8.4): no extra reads.
+        setView({ phase: "finished", kind: "submitted", exam, score: scoreView(grade), review: gradeReviewEntry(exam, grade, nowMs) });
         return;
       }
       const deadlineMs = attempt.deadlineAt.toMillis();

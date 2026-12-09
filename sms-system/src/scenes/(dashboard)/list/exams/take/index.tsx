@@ -123,7 +123,16 @@ const ExamTakePage = () => {
   if (view.phase === "running") {
     return <RunningAttempt key={view.session.exam.id} session={view.session} onFinish={attempt.finish} />;
   }
-  return <ExamFinishedScreen kind={view.kind} title={view.exam.title || view.exam.subjectName} subtitle={subtitleOf(view.exam)} score={view.score} />;
+  return (
+    <ExamFinishedScreen
+      kind={view.kind}
+      title={view.exam.title || view.exam.subjectName}
+      subtitle={subtitleOf(view.exam)}
+      score={view.score}
+      examId={view.exam.id}
+      review={view.review ?? null}
+    />
+  );
 };
 
 export default ExamTakePage;

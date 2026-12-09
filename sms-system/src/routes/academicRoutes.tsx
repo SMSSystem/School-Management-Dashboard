@@ -22,6 +22,7 @@ import {
   ExamBuilderPage,
   ExamPreviewPage,
   ExamTakePage,
+  ExamReviewPage,
   ExamResultsPage,
   ExamPaperPage,
   AssignmentListPage,
@@ -132,6 +133,17 @@ export function academicRoutes(role: Role | null) {
         element={
           role === "student" ? (
             <ExamTakePage />
+          ) : (
+            <Navigate to="/dashboard" replace />
+          )
+        }
+      />
+      {/* A student's review of their own paper (EXAM_PAPER_REVIEW_SPEC.md §8.4); never a parent (R2). */}
+      <Route
+        path="/dashboard/list/exams/:examId/review"
+        element={
+          role === "student" ? (
+            <ExamReviewPage />
           ) : (
             <Navigate to="/dashboard" replace />
           )

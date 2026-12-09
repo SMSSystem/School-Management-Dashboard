@@ -14,6 +14,7 @@ import {
 } from "@/lib/examStudentRows";
 import { PAGE_SIZE } from "@/lib/utils";
 import SubjectFilterBar from "@/components/SubjectFilterBar";
+import ExamReviewLink from "@/components/exam/ExamReviewLink";
 import { useSubjectFilter } from "@/hooks/useSubjectFilter";
 
 const CHIP_CLS: Record<string, string> = {
@@ -174,7 +175,10 @@ export default function StudentExamList({
         {row.exam.duration ? `${row.exam.duration} min` : "—"}
       </td>
       <td>{chip(row)}</td>
-      <td>{resultText(row)}</td>
+      <td>
+        {resultText(row)}
+        <ExamReviewLink examId={row.exam.id} title={row.title} review={row.review} />
+      </td>
       <td>{button(row)}</td>
     </tr>
   );
@@ -198,6 +202,7 @@ export default function StudentExamList({
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
           {chip(row)}
           <span>{resultText(row) !== "—" ? resultText(row) : ""}</span>
+          <ExamReviewLink examId={row.exam.id} title={row.title} review={row.review} touch />
         </div>
         {button(row, true)}
       </div>
