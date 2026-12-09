@@ -46,4 +46,19 @@ describe('extraTimePlan', () => {
     expect(plan.ok && plan.attempt && plan.attempt.deadlineAtMs - T).toBe(119 * MIN);
     expect(plan.ok && plan.attempt && plan.attempt.deadlineAtMs > T).toBe(true);
   });
+
+  it('never lets a running attempt end more than 120 minutes after the exam closes (D8)', () => {
+    const closesAtMs = T;
+    const attempt = { status: 'in_progress' as const, deadlineAtMs: T + 100 * MIN, extraMinutes: 0 };
+    expect(extraTimePlan({ extraMinutes: 20, attempt, closesAtMs })).toEqual({
+      ok: true,
+      extraMinutes: 20,
+      attempt: { deadlineAtMs: T + 120 * MIN, extraMinutes: 20 },
+    });
+    const refused = extraTimePlan({ extraMinutes: 21, attempt, closesAtMs });
+    expect(refused.ok).toBe(false);
+    expect(!refused.ok && refused.error).toContain('more than 120 minutes after the exam closes');
+    // Not yet sitting: only the accommodation is written, so no ceiling applies.
+    expect(extraTimePlan({ extraMinutes: 120, attempt: null, closesAtMs }).ok).toBe(true);
+  });
 });

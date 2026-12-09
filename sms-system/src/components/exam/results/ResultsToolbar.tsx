@@ -2,11 +2,14 @@ import { Download, FileDown } from "lucide-react";
 import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import BuilderMoreMenu, { type MoreMenuItem } from "@/components/exam/builder/BuilderMoreMenu";
 import { PRIMARY_BUTTON_CLS, SECONDARY_BUTTON_CLS } from "@/components/exam/builder/builderStyles";
+import TurnOnReviewButton from "./TurnOnReviewButton";
+import { turnOnReviewMenu } from "./turnOnReviewMenu";
 
 // The actions above the table (EXAMS_FEATURE_SPEC.md §4.7): Grade now (with the reason when it is off), Release (only when
 // the exam releases on the teacher's press and something is waiting), Export CSV (everyone, a spectator too), Download all
 // papers (PDF) (staff who manage the exam only; EXAM_PAPER_REVIEW_SPEC.md §8.2), Finalize, and the question-difficulty
-// button. A spectator is given no way to change anything. On a phone Grade now and Release stay in
+// button, and Turn on review for an exam from before the student review (EXAM_PAPER_REVIEW_SPEC.md §8.3). A spectator is
+// given no way to change anything. On a phone Grade now and Release stay in
 // view at 44 px and the rest (Export CSV, the papers PDF, the difficulty button, Refresh and Finalize) sit behind a More menu.
 /** Download all papers (PDF) on a computer: off, with the reason as its title, when the exam kept no papers. */
 function PapersPdfButton({ disabledReason, busy, onClick }: { disabledReason: string | null; busy: boolean; onClick: () => void }) {
@@ -34,6 +37,8 @@ export default function ResultsToolbar({
   onRefresh,
   papersPdf,
   onDownloadPapers,
+  review,
+  onTurnOnReview,
 }: {
   canChange: boolean;
   busy: boolean;
@@ -52,7 +57,11 @@ export default function ResultsToolbar({
   /** Download all papers (PDF): disabled with the reason when there can be none. Only for staff who manage the exam. */
   papersPdf: { disabledReason: string | null };
   onDownloadPapers: () => void;
+  /** Turn on review: shown while the exam has review off, disabled with the reason when it kept no papers. */
+  review: { shown: boolean; disabledReason: string | null };
+  onTurnOnReview: () => void;
 }) {
+  const shownReview = { ...review, shown: canChange && review.shown };
   const phone = useMediaQuery(MOBILE_QUERY);
   const touch = phone ? " min-h-11" : "";
   const menu: MoreMenuItem[] = [
@@ -68,6 +77,7 @@ export default function ResultsToolbar({
           },
         ]
       : []),
+    ...turnOnReviewMenu(shownReview, busy, onTurnOnReview),
     ...(!difficultyShown ? [{ label: "Show question difficulty", onClick: onDifficulty, disabled: busy }] : []),
     { label: "Refresh", onClick: onRefresh, disabled: busy },
     ...(canChange && !finalized
@@ -101,6 +111,7 @@ export default function ResultsToolbar({
             <Download className="h-4 w-4" aria-hidden="true" /> Export CSV
           </button>
           {canChange && <PapersPdfButton disabledReason={papersPdf.disabledReason} busy={busy} onClick={onDownloadPapers} />}
+          {shownReview.shown && <TurnOnReviewButton disabledReason={review.disabledReason} busy={busy} onClick={onTurnOnReview} />}
           {!difficultyShown && (
             <button type="button" onClick={onDifficulty} disabled={busy} className={SECONDARY_BUTTON_CLS}>
               Show question difficulty

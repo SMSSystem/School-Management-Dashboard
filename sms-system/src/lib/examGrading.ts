@@ -24,7 +24,7 @@ import {
   examExtraTimeDetail,
   examFinalizeDetail,
   examGradeDetail,
-  examReleaseDetail,
+  examReleaseDetail, examReviewOnDetail
 } from './teacherAudit';
 import type { ExamQuestionStat } from '@/types/exams';
 
@@ -315,6 +315,7 @@ export async function addExtraTime(c: GradingContext, p: { studentId: string; st
   const plan = extraTimePlan({
     extraMinutes: p.extraMinutes,
     attempt: attempt ? { status: attempt.status, deadlineAtMs: attempt.deadlineAtMs, extraMinutes: attempt.extraMinutes } : null,
+    closesAtMs: c.exam.closesAt?.toMillis(),
   });
   if (!plan.ok) throw new Error(plan.error);
   const batch = writeBatch(db);
@@ -330,6 +331,19 @@ export async function addExtraTime(c: GradingContext, p: { studentId: string; st
     });
   }
   addAudit(batch, c, 'exam_edit', examExtraTimeDetail({ ...names(c), studentName: p.studentName, extraMinutes: plan.extraMinutes }));
+  await batch.commit();
+}
+
+// ── Review ──────────────────────────────────────────────────────────────────
+
+/**
+ * Turns on the student review of an exam from before the review (EXAM_PAPER_REVIEW_SPEC.md R14): the exam's `review` and
+ * an `exam_edit` entry in one batch. The rules allow it only from off to on, and after Finalize only when papers were kept.
+ */
+export async function turnOnReview(c: GradingContext): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(examRef(c), { review: true });
+  addAudit(batch, c, 'exam_edit', examReviewOnDetail(names(c)));
   await batch.commit();
 }
 

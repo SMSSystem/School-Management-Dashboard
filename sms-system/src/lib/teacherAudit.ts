@@ -326,6 +326,15 @@ export function examExtraTimeDetail(p: {
   );
 }
 
+// Turning on the student review of an older exam (EXAM_PAPER_REVIEW_SPEC.md §8.3), an `exam_edit` entry.
+export function examReviewOnDetail(p: {
+  title: string;
+  className?: string;
+  subjectName?: string;
+}): string {
+  return `Turned on paper review for students in ${onlineExamFor(p)}`.slice(0, 300);
+}
+
 // The `exam_paper_download` entry (EXAM_PAPER_REVIEW_SPEC.md R27): one student's paper by name, or the class by count.
 // Never a score or an answer.
 export function examPaperDownloadDetail(p: {

@@ -3,7 +3,9 @@ import { EXAM_LIMITS } from '@/types/exams';
 // Extra time for one student (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §5.6, §4.7): a teacher gives a student
 // more minutes, which applies when their attempt starts, and — if they are already sitting — lengthens their running
 // attempt's deadline. The rules let staff move a running attempt's `deadlineAt` forward by up to 120 minutes and raise
-// its `extraMinutes` (never lower it, never above 120). Pure and Firebase-free; times are milliseconds.
+// its `extraMinutes` (never lower it, never above 120), and never past the exam's close plus 120 minutes, so a student's
+// review (EXAM_PAPER_REVIEW_SPEC.md §6, D8) can't open while they are still sitting. Pure and Firebase-free; times are
+// milliseconds.
 
 const MINUTE_MS = 60_000;
 
@@ -22,6 +24,8 @@ export function extraTimePlan(input: {
   extraMinutes: number;
   /** The student's attempt, when there is one. */
   attempt: { status: 'in_progress' | 'submitted'; deadlineAtMs: number; extraMinutes: number } | null;
+  /** The exam's closing time; a running attempt may not end later than this plus the longest extra time. */
+  closesAtMs?: number;
 }): ExtraTimePlan {
   const extra = input.extraMinutes;
   if (!Number.isInteger(extra) || extra < 1 || extra > EXAM_LIMITS.maxExtraMinutes) {
@@ -33,9 +37,13 @@ export function extraTimePlan(input: {
     return { ok: false, error: 'This student has already started with more extra time; it cannot be reduced now.' };
   }
   if (extra === attempt.extraMinutes) return { ok: true, extraMinutes: extra, attempt: null };
-  return {
-    ok: true,
-    extraMinutes: extra,
-    attempt: { deadlineAtMs: attempt.deadlineAtMs + (extra - attempt.extraMinutes) * MINUTE_MS, extraMinutes: extra },
-  };
+  const deadlineAtMs = attempt.deadlineAtMs + (extra - attempt.extraMinutes) * MINUTE_MS;
+  const latestMs = input.closesAtMs === undefined ? undefined : input.closesAtMs + EXAM_LIMITS.maxExtraMinutes * MINUTE_MS;
+  if (latestMs !== undefined && deadlineAtMs > latestMs) {
+    return {
+      ok: false,
+      error: `This would let the student sit more than ${EXAM_LIMITS.maxExtraMinutes} minutes after the exam closes. Give fewer extra minutes.`,
+    };
+  }
+  return { ok: true, extraMinutes: extra, attempt: { deadlineAtMs, extraMinutes: extra } };
 }
