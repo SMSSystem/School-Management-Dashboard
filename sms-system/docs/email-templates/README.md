@@ -47,11 +47,11 @@ One template serves both messages. The wording that differs travels in variables
 | `reply_to` | EmailJS "Reply-To" setting only | the institution's reply address, or empty | same |
 | `subject` | heading, and the EmailJS "Subject" setting | `Your <portal> password change link is on its way` | `Your <portal> password was changed` |
 | `intro` | first paragraph | who approved it, for which address, and that nothing has changed yet | which account, and the date of the change |
-| `body_1` | second paragraph | that Firebase's own email (sender and subject named) brings the link, and that it expires in 1 hour | "If you did this, you don't need to do anything." |
+| `body_1` | second paragraph | that Firebase's own email (from School Portal, subject "Change your School Portal password") brings the link, and that it expires in 1 hour | "If you did this, you don't need to do anything." |
 | `body_2` | amber box | "If you didn't ask to change your password, you don't need to do anything…" | who to contact if it was not them |
 | `button_url` | button ("Go to sign in", fixed in the HTML) and plain link | `<app URL>/login/<institution id>` | same |
 
-Neither email contains the change link (the browser never sees it) or a password. The contact block is the operator's, as in the first template. EmailJS settings: **To Email** `{{to_email}}`, **From name** `GENR8-3D`, **Reply-To** `{{reply_to}}`, **Subject** `{{subject}}`, activity logging off if offered.
+Neither email contains the change link (the browser never sees it) or a password. The contact block is the operator's, as in the first template. EmailJS settings: **To Email** `{{to_email}}`, **From name** `GENR8-3D`, **Reply-To** `{{reply_to}}`, **Subject** `{{subject}}`, activity logging off if offered. These settings are not part of the HTML, so pasting the file does not set them. A template made from EmailJS's own "Password Reset" sample has **To Email** `{{email}}`, which the app never sends: every heads-up and notice then fails with "code 422" (EmailJS logs "The recipients address is empty" in the browser console). GENR8-3D's template had this until 2026-12-09.
 
 To set it up: run `npm run check:email-template`, create a new template in EmailJS, paste `password-change-email.html` into its HTML source, set the fields above, **Save**, and "Test it" with sample values for every variable in the table. Then add its id as `changeTemplateId`.
 

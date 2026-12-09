@@ -1352,7 +1352,7 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 
 ---
 
-### 90. Forgot password: built except tours; Firebase's email template is locked (PRs B to C3a)
+### 90. Forgot password: built except tours (PRs B to C3b)
 
 **Files:** `src/scenes/(auth)/forgot-password/`, `src/scenes/(auth)/password-change-link/`, `src/scenes/(dashboard)/admin/password-requests/`, `src/components/ForgotPasswordLink.tsx`, `src/components/ForgotPasswordToggle.tsx`, `src/components/PasswordRequestsCard.tsx`, `src/lib/passwordRequests.ts`, `src/lib/passwordRequestActions.ts`, `src/lib/forgotPasswordSwitch.ts`, `src/lib/passwordChangeActivity.ts`, `src/hooks/useOpenPasswordRequests.ts`, `src/components/PasswordRequestBadge.tsx`, `scripts/cleanup-password-requests.mjs`, `firestore.rules` (`password_requests`, `registration_directory`, `activity_log`).
 
@@ -1365,7 +1365,14 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - While a school's switch is open, the Students, Teachers, Parents and Spectators lists show **"Password change requested"** or **"Change link sent"** under a person's name (admins and spectators; not the super admin), linking to the page. One query per school, cached 5 minutes.
   - After a change through the link, the person's next sign-in writes **"Changed password"** to My activity, once, and stamps `activityLoggedAt` on the request. This costs every school sign-in two reads (the request, and the user document the rules check), once per browser tab; see `docs/firebase/MISCELLANEOUS_INFO.md`.
   - `scripts/cleanup-password-requests.mjs` deletes expired requests for schools whose administrators rarely open the page (dry run by default; counts only).
-- **Firebase's email template is locked for this project.** Since 2026-12-05 the console refuses every template edit ("Email template updates are currently unavailable", `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`), so the action URL still points to Firebase's own page. People who follow the link change their password there, so their request never reaches `changed`: no **Send notice**, and no "Changed password" entry, in production. The new password works. A Firebase Support case went in on 2026-12-05. **Keep the switch closed** until this is settled. PR C3b will work around it or adopt Firebase's page, depending on the answer and a live test of `handleCodeInApp`. The heads-up names the subject of Firebase's default email ("Reset your password") until the template can be reworded.
+- **Firebase's email template (set by Firebase Support).** The console refused every template edit on this project from 2026-12-05 (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, a platform restriction). On 2026-12-09 Firebase Support set the Password reset template for us:
+  - subject "Change your School Portal password", the change wording, and the action URL `https://sms.academy.genr83d.com/password/change`;
+  - the owner then set the sender name "School Portal" in the console. A console save of only the sender name or reply-to keeps Support's settings; any other wording or action URL change goes through Support again;
+  - the link now opens `/password/change`, so requests reach `changed`, **Send notice** works and "Changed password" appears in My activity. A live test at GENR8-3D on 2026-12-09 (PR C3b) went through every step: the request, approval, Firebase's email and link, the change, `changed`, the heads-up, Send notice and the My activity entry;
+  - the request is marked `changed` only when the link carries the school's id in its `continueUrl`, which the app adds only when `VITE_APP_URL` is set. Production sets it; a local or preview build without it sends links that change the password but leave the request on Link sent;
+  - a browser holding a saved copy of an app version older than `/password/change` (v2.77.0) can land on `/login` the first time the link is clicked; the saved copy updates in the background, and a second click opens the page;
+  - the heads-up email and the request page name that sender and subject (`CHANGE_LINK_SENDER_NAME` and `CHANGE_LINK_SUBJECT` in `src/lib/passwordRequests.ts`); change them only after Support changes the template ("Scholarch Portal" at the landing launch);
+  - the action URL is shared by every Firebase Auth email. The app sends no verification or email-change emails, and `/password/change` refuses any mode but a password change; if those emails are ever added, the page must route their modes.
 - **The approval is a process check, not a lock.**
   - Firebase's password-reset email can be asked for by anyone through Firebase's public API, without our page.
   - What protects an account is that the link only ever goes to the account's own mailbox.
@@ -1380,9 +1387,9 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
   - no repeat while a request is open, or within an hour of when a closed one closed.
 
   App Check enforcement is needed before a second institution opens the switch.
-- **Still to come:** the workaround for the locked template (PR C3b), then tours and guides, including the People-list badge's tour step (PR D).
+- **Still to come:** tours and guides, including the People-list badge's tour step (PR D). Each school's switch stays closed until its owner opens it.
 
-**Deploy:** `firebase deploy --only firestore:rules,firestore:indexes` before the app. The password-reset action URL in the Firebase console must point to `<live app>/password/change`. **Not done:** the template lock above stopped it (it was wrongly recorded here as done with PR B).
+**Deploy:** `firebase deploy --only firestore:rules,firestore:indexes` before the app. The password-reset action URL in the Firebase console points to `<live app>/password/change` (set by Firebase Support on 2026-12-09).
 
 ---
 

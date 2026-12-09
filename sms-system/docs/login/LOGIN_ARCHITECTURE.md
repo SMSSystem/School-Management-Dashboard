@@ -97,11 +97,12 @@
      open, and the first sign-in after a change through the link writes
      "Changed password" to My activity (D18; two reads per sign-in per
      tab, see `docs/firebase/MISCELLANEOUS_INFO.md`).
-   - **The action URL is not set yet.** Firebase has locked this
-     project's email templates (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`,
-     since 2026-12-05), so the link still opens Firebase's own page and
-     `/password/change` is reached only by links the app or tests build
-     themselves. Requests then stay `approved`. See ISSUES_AND_GAPS #90.
+   - **From 2026-12-09** Firebase's email (sender "School Portal",
+     subject "Change your School Portal password") opens
+     `/password/change`: Firebase Support set the template and the
+     action URL after the console locked template edits for this
+     project. Requests now reach `changed`. Further wording changes go
+     through Support. See ISSUES_AND_GAPS #90.
 
 ---
 
