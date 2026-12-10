@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.87.0 · **Last updated:** 2026-12-09
+**Current version:** v2.88.0 · **Last updated:** 2026-12-10
 
 ## Unreleased
 
@@ -10,8 +10,35 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.87.0"></a>
+<a id="v2.88.0"></a>
 <details open>
+<summary><strong>v2.88.0</strong> · 2026-12-10 · Holiday Manager and Public Holiday Refresh</summary>
+
+**Added**
+
+- The Academic Calendar's **Holidays and days off** list shows every holiday and closure by date, with filters, and lets administrators edit a day, turn it off or on, delete a day they added, and add a public holiday from the Gazette.
+- **Refresh public holidays** adds any holiday missing from the year, such as the Monday a weekend holiday moves to (Mon 24 May 2027 for Labour Day), and turns off the old weekend entry. Schools set up earlier see a notice until they use it.
+- The automatic next-year draft now comes with its terms and public holidays, and the confirmation page lists them with that year's Easter dates.
+
+**Fixed**
+
+- Setting up a year saves the year, terms, holidays and closures together, so a dropped connection can't leave half a calendar.
+- A holiday unticked in a draft year is kept as turned off instead of being lost, and a closure range can no longer end before it starts.
+- A draft year's terms no longer show as the current term before the year is activated, and activating a year marks the previous year's terms completed.
+
+**Security**
+
+- The rules now check every holiday and closure an administrator saves, and a public holiday from the law can be turned off but not deleted.
+
+**Deploy notes**
+
+- Before merging, run `node scripts/non-school-days-report.mjs --key=<path> --read` (read-only) and fix any document it lists, then `firebase deploy --only firestore:rules`.
+- Send the mobile developer the note on turned-off holidays (`isActive: false`).
+
+</details>
+
+<a id="v2.87.0"></a>
+<details>
 <summary><strong>v2.87.0</strong> · 2026-12-09 · Password Requests Tours and Guide</summary>
 
 **Added**
