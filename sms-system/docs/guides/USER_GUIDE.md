@@ -370,6 +370,8 @@ The Academic Calendar sets up your school's academic year structure, including t
 6. **Refresh public holidays** adds any public holiday missing from the year, such as the Monday a weekend holiday moves to, and turns off the old weekend entry it replaces. It reports what it changed, and never deletes anything or changes a holiday you edited. Schools set up before this change see a notice until they press it.
 7. When a year ends, the next year is drafted for you with its terms and public holidays. Check the terms and the Easter dates on the confirmation page, then **Confirm and Activate**, or **Edit details first**.
 8. In the wizard's **Public Holidays** step, tick each holiday the school takes and untick the rest. **Add a holiday** adds one the Minister appoints in the Gazette.
+9. Making a day a holiday when registers were already taken that day asks first. The registers are kept but stop counting.
+10. A change inside a term that already has attendance shows a notice: the term's attendance percentages now count different days. Rebuild them in **Rebuild Summaries**, or press **Dismiss**. Every admin sees the notice until one of you does either.
 
 **Schools on time blocks (Custom Calendar):** creating a time block lists the public holidays inside its dates, to tick or untick the same way. Each block has a **Days off** button that opens the same list for that block, with Add a day off, Edit, Turn off and Refresh public holidays. Blocks created before this change have no holidays until you press **Refresh public holidays** in their Days off.
 
@@ -664,6 +666,8 @@ If attendance summary data is out of sync (e.g., after bulk edits), use this too
 
 > Run this tool if the Attendance Summary Register or report card attendance figures appear incorrect.
 
+The page lists the terms a holiday change touched since the last rebuild. A finished rebuild clears them, and the notice on the Academic Calendar page with them.
+
 #### Backfill Student Classes
 
 This utility links existing student accounts to their correct classes based on stored class assignments. Use it if students were created before their class records existed.
@@ -692,10 +696,10 @@ Each entry shows what was done, the event type, who did it, who or what it was d
 | Edit a student, teacher or parent                                                                   | Profile edited: names the _fields_ changed ("Updated phone, class for Jane Doe"). Nothing is recorded if nothing changed.                           |
 | Deactivate or reactivate an account, clear a sign-in session, change a photo, decide a registration | Account deactivated / reactivated, sign-in session cleared, photo changed, registration status changed                                              |
 | Send an administrator a password reset email (super admin)                                          | Password reset sent                                                                                                                                 |
-| Approve a password request (or resend its link) | Password change link sent |
-| Reject a password request | Password change request rejected |
-| Open or close password requests | Password requests opened / closed |
-| Email the heads-up or the "was this you?" notice | Password change heads-up emailed / Password changed notice emailed (also under **Emails sent**) |
+| Approve a password request (or resend its link)                                                     | Password change link sent                                                                                                                           |
+| Reject a password request                                                                           | Password change request rejected                                                                                                                    |
+| Open or close password requests                                                                     | Password requests opened / closed                                                                                                                   |
+| Email the heads-up or the "was this you?" notice                                                    | Password change heads-up emailed / Password changed notice emailed (also under **Emails sent**)                                                     |
 | Grant or revoke schedule-generation access                                                          | Permission changed                                                                                                                                  |
 | Save an attendance register                                                                         | Attendance saved: class, date and how many students were recorded. A General Attendance **Save All** records one entry listing the registers saved. |
 | Save the gradebook, delete a gradebook column, or add or edit a result                              | Results saved                                                                                                                                       |
