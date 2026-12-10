@@ -73,23 +73,42 @@ async function fetchTermsForYearIds(institutionId: string, yearIds: string[]): P
   return read.value;
 }
 
-// Covers both existing query shapes with one helper: academic-mode passes
-// `academicYearId` (matches the original single-year-filtered listener);
-// custom-mode omits it (matches the original isActive-only listener, which
-// deliberately reads active non-school-days across every currently-active
-// year at once — nonSchoolDaysByTermId's own useMemo does the per-block
-// split client-side, same as it already does today).
+// Academic mode: the active year's active non-school days.
 async function fetchNonSchoolDays(
   institutionId: string,
-  academicYearId?: string,
+  academicYearId: string,
 ): Promise<(NonSchoolDayDocument & { id: string })[]> {
-  const constraints = academicYearId
-    ? [where('academicYearId', '==', academicYearId), where('isActive', '==', true)]
-    : [where('isActive', '==', true)];
   return docsThrough(
-    `nonSchoolDays:${institutionId}:${academicYearId ?? 'active-blocks'}`,
-    query(institutionCollection(institutionId, 'nonSchoolDays'), ...constraints),
+    `nonSchoolDays:${institutionId}:${academicYearId}`,
+    query(
+      institutionCollection(institutionId, 'nonSchoolDays'),
+      where('academicYearId', '==', academicYearId),
+      where('isActive', '==', true),
+    ),
   );
+}
+
+// Custom mode (PUBLIC_HOLIDAYS_SPEC.md section 5, "Reads"): only the active time blocks' days, in `in` chunks like the
+// terms above, so the read no longer grows with every block that has ended. `isActive` is checked here rather than in
+// the query, so `in` stays the only filter and no composite index is needed; the extra reads are the few turned-off
+// holidays. nonSchoolDaysByTermId below splits them per block.
+async function fetchNonSchoolDaysForYearIds(
+  institutionId: string,
+  yearIds: string[],
+): Promise<(NonSchoolDayDocument & { id: string })[]> {
+  if (yearIds.length === 0) return [];
+  const read = await readThrough(`nonSchoolDays:${institutionId}:blocks:${yearIds.join(',')}`, async () => {
+    const results = await Promise.all(
+      chunk(yearIds, FIRESTORE_IN_LIMIT).map((ids) =>
+        getDocs(query(institutionCollection(institutionId, 'nonSchoolDays'), where('academicYearId', 'in', ids))),
+      ),
+    );
+    return {
+      value: results.flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...(d.data() as NonSchoolDayDocument) }))),
+      fromCache: results.some((snap) => snap.metadata.fromCache),
+    };
+  });
+  return read.value.filter((n) => n.isActive === true);
 }
 
 // Stable empty-array fallbacks — a bare `?? []` would hand out a fresh
@@ -173,13 +192,17 @@ export function useInstitutionAcademicCalendar() {
     enabled: customTermsEnabled,
   });
 
-  // One shared query for both modes — fetchNonSchoolDays() already branches
-  // internally on whether an academicYearId is passed (§3.1: combined key,
-  // one query object, not two).
-  const nonSchoolDaysEnabled = enabledBase && (isCustomMode || !!activeYear);
+  // One query object for both modes (§3.1); custom mode's key carries the active block ids, as its terms' key does, so a
+  // new or ended block reads again. Every save invalidates the ['nonSchoolDays', institutionId] prefix.
+  const nonSchoolDaysEnabled = enabledBase && (isCustomMode ? activeYearIds.length > 0 : !!activeYear);
   const nonSchoolDaysQuery = useQuery({
-    queryKey: ['nonSchoolDays', institutionId ?? '', isCustomMode ? 'active-blocks' : activeYear?.id ?? ''],
-    queryFn: () => fetchNonSchoolDays(institutionId as string, isCustomMode ? undefined : activeYear!.id),
+    queryKey: isCustomMode
+      ? ['nonSchoolDays', institutionId ?? '', 'active-blocks', activeYearIds.join(',')]
+      : ['nonSchoolDays', institutionId ?? '', activeYear?.id ?? ''],
+    queryFn: () =>
+      isCustomMode
+        ? fetchNonSchoolDaysForYearIds(institutionId as string, activeYearIds)
+        : fetchNonSchoolDays(institutionId as string, activeYear!.id),
     staleTime: REFERENCE_STALE_MS,
     enabled: nonSchoolDaysEnabled,
   });
