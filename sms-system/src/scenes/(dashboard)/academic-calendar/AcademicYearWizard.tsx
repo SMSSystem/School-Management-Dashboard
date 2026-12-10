@@ -11,11 +11,11 @@ import {
   validateTerms,
   validateYearDates,
   type CustomNSD,
-  type WizardHoliday,
   type WizardTerm,
 } from '@/lib/academicCalendarLogic';
 import { Spinner } from './CalendarFields';
 import { YearDatesStep, TermsStep, SchoolWeekStep, HolidaysStep, ClosuresStep, ReviewStep } from './WizardSteps';
+import { useHolidayReview } from './useHolidayReview';
 
 export function AcademicYearWizard({
   draftYear,
@@ -45,8 +45,8 @@ export function AcademicYearWizard({
   const [schoolWeekDays, setSchoolWeekDays] = useState<number[]>(draftYear?.schoolWeekDays ?? [1, 2, 3, 4, 5]);
 
   // Step 4: public holidays
-  const [holidays, setHolidays] = useState<WizardHoliday[]>([]);
-  const [editingHolidayId, setEditingHolidayId] = useState<number | null>(null);
+  const review = useHolidayReview();
+  const holidays = review.holidays;
   const holidaysRangeRef = useRef<string | null>(null);
 
   // Step 5: custom non-school days
@@ -78,7 +78,7 @@ export function AcademicYearWizard({
         }
 
         if (loadedHolidays.length > 0) {
-          setHolidays(loadedHolidays);
+          review.reset(loadedHolidays);
           holidaysRangeRef.current = rangeKey;
         }
 
@@ -152,30 +152,10 @@ export function AcademicYearWizard({
     // date range: keep them (preserves any date override from Item 12.1 and
     // which ones were already reviewed). Otherwise generate fresh, as always.
     if (!draftYear || holidaysRangeRef.current !== rangeKey) {
-      setHolidays(initialHolidaysFor(yearStart, yearEnd));
-      setEditingHolidayId(null);
+      review.reset(initialHolidaysFor(yearStart, yearEnd));
       holidaysRangeRef.current = rangeKey;
     }
     setStep(4);
-  }
-
-  function toggleHoliday(id: number) {
-    setHolidays((prev) =>
-      prev.map((h) =>
-        h.id === id ? { ...h, confirmed: !h.confirmed, interacted: true } : h
-      )
-    );
-  }
-
-  // Manual date override (DEV_NOTES Item 12.1) — one-off, this draft only; does
-  // not affect `interacted`, which is a separate observed/not-observed decision.
-  function editHolidayDate(id: number, isoDate: string) {
-    setHolidays((prev) =>
-      prev.map((h) =>
-        // A date set by hand is no longer the weekend rule's, so the statutory-date line goes.
-        h.id === id ? { ...h, isoDate, statutoryDate: undefined } : h
-      )
-    );
   }
 
   // ── Step 4 → Step 5: all holidays must be interacted with
@@ -314,11 +294,7 @@ export function AcademicYearWizard({
       {/* ── Step 4 ── */}
       {step === 4 && (
         <HolidaysStep
-          holidays={holidays}
-          toggleHoliday={toggleHoliday}
-          editingHolidayId={editingHolidayId}
-          setEditingHolidayId={setEditingHolidayId}
-          editHolidayDate={editHolidayDate}
+          review={review}
           yearStart={yearStart}
           yearEnd={yearEnd}
           setStep={setStep}

@@ -1,8 +1,17 @@
 import { useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { createTimeBlock } from '@/lib/academicCalendarSave';
-import { ALL_WEEK_DAYS, addDuration, formatDate, validateTimeBlock, type DurationUnit } from '@/lib/academicCalendarLogic';
+import {
+  ALL_WEEK_DAYS,
+  addDuration,
+  formatDate,
+  validateHolidaysReviewed,
+  validateTimeBlock,
+  type DurationUnit,
+} from '@/lib/academicCalendarLogic';
 import { DateInput, Label, StepCard, TextInput } from './CalendarFields';
+import { BlockHolidays } from './HolidayReviewList';
+import { useBlockHolidayReview } from './useHolidayReview';
 
 // ─── Custom Time Block Wizard (CUSTOM_CALENDAR_MODE_SPEC.md §2, §4) ───────────
 //
@@ -11,11 +20,11 @@ import { DateInput, Label, StepCard, TextInput } from './CalendarFields';
 // screen. Per §2, a "Time Block" is still, under the hood, exactly one
 // AcademicYearDocument with exactly one child TermDocument (termNumber: 1) —
 // both sharing the admin's one typed name, since custom-mode admins never
-// see "Academic Year" as a separate concept from "Term." Public holidays
-// (Jamaica-specific) and custom non-school days are deliberately not asked
-// here — they can be added afterward via AcademicCalendarManagementView,
-// which already supports it post-activation, so nothing is lost by
-// deferring rather than replicating those steps in a shortened form.
+// see "Academic Year" as a separate concept from "Term." The public holidays
+// inside the block's dates are listed for review, as in the year wizard
+// (PUBLIC_HOLIDAYS_SPEC.md H3), and saved in the block's own batch; closures
+// and later changes are made from the block's Days off dialog
+// (CustomTimeBlocksSummaryView).
 //
 // Scope note: this wizard is only wired in at the "no active year, no
 // draft" first-time-setup entry point (AcademicCalendarPage, below) — a
@@ -42,6 +51,7 @@ export function CustomTimeBlockWizard({ onDone }: { onDone: () => void }) {
       : startDate && parsedDurationCount > 0
       ? addDuration(startDate, parsedDurationCount, durationUnit)
       : '';
+  const { review, ready } = useBlockHolidayReview(startDate, effectiveEndDate);
 
   async function confirm() {
     if (!user || !institutionId) return;
@@ -53,12 +63,21 @@ export function CustomTimeBlockWizard({ onDone }: { onDone: () => void }) {
       effectiveEndDate,
       schoolWeekDays,
     });
-    if (invalid) { setError(invalid); return; }
+    const notReviewed = invalid ?? validateHolidaysReviewed(review.holidays);
+    if (notReviewed) { setError(notReviewed); return; }
 
     setSubmitting(true);
     setError(null);
     try {
-      await createTimeBlock({ institutionId, uid: user.uid, name, startDate, endDate: effectiveEndDate, schoolWeekDays });
+      await createTimeBlock({
+        institutionId,
+        uid: user.uid,
+        name,
+        startDate,
+        endDate: effectiveEndDate,
+        schoolWeekDays,
+        holidays: review.holidays,
+      });
       onDone();
     } catch {
       setError('Failed to save. Check your connection and try again.');
@@ -71,7 +90,8 @@ export function CustomTimeBlockWizard({ onDone }: { onDone: () => void }) {
       <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">New Time Block</h1>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
         A time block is one independently-scheduled programme — e.g. a 10-week evening course.
-        You can add public holidays or other non-school days later from the management view.
+        The public holidays inside its dates are listed below to review. You can change them, and add closures, later
+        from the block's Days off.
       </p>
 
       {error && (
@@ -188,6 +208,8 @@ export function CustomTimeBlockWizard({ onDone }: { onDone: () => void }) {
               ))}
             </div>
           </div>
+
+          <BlockHolidays review={review} ready={ready} startDate={startDate} endDate={effectiveEndDate} />
         </div>
 
         <button

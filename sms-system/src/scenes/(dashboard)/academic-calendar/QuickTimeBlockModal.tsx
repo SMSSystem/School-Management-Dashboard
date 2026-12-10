@@ -13,10 +13,13 @@ import {
   addDuration,
   deriveDuration,
   formatDate,
+  validateHolidaysReviewed,
   validateTimeBlock,
   type DurationUnit,
 } from '@/lib/academicCalendarLogic';
 import { DateInput, Label, SessionDayToggles, TextInput } from './CalendarFields';
+import { BlockHolidays } from './HolidayReviewList';
+import { useBlockHolidayReview } from './useHolidayReview';
 import { todayIso } from '@/lib/isoDate';
 
 // ─── Quick-create ("New Time Block" quick action, §8/§9) ──────────────────────
@@ -58,6 +61,7 @@ export function QuickTimeBlockModal({
   const parsedDurationCount = Number(durationCount);
   const effectiveEndDate =
     startDate && parsedDurationCount > 0 ? addDuration(startDate, parsedDurationCount, durationUnit) : '';
+  const { review, ready } = useBlockHolidayReview(startDate, effectiveEndDate);
 
   async function confirm() {
     if (!user) return;
@@ -69,12 +73,21 @@ export function QuickTimeBlockModal({
       effectiveEndDate,
       schoolWeekDays,
     });
-    if (invalid) { setError(invalid); return; }
+    const notReviewed = invalid ?? validateHolidaysReviewed(review.holidays);
+    if (notReviewed) { setError(notReviewed); return; }
 
     setSubmitting(true);
     setError(null);
     try {
-      await createTimeBlock({ institutionId, uid: user.uid, name, startDate, endDate: effectiveEndDate, schoolWeekDays });
+      await createTimeBlock({
+        institutionId,
+        uid: user.uid,
+        name,
+        startDate,
+        endDate: effectiveEndDate,
+        schoolWeekDays,
+        holidays: review.holidays,
+      });
       onDone();
     } catch {
       setError('Failed to save. Check your connection and try again.');
@@ -131,6 +144,7 @@ export function QuickTimeBlockModal({
             <p className="text-xs text-gray-600 dark:text-gray-400 -mt-1">Ends {formatDate(effectiveEndDate)}</p>
           )}
           <SessionDayToggles value={schoolWeekDays} onChange={setSchoolWeekDays} />
+          <BlockHolidays review={review} ready={ready} startDate={startDate} endDate={effectiveEndDate} />
         </div>
 
         <div className={DIALOG_ACTIONS_CLS}>

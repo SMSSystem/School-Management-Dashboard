@@ -90,6 +90,10 @@ export interface WizardHoliday {
   rule?: { statutoryDate: string; observedDate: string };
   /** An admin changed this holiday's date or name earlier (a draft read back with `editedByAdmin`). */
   edited?: boolean;
+  /** The stored doc a draft read back, for a day without a fixed id, so saving again writes it in place. */
+  docId?: string;
+  /** The last day of a public holiday stored as a range (a Gazette closure of several days); `isoDate` is the first. */
+  endDate?: string;
   interacted: boolean;
   confirmed: boolean;
 }
@@ -101,6 +105,8 @@ export interface CustomNSD {
   startDate: string;
   endDate: string;
   reason: string;
+  /** The stored doc a draft read back, so saving again writes it in place. */
+  docId?: string;
 }
 
 // ─── What the wizard starts from ──────────────────────────────────────────────
@@ -174,6 +180,38 @@ export function validateHolidaysReviewed(holidays: WizardHoliday[]): string | nu
   if (notInteracted.length > 0) {
     return `Please check or uncheck each holiday before proceeding. ${notInteracted.length} holiday(s) not reviewed.`;
   }
+  return null;
+}
+
+// ─── Changes to the holiday review list (HolidayReviewList.tsx) ──────────────
+
+/** Ticking or unticking a row also marks it reviewed. */
+export function toggleHolidayRow(rows: WizardHoliday[], id: number): WizardHoliday[] {
+  return rows.map((h) => (h.id === id ? { ...h, confirmed: !h.confirmed, interacted: true } : h));
+}
+
+/**
+ * A date set by hand (DEV_NOTES Item 12.1): a one-off for this year or block. It is no longer the weekend rule's date,
+ * so the statutory-date line goes; whether the day is taken stays a separate decision (`interacted`).
+ */
+export function setHolidayRowDate(rows: WizardHoliday[], id: number, isoDate: string): WizardHoliday[] {
+  return rows.map((h) => (h.id === id ? { ...h, isoDate, statutoryDate: undefined } : h));
+}
+
+/** A public holiday the Minister appointed in the Gazette, added by hand: ticked and reviewed, kept in date order. */
+export function addHolidayRow(rows: WizardHoliday[], name: string, isoDate: string): WizardHoliday[] {
+  const id = rows.reduce((max, h) => Math.max(max, h.id), -1) + 1;
+  const added: WizardHoliday = { id, name: name.trim(), isoDate, interacted: true, confirmed: true };
+  return [...rows, added].sort((a, b) => a.isoDate.localeCompare(b.isoDate) || a.id - b.id);
+}
+
+/** The Add a holiday row: a name of 1 to 100 characters (the rules' limit) and a date inside the year or block. */
+export function validateAddedHoliday(name: string, isoDate: string, minDate: string, maxDate: string): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return 'Enter the holiday\'s name.';
+  if (trimmed.length > 100) return 'The name can be at most 100 characters.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return 'Choose the holiday\'s date.';
+  if (isoDate < minDate || isoDate > maxDate) return 'The date must be inside these dates.';
   return null;
 }
 
