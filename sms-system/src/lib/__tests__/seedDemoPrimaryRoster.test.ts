@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  academicYearId,
   CLASSES,
   CONTENT_TERM,
   GRADEBOOK_COLUMNS,
@@ -98,7 +99,7 @@ describe('the calendar', () => {
   it("agrees with the app's own Jamaican public holidays, observed dates included, 2026 to 2034", () => {
     for (let year = 2026; year <= 2034; year++) {
       expect(jamaicanPublicHolidays(year)).toEqual(
-        publicHolidaysFor(year).map((h) => ({ key: h.key, name: h.name, date: h.observedDate })),
+        publicHolidaysFor(year).map((h) => ({ key: h.key, name: h.name, date: h.observedDate, statutoryDate: h.statutoryDate })),
       );
     }
   });
@@ -163,7 +164,10 @@ describe('the static documents', () => {
     const terms = [...byPath.entries()].filter(([p]) => p.includes('/terms/'));
     expect(terms.map(([, d]) => (d as { status: string }).status)).toEqual(['active', 'upcoming', 'upcoming']);
     const nsd = [...byPath.keys()].filter((p) => p.includes('/nonSchoolDays/'));
-    expect(nsd).toContain(`institutions/${ID}/nonSchoolDays/nsd_2026-10-19`);
+    // Under the fixed ids the app gives holidays from the rules (src/lib/publicHolidayDocs.ts).
+    const heroes = `institutions/${ID}/nonSchoolDays/ph_${academicYearId(ID)}_2026_heroes_day`;
+    expect(nsd).toContain(heroes);
+    expect(byPath.get(heroes)).toMatchObject({ holidayKey: 'heroes_day', date: '2026-10-19' });
   });
 
   it('writes 4 houses, 4 departments, 12 classes and one document per person', () => {
