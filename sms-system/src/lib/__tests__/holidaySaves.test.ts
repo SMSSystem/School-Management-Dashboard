@@ -22,9 +22,10 @@ vi.mock("firebase/firestore", async (importOriginal) => ({
   query: vi.fn((c: { name: string }) => c),
   serverTimestamp: vi.fn(() => "TS"),
   deleteField: vi.fn(() => "DELETE"),
-  doc: vi.fn((c: { name: string }, id?: string) => ({
-    path: `${c.name}/${id ?? `auto${++auto}`}`,
-  })),
+  doc: vi.fn((c: { name: string }, id?: string) => {
+    const docId = id ?? `auto${++auto}`;
+    return { id: docId, path: `${c.name}/${docId}` };
+  }),
   getDoc: vi.fn(async (ref: { path: string }) => ({
     exists: () => existing.has(ref.path),
   })),
@@ -72,6 +73,8 @@ const {
   saveDraftYear,
   createNextYearDraft,
   activateDraftYear,
+  fetchDraftYearDetails,
+  createTimeBlock,
 } = await import("../academicCalendarSave");
 const { refreshPublicHolidays, deleteNonSchoolDay, updateNonSchoolDay } =
   await import("../nonSchoolDaysSave");
@@ -357,5 +360,177 @@ describe("the manager", () => {
       reason: "Labour Day",
       editedByAdmin: true,
     });
+  });
+});
+
+describe("a draft read back and saved again (PR B2a)", () => {
+  const gazetteRange = {
+    id: "gazette1",
+    data: {
+      type: "range",
+      startDate: "2027-03-01",
+      endDate: "2027-03-03",
+      reason: "Day of Mourning",
+      source: "public_holiday",
+      isActive: true,
+    },
+  };
+  const offGazetteDay = {
+    id: "gazette2",
+    data: {
+      type: "single",
+      date: "2027-01-08",
+      reason: "Extra holiday",
+      source: "public_holiday",
+      isActive: false,
+    },
+  };
+  const closure = {
+    id: "closure1",
+    data: {
+      type: "single",
+      date: "2026-11-20",
+      reason: "Sports day",
+      source: "institution_specific",
+      isActive: true,
+    },
+  };
+
+  it("reads back Gazette ranges, turned-off Gazette days and closures with their doc ids", async () => {
+    stored.nonSchoolDays = [gazetteRange, offGazetteDay, closure];
+    const loaded = await fetchDraftYearDetails("inst1", "y9");
+    expect(loaded.holidays).toEqual([
+      expect.objectContaining({
+        docId: "gazette2",
+        isoDate: "2027-01-08",
+        confirmed: false,
+      }),
+      expect.objectContaining({
+        docId: "gazette1",
+        isoDate: "2027-03-01",
+        endDate: "2027-03-03",
+        confirmed: true,
+      }),
+    ]);
+    expect(loaded.customNSDs).toEqual([
+      expect.objectContaining({ docId: "closure1", reason: "Sports day" }),
+    ]);
+  });
+
+  it("writes each one back in place and deletes none of them", async () => {
+    stored.nonSchoolDays = [gazetteRange, offGazetteDay, closure];
+    const loaded = await fetchDraftYearDetails("inst1", "y9");
+    writes = [];
+    await saveDraftYear({
+      yearId: "y9",
+      institutionId: "inst1",
+      ...YEAR,
+      terms: defaultTermsFor(YEAR.yearStart),
+      holidays: loaded.holidays,
+      customNSDs: loaded.customNSDs,
+    });
+    expect(writes.filter((w) => w.op === "delete")).toEqual([]);
+    const at = (id: string) =>
+      writes.find((w) => w.path === `nonSchoolDays/${id}` && w.op === "set");
+    expect(at("gazette1")?.data).toMatchObject({
+      type: "range",
+      startDate: "2027-03-01",
+      endDate: "2027-03-03",
+      source: "public_holiday",
+      isActive: true,
+    });
+    expect(at("gazette1")?.data).not.toHaveProperty("date");
+    expect(at("gazette2")?.data).toMatchObject({
+      date: "2027-01-08",
+      isActive: false,
+    });
+    expect(at("closure1")?.data).toMatchObject({
+      source: "institution_specific",
+      date: "2026-11-20",
+    });
+  });
+
+  it("reads back a keyed doc with an odd id and writes it back with its key, so the rules accept the save", async () => {
+    stored.nonSchoolDays = [
+      {
+        id: "odd-id",
+        data: {
+          type: "single",
+          date: "2027-05-24",
+          reason: "National Labour Day",
+          source: "public_holiday",
+          isActive: true,
+          holidayKey: "labour_day",
+        },
+      },
+    ];
+    const loaded = await fetchDraftYearDetails("inst1", "y9");
+    expect(loaded.holidays[0]).toMatchObject({
+      docId: "odd-id",
+      storedKey: "labour_day",
+    });
+    writes = [];
+    await saveDraftYear({
+      yearId: "y9",
+      institutionId: "inst1",
+      ...YEAR,
+      terms: defaultTermsFor(YEAR.yearStart),
+      holidays: loaded.holidays,
+      customNSDs: [],
+    });
+    expect(
+      writes.find((w) => w.path === "nonSchoolDays/odd-id")?.data,
+    ).toMatchObject({ holidayKey: "labour_day", isActive: true });
+  });
+
+  it("still skips an unticked holiday that was never stored", async () => {
+    await saveDraftYear({
+      yearId: "y9",
+      institutionId: "inst1",
+      ...YEAR,
+      terms: defaultTermsFor(YEAR.yearStart),
+      holidays: [
+        {
+          id: 0,
+          name: "Extra holiday",
+          isoDate: "2027-01-08",
+          interacted: true,
+          confirmed: false,
+        },
+      ],
+      customNSDs: [],
+    });
+    expect(days()).toEqual([]);
+  });
+});
+
+describe("creating a time block (H3)", () => {
+  it("writes the block, its term and its reviewed holidays in one batch, at the block's fixed ids", async () => {
+    const rows = initialHolidaysFor("2027-03-01", "2027-06-30").map((h) => ({
+      ...h,
+      interacted: true,
+      confirmed: h.key !== "easter_monday",
+    }));
+    await createTimeBlock({
+      institutionId: "inst1",
+      uid: "u1",
+      name: "Evening course",
+      startDate: "2027-03-01",
+      endDate: "2027-06-30",
+      schoolWeekDays: [1, 3],
+      holidays: rows,
+    });
+    expect(commits).toBe(1);
+    const blockId = writes[0].path.split("/")[1];
+    expect(writes[0].path).toMatch(/^academicYears\//);
+    expect(days().map((w) => w.path)).toEqual(
+      expect.arrayContaining([
+        `nonSchoolDays/ph_${blockId}_2027_labour_day`,
+        `nonSchoolDays/ph_${blockId}_2027_good_friday`,
+      ]),
+    );
+    expect(
+      days().find((w) => w.path.endsWith("_easter_monday"))?.data,
+    ).toMatchObject({ isActive: false, academicYearId: blockId });
   });
 });

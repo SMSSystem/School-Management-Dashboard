@@ -1,10 +1,10 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { BackButton, WizardStepNav } from "./WizardStepNav";
-import { Pencil } from 'lucide-react';
 import type { AcademicYearDocument } from '@/lib/firebase';
 import { ALL_WEEK_DAYS, buildYearName, type CustomNSD, type WizardHoliday, type WizardTerm } from '@/lib/academicCalendarLogic';
-import { boxingDayOnSunday } from '@/lib/publicHolidays';
 import { DateInput, Label, StepCard, TextInput } from './CalendarFields';
+import { HolidayReviewList } from './HolidayReviewList';
+import type { HolidayReview } from './useHolidayReview';
 
 // The six steps of the set-up wizard (AcademicYearWizard.tsx). The wizard keeps every value and handler; each
 // step is the markup of one screen.
@@ -134,52 +134,14 @@ export function SchoolWeekStep({
   );
 }
 
-// "26 Dec 2026", or "Sun 23 May 2027" with the weekday (en-JM would put a comma after it).
-function holidayDate(iso: string, weekday = false): string {
-  const at = new Date(iso + 'T12:00:00Z');
-  const date = at.toLocaleDateString('en-JM', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-  return weekday ? `${at.toLocaleDateString('en-JM', { weekday: 'short', timeZone: 'UTC' })} ${date}` : date;
-}
-
-// The holiday's name, labelling its tick box, with the date the Act names when a weekend rule moved it, and the
-// Gazette hint on a year when Boxing Day falls on a Sunday (PUBLIC_HOLIDAYS_SPEC.md, sections 4.1 and 7.1).
-function HolidayLabel({ holiday: h }: { holiday: WizardHoliday }) {
-  const sundayBoxingDay = h.key === 'boxing_day' && boxingDayOnSunday(Number(h.isoDate.slice(0, 4)));
-  return (
-    <span className="flex-1 min-w-0 text-sm text-gray-900 dark:text-gray-100">
-      <label htmlFor={`tour-academic-calendar-holiday-${h.id}`} className="cursor-pointer">
-        {h.name}
-      </label>
-      {h.statutoryDate && (
-        <span className="block text-xs text-gray-500 dark:text-gray-400">
-          Statutory date: {holidayDate(h.statutoryDate, true)}. Moved by the weekend rule.
-        </span>
-      )}
-      {sundayBoxingDay && (
-        <span className="block text-xs text-gray-500 dark:text-gray-400">
-          Boxing Day falls on a Sunday this year. If the Minister appoints Monday 27 December, add it in the next step.
-        </span>
-      )}
-    </span>
-  );
-}
-
 export function HolidaysStep({
-  holidays,
-  toggleHoliday,
-  editingHolidayId,
-  setEditingHolidayId,
-  editHolidayDate,
+  review,
   yearStart,
   yearEnd,
   setStep,
   goToStep5,
 }: {
-  holidays: WizardHoliday[];
-  toggleHoliday: (id: number) => void;
-  editingHolidayId: number | null;
-  setEditingHolidayId: (id: number | null) => void;
-  editHolidayDate: (id: number, isoDate: string) => void;
+  review: HolidayReview;
   yearStart: string;
   yearEnd: string;
   setStep: (step: number) => void;
@@ -193,60 +155,7 @@ export function HolidaysStep({
       <p className="text-xs text-amber-600 dark:text-amber-400 mb-4">
         Unchecked holidays will still be school days. Check only the ones your institution observes.
       </p>
-      <div className="flex flex-col gap-2">
-        {holidays.map((h) => (
-          <div
-            key={h.id}
-            className={`flex items-center gap-3 rounded-md border p-3 ${
-              h.interacted
-                ? 'border-gray-200 dark:border-gray-700'
-                : 'border-amber-300 dark:border-amber-600 bg-amber-50 dark:bg-amber-900/10'
-            }`}
-          >
-            <input
-              id={`tour-academic-calendar-holiday-${h.id}`}
-              type="checkbox"
-              checked={h.confirmed}
-              onChange={() => toggleHoliday(h.id)}
-              className="h-4 w-4 rounded border-gray-300 text-sky-500 cursor-pointer"
-            />
-            <HolidayLabel holiday={h} />
-            {editingHolidayId === h.id ? (
-              <>
-                <DateInput
-                  value={h.isoDate}
-                  onChange={(v) => editHolidayDate(h.id, v)}
-                  min={yearStart}
-                  max={yearEnd}
-                />
-                <button
-                  type="button"
-                  onClick={() => setEditingHolidayId(null)}
-                  className="text-xs text-sky-600 hover:underline"
-                >
-                  Done
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="text-xs text-gray-500 dark:text-gray-400 tabular-nums">{holidayDate(h.isoDate)}</span>
-                <button
-                  type="button"
-                  onClick={() => setEditingHolidayId(h.id)}
-                  title="Edit date"
-                  aria-label={`Edit date for ${h.name}`}
-                  className="text-gray-400 hover:text-sky-500 dark:text-gray-500 dark:hover:text-sky-400"
-                >
-                  <Pencil size={14} />
-                </button>
-              </>
-            )}
-            {!h.interacted && (
-              <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">Review</span>
-            )}
-          </div>
-        ))}
-      </div>
+      <HolidayReviewList review={review} minDate={yearStart} maxDate={yearEnd} />
       <WizardStepNav onBack={() => setStep(3)} onNext={goToStep5} />
     </StepCard>
   );
@@ -393,7 +302,7 @@ export function ReviewStep({
           </p>
           <ul className="text-gray-500 dark:text-gray-400 list-disc list-inside">
             {holidays.filter((h) => h.confirmed).map((h) => (
-              <li key={h.id}>{h.name} ({h.isoDate})</li>
+              <li key={h.id}>{h.name} ({h.endDate ? `${h.isoDate} to ${h.endDate}` : h.isoDate})</li>
             ))}
           </ul>
         </div>

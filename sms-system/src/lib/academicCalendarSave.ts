@@ -42,19 +42,24 @@ export async function fetchDraftYearDetails(institutionId: string, yearId: strin
       endDate: t.endDate,
     }));
 
-  // Turned-off holidays come back unticked, and rule-filled ones keep their rule (publicHolidayDocs.ts), so saving the
-  // draft again gives them the same fixed ids.
+  // Every public holiday comes back, on or off, single day or Gazette range. Turned-off ones come back unticked;
+  // rule-filled ones keep their rule (publicHolidayDocs.ts) and the rest keep their doc id, so saving the draft again
+  // writes each one in place instead of dropping it.
   const loadedHolidays = nsdSnap.docs
     .map((d) => ({ id: d.id, ...(d.data() as NonSchoolDayDocument) }))
-    .filter((n) => n.source === 'public_holiday' && n.type === 'single' && n.date)
-    .sort((a, b) => (a.date as string).localeCompare(b.date as string))
+    .filter((n) => n.source === 'public_holiday' && (n.type === 'range' ? n.startDate && n.endDate : n.date))
+    .map((n) => ({ ...n, first: (n.type === 'range' ? n.startDate : n.date) as string }))
+    .sort((a, b) => a.first.localeCompare(b.first))
     .map((n, i): WizardHoliday => {
       const rule = ruleHolidayOfDoc(n.id, n.holidayKey);
       return {
         id: i,
         name: n.reason,
-        isoDate: n.date as string,
-        ...(rule ? { key: rule.key, rule: { statutoryDate: rule.statutoryDate, observedDate: rule.observedDate } } : {}),
+        isoDate: n.first,
+        ...(n.type === 'range' ? { endDate: n.endDate as string } : {}),
+        ...(rule
+          ? { key: rule.key, rule: { statutoryDate: rule.statutoryDate, observedDate: rule.observedDate } }
+          : { docId: n.id, ...(n.holidayKey ? { storedKey: n.holidayKey } : {}) }),
         ...(n.statutoryDate ? { statutoryDate: n.statutoryDate } : {}),
         ...(n.editedByAdmin ? { edited: true } : {}),
         interacted: true,
@@ -63,7 +68,7 @@ export async function fetchDraftYearDetails(institutionId: string, yearId: strin
     });
 
   const loadedNSDs = nsdSnap.docs
-    .map((d) => d.data() as NonSchoolDayDocument)
+    .map((d) => ({ docId: d.id, ...(d.data() as NonSchoolDayDocument) }))
     .filter((n) => n.source === 'institution_specific')
     .map((n, i): CustomNSD => ({
       id: i + 1,
@@ -72,6 +77,7 @@ export async function fetchDraftYearDetails(institutionId: string, yearId: strin
       startDate: n.startDate ?? '',
       endDate: n.endDate ?? '',
       reason: n.reason,
+      docId: n.docId,
     }));
 
   return { terms: loadedTerms, holidays: loadedHolidays, customNSDs: loadedNSDs };
@@ -159,9 +165,10 @@ function setYearTerms(
 }
 
 /**
- * A year's public holidays and school closures, added to the batch that writes the year (spec S-1: all or nothing).
- * Holidays from the rules get their fixed `ph_` id; unticked ones are kept turned off (S-3). Closures get automatic ids.
- * Returns the fixed ids it wrote, so a draft save knows which stored days it overwrote.
+ * A year's or block's public holidays and school closures, added to the batch that writes it (spec S-1: all or
+ * nothing). Holidays from the rules get their fixed `ph_` id; unticked ones are kept turned off (S-3). A day a draft
+ * read back keeps its own id; new closures and Gazette days get automatic ids. Returns the ids it wrote over, so a draft
+ * save knows which stored days it kept.
  */
 function setYearDays(
   batch: WriteBatch,
@@ -171,11 +178,11 @@ function setYearDays(
   customNSDs: CustomNSD[],
 ): Set<string> {
   const days = institutionCollection(institutionId, 'nonSchoolDays');
-  const fixedIds = new Set<string>();
+  const keptIds = new Set<string>();
   for (const h of holidays) {
     const plan = wizardHolidayDoc(academicYearId, h);
-    if (!plan.id && !h.confirmed) continue; // nothing to tick again later without a fixed id
-    if (plan.id) fixedIds.add(plan.id);
+    if (!plan.id && !h.confirmed) continue; // a new day never stored: nothing to tick again later
+    if (plan.id) keptIds.add(plan.id);
     batch.set(plan.id ? doc(days, plan.id) : doc(days), {
       institutionId,
       academicYearId,
@@ -184,7 +191,8 @@ function setYearDays(
     });
   }
   for (const n of customNSDs) {
-    batch.set(doc(days), {
+    if (n.docId) keptIds.add(n.docId);
+    batch.set(n.docId ? doc(days, n.docId) : doc(days), {
       institutionId,
       academicYearId,
       type: n.type,
@@ -195,7 +203,7 @@ function setYearDays(
       createdAt: serverTimestamp(),
     });
   }
-  return fixedIds;
+  return keptIds;
 }
 
 /**
@@ -305,6 +313,7 @@ export async function createTimeBlock({
   startDate,
   endDate,
   schoolWeekDays,
+  holidays,
 }: {
   institutionId: string;
   uid: string;
@@ -312,6 +321,8 @@ export async function createTimeBlock({
   startDate: string;
   endDate: string;
   schoolWeekDays: number[];
+  /** The reviewed public holidays inside the block's dates (spec H3), written in the same batch. */
+  holidays: WizardHoliday[];
 }): Promise<void> {
   const now = new Date().toISOString();
   const todayISO = todayIso(); // Jamaica's date, not UTC's (isoDate.ts)
@@ -340,11 +351,13 @@ export async function createTimeBlock({
     endDate,
     status: termStatusFor(startDate, endDate, todayISO),
   });
+  setYearDays(batch, institutionId, yearRef.id, holidays, []);
   await batch.commit();
   // Remediation plan §5, rows 3 and 4 — academicYears + terms batch, bespoke
   // write outside FormModal.
   queryClient.invalidateQueries({ queryKey: ['academicYears', institutionId] });
   queryClient.invalidateQueries({ queryKey: ['terms', institutionId] });
+  queryClient.invalidateQueries({ queryKey: ['nonSchoolDays', institutionId] });
 }
 
 /** Changes a time block's session days (the caller has already checked no attendance sits on a removed day). */

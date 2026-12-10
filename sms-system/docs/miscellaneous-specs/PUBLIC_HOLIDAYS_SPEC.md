@@ -1,6 +1,6 @@
 # Public Holidays: Spec
 
-> **Status (2026-12-09): spec merged, nothing built.** This spec merged as SMS-074 (#163) on 2026-12-08. The owner made decisions H1–H8 (section 2) on 2026-12-05 and H9–H11 on 2026-12-09. Four code pull requests follow (section 13).
+> **Status (2026-12-10): A1, A2 and B1 merged; B2a built.** This spec merged as SMS-074 (#163) on 2026-12-08. The owner made decisions H1–H8 (section 2) on 2026-12-05 and H9–H11 on 2026-12-09. Four code pull requests follow (section 13).
 > **Base:** written against app v2.82.1 and reviewed against v2.86.0 on 2026-12-09. No holiday, calendar or date file changed between those versions. Where this spec says "today", it means the app as of v2.86.0.
 > **Review 2026-12-09:**
 >
@@ -14,6 +14,7 @@
 > - later the same day, while planning PR A: PR A split into A1 and A2 (section 13), and "today" set to Jamaica's clock (section 6.1).
 - A1 merged as SMS-080 (#169, v2.86.1). A2 built the same day (section 13): `nonSchoolLabel` moved to PR C, and `holidayKey` joins the index in PR B, when the field exists.
 > - A2 merged as SMS-081 (#170, v2.86.2). **PR B split** (owner, 2026-12-10) into B1 (built 2026-12-10) and B2; the legacy top-level `nonSchoolDays` rules match stays until the mobile developer confirms (BACKLOG); the production field check is the committed read-only `scripts/non-school-days-report.mjs`.
+> - B1 merged as SMS-086 (#175, v2.88.0) on 2026-12-10, with its rules deployed. **PR B2 split** (owner, 2026-12-10) into B2a (built 2026-12-10: the review list, the draft read-back and custom blocks; no rules change) and B2b (H5, H6 and H11). The H11 type check in the rules is skipped (section 6.4); the custom block manager opens in a dialog; tour steps wait for a later tours PR (BACKLOG).
 >
 > **Scope of this document:** which days are public holidays and why, how they are stored and kept up to date, how each calendar in the app shows them, the Firebase cost, the accessibility contract and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -69,7 +70,7 @@ The owner wants three things:
 
 **Custom Calendar:**
 
-- **C-1:** Time blocks get no holidays. `CustomTimeBlockWizard.tsx` says holidays can be added "later from the management view", but `ManagementView` is never shown in custom mode, and no screen can add a non-school day to a block.
+- **C-1** (fixed in PR B2a, v2.89.0): Time blocks get no holidays. `CustomTimeBlockWizard.tsx` says holidays can be added "later from the management view", but `ManagementView` is never shown in custom mode, and no screen can add a non-school day to a block.
 
 **Calendars:**
 
@@ -325,13 +326,13 @@ Create and update also check:
 
 Delete is allowed only when the doc has no `holidayKey` (H9), so the rule backs up the UI. Read is unchanged: anyone in the school reads, and the super admin reads through the collection-group rule. Only `institution_admin` writes.
 
-**The term doc (H11):** the flag is `holidayRebuildPending` (bool) on `institutions/{id}/terms/{termId}`. A time block has its own term doc too (`createTimeBlock`), so custom mode works the same way. Today's nested `terms` rule already lets an admin update any field, so **no new rule is needed**. PR B may add a type check (`holidayRebuildPending is bool`) if it is cheap to fit in.
+**The term doc (H11):** the flag is `holidayRebuildPending` (bool) on `institutions/{id}/terms/{termId}`. A time block has its own term doc too (`createTimeBlock`), so custom mode works the same way. Today's nested `terms` rule already lets an admin update any field, so **no new rule is needed**. The optional type check (`holidayRebuildPending is bool`) is skipped (owner, 2026-12-10): the app only ever writes `true` or `false`.
 
 **Existing docs:** update rules check the whole doc after the change. So a legacy or seeded doc carrying a field outside the set would block even a Turn off. Before the deploy, PR B runs a read-only check of the production `nonSchoolDays` docs: every field name in use, and the longest `reason`. Any stray field is added to the set or cleaned up first.
 
 **Deploy order:** rules first, then the app. Today's app writes only allowed fields (the add form already caps `reason` at 100), so the new rules don't break it.
 
-**Tests:** no rules test covers `nonSchoolDays` today. PR B adds the first (section 14).
+**Tests:** `rules-tests/nonSchoolDays.rules.test.ts` (PR B1) covers these checks on the emulator.
 
 ### 6.5 The mobile app
 
@@ -352,6 +353,7 @@ The mobile app (Flutter, separate repository, same Firebase project) reads the w
 - A new **Add a holiday** row covers a gazette day.
 - On a Christmas-on-Saturday year, the section 4.1 hint shows under Boxing Day.
 - The holiday step is one shared component (`HolidayReviewList`), used by the year wizard and the time-block wizard (section 7.3).
+- When the dates change, the list is built again from the rules, and Gazette or hand-added days still inside the new dates are kept as they were (B2a, `regenerateHolidayRows`).
 
 ### 7.2 Standard mode: draft rollover
 
@@ -364,6 +366,7 @@ The mobile app (Flutter, separate repository, same Firebase project) reads the w
 - `CustomTimeBlockWizard` and `QuickTimeBlockModal` gain the holiday step: the public holidays inside the block's dates, all ticked, reviewed the same way.
 - The "add later" text is replaced.
 - `CustomTimeBlocksSummaryView` gains a **Days off** button per block that opens the manager (section 7.4) for that block's `academicYearId`.
+- Changing a block's dates in the form lists its holidays again, keeping Gazette days added that still fall inside them (as in 7.1).
 - Overlapping blocks each hold their own copy of a holiday. That is harmless, because every check asks "is any active non-school day on this date".
 - A block's dates can't be edited today (`EditTimeBlockDaysModal` changes its session days only). If date editing is added later, it must offer a refresh for the new range.
 
@@ -498,7 +501,8 @@ Labels come from one helper, `nonSchoolLabel(entry)` in `lib/nonSchoolDays.ts` (
 | **A1: rules, dates and today** | `publicHolidays.ts` replaces `holidays.ts`; `isoDate.ts`; D-2, D-3 and D-4 fixed (every "today" on Jamaica's clock, the register week included); the wizard shows observed and statutory dates and the Boxing Day hint; the test table (section 4.2); the seed's copy and its parity test for 2026 to 2034; a first `attendanceCalendar` test; the section 15 BACKLOG entries. Carries this spec's 2026-12-09 review. Before merge: the Act check (section 4.1).                                                                                                                                                                                                                                                                                                  | patch | none                                                  |
 | **A2: one day-off check** (built 2026-12-09) | `nonSchoolDays.ts` (index; the label moves to PR C) replaces the five range checks and the Schedule's near-duplicate; the remaining date helpers move onto `isoDate.ts`; the two `WeekNavigator` copies merge. Also (owner, 2026-12-09): the Schedule side's device-clock "today" (`nextClass.ts`, `scheduleDay.ts`, `weekSchedule.ts`) moves onto Jamaica's clock through `useMinuteClock` and `jamaicaWallClock` (`BigCalender.tsx` waits for PR D), and so does `isOverdueDate`'s own −5 hours. A refactor: no count or date changes, and no screen changes on a device set to Jamaica time.                                                                                                                                                                                                                                                     | patch | none                                                  |
 | **B1: rules, data and the manager** (built 2026-12-10) | Rules field checks and the H9 delete rule (an update also can't change `holidayKey`), with the first `nonSchoolDays` rules tests; doc fields and fixed ids (`publicHolidayDocs.ts`); atomic set-up (S-1); unticked draft holidays kept off (S-3); the rollover draft with its terms and holidays (S-2), listed on the confirmation page with the year's Easter dates; Refresh (with H10, planner in `holidayRefresh.ts`), Edit, Turn off, Delete for hand-added days and Add-as-public-holiday, in the rebuilt manager (`nonSchoolDaysSave.ts`), which reads once instead of listening; the demo seed on `ph_` ids; `scripts/non-school-days-report.mjs`. | minor | `firebase deploy --only firestore:rules` before merge |
-| **B2: review list and custom blocks** | The shared `HolidayReviewList` (with the wizard's Add a holiday row); the custom block holiday step and per-block manager; the H5 notice with the H11 flag, and the H6 warning; the custom-mode query limited to active years. The review list must also read back Gazette public holidays saved as ranges, and unticked ones without a fixed id: since B1, a draft re-save drops both (`fetchDraftYearDetails` reads back only single days). Before merge: the production field check (section 6.4) and the note to the mobile developer (section 6.5). **Ship before May 2027** (owner, 2026-12-09): until Refresh, years saved before A1 count Mon 24 May 2027 (Labour Day observed) as a school day; the fallback is telling admins to add it by hand. | minor | `firebase deploy --only firestore:rules` before merge |
+| **B2a: review list and custom blocks** (built 2026-12-10) | The shared `HolidayReviewList` (`useHolidayReview` holds its state) with its Add a holiday row, in the year wizard and both time-block forms; a draft read back keeps every public holiday (Gazette ranges and turned-off Gazette days included) and every closure at its own doc id; `createTimeBlock` writes the reviewed holidays in the block's batch at the block's `ph_` ids; a **Days off** button per block opens the manager in a dialog (read-only for a spectator); the custom-mode query reads only the active blocks' days (`in`, 30 at a time, `isActive` checked on the client, no index). No rules change. **Ship before May 2027** (owner, 2026-12-09): until Refresh, years saved before A1 count Mon 24 May 2027 (Labour Day observed) as a school day. | minor | none |
+| **B2b: rebuild notice and register warning** | The H5 notice with the H11 flag (`holidayRebuildPending` on the term, set in the change's batch, cleared by Dismiss and by a finished rebuild on Rebuild Summaries), and the H6 warning (two `limit(1)` reads per date, ranges capped at 31 days). Before merge: the note to the mobile developer (section 6.5), unless sent earlier. | minor | none |
 | **C: calendars show holidays** | `MonthCalendar` with the marker, legend and upcoming list; register header labels; the subject-register note; the overdue count; the gridsheet fix; the shared label on Schedule and lesson plans; react-calendar CSS moved out of `index.css`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | minor | none                                                  |
 | **D: week calendar**           | The compact Schedule week grid on the teacher and parent dashboards and the teacher detail page; `BigCalender.tsx`, `EventCalendar.tsx`, `moment`, `react-big-calendar` and the `.rbc-*` CSS removed; tours moved.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | minor | none                                                  |
 

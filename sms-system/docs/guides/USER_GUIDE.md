@@ -369,8 +369,11 @@ The Academic Calendar sets up your school's academic year structure, including t
 5. **Edit** changes a day's date or name. **Turn off** makes it a school day again and keeps it in the list, so **Turn on** brings it back. **Delete** appears only on days you added yourself; the public holidays from the law are turned off instead.
 6. **Refresh public holidays** adds any public holiday missing from the year, such as the Monday a weekend holiday moves to, and turns off the old weekend entry it replaces. It reports what it changed, and never deletes anything or changes a holiday you edited. Schools set up before this change see a notice until they press it.
 7. When a year ends, the next year is drafted for you with its terms and public holidays. Check the terms and the Easter dates on the confirmation page, then **Confirm and Activate**, or **Edit details first**.
+8. In the wizard's **Public Holidays** step, tick each holiday the school takes and untick the rest. **Add a holiday** adds one the Minister appoints in the Gazette.
 
-Spectators see the list without the buttons.
+**Schools on time blocks (Custom Calendar):** creating a time block lists the public holidays inside its dates, to tick or untick the same way. Each block has a **Days off** button that opens the same list for that block, with Add a day off, Edit, Turn off and Refresh public holidays. Blocks created before this change have no holidays until you press **Refresh public holidays** in their Days off.
+
+Spectators see the lists without the buttons.
 
 > Accurate academic calendar data is essential for the General Attendance Register and Attendance Summary Register. Set it up before recording attendance.
 

@@ -69,10 +69,24 @@ export function ruleHolidayOfDoc(
   return publicHolidaysFor(year).find((h) => h.key === holidayKey) ?? null;
 }
 
-/** A public holiday as a year or draft saves it: a fixed id when it came from the rules, or null for an automatic id. */
+/**
+ * A public holiday as a year or draft saves it: a fixed id when it came from the rules, the id it was read from for a
+ * Gazette day, or null for an automatic id.
+ */
 export type HolidayDocPlan = {
   id: string | null;
-  fields: Omit<PublicHolidayFields, "holidayKey"> & { holidayKey?: HolidayKey };
+  fields:
+    | (Omit<PublicHolidayFields, "holidayKey"> & { holidayKey?: HolidayKey })
+    | {
+        type: "range";
+        startDate: string;
+        endDate: string;
+        reason: string;
+        source: "public_holiday";
+        isActive: boolean;
+        holidayKey?: HolidayKey;
+        editedByAdmin?: true;
+      };
 };
 
 /**
@@ -90,7 +104,28 @@ export function wizardHolidayDoc(
     source: "public_holiday" as const,
     isActive: h.confirmed,
   };
-  if (!h.key || !h.rule) return { id: null, fields: base };
+  if (!h.key || !h.rule) {
+    // A Gazette day or an older doc: written back at the id it was read from, so a draft re-save keeps it.
+    const span = h.endDate
+      ? {
+          type: "range" as const,
+          startDate: h.isoDate,
+          endDate: h.endDate,
+          reason: h.name,
+          source: "public_holiday" as const,
+          isActive: h.confirmed,
+        }
+      : base;
+    return {
+      id: h.docId ?? null,
+      fields: {
+        ...span,
+        // Never dropped: the rules refuse an update that removes a holidayKey.
+        ...(h.storedKey ? { holidayKey: h.storedKey } : {}),
+        ...(h.edited ? { editedByAdmin: true } : {}),
+      },
+    };
+  }
   const edited = h.edited === true || h.isoDate !== h.rule.observedDate;
   return {
     id: publicHolidayDocId(academicYearId, h.key, h.rule.statutoryDate),

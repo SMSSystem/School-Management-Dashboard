@@ -1,6 +1,6 @@
 # Custom Calendar Mode — Implementation Spec
 
-> **Status (2026-11-28): shipped** in v2.12.0 (#61, 2026-09-27), with a follow-up in v2.12.1 (#62) and a custom-calendar attendance fix in #67. Later work honours the mode: the Schedule redesign (v2.64.1–v2.66.0) gives each time block its own school days and non-school days and words breaks as "No time block running" (SCHEDULE_PAGE_REDESIGN_SPEC.md D16–D18).
+> **Status (2026-11-28): shipped** in v2.12.0 (#61, 2026-09-27), with a follow-up in v2.12.1 (#62) and a custom-calendar attendance fix in #67. Later work honours the mode: the Schedule redesign (v2.64.1–v2.66.0) gives each time block its own school days and non-school days and words breaks as "No time block running" (SCHEDULE_PAGE_REDESIGN_SPEC.md D16–D18). Since v2.89.0 (public holidays PR B2a, PUBLIC_HOLIDAYS_SPEC.md 7.3), creating a time block lists the public holidays inside its dates for review, and each block has a **Days off** list.
 
 ## Overview
 

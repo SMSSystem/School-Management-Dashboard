@@ -24,7 +24,7 @@ import {
 import { NonSchoolDayDialog } from './NonSchoolDayDialog';
 import { NonSchoolDayRow } from './NonSchoolDayRow';
 
-// The holiday manager for one year (docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md 7.4): every day off of the year,
+// The holiday manager for one year or time block (docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md 7.4): every day off of it,
 // turned-off ones included, in one list by date with a filter; Add, Edit, Turn off or on, Delete (days an admin added
 // only) and Refresh public holidays. The list is one read, cached like the other calendar data; every write
 // invalidates `nonSchoolDays`, which refetches it. A spectator sees the list without the actions.
@@ -38,10 +38,13 @@ export function NonSchoolDaysSection({
   institutionId,
   scope,
   mayEdit,
+  scopeNoun = 'year',
 }: {
   institutionId: string;
   scope: RefreshScope;
   mayEdit: boolean;
+  /** What the scope is called in the empty state: a standard year, or a custom-mode time block. */
+  scopeNoun?: 'year' | 'block';
 }) {
   const { showToast } = useToast();
   const daysQuery = useQuery({
@@ -179,7 +182,7 @@ export function NonSchoolDaysSection({
         </div>
       ) : days.length === 0 ? (
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          {mayEdit ? "No days off yet. Refresh public holidays to add this year's." : 'No days off yet.'}
+          {mayEdit ? `No days off yet. Refresh public holidays to add this ${scopeNoun}'s.` : 'No days off yet.'}
         </p>
       ) : rows.length === 0 ? (
         <p className="text-sm text-gray-600 dark:text-gray-400">None of this kind.</p>
