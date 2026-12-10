@@ -59,6 +59,8 @@ export function NonSchoolDayDialog({
       await onSave(value, asPublicHoliday);
     } catch {
       setError("Could not save. Check your connection and try again.");
+    } finally {
+      // Also after a save cancelled at the register warning, which leaves this form open.
       setSaving(false);
     }
   }

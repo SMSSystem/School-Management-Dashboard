@@ -24,6 +24,9 @@ export type TermDocument = {
   // Admin-edited overrides for generated grade-tracking period labels (e.g.
   // "JAN/FEB"), keyed by the period's index. See lib/gradeTrackingPeriods.ts.
   periodLabelOverrides?: Record<string, string>;
+  // Set when a holiday change touches this term after registers were saved, so attendance percentages count
+  // different days; cleared by Dismiss or a finished rebuild (PUBLIC_HOLIDAYS_SPEC.md 7.4, H11).
+  holidayRebuildPending?: boolean;
 };
 
 export type DepartmentDocument = {

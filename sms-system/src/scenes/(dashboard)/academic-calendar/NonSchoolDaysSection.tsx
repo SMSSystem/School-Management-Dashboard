@@ -21,6 +21,8 @@ import {
   updateNonSchoolDay,
   type StoredNonSchoolDay,
 } from '@/lib/nonSchoolDaysSave';
+import { useHolidayChangeGuard } from './useHolidayChangeGuard';
+import { RebuildNotices } from './RebuildNotices';
 import { NonSchoolDayDialog } from './NonSchoolDayDialog';
 import { NonSchoolDayRow } from './NonSchoolDayRow';
 
@@ -28,6 +30,9 @@ import { NonSchoolDayRow } from './NonSchoolDayRow';
 // turned-off ones included, in one list by date with a filter; Add, Edit, Turn off or on, Delete (days an admin added
 // only) and Refresh public holidays. The list is one read, cached like the other calendar data; every write
 // invalidates `nonSchoolDays`, which refetches it. A spectator sees the list without the actions.
+// Before each save, useHolidayChangeGuard asks first when registers were taken on a new holiday (H6) and finds the
+// terms whose attendance percentages the change alters, which the save marks; admins then see a rebuild notice per
+// marked term until someone dismisses it or a rebuild finishes (H5, H11).
 
 const NOTICE_CLS =
   'rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200';
@@ -53,6 +58,7 @@ export function NonSchoolDaysSection({
     staleTime: REFERENCE_STALE_MS,
   });
   const days = useMemo(() => daysQuery.data ?? [], [daysQuery.data]);
+  const guard = useHolidayChangeGuard(institutionId, scope.academicYearId);
 
   const [filter, setFilter] = useState<HolidayFilter>('all');
   const [editing, setEditing] = useState<StoredNonSchoolDay | 'new' | null>(null);
@@ -68,11 +74,12 @@ export function NonSchoolDaysSection({
   const showRefreshNotice = mayEdit && days.length > 0 && (pending.add.length > 0 || pending.turnOff.length > 0);
   const hintYears = boxingDayHintYears(scope.startDate, scope.endDate);
 
-  async function run(id: string, action: () => Promise<void>, done: string) {
+  /** Runs a change; an action that returns false was cancelled at the register warning, so no toast. */
+  async function run(id: string, action: () => Promise<void | false>, done: string) {
     setBusyId(id);
     setActionError(null);
     try {
-      await action();
+      if ((await action()) === false) return;
       showToast({ message: done, variant: 'success' });
     } catch {
       setActionError('Could not save. Check your connection and try again.');
@@ -85,7 +92,9 @@ export function NonSchoolDaysSection({
     setRefreshing(true);
     setActionError(null);
     try {
-      const plan = await refreshPublicHolidays(institutionId, scope, days);
+      const flags = await guard.forRefresh(pending);
+      if (flags === null) return;
+      const plan = await refreshPublicHolidays(institutionId, scope, days, flags);
       setReport(refreshReport(plan));
       showToast({ message: 'Public holidays refreshed.', variant: 'success' });
     } catch {
@@ -96,8 +105,11 @@ export function NonSchoolDaysSection({
   }
 
   async function saveDialog(input: Parameters<typeof addNonSchoolDay>[2], asPublicHoliday: boolean) {
-    if (editing === 'new') await addNonSchoolDay(institutionId, scope.academicYearId, input, asPublicHoliday);
-    else if (editing) await updateNonSchoolDay(editing, input);
+    const was = editing === 'new' ? null : editing;
+    const flags = await guard.forSave(input, was);
+    if (flags === null) return; // cancelled at the register warning: the form stays open
+    if (!was) await addNonSchoolDay(institutionId, scope.academicYearId, input, asPublicHoliday, flags);
+    else await updateNonSchoolDay(was, input, flags);
     setEditing(null);
     showToast({ message: 'Day off saved.', variant: 'success' });
   }
@@ -110,7 +122,7 @@ export function NonSchoolDaysSection({
         </h2>
         <div className="flex flex-wrap gap-2">
           {mayEdit && (
-            <button id="tour-academic-calendar-nsd-add" type="button" onClick={() => setEditing('new')} className={HEADER_BUTTON_CLS}>
+            <button id="tour-academic-calendar-nsd-add" type="button" onClick={() => setEditing('new')} disabled={guard.checking} className={HEADER_BUTTON_CLS}>
               Add a day off
             </button>
           )}
@@ -121,7 +133,7 @@ export function NonSchoolDaysSection({
               onClick={refresh}
               // Only once the list has loaded: from an empty list after a failed read, Refresh would add every holiday
               // again beside the ones already stored.
-              disabled={refreshing || !daysQuery.isSuccess}
+              disabled={refreshing || guard.checking || !daysQuery.isSuccess}
               className={HEADER_BUTTON_CLS}
             >
               {refreshing ? 'Refreshing…' : 'Refresh public holidays'}
@@ -135,6 +147,14 @@ export function NonSchoolDaysSection({
           Public holidays can now move to Monday when they fall on a weekend. Refresh public holidays to add any that
           are missing.
         </p>
+      )}
+      {mayEdit && (
+        <RebuildNotices
+          institutionId={institutionId}
+          terms={guard.flagged}
+          busyId={busyId}
+          onDismiss={(id, dismiss) => run(id, dismiss, 'Notice dismissed.')}
+        />
       )}
       {report && (
         <p role="status" className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-900 dark:bg-green-900/20 dark:text-green-200">
@@ -196,7 +216,15 @@ export function NonSchoolDaysSection({
               busy={busyId === n.id}
               onEdit={() => setEditing(n)}
               onToggle={() =>
-                run(n.id, () => setNonSchoolDayActive(n, !n.isActive), n.isActive ? `${n.reason} turned off.` : `${n.reason} turned on.`)
+                run(
+                  n.id,
+                  async () => {
+                    const flags = await guard.forToggle(n);
+                    if (flags === null) return false;
+                    await setNonSchoolDayActive(n, !n.isActive, flags);
+                  },
+                  n.isActive ? `${n.reason} turned off.` : `${n.reason} turned on.`,
+                )
               }
               onDelete={() => setDeleting(n)}
             />
@@ -217,8 +245,23 @@ export function NonSchoolDaysSection({
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             const day = deleting;
-            void run(day.id, () => deleteNonSchoolDay(day), `${day.reason} deleted.`).then(() => setDeleting(null));
+            void run(
+              day.id,
+              async () => {
+                await deleteNonSchoolDay(day, await guard.forDelete(day));
+              },
+              `${day.reason} deleted.`,
+            ).then(() => setDeleting(null));
           }}
+        />
+      )}
+      {guard.question && (
+        <ConfirmDialog
+          title="Registers were taken"
+          message={guard.question.message}
+          confirmLabel="Make it a holiday"
+          onCancel={() => guard.question?.resolve(false)}
+          onConfirm={() => guard.question?.resolve(true)}
         />
       )}
     </section>

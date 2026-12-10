@@ -6,7 +6,7 @@ import { flat } from "./sourceText";
 describe("the holiday manager", () => {
   it("offers Refresh only once the list has loaded, so a failed read can't make it add every holiday again", () => {
     expect(flat(sectionSrc)).toContain(
-      flat("disabled={refreshing || !daysQuery.isSuccess}"),
+      flat("disabled={refreshing || guard.checking || !daysQuery.isSuccess}"),
     );
   });
 });

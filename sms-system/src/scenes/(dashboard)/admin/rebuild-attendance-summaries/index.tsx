@@ -4,7 +4,8 @@ import type { NonSchoolDayDocument } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import { rebuildSummariesForClass } from '@/lib/attendanceSummaryUtils';
 import { institutionCollection } from '@/lib/paths';
-import { fetchInstitutionTerms } from '@/hooks/useInstitutionTerms';
+import { fetchInstitutionTerms, useInstitutionTerms } from '@/hooks/useInstitutionTerms';
+import { setRebuildPending } from '@/lib/nonSchoolDaysSave';
 
 interface Progress {
   done: number;
@@ -18,6 +19,10 @@ export default function RebuildAttendanceSummariesPage() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Terms a holiday change marked since the last rebuild (PUBLIC_HOLIDAYS_SPEC.md 7.4, H11); a finished rebuild
+  // clears them, which also hides the notice on the Academic Calendar page.
+  const { data: allTerms = [] } = useInstitutionTerms();
+  const flaggedTerms = allTerms.filter((t) => t.holidayRebuildPending);
 
   const handleRebuild = async () => {
     if (!institutionId || institutionId === '*') return;
@@ -70,8 +75,12 @@ export default function RebuildAttendanceSummariesPage() {
         }
       });
 
+      const clearHolidayFlags = () =>
+        setRebuildPending(institutionId, terms.filter((t) => t.holidayRebuildPending).map((t) => t.id), false);
+
       const total = pairs.size;
       if (total === 0) {
+        await clearHolidayFlags();
         setDone(true);
         setRunning(false);
         return;
@@ -112,6 +121,7 @@ export default function RebuildAttendanceSummariesPage() {
         setProgress({ done: completedPairs, total, students: totalStudents });
       }
 
+      await clearHolidayFlags();
       setDone(true);
     } catch {
       setError('Rebuild failed. Check your connection and try again.');
@@ -138,6 +148,13 @@ export default function RebuildAttendanceSummariesPage() {
           each register save.
         </p>
       </div>
+
+      {flaggedTerms.length > 0 && !done && (
+        <div role="status" className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+          Holiday changes since the last rebuild: {flaggedTerms.map((t) => t.name).join(', ')}. Rebuild to bring their
+          attendance percentages up to date.
+        </div>
+      )}
 
       {error && (
         <div className="mb-4 rounded-md bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
