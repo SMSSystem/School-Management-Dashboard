@@ -1,0 +1,518 @@
+# Group Work: Spec
+
+> **Status (2026-12-10): spec only, nothing built.** The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Building starts only after every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18).
+> **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
+> **Review 2026-12-10:**
+>
+> - added GW21 (no moving a student who has already submitted, in or out of a group), GW22 (the reminder counts a group once), GW23 (what parents see as the submitter) and GW24 (defaults confirmed, set changes audited);
+> - made `memberGroup` the only record of membership, because rules can't loop over the `groups` list; fixed the update rule to use the frozen members; let staff refresh `parentIds`; said when individual grading counts as graded and how set queries must filter; added the mobile app note; removed a wrong claim about native selects.
+>   **Scope of this document:** letting students hand in one piece of work as a group, grading it once for every member, and sending each member's grade to the Gradebook. It covers the data model, the rules, the Firebase cost, each role's view, the Student Groups page, the accessibility contract, the tours and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
+
+## 1. Context
+
+A teacher asked for help with pair work:
+
+- students in a class pair off;
+- one student in each pair hands in the work, and it counts for both;
+- the teacher marks it once and gives both students a grade;
+- every grade goes into the Gradebook automatically.
+
+The teacher had recorded the pairs as **Houses**. That doesn't work: Houses are school-wide, only admins manage them, and they print on report cards. The school also uses real houses.
+
+Two findings came out of the request:
+
+- **Assignment grades already reach the Gradebook** when an assignment is created with **Add to Gradebook** and a column. The teacher had picked **Standalone**, which keeps grades out of the Gradebook. **Convert to Gradebook** (`src/lib/gradebookConversion.ts`) moves an existing assignment's grades into a column.
+- **Online exam grades never reach the Gradebook.** Exam results carry no `gradebookColumnId`. That gets its own, smaller spec, shipped first (GW19).
+
+This spec covers what is left: **group work**.
+
+### 1.1 What the app does today
+
+| Piece           | File                                                                                 | What it does                                                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Submission      | `src/lib/submissions.ts`, `firestore.rules` (submissions block)                      | One document per student, `submissions/{studentId}`. The rules let a student write only the document whose id is their own uid. There is no group, pair or team concept anywhere in the code.                                            |
+| Grading         | `src/lib/grading.ts`                                                                 | Updates the student's submission and tombstone, freezes the rubric on first grade, and writes one `results` document. It finds an existing result by `gradebookColumnId` + `studentId` (Gradebook mode) or `assignmentId` + `studentId`. |
+| Gradebook       | `src/lib/gradebookSave.ts`, `gradebookLogic.ts`, `list/gradebook/index.tsx`          | Reads `results` for the class, subject and term and keeps only those with a `gradebookColumnId`. One result per column per student, kept unique only by the client's lookup. Rows come from the class roster.                            |
+| Report card     | `src/lib/generateReportCard.ts`, `reportCardUtils.ts`                                | If any result for a subject came from the Gradebook, uses only Gradebook results, weighted by column. Otherwise averages every result, so a duplicate result for the same work counts twice.                                             |
+| Progress report | `src/lib/generateProgressReport.ts`                                                  | A plain average of every result. Duplicates count twice.                                                                                                                                                                                 |
+| Results rules   | `firestore.rules` (results blocks)                                                   | A teacher may create a result for any student in their subject. No field whitelist. Teachers may delete only results whose `source` is `'gradebook'`.                                                                                    |
+| Houses          | `src/types/institution.ts`, `forms/HouseForm.tsx`, `lib/houseMembership.ts`          | School-wide records with `houseId`/`houseName` on the student. Admin-only writes. `houseMembership.ts` re-reads each student's house just before saving, so two editors don't undo each other.                                           |
+| Pickers         | `components/forms/NameCheckList.tsx`, `SearchBox`, `PickerField`, `DialogShell`      | A reusable checkbox list, a search box, a single-choice picker and the native-`<dialog>` shell.                                                                                                                                          |
+| Roster          | `src/hooks/useAssignmentParticipants.ts`, `assignmentDetailLogic.ts` (`buildRoster`) | Students whose `classIds` contain the assignment's class and who take its subject.                                                                                                                                                       |
+| Tours           | `useTourSteps.ts`, `pageTourStep.ts`, `TourButton`, `TourAutoTrigger.tsx`            | One page tour per page. Tours start on their own only for `institution_admin`.                                                                                                                                                           |
+
+## 2. Decisions
+
+Owner decisions, 2026-12-09 and 2026-12-10.
+
+### 2.1 Name and place
+
+| #   | Decision                                                                                                                                                                                          | Why                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GW1 | The feature is **Group Work** (`groupWork` in code). The sidebar item and page are **Student Groups**, in the ASSESSMENT group next to Assignments. The assignment option is **Group assignment** | Matches the words teachers know from Canvas ("group assignment", "group set") and Moodle ("Students submit in groups"). "Teams" clashes with sports teams and Microsoft Teams. |
+| GW2 | Groups are a **new record, separate from Houses**                                                                                                                                                 | Houses are school-wide, admin-only and print on report cards.                                                                                                                  |
+
+### 2.2 Groups and sets
+
+| #   | Decision                                                                                                                                                                                                                                                                 | Why                                                                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| GW3 | Groups live in **group sets**. A set belongs to one class, subject and term, like the Gradebook. Each set is either **reusable** (any assignment for that class, subject and term) or **for one assignment**, chosen per set. A set can be **copied into the next term** | Teachers reuse the same pairs across several assignments, and sometimes want groups for one task only. |
+| GW4 | A group holds **1 to the whole class**. A group of one is allowed, with a warning                                                                                                                                                                                        | Odd class sizes and absent students happen.                                                            |
+| GW5 | A student is in **at most one group in a set**, so at most one group per assignment                                                                                                                                                                                      | A student can't be graded twice for the same work.                                                     |
+| GW6 | **Who sets members:** the subject's regular teachers (for their class and subject), senior teachers (for subjects in their department), institution_admin and super_admin. **Students never change membership**                                                          | Only people responsible for the class decide groups. Stops a student adding themselves to a group.     |
+
+### 2.3 Submitting and grading
+
+| #    | Decision                                                                                                                                                                                                                   | Why                                                                                                                                                                           |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GW7  | **Any member submits or resubmits for the group.** The members are **frozen when the group first submits**. Each attempt records who submitted it                                                                          | Matches classroom practice. Freezing means later set changes can't move a grade.                                                                                              |
+| GW8  | **One group-submission document per group per assignment.** The files are stored once, in the chunk format of SMS-084                                                                                                      | The rules check the group once, whatever its size. A copy per member would break Firestore's limit of 20 lookups in one batch for big groups, and store the files many times. |
+| GW9  | **Grade mode:** **shared** (one grade for every member) or **individual** (a grade each). The assignment sets the default; the grade dialog can switch it per group. Individual grades start as copies of the shared grade | Some teachers mark the pair, others adjust for each student.                                                                                                                  |
+| GW10 | **One rubric score per group**, copied to every member                                                                                                                                                                     | The rubric judges the work, which is shared.                                                                                                                                  |
+| GW11 | Group assignments **must use Add to Gradebook**. It is selected by default and locked                                                                                                                                      | The teacher's main ask was grades in the Gradebook automatically.                                                                                                             |
+| GW12 | Grading writes **exactly one `results` document per member**                                                                                                                                                               | Report cards and progress reports count duplicates twice.                                                                                                                     |
+| GW13 | On a group assignment, a **student in no group submits alone**, as today. The teacher sees "Not in any group"                                                                                                              | Nobody is blocked from handing in work.                                                                                                                                       |
+
+### 2.4 Who sees what
+
+| #    | Decision                                                                                                                                                                                                             | Why                                                            |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| GW14 | **Member names** are seen by: admins; senior teachers (subjects in their department); the subject's regular teachers; and the group's own members. **Parents see only the group's name and how many members it has** | Students' names are shared only with the people who need them. |
+| GW15 | The **Student Groups page** is for staff (edit) and the spectator (view only). Students and parents see their group only on the assignment page                                                                      | Students and parents never need the whole class's groups.      |
+| GW16 | The **spectator** sees names, groups and grades but downloads no files (SMS-084's S26)                                                                                                                               | The same as for single submissions.                            |
+
+### 2.5 Order and related work
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GW17 | Every SMS-084 limit applies **per group**: the 20-attempt cap, Return deleting results (S36, for every member), no Return after closing (S40), the ungraded-work reminder (S28, a group counts once, GW22), the upload gates (S34 per group, S39 for the submitting student), the space counters (S31, counted once per group) and the record sweep (S41). |
+| GW18 | Build only **after every SMS-084 pull request (A–F) has merged**. Strictly, B2 (closing and Return) and C (stored files) are the hard dependencies; D and E change the same paths, so waiting for all of them avoids rewriting the rules twice.                                                                                                            |
+| GW19 | **Exams in the Gradebook** is a separate, smaller spec, shipped first. The owner wants three ways offered: a column picked per exam, a column created automatically per exam, or one "Exams" column showing each student's average.                                                                                                                        |
+
+### 2.6 Extras and review decisions
+
+| #    | Decision                                                                                                                                                                                                                                                                                                                                              | Why                                                                                                  |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| GW20 | Extras: **Make groups of N** (random or by name, with a preview), **Copy to next term**, a **"Not in any group"** warning, and renaming and reordering groups. For later: students joining groups themselves, notes on who contributed what, a printable list                                                                                         | Saves teachers time on a class of 30.                                                                |
+| GW21 | **A student who has submitted alone can't be moved into a group** for an assignment that uses the set, and a member of a group that has submitted can't be moved out. The editor says why, and the teacher grades that student on their own                                                                                                           | Otherwise two submissions would write the same Gradebook result, and the last grade saved would win. |
+| GW22 | The ungraded-work reminder **counts a group once**                                                                                                                                                                                                                                                                                                    | A group's work is one piece of work to grade.                                                        |
+| GW23 | **Parents see the submitter as** "Submitted by {child}" when their child submitted, otherwise "Submitted by a group member", in the attempt history too                                                                                                                                                                                               | Keeps other students' names from parents (GW14).                                                     |
+| GW24 | **Defaults confirmed:** 60 groups per set, 40-character group names, 80-character set names, grading batches of 8, late joiners graded alone, no deleting a set in use, group settings locked after the first submission. **Creating, editing and deleting a set writes an `audit_log` entry** (`src/lib/auditEntry.ts`, as assignment deletion does) | Settled in review; staff changes to who is graded together are traceable.                            |
+
+## 3. Who does what
+
+| Role              | What they can do                                                                                                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regular teacher   | On **Student Groups**: creates, edits, copies and deletes sets for the classes and subjects they teach (`subjects.teacherIds`). In the assignment form: ticks **Group assignment**, picks a set (or makes an assignment-only one) and the default grade mode. Grades each group once; switches shared or individual per group. Sees member names. |
+| Senior teacher    | The same, for subjects in their department.                                                                                                                                                                                                                                                                                                       |
+| institution_admin | The same, for every class in the school.                                                                                                                                                                                                                                                                                                          |
+| super_admin       | The same as institution_admin, in any school.                                                                                                                                                                                                                                                                                                     |
+| Student           | On the assignment page: sees their group's name and members, and "Submitted by {name} on {date}". Submits or resubmits for the group until the work closes or is graded. Sees the group's files and their own grade. Not in a group: submits alone. No Student Groups page.                                                                       |
+| Parent            | On the assignment page: sees the child's group name and number of members (no names), the group's files, and the child's own grade. Cannot submit. No Student Groups page.                                                                                                                                                                        |
+| Spectator         | Student Groups page, view only. Sees names, groups, statuses and grades. No downloads.                                                                                                                                                                                                                                                            |
+
+## 4. Data model
+
+Paths start at `institutions/{institutionId}/`.
+
+### 4.1 Group set (new): `groupSets/{setId}`
+
+| Field                                              | Type                           | Notes                                                                                                                                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `classId`, `subjectId`, `termId`                   | string                         | The set's scope (GW3).                                                                                                                                                                                                                                         |
+| `departmentId`                                     | string                         | Copied from the subject, so the rules can check a senior teacher without an extra lookup.                                                                                                                                                                      |
+| `kind`                                             | `'reusable'` \| `'assignment'` | GW3.                                                                                                                                                                                                                                                           |
+| `assignmentId`                                     | string?                        | Only for `kind == 'assignment'`.                                                                                                                                                                                                                               |
+| `name`                                             | string                         | For example "Science pairs". At most 80 characters.                                                                                                                                                                                                            |
+| `groups`                                           | array                          | `[{ id, name, order }]`: names and order only, no members. At most 60 groups. Names at most 40 characters. `id` is a short random id made in the browser.                                                                                                      |
+| `memberGroup`                                      | map                            | `{ studentUid: groupId }`, **the only record of membership**. A map key is unique, so each student is in at most one group by construction (GW5). Firestore rules have no loops, so they could never check a member list inside `groups`. At most 100 entries. |
+| `copiedFromSetId`                                  | string?                        | Set by Copy to next term.                                                                                                                                                                                                                                      |
+| `createdBy`, `createdAt`, `updatedBy`, `updatedAt` | string, Timestamp              | `updatedAt == request.time`.                                                                                                                                                                                                                                   |
+
+A class of 40 students in 20 groups is a few kilobytes, far below the 1 MiB limit. **Staff and the spectator** read this document. Students and parents never do, because it holds every member's name (GW14, GW15).
+
+### 4.2 Views for students and parents (new)
+
+Rules can't hide part of a document, so students and parents read small views that the teacher's save writes alongside the set:
+
+```
+groupSets/{setId}/groupViews/{groupId}       read: the group's members, and staff
+  name:       string
+  memberIds:  string[]
+  memberNames: string[]
+  parentIds:  string[]     (the members' linked parents, for the file rules in 4.4)
+
+groupSets/{setId}/memberViews/{studentUid}   read: that student, their linked parents, and staff
+  groupId:     string
+  groupName:   string
+  memberCount: number
+```
+
+- A parent reads only `memberViews`, so sees the group name and member count, not names (GW14).
+- `parentIds` is built by staff, who can read parent links. Students can't read other students' parent links.
+- The views are derived data. The set document is the source of truth, and the page can rebuild the views (section 7.4).
+
+### 4.3 Assignment (changed fields)
+
+| Field         | Type   | Notes                                                                              |
+| ------------- | ------ | ---------------------------------------------------------------------------------- |
+| `groupWork`   | map?   | `{ setId, gradeMode: 'shared' \| 'individual' }`. Absent for ordinary assignments. |
+| `gradingMode` | string | Must be `'gradebook'` when `groupWork` is set (GW11). The rules check this.        |
+
+### 4.4 Group submission (new): `assignments/{assignmentId}/groupSubmissions/{groupId}`
+
+| Field                                                                                                               | Type              | Notes                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setId`, `groupId`, `groupName`                                                                                     | string            | `groupId` equals the document id.                                                                                                                                           |
+| `memberIds`                                                                                                         | string[]          | Frozen at the first submission (GW7).                                                                                                                                       |
+| `parentIds`                                                                                                         | string[]          | Copied from the group view at the first submission, for the file rules. Unlike `memberIds`, staff may refresh it (section 7.4), so a parent linked later can see the files. |
+| `institutionId`, `termId`, `classId`, `subjectId`                                                                   | string            | For the admins' collection-group counts (SMS-084 S28).                                                                                                                      |
+| `submittedBy`, `submittedAt`                                                                                        | string, Timestamp | The latest submitter, **as a uid, never a name**: parents read this document (GW23). `submittedAt` follows SMS-084's 2-minute window (S30).                                 |
+| `status`                                                                                                            | string            | `submitted`, `late`, `graded` or `returned`, as for single submissions.                                                                                                     |
+| `currentAttemptNumber`                                                                                              | number            | At most 20 (GW17).                                                                                                                                                          |
+| `uploadId`, `files`, `totalBytes`, `large`, `filesDeleteAt`, `filesRemoved`                                         | —                 | As in SMS-084 §4.2.                                                                                                                                                         |
+| `gradeMode`                                                                                                         | string            | The mode used for this group, starting from the assignment's default (GW9).                                                                                                 |
+| `grade`, `maxGrade`, `feedback`, `rubricScores`, `rubricTotal`, `rubricMax`, `gradedBy`, `gradedByName`, `gradedAt` | —                 | The **shared** grade and the group's rubric score (GW10). Empty in individual mode, except the rubric.                                                                      |
+| `deleteAt`                                                                                                          | Timestamp         | As for single submissions (182 days).                                                                                                                                       |
+
+Under it:
+
+- `attempts/{n}`: as SMS-084 §4.3, plus `submittedBy`;
+- `memberGrades/{studentUid}`: `{ grade, maxGrade, feedback? }` in individual mode. Read only by that student, their parents and staff, so members can't see each other's individual grades;
+- `uploads/{uploadId}` and `chunks/…`: as SMS-084 §4.4;
+- `uploadGate/state`: the one pending upload, per group (S34).
+
+A group's tombstone sits at `assignments/{assignmentId}/groupSubmissionTombstones/{groupId}`, with the same role as today's per-student tombstone.
+
+### 4.5 Results (changed fields)
+
+Each member's `results` document gains `groupId`, `groupSetId` and `groupSubmissionId`. The results rules have no field whitelist, so nothing changes there. A member's result is found by `gradebookColumnId` + `studentId`, as today.
+
+### 4.6 Indexes
+
+| Collection                            | Fields                               | Used by                                                   |
+| ------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
+| `groupSets`                           | `classId`, `subjectId`, `termId`     | The Student Groups page and the set picker in the form.   |
+| `groupSets`                           | `departmentId`, `termId`             | A senior teacher's list across their department.          |
+| `groupSubmissions` (collection group) | `institutionId`, `termId`, `status`  | The admins' ungraded-work count (S28).                    |
+| `chunks`                              | field override on `data`, no indexes | Already planned by SMS-084 §4.6; covers group chunks too. |
+
+## 5. Submitting
+
+The flow is SMS-084 §5, with these differences:
+
+1. **Before submitting.** The student page reads `memberViews/{uid}` and `groupViews/{groupId}` for the assignment's set, then `groupSubmissions/{groupId}` if it exists. A student with no `memberViews` document submits alone (GW13).
+2. **Reserve.**
+   - The pending upload goes under the group submission.
+   - The group's gate allows **one pending upload per group**: a second member sees "Another member of your group is uploading. Try again when they've finished."
+   - The submitting student's own hourly gate (S39) counts the start.
+3. **Commit.**
+   - The first commit creates the group submission with `memberIds` and `parentIds` copied from the group view. Later commits keep them.
+   - `currentAttemptNumber` must go up by exactly one, so if two members commit at once, the second is refused: "Your group's work was just updated by {name}. Check it before submitting again."
+4. **Tidy-up** of the previous upload: as SMS-084.
+
+**Members frozen (GW7, default details):**
+
+- The editor refuses the moves in GW21: a student who has submitted alone can't join a group, and a member of a group that has submitted can't leave it, for any assignment using the set. On save it reads that assignment's submissions and group submissions once to check.
+- A student moved into a group after it first submitted isn't one of its members for this assignment. They show as "Joined after the group submitted"; the teacher grades them on their own or in the Gradebook.
+- A student moved out stays a member of this submission and keeps its grade.
+- The Student Groups editor warns before such a change: "{n} groups have already submitted for {assignments}. Their members won't change."
+
+## 6. Grading
+
+**The grade dialog** shows the group's name, members, files and attempt history, and a **Shared / Individual** switch starting from the assignment's default.
+
+- **Shared:** one grade and one feedback box. Saved on the group submission and written to every member's result.
+- **Individual:** a grade for each member, starting from the shared grade (GW9), with optional feedback each. Saved in `memberGrades/{uid}` and each member's result. The dialog saves only when every member has a grade; the group's `status` then becomes `graded`, which the reminder and Return use.
+- **Rubric:** scored once per group and copied to every member's result (GW10). The rubric freezes on the first grade, as today.
+
+**Writing the results (GW12):**
+
+- A new helper, `upsertResult`, finds or creates each member's result by `gradebookColumnId` + `studentId`. It replaces the three copies of that lookup (section 14).
+- Each result write runs the results rule, which reads the subject document. Firestore allows 20 such lookups in one batch, so a large group's results go in **batches of up to 8 members**.
+- **Order:** the group's grade is saved first, then the results. If a later batch fails, the page shows "Grades saved for {n} of {m} members. Try again" and a retry writes only the missing results.
+
+**Re-grading** rewrites every member's result. Switching from shared to individual keeps the existing grades as the starting values.
+
+**Return for resubmission (S36, S40):**
+
+- First the group submission is set to `returned`.
+- Then every member's result is deleted, in batches.
+- For a group, the rule for deleting a result checks that the group submission is already `returned` (a `get`), not that it happens in the same batch, so the deletes can be split.
+- Return stays disabled once the assignment has closed (S40) or at attempt 20 (S27).
+
+## 7. The Student Groups page
+
+### 7.1 List
+
+- **Filters:** class, subject and term, defaulting to the current term.
+- **One card per set:** name, reusable or for one assignment, number of groups, and students not in any group.
+- **Actions:** New set, Copy to next term, Rename, Delete.
+- **Delete is refused** while an assignment uses the set: "Used by {n} assignments. Remove it from them first." An assignment-only set is deleted with its assignment.
+
+### 7.2 Editor
+
+- **One `<fieldset>` per group**, with the group name as its legend and its members as a list.
+- Each student row has a **Move to** select: every group, plus "Not in a group".
+- **No drag-and-drop:** the app has no library for it, it is hard to make accessible, and it is awkward on touch screens. The select works for tap, keyboard and screen readers.
+- An **Unassigned** list at the top shows the roster's students who aren't in a group, with the same select.
+- **Make groups of N:** pick N and "Random" or "By name", see a preview, then Apply or Cancel.
+- **Warnings** (text and an icon, never colour alone):
+  - "{n} students aren't in a group";
+  - "Group {name} has one member";
+  - "{n} groups have already submitted for an assignment using this set".
+- **Copy to next term:** copies the groups, keeping only students who are still in the class and take the subject, and lists those dropped.
+
+### 7.3 Saving
+
+- On Save, the page re-reads the set (as `houseMembership.ts` does). If someone else saved in the meantime, it shows "{name} changed this set. Reload to see their changes" and saves nothing.
+- Creating, editing and deleting a set writes an `audit_log` entry with `auditEntry.ts` (GW24): who, when, the set, and the number of students moved.
+- One batch writes the set document; following batches write the changed `groupViews` and `memberViews`. A class of 30 in 15 groups is at most 1 + 15 + 30 writes.
+- The rules check membership per write, so view writes go in batches of about 8. A failed batch leaves the page showing "Some group details weren't updated. Try again" until a retry succeeds.
+
+### 7.4 Rebuilding views
+
+If the views ever disagree with the set (a failed batch, or a student removed from the class), **Rebuild group details** rewrites them from the set. It is shown on the set card when the page detects a difference.
+
+## 8. Assignment form and pages
+
+- **Form:**
+  - a **Group assignment** checkbox, staff only;
+  - when ticked: a set picker for the assignment's class, subject and term, with "New set for this assignment only" at the end;
+  - a **Default grade** choice, Shared or Individual;
+  - **Add to Gradebook** selected and locked (GW11), with the reason beside it;
+  - both settings are locked once any group has submitted.
+- **Roster (staff):**
+  - grouped by group, with a row per group: name, members, status, "Submitted by", and grade or grades;
+  - students not in a group listed after, as today.
+- **Student view:** "Your group: {name}", the member names, the group's submission panel and the student's own grade.
+- **Parent view:** "Group: {name} ({n} members)", "Submitted by {child}" or "Submitted by a group member" (GW23), the group's files (once SMS-084 D ships) and the child's own grade.
+
+## 9. Firestore rules (sketch)
+
+- **`groupSets/{setId}`:**
+  - Read: staff with rights to the class and subject, and the spectator. The regular teacher's check reads the subject through `resource.data.subjectId`, so every list query must filter on `classId`, `subjectId` and `termId` (the index in 4.6), or Firestore refuses it.
+  - Write by role:
+    - institution_admin and super_admin;
+    - a senior teacher whose department matches `departmentId`;
+    - a regular teacher listed in the subject's `teacherIds` (one `get`).
+  - On write:
+    - `groups` at most 60 entries and `memberGroup` at most 100; name lengths. One group per student needs no check, because `memberGroup` keys are unique;
+    - matching the class roster, and the views agreeing with the set, are the client's job: rules can't loop over lists. A comment in the rules says so;
+    - `updatedAt == request.time`.
+- **`groupViews` and `memberViews`:**
+  - Written by the same staff.
+  - Read: `groupViews` by uids in `memberIds` and staff; `memberViews/{uid}` by that student, their linked parents (the existing parent-link check) and staff.
+- **`groupSubmissions/{groupId}`:**
+  - **Create:** by a student whose uid is in the group view's `memberIds` (one `get`); `memberIds` and `parentIds` must equal the group view's.
+  - **Update by a member:** the writer's uid must be in the frozen `resource.data.memberIds`, not the current group view, which may have changed since. `memberIds` can't change.
+  - **Update by staff:** `parentIds` only (the refresh in 7.4), besides the grade, Return and `filesRemoved` fields.
+  - The assignment must have `groupWork.setId == setId`, and SMS-084's checks apply: open, published, class, closing time, not graded, attempt cap.
+  - Read: members, the uids in `parentIds`, staff and the spectator.
+- **Teacher update:** the grade fields, Return and `filesRemoved`, as SMS-084 §9.
+- **`memberGrades/{uid}`:** written by staff; read by that student, their parents and staff.
+- **Chunks and uploads under a group submission:**
+  - Written by a member only.
+  - Read by members, parents in `parentIds`, and staff. Not the spectator.
+- **`results`:** no change to create or update. Delete adds the group case for Return (section 6).
+- **Assignment:** when `groupWork` is present, `gradingMode == 'gradebook'` and the set's class, subject and term must match the assignment's.
+- **Rule-call budget:**
+  - a member's first commit adds 3 lookups to SMS-084's commit: the user document (class check), the assignment and the group view. Later commits add 2 (no group view). With SMS-084's own calls (the upload record after the batch, the counters' upload path, the gates), the total must stay under 20, and the rules test in §18 counts it;
+  - grading and view saves are split into batches of about 8 writes;
+  - a rules test of a 30-member group must pass before W3 ships.
+
+## 10. Free-tier budget (Spark)
+
+| Quota         | This feature                                                                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reads         | Student Groups page: one query per class, subject and term (a few documents). Student assignment page: about 3 more reads (member view, group view, group submission). Staff roster: one more query for group submissions.      |
+| Writes        | Saving a set: 1 + the changed groups + the changed members, usually under 50. A group submission writes the same as one single submission in SMS-084. Grading writes one result per member, as grading each member alone would. |
+| Deletes       | Return deletes one result per member.                                                                                                                                                                                           |
+| Stored data   | Smaller than today: one copy of the files per group instead of one per student. Set documents are a few kilobytes.                                                                                                              |
+| Outbound data | Unchanged per download; fewer submissions to download.                                                                                                                                                                          |
+
+Net effect: neutral to slightly better than every student submitting alone.
+
+## 11. UX and accessibility
+
+### 11.1 Layout
+
+- **Mobile first.** Groups stack in one column on phones, two columns on tablets, and a grid on wide screens, with a maximum card width so very wide screens stay readable.
+- Text, spacing, icons and cards use the app's tokens and `clamp()` sizes, so everything scales from small phones to large monitors and TVs.
+- Touch targets are at least 44 × 44 px. Tapping a student row opens its Move to select. Native `<select>` elements use the phone's own picker, which can't be restyled, so no custom sheet is built.
+
+### 11.2 States
+
+| Element                  | States, each looking different                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| Buttons and chips        | default, hover, active (pressed), focus-visible, selected, disabled                                |
+| Set card                 | default, selected (open), with warnings, needs rebuilding                                          |
+| Page and editor          | loading (skeleton cards and rows), error (message with Try again), saved ("Saved {time}"), default |
+| Student row              | in a group, not in a group, moved (unsaved), joined after submission                               |
+| Grade dialog member rows | shared, individual, saving, saved, failed (with Try again)                                         |
+
+### 11.3 Screen readers and keyboard
+
+- Each group is a `<fieldset>` with a `<legend>`, and its members are a `<ul>`.
+- Each Move to select is labelled "Move {student} to".
+- An `aria-live="polite"` region announces "{student} moved to {group}", "Saved" and "Groups made". Errors use `role="alert"`.
+- The Shared / Individual switch is a radio group.
+- The tab order follows the visual order. Make groups of N, Delete and Copy use `DialogShell` (native `<dialog>`), and focus returns to the button that opened it.
+
+### 11.4 Motion
+
+- A moved student's row slides into its new group (`transform` and `opacity`, about 150 ms, using the FLIP technique).
+- New groups and the preview fade in.
+- Under `@media (prefers-reduced-motion: reduce)`, every change is instant.
+
+### 11.5 Colour and contrast
+
+- WCAG 2.2 AA in light and dark mode: 4.5:1 for text, 3:1 for borders, focus rings and chips.
+- Warnings and statuses always carry text or an icon as well as colour.
+
+### 11.6 No JavaScript and browsers
+
+- The app is a single-page app, and `index.html` already shows a `<noscript>` message. Nothing here works without JavaScript, and no extra `<noscript>` block is needed.
+- Chrome, Edge, Firefox and Safari (desktop and iOS). Native `<select>`, `<fieldset>` and `<dialog>` work in all of them. The FLIP motion uses only `transform` and `opacity`.
+
+### 11.7 Messages (plain words)
+
+- "{n} students aren't in a group yet."
+- "{name} is the only member of {group}."
+- "Another member of your group is uploading. Try again when they've finished."
+- "Your group's work was just updated by {name}. Check it before submitting again."
+- "Submitted by {name} for {group} on {date}."
+- "Submitted by a group member on {date}." (parents, GW23)
+- "{student} has already handed in this work alone, so they can't join a group for it."
+- "{group} has already handed in this work, so {student} can't leave it."
+- "Grades saved for {n} of {m} members. Try again."
+- "{name} changed this set. Reload to see their changes."
+- "Used by {n} assignments. Remove it from them first."
+- "{n} groups have already submitted for an assignment using this set. Their members won't change."
+- "Group assignments always go into the Gradebook."
+
+## 12. Security and privacy
+
+- **Fake membership.** A student could try to submit for a group they aren't in. On create, the rules check the writer is in the group view's `memberIds` and the frozen members equal the group view's; on later updates, the writer must be in the frozen members.
+- **Changing membership.** Only staff write sets and views (GW6). `memberGroup` keeps each student in one group by construction. GW21 stops a student being graded both alone and in a group.
+- **Parents and names.** `submittedBy` and attempt records hold uids. Parent views show "Submitted by {child}" or "Submitted by a group member" (GW23). Members can read the other members' parents' uids in `groupViews`; they are ids, not names, and accepted.
+- **Audit.** Set changes are logged (GW24).
+- **Overwriting a group's work.** Any member can resubmit (GW7). Every attempt records who submitted it, and the history is visible to the group and staff.
+- **Minors' names.** Names go only to the people in GW14. Parents get name and count only. The Privacy Notice in `docs/compliance/` must say that group members see each other's names.
+- **Individual grades.** Kept in `memberGrades/{uid}` and each member's own result, so members can't see each other's grades.
+- **Deleted students and class changes.** Deleting a student removes them from every set and view. A class change drops them from that class's sets on the next save. Frozen group submissions keep their ids for the record.
+- **Results accept any field.** The results rules have no field whitelist. That lets `groupId` through without a rule change, but it is a weakness of its own, worth a separate backlog entry.
+- **Repository is public.** No school names, ids or students in this spec, tests or fixtures.
+
+## 13. Existing code it touches
+
+| File or area                                                                                                 | Change                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `src/lib/submissions.ts` (SMS-084's planner and writes)                                                      | A group path beside the single path; the single path stays as it is.                           |
+| `src/lib/grading.ts`                                                                                         | Group grading, using `upsertResult`.                                                           |
+| `GradeDialog`, `RubricScorePicker`                                                                           | The group panel, the Shared / Individual switch, member rows.                                  |
+| `useAssignmentParticipants`, `buildRoster`, `RosterTable`                                                    | Rows grouped by group, the group-submission query.                                             |
+| `StudentSubmissionSection`, `ParentSubmissionSection`                                                        | The group views.                                                                               |
+| `assignmentFormLogic.ts`, `AssignmentGradingFields.tsx`                                                      | The Group assignment option and locked Gradebook mode.                                         |
+| `assignmentDelete.ts`, `deleteInstitutionLogic.mjs`, `deleteUserData.ts`, the SMS-084 sweep and trim scripts | Group submissions, views, assignment-only sets and member removal.                             |
+| SMS-084's ungraded-work reminder                                                                             | Counts each group submission once (GW22).                                                      |
+| `sidebarNav.ts`, `lazyPages.ts`, `academicRoutes.tsx`                                                        | The Student Groups item, lazy page and role gate.                                              |
+| **Unchanged**                                                                                                | The Gradebook, report cards and progress reports, because each member gets exactly one result. |
+
+### 13.1 Mobile app (deferred)
+
+The Flutter app (students and parents) reads `submissions/{uid}` only, so group work doesn't show there. When it takes on submissions it needs to:
+
+- read `memberViews` and `groupViews` for an assignment's set;
+- read and submit through `groupSubmissions/{groupId}`, with the SMS-084 upload flow and gates;
+- show parents the group name, member count and GW23's submitter wording.
+
+The mobile handoff docs must say this when W2 ships.
+
+## 14. Clean-up done along the way
+
+| Item                                                                                                                                     | Where                                                                                                    | PR  |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --- |
+| The Gradebook id is built by hand; use `gradebookIdOf()`.                                                                                | `grading.ts:73`, `gradebookConversion.ts:29`, `generateReportCard.ts:153`, `assignmentDetailLogic.ts:66` | W3  |
+| "Find the existing result" is written three times; replace with one `upsertResult`.                                                      | `gradebookSave.ts`, `gradebookLogic.ts`, `grading.ts`                                                    | W3  |
+| `NameCheckList` takes a `classes` prop; rename it to `items` so it fits students. Move the house picker onto it if the editor reuses it. | `components/forms/NameCheckList.tsx`, `forms/HouseForm.tsx`                                              | W1  |
+
+Other clean-up found while planning is in [BACKLOG.md](../BACKLOG.md), under "Gradebook and assignments".
+
+## 15. Tours
+
+- **Student Groups page tour** (`studentGroups`): the filters, New set, the editor, Move to, Make groups of N, the warnings and Copy to next term. Teacher, senior teacher and admin steps. The spectator gets the view-only steps.
+- **Assignment form:** one step on **Group assignment**.
+- **Grade dialog:** one step on **Shared / Individual**.
+- **Student and parent:** one step on the assignment page's group panel.
+- Built with `pageTourStep()` and `TourButton`, with a `*TourTargets.test.ts`. Only `institution_admin` gets tours that start on their own, as today. `WALKTHROUGH_TOUR_SPEC.md` and `USER_GUIDE.md` are updated.
+
+## 16. Pull requests
+
+Ask the owner for a version bump before each pull request. Build only after GW18.
+
+| PR   | Contents                                                                                                                                                                     | Suggested bump |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Docs | This spec, and the backlog entries.                                                                                                                                          | none           |
+| W1   | Group sets, views, the Student Groups page (list, editor, Make groups of N, Copy, Rebuild), rules, indexes, the sidebar item, the `NameCheckList` rename.                    | minor          |
+| W2   | Group assignments (form option, locked Gradebook mode), group submissions with uploads and gates, the roster, student and parent views, deletion paths, the reminder counts. | minor          |
+| W3   | Group grading (shared or individual, rubric copy), `upsertResult` and `gradebookIdOf` clean-up, Return for groups, the results delete rule.                                  | minor          |
+| W4   | Tours, USER_GUIDE, the walkthrough spec and the compliance wording.                                                                                                          | minor          |
+
+**Deploy notes:**
+
+- W1, W2 and W3 change `firestore.rules`, and W1 and W2 change `firestore.indexes.json`. Deploy them before each build goes live.
+- No script needs a backfill: nothing existing becomes a group.
+- Ask the owner before each deploy.
+
+## 17. Open items
+
+1. ~~Defaults chosen while writing the spec~~: confirmed as GW24, 2026-12-10.
+2. **Separate bug, not in scope.** On the assignment page, a parent's child is found by home class only (`useAssignmentParticipants.ts:97`), so a child in the assignment's class as an extra class doesn't see their submission. A small patch, to fix before W2.
+3. **Exams in the Gradebook** (GW19) needs its own spec.
+
+## 18. Tests
+
+- **Unit:**
+  - the set planner: membership only in `memberGroup`, one group per student by construction, GW21's refused moves, Make groups of N (random and by name, remainders), Copy to next term (students dropped), warnings;
+  - view building: names, counts and `parentIds`;
+  - the group submission planner: frozen members, attempt numbers, joined-after-submission students;
+  - grading: shared, individual (refused until every member has a grade), switching, rubric copy, batches of 8, retry of missing results;
+  - `upsertResult` and `gradebookIdOf`.
+- **Rules (emulator):**
+  - set writes by each role, refused for students and for a teacher of another subject;
+  - a student in two groups refused;
+  - views readable only by their readers; a parent can't read `groupViews`;
+  - a non-member's group submission refused; changed `memberIds` refused;
+  - an update by a student no longer in the group view but in the frozen members allowed, and the reverse refused;
+  - staff refreshing `parentIds` allowed, a student changing it refused;
+  - a regular teacher's set query without the `subjectId` filter refused;
+  - the parent's submitter wording (GW23);
+  - two commits racing (the second refused);
+  - `memberGrades` read only by that student, their parents and staff;
+  - chunk reads (members and parents yes, spectator no);
+  - group Return result deletes;
+  - Gradebook mode required for group assignments;
+  - a 30-member group's grading batches within the rule-call limit (a gate for W3).
+- **e2e** (production quota, so only these): a new spec for one pair: set up, submit by one member, grade, check both results in the Gradebook, Return and resubmit by the other member.
+- **By hand:** NVDA and VoiceOver on the editor; keyboard-only editing; reduced motion; light and dark contrast; phone, tablet and very wide layouts; a class of 30 in Make groups of 2.
+
+## 19. Docs to update when the code ships
+
+- `docs/miscellaneous-specs/ASSIGNMENTS_FEATURE_SPEC.md`: group assignments.
+- `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md`: a cross-reference to group submissions.
+- The Gradebook reference (`internal/gradebook-rebuild/GRADEBOOK_REBUILD_REFERENCE.md`): results with `groupId`.
+- `docs/miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md`: rubric scores copied to members.
+- `docs/miscellaneous-specs/WALKTHROUGH_TOUR_SPEC.md` and `docs/guides/USER_GUIDE.md`.
+- `docs/compliance/`: names shared within groups.
+- `docs/ISSUES_AND_GAPS.md`: the parent-view bug (section 17), if not fixed first.
+- `README.md`: the feature line, once the code ships.
+- Code comments: why views exist (rules can't hide fields), why grading is batched (the rule-call limit), why results must be one per member (report cards count duplicates).
+
+## Sources
+
+- Group assignment terms: [Canvas: Managing group assignment settings](https://community.canvaslms.com/t5/Troubleshooting/Managing-group-assignment-settings/ta-p/258331), [UMN: grading group assignments individually](https://it.umn.edu/services-technologies/how-tos/canvas-grade-group-assignments)
+- [Moodle docs: Groups](https://docs.moodle.org/503/en/Groups), [Waikato: Moodle group submissions](https://waikato.ac.nz/elearning-resources/moodle/assignments/group-assignment-submission)
+- [Schoology: How to Use Grading Groups](https://support.schoology.com/hc/en-us/articles/201001403-How-to-Use-Grading-Groups)
+- [Google: Classroom tips for teachers](https://blog.google/products/classroom/google-classroom-tips-teachers/)
+- Firestore limits: [Firestore quotas](https://firebase.google.com/docs/firestore/quotas)
