@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { forceLiveData, login, logout, todayISO, dismissTourIfPresent } from './helpers';
 import { ensurePastChangePassword } from './assignments-workflow-support';
@@ -56,6 +56,15 @@ async function persistCustomInstitutionId() {
     : [contents.trimEnd(), line, ''].join('\n');
   writeFileSync(ENV_QA_PATH, updated);
   process.env.QA_CUSTOM_INSTITUTION_ID = snap.docs[0].id;
+}
+
+// Since public holidays PR B2a a block's form lists the public holidays inside its dates, and each must be reviewed
+// before Create: untick and tick each one again, so every holiday stays taken.
+async function reviewHolidays(scope: Page | Locator) {
+  for (const box of await scope.locator('input[id^="tour-academic-calendar-holiday-"]').all()) {
+    await box.click();
+    await box.click();
+  }
 }
 
 test('creates a calendarMode: custom institution with 2 overlapping time blocks', async ({ page, context }) => {
@@ -152,6 +161,7 @@ test('creates a calendarMode: custom institution with 2 overlapping time blocks'
       // Duration mode ("By duration"), count (10) and unit (weeks) all keep
       // their component defaults — matches the spec's own "fixed 10-week
       // basis" example exactly, so nothing else needs changing here.
+      await reviewHolidays(page);
       await page.locator('#tour-academic-calendar-timeblock-create').click();
 
       await expect(page.getByRole('heading', { name: 'Time Blocks' })).toBeVisible({ timeout: 10_000 });
@@ -180,6 +190,7 @@ test('creates a calendarMode: custom institution with 2 overlapping time blocks'
       await modal.getByRole('button', { name: 'Mon', exact: true }).click();
       await modal.getByRole('button', { name: 'Wed', exact: true }).click();
       await modal.getByRole('button', { name: 'Fri', exact: true }).click();
+      await reviewHolidays(modal);
       await modal.getByRole('button', { name: 'Create' }).click();
 
       await expect(modal).toHaveCount(0, { timeout: 10_000 });
