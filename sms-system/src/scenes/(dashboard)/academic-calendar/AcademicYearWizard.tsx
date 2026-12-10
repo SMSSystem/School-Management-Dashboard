@@ -4,7 +4,6 @@ import { useAuth } from '@/lib/AuthContext';
 import { createAcademicYear, fetchDraftYearDetails, saveDraftYear } from '@/lib/academicCalendarSave';
 import {
   defaultTermsFor,
-  initialHolidaysFor,
   validateCustomNonSchoolDays,
   validateHolidaysReviewed,
   validateSchoolWeekDays,
@@ -150,9 +149,10 @@ export function AcademicYearWizard({
     const rangeKey = `${yearStart}|${yearEnd}`;
     // Editing a draft whose holidays were already loaded/edited for this exact
     // date range: keep them (preserves any date override from Item 12.1 and
-    // which ones were already reviewed). Otherwise generate fresh, as always.
+    // which ones were already reviewed). Otherwise list the rules' holidays
+    // again, keeping Gazette days still inside the dates (PR B2a).
     if (!draftYear || holidaysRangeRef.current !== rangeKey) {
-      review.reset(initialHolidaysFor(yearStart, yearEnd));
+      review.regenerate(yearStart, yearEnd);
       holidaysRangeRef.current = rangeKey;
     }
     setStep(4);

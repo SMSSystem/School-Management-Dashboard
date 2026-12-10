@@ -57,7 +57,9 @@ export async function fetchDraftYearDetails(institutionId: string, yearId: strin
         name: n.reason,
         isoDate: n.first,
         ...(n.type === 'range' ? { endDate: n.endDate as string } : {}),
-        ...(rule ? { key: rule.key, rule: { statutoryDate: rule.statutoryDate, observedDate: rule.observedDate } } : { docId: n.id }),
+        ...(rule
+          ? { key: rule.key, rule: { statutoryDate: rule.statutoryDate, observedDate: rule.observedDate } }
+          : { docId: n.id, ...(n.holidayKey ? { storedKey: n.holidayKey } : {}) }),
         ...(n.statutoryDate ? { statutoryDate: n.statutoryDate } : {}),
         ...(n.editedByAdmin ? { edited: true } : {}),
         interacted: true,

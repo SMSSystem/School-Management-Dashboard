@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addHolidayRow,
+  regenerateHolidayRows,
   setHolidayRowDate,
   toggleHolidayRow,
   validateAddedHoliday,
@@ -99,5 +100,66 @@ describe("a Gazette day written back (wizardHolidayDoc)", () => {
 
   it("gets an automatic id when it was never stored", () => {
     expect(wizardHolidayDoc("y9", row({})).id).toBeNull();
+  });
+});
+
+describe("regenerateHolidayRows (new dates)", () => {
+  it("lists the rules' holidays fresh and keeps Gazette days still inside the dates, as they were", () => {
+    const prev = [
+      row({
+        id: 0,
+        isoDate: "2027-01-01",
+        key: "new_year",
+        rule: { statutoryDate: "2027-01-01", observedDate: "2027-01-01" },
+        interacted: true,
+        confirmed: false,
+      }),
+      row({
+        id: 1,
+        name: "Day of Mourning",
+        isoDate: "2027-03-02",
+        docId: "gazette1",
+        interacted: true,
+        confirmed: false,
+      }),
+      row({
+        id: 2,
+        name: "Gazette range",
+        isoDate: "2027-07-30",
+        endDate: "2027-08-02",
+        interacted: true,
+      }),
+      row({ id: 3, name: "Too late", isoDate: "2027-09-10", interacted: true }),
+    ];
+    const rows = regenerateHolidayRows(prev, "2027-01-01", "2027-07-31");
+    const ruleRows = rows.filter((h) => h.rule);
+    expect(ruleRows.length).toBeGreaterThan(0);
+    expect(ruleRows.every((h) => !h.interacted && h.confirmed)).toBe(true);
+    expect(rows.filter((h) => !h.rule)).toEqual([
+      expect.objectContaining({
+        name: "Day of Mourning",
+        docId: "gazette1",
+        confirmed: false,
+        interacted: true,
+      }),
+    ]);
+    expect(rows.map((h) => h.id)).toEqual(rows.map((_, i) => i));
+    expect(rows.map((h) => h.isoDate)).toEqual(
+      [...rows.map((h) => h.isoDate)].sort(),
+    );
+  });
+});
+
+describe("a stored day whose id doesn't name its rule", () => {
+  it("is written back with its holidayKey, which the rules never let an update drop", () => {
+    const plan = wizardHolidayDoc(
+      "y9",
+      row({ docId: "odd-id", storedKey: "labour_day" }),
+    );
+    expect(plan.id).toBe("odd-id");
+    expect(plan.fields).toMatchObject({
+      holidayKey: "labour_day",
+      type: "single",
+    });
   });
 });

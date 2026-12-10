@@ -84,6 +84,7 @@ export type HolidayDocPlan = {
         reason: string;
         source: "public_holiday";
         isActive: boolean;
+        holidayKey?: HolidayKey;
         editedByAdmin?: true;
       };
 };
@@ -117,7 +118,12 @@ export function wizardHolidayDoc(
       : base;
     return {
       id: h.docId ?? null,
-      fields: { ...span, ...(h.edited ? { editedByAdmin: true } : {}) },
+      fields: {
+        ...span,
+        // Never dropped: the rules refuse an update that removes a holidayKey.
+        ...(h.storedKey ? { holidayKey: h.storedKey } : {}),
+        ...(h.edited ? { editedByAdmin: true } : {}),
+      },
     };
   }
   const edited = h.edited === true || h.isoDate !== h.rule.observedDate;

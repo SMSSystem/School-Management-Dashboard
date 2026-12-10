@@ -450,6 +450,39 @@ describe("a draft read back and saved again (PR B2a)", () => {
     });
   });
 
+  it("reads back a keyed doc with an odd id and writes it back with its key, so the rules accept the save", async () => {
+    stored.nonSchoolDays = [
+      {
+        id: "odd-id",
+        data: {
+          type: "single",
+          date: "2027-05-24",
+          reason: "National Labour Day",
+          source: "public_holiday",
+          isActive: true,
+          holidayKey: "labour_day",
+        },
+      },
+    ];
+    const loaded = await fetchDraftYearDetails("inst1", "y9");
+    expect(loaded.holidays[0]).toMatchObject({
+      docId: "odd-id",
+      storedKey: "labour_day",
+    });
+    writes = [];
+    await saveDraftYear({
+      yearId: "y9",
+      institutionId: "inst1",
+      ...YEAR,
+      terms: defaultTermsFor(YEAR.yearStart),
+      holidays: loaded.holidays,
+      customNSDs: [],
+    });
+    expect(
+      writes.find((w) => w.path === "nonSchoolDays/odd-id")?.data,
+    ).toMatchObject({ holidayKey: "labour_day", isActive: true });
+  });
+
   it("still skips an unticked holiday that was never stored", async () => {
     await saveDraftYear({
       yearId: "y9",

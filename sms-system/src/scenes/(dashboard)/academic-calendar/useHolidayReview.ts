@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   addHolidayRow,
-  initialHolidaysFor,
+  regenerateHolidayRows,
   setHolidayRowDate,
   toggleHolidayRow,
   type WizardHoliday,
@@ -21,6 +21,11 @@ export function useHolidayReview() {
       setRows(rows);
       setEditingId(null);
     },
+    /** New dates: the rules' holidays again, keeping Gazette and added days that still fall inside them. */
+    regenerate(start: string, end: string) {
+      setRows((prev) => regenerateHolidayRows(prev, start, end));
+      setEditingId(null);
+    },
     toggle: (id: number) => setRows((prev) => toggleHolidayRow(prev, id)),
     editDate: (id: number, isoDate: string) =>
       setRows((prev) => setHolidayRowDate(prev, id, isoDate)),
@@ -32,8 +37,9 @@ export function useHolidayReview() {
 export type HolidayReview = ReturnType<typeof useHolidayReview>;
 
 /**
- * A time block's holidays (spec H3): the public holidays inside its dates, listed again whenever the dates change, or
- * none until both dates are set. `ready` is false while the dates are incomplete.
+ * A time block's holidays (spec H3): the public holidays inside its dates, listed again whenever the dates change
+ * (keeping Gazette days added that still fall inside them). `ready` is false, and the list hidden, while the dates are
+ * incomplete; the rows wait unchanged.
  */
 export function useBlockHolidayReview(startDate: string, endDate: string) {
   const review = useHolidayReview();
@@ -45,7 +51,7 @@ export function useBlockHolidayReview(startDate: string, endDate: string) {
   if (rangeKey !== listedFor) {
     // Adjusting state while rendering, as React documents for state that follows props: no effect, no extra paint.
     setListedFor(rangeKey);
-    review.reset(rangeKey ? initialHolidaysFor(startDate, endDate) : []);
+    if (rangeKey) review.regenerate(startDate, endDate);
   }
   return { review, ready: rangeKey !== "" };
 }

@@ -94,6 +94,11 @@ export interface WizardHoliday {
   docId?: string;
   /** The last day of a public holiday stored as a range (a Gazette closure of several days); `isoDate` is the first. */
   endDate?: string;
+  /**
+   * The `holidayKey` of a stored day whose id doesn't name its rule (never written by the app, but kept safe): written
+   * back unchanged, because the rules refuse an update that drops it.
+   */
+  storedKey?: HolidayKey;
   interacted: boolean;
   confirmed: boolean;
 }
@@ -136,6 +141,17 @@ export function initialHolidaysFor(yearStart: string, yearEnd: string): WizardHo
     interacted: false,
     confirmed: true, // default checked, user must explicitly interact
   }));
+}
+
+/**
+ * The list again for new dates: the rules' holidays fresh, plus every Gazette or hand-added day (no rule) that still
+ * falls inside the dates, as it was (ticked or not, its doc id kept). Days outside the new dates go.
+ */
+export function regenerateHolidayRows(prev: WizardHoliday[], start: string, end: string): WizardHoliday[] {
+  const kept = prev.filter((h) => !h.rule && h.isoDate >= start && (h.endDate ?? h.isoDate) <= end);
+  return [...initialHolidaysFor(start, end), ...kept]
+    .sort((a, b) => a.isoDate.localeCompare(b.isoDate))
+    .map((h, id) => ({ ...h, id }));
 }
 
 /** The status a term is saved with: over, running today, or still to come. */
