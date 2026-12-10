@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import type { ActiveTimeBlock } from '@/hooks/useInstitutionAcademicCalendar';
 import { formatDate } from '@/lib/academicCalendarLogic';
+import DialogShell from '@/components/DialogShell';
+import { NonSchoolDaysSection } from './NonSchoolDaysSection';
 
 // ─── Custom Time Blocks Summary (post-item-4/5 routing fix) ───────────────────
 //
@@ -10,19 +13,27 @@ import { formatDate } from '@/lib/academicCalendarLogic';
 // draft → show the create wizard" check would be true forever, even after a
 // time block already exists. Shows a read-only list of every active block,
 // plus the quick-create trigger above. Per-block editing is limited to
-// session days (EditTimeBlockDaysModal, above) — a full management view
-// (editing name/dates, non-school days, etc. — the custom-mode equivalent
-// of AcademicCalendarManagementView) remains out of scope.
+// session days (EditTimeBlockDaysModal, above) and the block's days off:
+// Days off opens the year's holiday manager for that block in a dialog
+// (PUBLIC_HOLIDAYS_SPEC.md 7.3), read-only for a spectator. Editing a block's
+// name or dates remains out of scope.
 export function CustomTimeBlocksSummaryView({
   blocks,
+  institutionId,
+  mayEdit,
   onCreateAnother,
   onEditBlock,
 }: {
   blocks: ActiveTimeBlock[];
+  /** The school whose days off Days off shows; '*' (a super admin across schools) shows no Days off. */
+  institutionId: string | null;
+  mayEdit: boolean;
   // Omitted for a read-only role: the buttons below are then not rendered.
   onCreateAnother?: () => void;
   onEditBlock?: (block: ActiveTimeBlock) => void;
 }) {
+  const [daysOffBlock, setDaysOffBlock] = useState<ActiveTimeBlock | null>(null);
+  const showDaysOff = !!institutionId && institutionId !== '*';
   return (
     <div className="p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -60,9 +71,33 @@ export function CustomTimeBlocksSummaryView({
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               {formatDate(b.year.startDate)} → {formatDate(b.year.endDate)}
             </p>
+            {showDaysOff && (
+              <button
+                type="button"
+                onClick={() => setDaysOffBlock(b)}
+                aria-label={`Days off for ${b.year.name}`}
+                className="mt-2 inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50 dark:text-sky-300 dark:ring-sky-800 dark:hover:bg-sky-950/40"
+              >
+                Days off
+              </button>
+            )}
           </div>
         ))}
       </div>
+      {daysOffBlock && showDaysOff && (
+        <DialogShell title={`Days off: ${daysOffBlock.year.name}`} onClose={() => setDaysOffBlock(null)} wide>
+          <NonSchoolDaysSection
+            institutionId={institutionId}
+            scope={{
+              academicYearId: daysOffBlock.year.id,
+              startDate: daysOffBlock.year.startDate,
+              endDate: daysOffBlock.year.endDate,
+            }}
+            mayEdit={mayEdit}
+            scopeNoun="block"
+          />
+        </DialogShell>
+      )}
     </div>
   );
 }

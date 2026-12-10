@@ -79,6 +79,8 @@ export default function AcademicCalendarPage() {
       <>
         <CustomTimeBlocksSummaryView
           blocks={activeTimeBlocks}
+          institutionId={institutionId}
+          mayEdit={mayEdit}
           onCreateAnother={mayEdit ? () => setCreatingAnotherBlock(true) : undefined}
           onEditBlock={mayEdit ? setEditingBlock : undefined}
         />
