@@ -3,6 +3,7 @@
 // Keep this file free of imports from firebase.ts: it holds shapes, not the Firebase app.
 
 import type { Timestamp } from 'firebase/firestore';
+import type { HolidayKey } from '@/lib/publicHolidays';
 
 export type TermStatus = 'upcoming' | 'active' | 'completed';
 
@@ -164,4 +165,9 @@ export type NonSchoolDayDocument = {
   source: 'public_holiday' | 'institution_specific';
   isActive: boolean;
   createdAt: Timestamp;
+  // Public holidays from the rules (docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md, section 6.2). Older docs and days
+  // an admin added by hand have none of these. firestore.rules allows exactly these fields and no others.
+  holidayKey?: HolidayKey;   // which holiday from lib/publicHolidays.ts; only these docs get the fixed `ph_` id
+  statutoryDate?: string;    // ISO date the Act names, only when a weekend rule moved the holiday
+  editedByAdmin?: boolean;   // an admin changed the date or name; Refresh never touches it
 };

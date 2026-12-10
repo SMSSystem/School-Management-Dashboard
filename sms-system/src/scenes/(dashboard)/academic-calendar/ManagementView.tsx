@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react';
-import { onSnapshot, query, where } from 'firebase/firestore';
-import type { AcademicYearDocument, TermDocument, NonSchoolDayDocument } from '@/lib/firebase';
+import { useMemo, useState } from 'react';
+import type { AcademicYearDocument, TermDocument } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
-import { onLoadError } from '@/lib/reportError';
 import { canManage } from '@/lib/roleCapabilities';
-import { institutionCollection } from '@/lib/paths';
-import { addNonSchoolDay, saveTermEdits, toggleNonSchoolDay } from '@/lib/academicCalendarSave';
-import { formatDate, validateNewNonSchoolDay, type CustomNSD } from '@/lib/academicCalendarLogic';
+import { saveTermEdits } from '@/lib/academicCalendarSave';
+import { formatDate } from '@/lib/academicCalendarLogic';
 import { TermsSection } from './TermsSection';
 import { NonSchoolDaysSection } from './NonSchoolDaysSection';
 import { todayIso } from '@/lib/isoDate';
@@ -17,40 +14,19 @@ export function AcademicCalendarManagementView({
   activeYear,
   draftYear,
   terms: activeTerms,
-  nonSchoolDays,
   onViewDraft,
 }: {
   activeYear: AcademicYearDocument & { id: string };
   draftYear: (AcademicYearDocument & { id: string }) | null;
   terms: (TermDocument & { id: string })[];
-  nonSchoolDays: (NonSchoolDayDocument & { id: string })[];
   onViewDraft: () => void;
 }) {
   const { institutionId, role } = useAuth();
-  // A spectator sees the terms and non-school days but cannot change them.
+  // A spectator sees the terms and days off but cannot change them.
   const mayEdit = canManage(role);
   const [editingTermId, setEditingTermId] = useState<string | null>(null);
   const [termEdits, setTermEdits] = useState<Partial<TermDocument>>({});
   const [savingTerm, setSavingTerm] = useState(false);
-  const [addingNSD, setAddingNSD] = useState(false);
-  const [newNSD, setNewNSD] = useState<Omit<CustomNSD, 'id'>>({ type: 'single', date: '', startDate: '', endDate: '', reason: '' });
-  const [nsdError, setNsdError] = useState<string | null>(null);
-  const [allNonSchoolDays, setAllNonSchoolDays] = useState<(NonSchoolDayDocument & { id: string })[]>(nonSchoolDays);
-
-  useEffect(() => {
-    if (!institutionId || institutionId === '*') return;
-    return onSnapshot(
-      query(
-        institutionCollection(institutionId, 'nonSchoolDays'),
-        where('academicYearId', '==', activeYear.id),
-      ),
-      (snap) =>
-        setAllNonSchoolDays(
-          snap.docs.map((d) => ({ id: d.id, ...d.data() } as NonSchoolDayDocument & { id: string })),
-        ),
-      onLoadError('non-school days'),
-    );
-  }, [institutionId, activeYear.id]);
 
   async function saveTerm(termId: string) {
     if (!institutionId || institutionId === '*') return;
@@ -66,21 +42,11 @@ export function AcademicCalendarManagementView({
     }
   }
 
-  async function toggleNSD(nsd: NonSchoolDayDocument & { id: string }) {
-    await toggleNonSchoolDay(nsd);
-  }
-
-  async function addNSD() {
-    if (!institutionId) return;
-    const invalid = validateNewNonSchoolDay(newNSD);
-    if (invalid) { setNsdError(invalid); return; }
-    setNsdError(null);
-    await addNonSchoolDay(institutionId, activeYear.id, newNSD);
-    setAddingNSD(false);
-    setNewNSD({ type: 'single', date: '', startDate: '', endDate: '', reason: '' });
-  }
-
   const today = todayIso();
+  const scope = useMemo(
+    () => ({ academicYearId: activeYear.id, startDate: activeYear.startDate, endDate: activeYear.endDate }),
+    [activeYear.id, activeYear.startDate, activeYear.endDate],
+  );
   const sortedTerms = [...activeTerms].sort((a, b) => (a.termNumber ?? 0) - (b.termNumber ?? 0));
 
   return (
@@ -117,18 +83,10 @@ export function AcademicCalendarManagementView({
         mayEdit={mayEdit}
       />
 
-      {/* Non-school days */}
-      <NonSchoolDaysSection
-        mayEdit={mayEdit}
-        addingNSD={addingNSD}
-        setAddingNSD={setAddingNSD}
-        newNSD={newNSD}
-        setNewNSD={setNewNSD}
-        nsdError={nsdError}
-        addNSD={addNSD}
-        allNonSchoolDays={allNonSchoolDays}
-        toggleNSD={toggleNSD}
-      />
+      {/* Holidays and days off */}
+      {institutionId && institutionId !== '*' && (
+        <NonSchoolDaysSection institutionId={institutionId} scope={scope} mayEdit={mayEdit} />
+      )}
     </div>
   );
 }

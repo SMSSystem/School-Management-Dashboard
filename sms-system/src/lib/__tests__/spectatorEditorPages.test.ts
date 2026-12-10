@@ -112,7 +112,7 @@ const CLASSIFIED: Record<string, Classified> = {
 
   // Reachable, read-only for a spectator
   "academic-calendar/index.tsx": {
-    why: "wizards, term edits, non-school days and the automatic next-year draft need mayEdit",
+    why: "wizards, term edits, the holiday manager's actions and the automatic next-year draft need mayEdit",
     guards: [
       /const mayEdit = canManage\(role\);/,
       /if \(!mayEdit \|\| USE_MOCK \|\| !activeYear/, // the draft is written on view, so it is guarded
@@ -120,6 +120,9 @@ const CLASSIFIED: Record<string, Classified> = {
       /if \(!mayEdit && !activeYear\) return <CalendarNotSetUp \/>/,
       /\{mayEdit && \(\s*<button\s+id=\{`tour-academic-calendar-term-/,
       /\{mayEdit && \(\s*<button id="tour-academic-calendar-nsd-add"/,
+      /\{mayEdit && \(\s*<button\s+id="tour-academic-calendar-nsd-refresh"/,
+      /\{mayEdit && \(\s*<button\s+id=\{`tour-academic-calendar-nsd-edit-/,
+      /\{mayEdit && !n\.holidayKey && \(\s*<button\s+id=\{`tour-academic-calendar-nsd-delete-/,
       /\{mayEdit && \(\s*<button\s+id=\{`tour-academic-calendar-nsd-toggle-/,
     ],
   },

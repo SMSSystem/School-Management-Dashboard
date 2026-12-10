@@ -1,10 +1,14 @@
-import { addDoc, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch, type WriteBatch } from 'firebase/firestore';
 import { db, type AcademicYearDocument, type TermDocument, type NonSchoolDayDocument } from '@/lib/firebase';
 import { queryClient } from '@/lib/queryClient';
 import { institutionCollection, institutionDoc } from '@/lib/paths';
 import { todayIso, weekdayOfIso } from '@/lib/isoDate';
+import { reportError } from '@/lib/reportError';
+import { ruleHolidayOfDoc, wizardHolidayDoc } from '@/lib/publicHolidayDocs';
 import {
   buildYearName,
+  defaultTermsFor,
+  initialHolidaysFor,
   nextYearDraftFor,
   termStatusFor,
   type CustomNSD,
@@ -38,17 +42,25 @@ export async function fetchDraftYearDetails(institutionId: string, yearId: strin
       endDate: t.endDate,
     }));
 
-  let holidayIdCounter = 0;
+  // Turned-off holidays come back unticked, and rule-filled ones keep their rule (publicHolidayDocs.ts), so saving the
+  // draft again gives them the same fixed ids.
   const loadedHolidays = nsdSnap.docs
-    .map((d) => d.data() as NonSchoolDayDocument)
-    .filter((n) => n.source === 'public_holiday' && n.date)
-    .map((n) => ({
-      id: holidayIdCounter++,
-      name: n.reason,
-      isoDate: n.date as string,
-      interacted: true,
-      confirmed: true,
-    }));
+    .map((d) => ({ id: d.id, ...(d.data() as NonSchoolDayDocument) }))
+    .filter((n) => n.source === 'public_holiday' && n.type === 'single' && n.date)
+    .sort((a, b) => (a.date as string).localeCompare(b.date as string))
+    .map((n, i): WizardHoliday => {
+      const rule = ruleHolidayOfDoc(n.id, n.holidayKey);
+      return {
+        id: i,
+        name: n.reason,
+        isoDate: n.date as string,
+        ...(rule ? { key: rule.key, rule: { statutoryDate: rule.statutoryDate, observedDate: rule.observedDate } } : {}),
+        ...(n.statutoryDate ? { statutoryDate: n.statutoryDate } : {}),
+        ...(n.editedByAdmin ? { edited: true } : {}),
+        interacted: true,
+        confirmed: n.isActive !== false,
+      };
+    });
 
   const loadedNSDs = nsdSnap.docs
     .map((d) => d.data() as NonSchoolDayDocument)
@@ -116,6 +128,77 @@ type WizardInput = {
 };
 
 /**
+ * A year's terms, added to the batch that writes the year, at their fixed ids (`${yearId}_${number}`). A renamed
+ * grade-tracking period label (Item 5.3) is kept when the term is written again. A draft year's terms are all
+ * `upcoming` (`draft`): CurrentTermContext takes the first `active` term of any year, so a draft term must never be one
+ * before activateDraftYear sets the statuses by date.
+ */
+function setYearTerms(
+  batch: WriteBatch,
+  institutionId: string,
+  yearId: string,
+  terms: WizardTerm[],
+  todayISO: string,
+  { draft = false, labelOverrides }: { draft?: boolean; labelOverrides?: Map<string, Record<string, string> | undefined> } = {},
+): void {
+  for (const t of terms) {
+    const termId = `${yearId}_${t.number}`;
+    const periodLabelOverrides = labelOverrides?.get(termId);
+    batch.set(institutionDoc(institutionId, 'terms', termId), {
+      institutionId,
+      academicYearId: yearId,
+      termNumber: t.number,
+      name: t.name,
+      defaultName: t.defaultName,
+      startDate: t.startDate,
+      endDate: t.endDate,
+      status: draft ? 'upcoming' : termStatusFor(t.startDate, t.endDate, todayISO),
+      ...(periodLabelOverrides ? { periodLabelOverrides } : {}),
+    });
+  }
+}
+
+/**
+ * A year's public holidays and school closures, added to the batch that writes the year (spec S-1: all or nothing).
+ * Holidays from the rules get their fixed `ph_` id; unticked ones are kept turned off (S-3). Closures get automatic ids.
+ * Returns the fixed ids it wrote, so a draft save knows which stored days it overwrote.
+ */
+function setYearDays(
+  batch: WriteBatch,
+  institutionId: string,
+  academicYearId: string,
+  holidays: WizardHoliday[],
+  customNSDs: CustomNSD[],
+): Set<string> {
+  const days = institutionCollection(institutionId, 'nonSchoolDays');
+  const fixedIds = new Set<string>();
+  for (const h of holidays) {
+    const plan = wizardHolidayDoc(academicYearId, h);
+    if (!plan.id && !h.confirmed) continue; // nothing to tick again later without a fixed id
+    if (plan.id) fixedIds.add(plan.id);
+    batch.set(plan.id ? doc(days, plan.id) : doc(days), {
+      institutionId,
+      academicYearId,
+      ...plan.fields,
+      createdAt: serverTimestamp(),
+    });
+  }
+  for (const n of customNSDs) {
+    batch.set(doc(days), {
+      institutionId,
+      academicYearId,
+      type: n.type,
+      ...(n.type === 'single' ? { date: n.date } : { startDate: n.startDate, endDate: n.endDate }),
+      reason: n.reason,
+      source: 'institution_specific',
+      isActive: true,
+      createdAt: serverTimestamp(),
+    });
+  }
+  return fixedIds;
+}
+
+/**
  * Editing an existing draft (Item 12.2): update the draft doc in place (status stays 'draft' — activation is
  * DraftYearConfirmation's job), and delete-and-recreate its terms/non-school days so this save fully
  * reflects the wizard's current state.
@@ -145,56 +228,15 @@ export async function saveDraftYear({ yearId, ...w }: WizardInput & { yearId: st
   });
 
   existingTermsSnap.docs.forEach((d) => batch.delete(d.ref));
-  existingNSDSnap.docs.forEach((d) => batch.delete(d.ref));
+  setYearTerms(batch, institutionId, yearId, terms, todayISO, { draft: true, labelOverrides: existingLabelOverrides });
 
-  for (const t of terms) {
-    const termId = `${yearId}_${t.number}`;
-    const periodLabelOverrides = existingLabelOverrides.get(termId);
-    batch.set(institutionDoc(institutionId, 'terms', termId), {
-      institutionId,
-      academicYearId: yearId,
-      termNumber: t.number,
-      name: t.name,
-      defaultName: t.defaultName,
-      startDate: t.startDate,
-      endDate: t.endDate,
-      status: termStatusFor(t.startDate, t.endDate, todayISO),
-      ...(periodLabelOverrides ? { periodLabelOverrides } : {}),
-    });
-  }
-
-  // Confirmed holidays and custom non-school days join the same batch
-  // as the year/term writes above rather than being written via
-  // sequential addDoc calls — one atomic commit instead of N+1 round
-  // trips, well within the batch's 500-write limit for realistic
-  // holiday/NSD counts. addDoc doesn't support batching directly, so
-  // doc(collectionRef) is used to pre-generate each auto-ID doc ref.
-  for (const h of holidays.filter((h) => h.confirmed)) {
-    const nsdRef = doc(institutionCollection(institutionId, 'nonSchoolDays'));
-    batch.set(nsdRef, {
-      institutionId,
-      academicYearId: yearId,
-      type: 'single',
-      date: h.isoDate,
-      reason: h.name,
-      source: 'public_holiday',
-      isActive: true,
-      createdAt: serverTimestamp(),
-    });
-  }
-
-  for (const n of customNSDs) {
-    const nsdRef = doc(institutionCollection(institutionId, 'nonSchoolDays'));
-    batch.set(nsdRef, {
-      institutionId,
-      academicYearId: yearId,
-      type: n.type,
-      ...(n.type === 'single' ? { date: n.date } : { startDate: n.startDate, endDate: n.endDate }),
-      reason: n.reason,
-      source: 'institution_specific',
-      isActive: true,
-      createdAt: serverTimestamp(),
-    });
+  // The year's days are written again from the wizard. A holiday from the rules is overwritten at its fixed id, or
+  // turned off if the wizard no longer has it, never deleted: the rules refuse that (H9). Other days are deleted.
+  const rewritten = setYearDays(batch, institutionId, yearId, holidays, customNSDs);
+  for (const d of existingNSDSnap.docs) {
+    if (rewritten.has(d.id)) continue;
+    if ('holidayKey' in d.data()) batch.update(d.ref, { isActive: false });
+    else batch.delete(d.ref);
   }
 
   await batch.commit();
@@ -212,8 +254,8 @@ export async function saveDraftYear({ yearId, ...w }: WizardInput & { yearId: st
 }
 
 /**
- * First-time set-up: the active year and its terms in one batch, with the confirmed holidays written before it
- * and the custom non-school days after it, one document at a time (in this order).
+ * First-time set-up: the active year, its terms, its public holidays and its school closures in one batch, so a
+ * failure leaves nothing half-saved (spec S-1).
  */
 export async function createAcademicYear({ uid, ...w }: WizardInput & { uid: string }): Promise<void> {
   const { institutionId, yearStart, yearEnd, schoolWeekDays, terms, holidays, customNSDs } = w;
@@ -237,50 +279,10 @@ export async function createAcademicYear({ uid, ...w }: WizardInput & { uid: str
     confirmedBy: uid,
   });
 
-  // Terms
-  for (const t of terms) {
-    const termId = `${yearId}_${t.number}`;
-    batch.set(institutionDoc(institutionId, 'terms', termId), {
-      institutionId,
-      academicYearId: yearId,
-      termNumber: t.number,
-      name: t.name,
-      defaultName: t.defaultName,
-      startDate: t.startDate,
-      endDate: t.endDate,
-      status: termStatusFor(t.startDate, t.endDate, todayISO),
-    });
-  }
+  setYearTerms(batch, institutionId, yearId, terms, todayISO);
 
-  // Public holiday non-school days
-  for (const h of holidays.filter((h) => h.confirmed)) {
-    await addDoc(institutionCollection(institutionId, 'nonSchoolDays'), {
-      institutionId,
-      academicYearId: yearId,
-      type: 'single',
-      date: h.isoDate,
-      reason: h.name,
-      source: 'public_holiday',
-      isActive: true,
-      createdAt: serverTimestamp(),
-    });
-  }
-
-  // Custom non-school days (not in batch since addDoc doesn't support batch easily for auto-IDs; we batch the year + terms)
+  setYearDays(batch, institutionId, yearId, holidays, customNSDs);
   await batch.commit();
-
-  for (const n of customNSDs) {
-    await addDoc(institutionCollection(institutionId, 'nonSchoolDays'), {
-      institutionId,
-      academicYearId: yearId,
-      type: n.type,
-      ...(n.type === 'single' ? { date: n.date } : { startDate: n.startDate, endDate: n.endDate }),
-      reason: n.reason,
-      source: 'institution_specific',
-      isActive: true,
-      createdAt: serverTimestamp(),
-    });
-  }
 
   // Remediation plan §5, row 2 — same reasoning as the draft-edit path
   // above: academicYears + terms + nonSchoolDays all written here,
@@ -357,7 +359,11 @@ export async function updateSessionDays(institutionId: string, yearId: string, s
 
 // ─── Drafts ───────────────────────────────────────────────────────────────────
 
-/** Activates a draft year and, if there is one, marks the previous year completed. */
+/**
+ * Activates a draft year and, if there is one, marks the previous year completed. Term statuses are set in the same
+ * batch: the new year's by today's date, and every term of the previous year `completed`, so no old or draft term is
+ * left `active` (CurrentTermContext takes the first `active` term it finds).
+ */
 export async function activateDraftYear({
   draftYear,
   previousYearId,
@@ -367,7 +373,17 @@ export async function activateDraftYear({
   previousYearId: string | null;
   uid: string;
 }): Promise<void> {
+  const yearIds = previousYearId ? [draftYear.id, previousYearId] : [draftYear.id];
+  const termsSnap = await getDocs(
+    query(institutionCollection(draftYear.institutionId, 'terms'), where('academicYearId', 'in', yearIds)),
+  );
+  const todayISO = todayIso(); // Jamaica's date, not UTC's (isoDate.ts)
   const batch = writeBatch(db);
+  for (const d of termsSnap.docs) {
+    const t = d.data() as TermDocument;
+    const status = t.academicYearId === draftYear.id ? termStatusFor(t.startDate, t.endDate, todayISO) : 'completed';
+    if (t.status !== status) batch.update(d.ref, { status });
+  }
   // Activate the draft year
   batch.update(institutionDoc(draftYear.institutionId, 'academicYears', draftYear.id), {
     status: 'active',
@@ -379,18 +395,37 @@ export async function activateDraftYear({
     batch.update(institutionDoc(draftYear.institutionId, 'academicYears', previousYearId), { status: 'completed' });
   }
   await batch.commit();
-  // Remediation plan §5, row 5 — academicYears-only batch (activation +
-  // previous-year completion), bespoke write outside FormModal.
+  // Remediation plan §5, row 5 — activation, previous-year completion and the terms' statuses, bespoke writes outside
+  // FormModal.
   queryClient.invalidateQueries({ queryKey: ['academicYears', draftYear.institutionId] });
+  queryClient.invalidateQueries({ queryKey: ['terms', draftYear.institutionId] });
 }
 
-/** The draft of the next year, made when the active year has ended (never for custom-calendar institutions). */
-export function createNextYearDraft(
+/**
+ * The draft of the next year, made when the active year has ended (never for custom-calendar institutions): the same
+ * length and school week a year on, with the default terms and that year's public holidays, all ticked (spec S-2), in
+ * one batch. Its id is the one set-up would give it, so two admins opening the page together write one draft, not two.
+ * A failure is logged and tried again the next time an admin opens the page.
+ */
+export async function createNextYearDraft(
   institutionId: string,
   activeYear: Pick<AcademicYearDocument, 'startDate' | 'endDate' | 'schoolWeekDays'>,
 ): Promise<void> {
   const next = nextYearDraftFor(activeYear);
-  return addDoc(institutionCollection(institutionId, 'academicYears'), {
+  const yearId = `${institutionId}_${next.name}`;
+  const batch = writeBatch(db);
+  try {
+    // The page decided there is no draft from cached data, which can be minutes old: another admin may have made and
+    // started editing it since. One read, once a year, so it is never overwritten.
+    if ((await getDoc(institutionDoc(institutionId, 'academicYears', yearId))).exists()) {
+      queryClient.invalidateQueries({ queryKey: ['academicYears', institutionId] });
+      return;
+    }
+  } catch (err) {
+    reportError(err, { what: "next year's draft", quiet: true });
+    return;
+  }
+  batch.set(institutionDoc(institutionId, 'academicYears', yearId), {
     institutionId,
     name: next.name,
     startDate: next.startDate,
@@ -398,10 +433,19 @@ export function createNextYearDraft(
     status: 'draft',
     schoolWeekDays: next.schoolWeekDays,
     createdAt: serverTimestamp(),
-  })
-    // Remediation plan §5, row 9.
-    .then(() => queryClient.invalidateQueries({ queryKey: ['academicYears', institutionId] }))
-    .catch(() => {});
+  });
+  setYearTerms(batch, institutionId, yearId, defaultTermsFor(next.startDate), todayIso(), { draft: true });
+  setYearDays(batch, institutionId, yearId, initialHolidaysFor(next.startDate, next.endDate), []);
+  try {
+    await batch.commit();
+  } catch (err) {
+    reportError(err, { what: "next year's draft", quiet: true });
+    return;
+  }
+  // Remediation plan §5, row 9.
+  queryClient.invalidateQueries({ queryKey: ['academicYears', institutionId] });
+  queryClient.invalidateQueries({ queryKey: ['terms', institutionId] });
+  queryClient.invalidateQueries({ queryKey: ['nonSchoolDays', institutionId] });
 }
 
 // ─── The management view ──────────────────────────────────────────────────────
@@ -410,29 +454,4 @@ export async function saveTermEdits(institutionId: string, termId: string, termE
   await updateDoc(institutionDoc(institutionId, 'terms', termId), termEdits);
   // Remediation plan §5, row 6.
   queryClient.invalidateQueries({ queryKey: ['terms', institutionId] });
-}
-
-export async function toggleNonSchoolDay(nsd: NonSchoolDayDocument & { id: string }): Promise<void> {
-  await updateDoc(institutionDoc(nsd.institutionId, 'nonSchoolDays', nsd.id), { isActive: !nsd.isActive });
-  // Remediation plan §5, row 7.
-  queryClient.invalidateQueries({ queryKey: ['nonSchoolDays', nsd.institutionId] });
-}
-
-export async function addNonSchoolDay(
-  institutionId: string,
-  academicYearId: string,
-  newNSD: Omit<CustomNSD, 'id'>,
-): Promise<void> {
-  await addDoc(institutionCollection(institutionId, 'nonSchoolDays'), {
-    institutionId,
-    academicYearId,
-    type: newNSD.type,
-    ...(newNSD.type === 'single' ? { date: newNSD.date } : { startDate: newNSD.startDate, endDate: newNSD.endDate }),
-    reason: newNSD.reason,
-    source: 'institution_specific',
-    isActive: true,
-    createdAt: serverTimestamp(),
-  });
-  // Remediation plan §5, row 8.
-  queryClient.invalidateQueries({ queryKey: ['nonSchoolDays', institutionId] });
 }

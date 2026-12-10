@@ -20,13 +20,18 @@ const IDS = [
   'tour-academic-calendar-nsd-${n.id}-type-range',
   'tour-academic-calendar-nsd-${n.id}-type-single',
   'tour-academic-calendar-nsd-add',
+  'tour-academic-calendar-nsd-delete-${n.id}',
+  'tour-academic-calendar-nsd-edit-${n.id}',
+  'tour-academic-calendar-nsd-filter-${f.value}',
   'tour-academic-calendar-nsd-new-cancel',
   'tour-academic-calendar-nsd-new-date',
   'tour-academic-calendar-nsd-new-end',
+  'tour-academic-calendar-nsd-new-public',
   'tour-academic-calendar-nsd-new-reason',
   'tour-academic-calendar-nsd-new-save',
   'tour-academic-calendar-nsd-new-start',
   'tour-academic-calendar-nsd-new-type-${t}',
+  'tour-academic-calendar-nsd-refresh',
   'tour-academic-calendar-nsd-toggle-${n.id}',
   'tour-academic-calendar-publish',
   'tour-academic-calendar-term-${t.number}-end',
@@ -54,7 +59,7 @@ const IDS = [
 ];
 
 describe('the Academic Calendar page keeps its tour and spec ids', () => {
-  it('has exactly the 44 ids it has always had, across its files', () => {
+  it('has exactly its 49 ids (the holiday manager added five in PR B1), across its files', () => {
     const found = [...new Set(calendarSource.match(/tour-academic-calendar-[A-Za-z0-9_${}.-]*/g) ?? [])].sort();
     expect(found).toEqual(IDS);
   });

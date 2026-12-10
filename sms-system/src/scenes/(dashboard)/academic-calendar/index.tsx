@@ -21,7 +21,7 @@ export default function AcademicCalendarPage() {
   // Everything that changes the calendar (the set-up wizards, activating a draft,
   // the automatic next-year draft, edits) is for an admin; a spectator only views.
   const mayEdit = canManage(role);
-  const { activeYear, draftYear, allTerms, nonSchoolDays, activeTimeBlocks, loading, timedOut } = useInstitutionAcademicCalendar();
+  const { activeYear, draftYear, allTerms, activeTimeBlocks, loading, timedOut } = useInstitutionAcademicCalendar();
   const isCustomMode = institution?.calendarMode === 'custom';
   // Which draft-related screen to show over the management view (Item 12.2) —
   // 'none' means stay on the management view even though a draft is pending.
@@ -158,7 +158,6 @@ export default function AcademicCalendarPage() {
       activeYear={activeYear!}
       draftYear={draftYear}
       terms={allTerms}
-      nonSchoolDays={nonSchoolDays}
       onViewDraft={() => setDraftView('confirm')}
     />
   );
