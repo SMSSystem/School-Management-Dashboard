@@ -298,6 +298,64 @@ These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FE
 - **Why it waits:** spec decision L10 keeps saving online only, with unsaved typing kept in the tab. The outbox handles attendance only, and plans have files, a review flow and a template version that would all need offline rules.
 - **Starts when:** teachers say they plan where there is no connection.
 
+## Gradebook and assignments
+
+Found while planning Group Work ([GROUP_WORK_SPEC.md](miscellaneous-specs/GROUP_WORK_SPEC.md)).
+
+### A lookup table for Gradebook cells
+
+- **What:** `scoreOf` in `list/gradebook/index.tsx` scans every result for each cell. Build a `Map` keyed by column and student once per load.
+- **Why it waits:** fast enough for today's class sizes.
+- **Starts when:** a Gradebook feels slow, or the next change to how cells read scores.
+
+### Shorten `saveGradebookChanges`
+
+- **What:** it takes 21 named inputs (`gradebookSave.ts`). Group them into a few objects (the edits, the loaded data, the context).
+- **Why it waits:** it works, and every Gradebook save goes through it, so it needs careful tests.
+- **Starts when:** the next change to Gradebook saving.
+
+### A `useAssignmentList` hook for the Assignments list
+
+- **What:** `list/assignments/index.tsx` is 525 of its 600 allowed lines, with four role-specific listeners. Move them into a hook, like `useAssignmentParticipants` on the detail page.
+- **Why it waits:** no change needs the room yet.
+- **Starts when:** before Group Work adds group columns to the list, or any change that would take the page past 600 lines.
+
+### Remove the mock-data import from the Assignments list
+
+- **What:** the page imports `assignmentsData` and `USE_MOCK` from `lib/data`, so mock code ships in a production chunk.
+- **Why it waits:** it is small (59 lines) and harmless.
+- **Starts when:** with the `useAssignmentList` hook above.
+
+### Load the grade dialogs only for staff
+
+- **What:** the assignment detail page imports `GradeDialog`, `ConversionDialog` and their libraries (`grading`, `gradebookConversion`) up front, though students and parents never open them. Load them with `lazy()` when a teacher opens one.
+- **Why it waits:** a small saving; no heavy library is involved.
+- **Starts when:** the next change to the detail page, or Group Work's grade dialog changes (W3).
+
+### Put the house picker on `NameCheckList`
+
+- **What:** `HouseForm` repeats the checkbox list that `components/forms/NameCheckList.tsx` already provides.
+- **Why it waits:** both work. Group Work's W1 renames `NameCheckList`'s `classes` prop to `items`, which makes the move simple.
+- **Starts when:** with Group Work W1, or the next change to `HouseForm`.
+
+### Room in `sidebarNav.ts`
+
+- **What:** the file is close to its 600-line cap (it passes only because comments and blank lines don't count). Move the role lists or helpers into their own module.
+- **Why it waits:** no new item needs the room yet.
+- **Starts when:** before the next sidebar item, such as Student Groups.
+
+### Stop the Gradebook downloading results it discards
+
+- **What:** opening a Gradebook loads every result for the class, subject and term, including exam and Standalone results, then keeps only those with a `gradebookColumnId` (`gradebookSave.ts`). Query only Gradebook results, which may need an index.
+- **Why it waits:** the extra reads are small today; an index costs a deploy.
+- **Starts when:** with the Exams in the Gradebook spec, which changes what the Gradebook reads, or if read costs climb.
+
+### Say why the report card ignores other results
+
+- **What:** once any result for a subject came from the Gradebook, `generateReportCard.ts` uses only Gradebook results for that subject and silently ignores the rest. Add a comment, and a line in the user guide.
+- **Why it waits:** documentation only.
+- **Starts when:** the next change to report-card generation, or with Exams in the Gradebook.
+
 ## Security
 
 ### Close the `lessons` placeholder's reads
