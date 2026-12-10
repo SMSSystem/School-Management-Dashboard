@@ -70,7 +70,7 @@ The owner wants three things:
 
 **Custom Calendar:**
 
-- **C-1:** Time blocks get no holidays. `CustomTimeBlockWizard.tsx` says holidays can be added "later from the management view", but `ManagementView` is never shown in custom mode, and no screen can add a non-school day to a block.
+- **C-1** (fixed in PR B2a, v2.89.0): Time blocks get no holidays. `CustomTimeBlockWizard.tsx` says holidays can be added "later from the management view", but `ManagementView` is never shown in custom mode, and no screen can add a non-school day to a block.
 
 **Calendars:**
 
@@ -353,6 +353,7 @@ The mobile app (Flutter, separate repository, same Firebase project) reads the w
 - A new **Add a holiday** row covers a gazette day.
 - On a Christmas-on-Saturday year, the section 4.1 hint shows under Boxing Day.
 - The holiday step is one shared component (`HolidayReviewList`), used by the year wizard and the time-block wizard (section 7.3).
+- When the dates change, the list is built again from the rules, and Gazette or hand-added days still inside the new dates are kept as they were (B2a, `regenerateHolidayRows`).
 
 ### 7.2 Standard mode: draft rollover
 
@@ -365,6 +366,7 @@ The mobile app (Flutter, separate repository, same Firebase project) reads the w
 - `CustomTimeBlockWizard` and `QuickTimeBlockModal` gain the holiday step: the public holidays inside the block's dates, all ticked, reviewed the same way.
 - The "add later" text is replaced.
 - `CustomTimeBlocksSummaryView` gains a **Days off** button per block that opens the manager (section 7.4) for that block's `academicYearId`.
+- Changing a block's dates in the form lists its holidays again, keeping Gazette days added that still fall inside them (as in 7.1).
 - Overlapping blocks each hold their own copy of a holiday. That is harmless, because every check asks "is any active non-school day on this date".
 - A block's dates can't be edited today (`EditTimeBlockDaysModal` changes its session days only). If date editing is added later, it must offer a refresh for the new range.
 

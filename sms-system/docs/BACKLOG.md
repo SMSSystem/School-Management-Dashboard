@@ -241,8 +241,8 @@ These were set aside by decision in the public holidays spec (`docs/miscellaneou
 
 ### Check the holiday manager in a browser, and add its e2e spec
 
-- **What:** try Refresh public holidays, Add a day off, Edit, Turn off and on, and Delete on the Academic Calendar page of a QA year, then clean up; and add the e2e spec for the same steps (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md` section 14).
-- **Why it waits:** the owner deferred both from public holidays PR B1 (2026-12-10). B1 has unit and rules tests, and e2e 01 opens the page, but nothing has pressed the manager's buttons in a browser.
+- **What:** try Refresh public holidays, Add a day off, Edit, Turn off and on, and Delete on the Academic Calendar page of a QA year, then clean up; and add the e2e spec for the same steps (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md` section 14). Since PR B2a, also on a QA custom school: the holiday step in the first-block wizard and the New Time Block dialog (with Add a holiday, and changing the dates), and a block's **Days off** dialog with the manager's own Add, Edit and Delete dialogs opening inside it.
+- **Why it waits:** the owner deferred both from public holidays PR B1 and again from PR B2a (2026-12-10). Both have unit tests (B1 rules tests too), and e2e 01 and 02 open the pages, but nothing has pressed these buttons in a browser. e2e 00 reviews a block's holidays but was not run, because it creates a school.
 - **Needs:** a QA scope, production reads and about 20 writes a run, cleaned up afterwards.
 - **Starts when:** before May 2027, when schools need Refresh for Labour Day (Mon 24 May 2027).
 

@@ -23,6 +23,7 @@ _Nothing yet._
 
 - Editing a draft year again no longer drops Gazette holidays saved as a range or turned off, and keeps every saved day off in place.
 - Schools on time blocks no longer read the days off of blocks that have ended.
+- Changing a draft year's or a new time block's dates keeps the Gazette holidays that still fall inside them.
 
 </details>
 
