@@ -98,6 +98,8 @@ When the active academic year's `endDate` passes, the next visit to `/academic-c
 
 **Confirmation:** institution_admin reviews the pre-filled data (especially public holidays — Easter date changes each year), edits anything that differs, and clicks "Confirm and Activate." This sets the new year's `status: 'active'` and marks the previous year as `'completed'`.
 
+> **Note (2026-12-10, public holidays PR B1):** until then the draft held only the year: no terms and no holidays were written. The draft is now one batch of the year, its default terms and its public holidays at their fixed `ph_` ids, and the confirmation page lists them with that year's Easter dates. Term names come from the defaults, not the previous year. A draft's terms are stored `upcoming`; Confirm and Activate sets them by date and marks the previous year's terms `completed`. See `docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md` 7.2.
+
 **Why require confirmation rather than auto-activating?** Variable-date holidays (Easter, Ash Wednesday, Good Friday) shift each year. Auto-activating with the previous year's dates would silently corrupt the new year's denominator. Institution_admin review is a mandatory checkpoint.
 
 **Client-side generation limitation:** Without Cloud Functions, the draft is generated when the institution_admin (or their session) is active after the year-end date. If no one logs in promptly, the draft doesn't exist yet. This is acceptable — the previous year's completed data is preserved, and the register simply shows "no active term" until the new year is confirmed.

@@ -364,10 +364,13 @@ The Academic Calendar sets up your school's academic year structure, including t
    - The system suggests term start and end dates automatically, adjusting for weekends and any Jamaican public holidays detected. You can override any date manually.
    - Name each term (e.g., "Term 1", "First Term") or accept the suggested names.
    - Click **Create Academic Year** to save.
-3. Once an academic year exists, the calendar view shows:
-   - The three terms for the selected year.
-   - All non-school days (public holidays and manually added closures) highlighted.
-4. To add a custom non-school day (e.g., a school closure or internal event), click the relevant date on the calendar and provide a description.
+3. Once an academic year exists, the page shows its terms and a list of **Holidays and days off**: every public holiday and school closure of the year, by date. Use **All**, **Public holidays** or **School closures** to narrow the list. A holiday that moved off a weekend is tagged **Observed**; one you changed is tagged **Edited**. A day the school doesn't take shows **Off**.
+4. **Add a day off** adds a school closure (a sports day, a staff day, a break, as one date or a range) or a public holiday the Minister appointed in the Gazette.
+5. **Edit** changes a day's date or name. **Turn off** makes it a school day again and keeps it in the list, so **Turn on** brings it back. **Delete** appears only on days you added yourself; the public holidays from the law are turned off instead.
+6. **Refresh public holidays** adds any public holiday missing from the year, such as the Monday a weekend holiday moves to, and turns off the old weekend entry it replaces. It reports what it changed, and never deletes anything or changes a holiday you edited. Schools set up before this change see a notice until they press it.
+7. When a year ends, the next year is drafted for you with its terms and public holidays. Check the terms and the Easter dates on the confirmation page, then **Confirm and Activate**, or **Edit details first**.
+
+Spectators see the list without the buttons.
 
 > Accurate academic calendar data is essential for the General Attendance Register and Attendance Summary Register. Set it up before recording attendance.
 

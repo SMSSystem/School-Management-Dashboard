@@ -52,7 +52,7 @@ An active academic year and an active term are **prerequisites** for the Attenda
 3. Navigate to **Academic Calendar** (sidebar → **ADMINISTRATION**).
 4. Complete the **Academic Year Setup Wizard** — it walks through year dates, term names and dates, school week days, public holidays, and optional non-school days. When finished, click **Confirm and Activate**.
 5. Ensure that the **term date range includes today's date** — e.g. if today is June 2026, set the term start date on or before today and the end date on or after today. Terms activate automatically; there is no manual "activate" button.
-6. _(Optional)_ Add or edit **Non-School Days** from the calendar management view after setup. These are excluded from `totalExpectedSessions` on the attendance summary and report card.
+6. _(Optional)_ After setup, use **Holidays and days off** on the Academic Calendar page: **Add a day off**, **Edit**, **Turn off** or **Refresh public holidays**. Active days off are excluded from `totalExpectedSessions` on the attendance summary and report card; turned-off ones count as school days.
 
 **Assert:** The academic year and term appear in the calendar view. The term whose date range includes today's date shows a green **"Active"** badge automatically — no manual activation is required.
 
