@@ -22,7 +22,7 @@ import {
   mondayOfIso,
   weekdayOfIso,
 } from "@/lib/isoDate";
-import { nonSchoolReasonOn } from "@/lib/nonSchoolDays";
+import { nonSchoolRangeOn, type NonSchoolRange } from "@/lib/nonSchoolDays";
 import { DAY_KEYS, type DayKey } from "@/lib/scheduleDay";
 
 /** Whose week: a class's, a teacher's, or a student's merged week (students and parents only, D15). */
@@ -53,7 +53,7 @@ export type CalendarInput = {
 /** Why a whole day has no lessons. */
 export type DayOff =
   | { kind: "weekday" } // no running term meets on this weekday
-  | { kind: "nonSchool"; reason: string } // a holiday or break of the term
+  | { kind: "nonSchool"; reason: string; range?: NonSchoolRange } // a holiday or break of the term (range: its kind, for the shared label)
   | { kind: "between" } // between terms or blocks
   | { kind: "outside" }; // before the first or after the last active term or block
 
@@ -181,7 +181,7 @@ export function termsCovering(
 type DayInfo = Pick<WeekDay, "teachingTermIds" | "off" | "notes">;
 
 function nonSchoolReason(term: ScheduleTerm, iso: string): string | null {
-  return nonSchoolReasonOn(iso, term.nonSchool);
+  return nonSchoolRangeOn(iso, term.nonSchool)?.reason ?? null;
 }
 
 /** Which terms teach on `iso`, and if none, why the day is off. */
@@ -207,6 +207,7 @@ export function dayInfo(iso: string, calendar: CalendarInput): DayInfo {
     off = {
       kind: "nonSchool",
       reason: nonSchoolReason(offMeeting[0], iso) ?? "",
+      range: nonSchoolRangeOn(iso, offMeeting[0].nonSchool) ?? undefined,
     };
   else if (covering.length > 0) off = { kind: "weekday" };
   else if (calendar.bounds && inRange(iso, calendar.bounds))

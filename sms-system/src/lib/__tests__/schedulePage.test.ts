@@ -9,6 +9,8 @@ import LessonCard from "../../scenes/(dashboard)/schedule/LessonCard";
 import ScheduleDayChips from "../../scenes/(dashboard)/schedule/ScheduleDayChips";
 import {
   blockOffNote,
+  dayOffChipText,
+  dayOffFullLabel,
   dayOffLabel,
   edgeNote,
   lessonCountLabel,
@@ -53,6 +55,26 @@ describe("the Schedule page's wording", () => {
     expect(
       dayOffLabel({ kind: "nonSchool", reason: "Heroes Day" }, "academic"),
     ).toBe("Heroes Day");
+    // The shared label where there's room, with one colon in a chip's name (PUBLIC_HOLIDAYS_SPEC.md 8, C1).
+    const heroes = {
+      kind: "nonSchool" as const,
+      reason: "National Heroes' Day",
+      range: {
+        start: "2026-10-19",
+        end: "2026-10-19",
+        reason: "National Heroes' Day",
+        kind: "public" as const,
+      },
+    };
+    expect(dayOffFullLabel(heroes, "academic")).toBe(
+      "Public holiday: National Heroes' Day",
+    );
+    expect(dayOffChipText(heroes, "academic")).toBe(
+      "no school, public holiday: National Heroes' Day",
+    );
+    expect(dayOffChipText({ kind: "between" }, "academic")).toBe(
+      "no school: Term break",
+    );
     expect(nothingActiveLabel("academic")).toMatch(/^No term is active/);
     expect(nothingActiveLabel("custom")).toMatch(/^No time block is active/);
     expect(blockOffNote("Mechanical Workshop 1", "Heroes Day")).toBe(

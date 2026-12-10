@@ -1,7 +1,8 @@
 import { useState } from "react";
 import Announcements from "@/components/Announcements";
 import BigCalendar from "@/components/BigCalender";
-import MiniCalendar from "@/components/MiniCalendar";
+import MonthCalendar from "@/components/MonthCalendar";
+import { useDaysOff } from "@/hooks/useDaysOff";
 import { ParentQuickActions } from "@/components/StudentParentQuickActions";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
 import { useClassDays } from "@/hooks/useClassDays";
@@ -15,6 +16,7 @@ const ParentPage = () => {
   const [childId, setChildId] = useState("");
   const selectedChild = children.find((c) => c.uid === childId) ?? children[0] ?? null;
   const hasClass = useClassDays(selectedChild);
+  const daysOff = useDaysOff();
 
   return (
     <div className="p-4 grid grid-cols-12 gap-4">
@@ -54,7 +56,7 @@ const ParentPage = () => {
       {/* MINI CALENDAR — class days for the selected child */}
       <div className="col-span-12 lg:col-span-5">
         <CardErrorBoundary>
-          <MiniCalendar hasClass={hasClass} />
+          <MonthCalendar hasClass={hasClass} daysOff={daysOff} />
         </CardErrorBoundary>
       </div>
 

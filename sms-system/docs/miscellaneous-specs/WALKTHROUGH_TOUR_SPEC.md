@@ -295,7 +295,7 @@ All interactive elements on all tour pages receive `id` attributes regardless of
 | Add Student Link | same | `tour-home-quick-action-student` |
 | Manage Classes Link | same | `tour-home-quick-action-classes` |
 | Announcements Link | same | `tour-home-quick-action-announcements` |
-| CalendarCard root | `src/components/CalendarCard.tsx` | `tour-home-calendar-card` |
+| MonthCalendar root (admin Home only; `CalendarCard` until v2.91.0) | `src/components/MonthCalendar.tsx`, `id` passed by `admin/index.tsx` | `tour-home-calendar-card` |
 | Announcements root | `src/components/Announcements.tsx` | `tour-home-announcements` |
 
 ### 8c. Institution Profile Page

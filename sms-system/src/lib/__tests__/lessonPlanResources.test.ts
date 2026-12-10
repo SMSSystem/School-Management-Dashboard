@@ -206,7 +206,10 @@ describe("date and timing warnings", () => {
       { kind: "notMeeting" },
     ]);
     expect(dateWarnings("2026-10-20", term, [])).toEqual([
-      { kind: "nonSchool", reason: "Mid-term break" },
+      {
+        kind: "nonSchool",
+        range: expect.objectContaining({ reason: "Mid-term break" }),
+      },
     ]);
   });
 
@@ -225,9 +228,24 @@ describe("date and timing warnings", () => {
     expect(dateWarningText({ kind: "outside" }, "Time block")).toBe(
       "This date is outside the chosen time block.",
     );
+    const heroes = {
+      start: "2026-10-19",
+      end: "2026-10-19",
+      reason: "National Heroes' Day",
+      kind: "public" as const,
+    };
+    expect(dateWarningText({ kind: "nonSchool", range: heroes }, "Term")).toBe(
+      "Not a school day. Public holiday: National Heroes' Day.",
+    );
     expect(
-      dateWarningText({ kind: "nonSchool", reason: "Heroes Day" }, "Term"),
-    ).toBe("Not a school day: Heroes Day.");
+      dateWarningText(
+        {
+          kind: "nonSchool",
+          range: { ...heroes, reason: "", kind: "closure" },
+        },
+        "Term",
+      ),
+    ).toBe("Not a school day. School closed.");
   });
 
   it("compare the activities' minutes with the slot", () => {

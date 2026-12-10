@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   indexNonSchoolDays,
   nonSchoolRangeOf,
-  nonSchoolReasonOn,
+  nonSchoolRangeOn,
+  nonSchoolLabel,
+  nonSchoolLabelInline,
+  upcomingDaysOff,
   type NonSchoolDayLike,
+  type NonSchoolRange,
 } from "../nonSchoolDays";
 import { addDaysIso, isIsoDateString } from "../isoDate";
 
@@ -38,11 +42,15 @@ describe("nonSchoolRangeOf", () => {
       start: "2026-05-25",
       end: "2026-05-25",
       reason: "National Labour Day (observed)",
+      kind: "closure",
+      observed: false,
     });
     expect(nonSchoolRangeOf(range("2027-03-29", "2027-04-09"))).toEqual({
       start: "2027-03-29",
       end: "2027-04-09",
       reason: "Easter break",
+      kind: "closure",
+      observed: false,
     });
   });
 
@@ -106,7 +114,7 @@ describe("indexNonSchoolDays", () => {
       iso = addDaysIso(iso, 1)
     ) {
       expect(dayOff(iso)?.reason ?? null, iso).toBe(
-        nonSchoolReasonOn(iso, ranges),
+        nonSchoolRangeOn(iso, ranges)?.reason ?? null,
       );
     }
   });
@@ -123,7 +131,7 @@ describe("indexNonSchoolDays", () => {
   });
 });
 
-describe("nonSchoolReasonOn", () => {
+describe("nonSchoolRangeOn", () => {
   it("gives the reason of the range that covers the date, or null", () => {
     const ranges = [
       {
@@ -132,11 +140,11 @@ describe("nonSchoolReasonOn", () => {
         reason: "National Heroes' Day",
       },
     ];
-    expect(nonSchoolReasonOn("2026-10-19", ranges)).toBe(
+    expect(nonSchoolRangeOn("2026-10-19", ranges)?.reason ?? null).toBe(
       "National Heroes' Day",
     );
-    expect(nonSchoolReasonOn("2026-10-20", ranges)).toBeNull();
-    expect(nonSchoolReasonOn("2026-10-19", [])).toBeNull();
+    expect(nonSchoolRangeOn("2026-10-20", ranges)?.reason ?? null).toBeNull();
+    expect(nonSchoolRangeOn("2026-10-19", [])?.reason ?? null).toBeNull();
   });
 });
 
@@ -192,5 +200,80 @@ describe("isIsoDateString", () => {
     ]) {
       expect(isIsoDateString(value), String(value)).toBe(false);
     }
+  });
+});
+
+describe("the shared label and kind (PR C1, spec section 8)", () => {
+  it("reads a public holiday, an observed one, and anything else as a closure", () => {
+    expect(
+      nonSchoolRangeOf(
+        single("2027-05-24", {
+          source: "public_holiday",
+          statutoryDate: "2027-05-23",
+        }),
+      ),
+    ).toMatchObject({ kind: "public", observed: true });
+    expect(
+      nonSchoolRangeOf(
+        single("2027-05-24", { source: "institution_specific" }),
+      ),
+    ).toMatchObject({ kind: "closure", observed: false });
+  });
+
+  it("names the kind, adds (observed) once, and stands alone without a name", () => {
+    const r = (over: Partial<NonSchoolRange>): NonSchoolRange => ({
+      start: "2027-05-24",
+      end: "2027-05-24",
+      reason: "National Labour Day",
+      kind: "public",
+      ...over,
+    });
+    expect(nonSchoolLabel(r({}))).toBe("Public holiday: National Labour Day");
+    expect(nonSchoolLabel(r({ observed: true }))).toBe(
+      "Public holiday: National Labour Day (observed)",
+    );
+    expect(
+      nonSchoolLabel(
+        r({ observed: true, reason: "National Labour Day (observed)" }),
+      ),
+    ).toBe("Public holiday: National Labour Day (observed)");
+    expect(nonSchoolLabel(r({ kind: "closure", reason: "Sports Day" }))).toBe(
+      "School closed: Sports Day",
+    );
+    expect(nonSchoolLabel(r({ kind: undefined, reason: " " }))).toBe(
+      "School closed",
+    );
+    expect(nonSchoolLabel(r({ reason: "" }))).toBe("Public holiday");
+    expect(nonSchoolLabelInline(r({ observed: true }))).toBe(
+      "public holiday: National Labour Day (observed)",
+    );
+    expect(nonSchoolLabelInline(r({ kind: "closure", reason: "" }))).toBe(
+      "school closed",
+    );
+  });
+
+  it("lists the next days off, one under way included, once each, in date order", () => {
+    const day = (
+      start: string,
+      end = start,
+      reason = start,
+    ): NonSchoolRange => ({
+      start,
+      end,
+      reason,
+      kind: "closure",
+    });
+    const ranges = [
+      day("2027-06-01"),
+      day("2027-05-20", "2027-05-28", "Break"),
+      day("2027-05-01"),
+      day("2027-06-01"),
+      day("2027-07-01"),
+      day("2027-05-24"),
+    ];
+    expect(
+      upcomingDaysOff(ranges, "2027-05-22", 3).map((r) => r.start),
+    ).toEqual(["2027-05-20", "2027-05-24", "2027-06-01"]);
+    expect(upcomingDaysOff(ranges, "2027-08-01", 3)).toEqual([]);
   });
 });

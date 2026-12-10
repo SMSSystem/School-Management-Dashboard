@@ -157,9 +157,10 @@ describe("school days and reasons", () => {
       ACADEMIC,
       WED_10AM,
     );
-    expect(week.days[0].off).toEqual({
+    expect(week.days[0].off).toMatchObject({
       kind: "nonSchool",
       reason: "National Heroes Day",
+      range: { start: "2026-10-19", end: "2026-10-19" },
     });
     expect(week.at("2026-10-19", "08:30")).toEqual([]);
     expect(week.at("2026-10-20", "08:30")).toHaveLength(1);

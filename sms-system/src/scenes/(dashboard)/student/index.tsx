@@ -1,4 +1,5 @@
-import MiniCalendar from "@/components/MiniCalendar";
+import MonthCalendar from "@/components/MonthCalendar";
+import { useDaysOff } from "@/hooks/useDaysOff";
 import NextClassCard from "@/components/NextClassCard";
 import UpcomingExamCard from "@/components/UpcomingExamCard";
 import { StudentQuickActions } from "@/components/StudentParentQuickActions";
@@ -14,6 +15,7 @@ const StudentPage = () => {
   // Dates with a lesson get a dot and tint on the calendar. Shares the next-class
   // card's cached timetable read, so it costs no extra reads.
   const hasClass = useClassDays(own);
+  const daysOff = useDaysOff();
   return (
     <div className="p-3 sm:p-4 grid grid-cols-12 gap-3 sm:gap-4">
       {/* UPCOMING EXAM — full width, first; renders nothing (and the cell hides) when there is none */}
@@ -40,7 +42,7 @@ const StudentPage = () => {
       {/* MINI CALENDAR */}
       <div className="col-span-12 lg:col-span-5 lg:order-1">
         <CardErrorBoundary>
-          <MiniCalendar hasClass={hasClass} />
+          <MonthCalendar hasClass={hasClass} daysOff={daysOff} />
         </CardErrorBoundary>
       </div>
     </div>
