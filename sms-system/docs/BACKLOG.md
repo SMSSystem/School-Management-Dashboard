@@ -246,6 +246,13 @@ These were set aside by decision in the public holidays spec (`docs/miscellaneou
 - **Needs:** a QA scope, production reads and about 20 writes a run, cleaned up afterwards.
 - **Starts when:** before May 2027, when schools need Refresh for Labour Day (Mon 24 May 2027).
 
+### Tour steps for the holiday review list and a block's Days off
+
+- **What:** add guided-tour steps for the wizard's holiday review list and its Add a holiday row, and for a time block's **Days off** button and dialog (`useTourSteps.ts`, with their ids in `calendarTourTargets.test.ts`).
+- **Why it waits:** the owner kept public holidays PR B2a to function (2026-12-10); the calendar pages change again in PRs C and D.
+- **Needs:** new `tour-academic-calendar-*` ids and their tour steps.
+- **Starts when:** after public holidays PR D.
+
 ### A super-admin view of holidays across schools
 
 - **What:** a page where the super admin sees each school's holidays and which ones it has turned off or edited.
