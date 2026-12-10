@@ -55,8 +55,14 @@ vi.mock("firebase/firestore", async (importOriginal) => ({
   })),
 }));
 
-const { datesToCheck, termsTouched, registerWarning, spanOf } =
-  await import("../holidayAttendanceLogic");
+const {
+  addedDates,
+  datesToCheck,
+  sameSpan,
+  termsTouched,
+  registerWarning,
+  spanOf,
+} = await import("../holidayAttendanceLogic");
 const { datesWithRegisters, termsNeedingRebuild } =
   await import("../holidayAttendanceChecks");
 const { addNonSchoolDay, setNonSchoolDayActive, setRebuildPending } =
@@ -115,6 +121,40 @@ describe("the dates the register warning checks (H6)", () => {
         "2026-05-29",
       ]),
     ).toContain("Wed 27 May 2026 and 2 more.");
+  });
+});
+
+describe("an edit asks only about the dates it adds (H6)", () => {
+  it("skips dates the day's old span already made holidays", () => {
+    expect(
+      addedDates(
+        [{ start: "2026-12-07", end: "2026-12-10" }],
+        { start: "2026-12-07", end: "2026-12-08" },
+        "2026-12-10",
+      ),
+    ).toEqual(["2026-12-09", "2026-12-10"]);
+    expect(
+      addedDates(
+        [{ start: "2026-12-07", end: "2026-12-07" }],
+        null,
+        "2026-12-10",
+      ),
+    ).toEqual(["2026-12-07"]);
+  });
+
+  it("knows an edit that keeps the dates", () => {
+    const span = { start: "2026-05-25", end: "2026-05-25" };
+    expect(sameSpan(span, { ...span })).toBe(true);
+    expect(sameSpan(span, { start: "2026-05-25", end: "2026-05-26" })).toBe(
+      false,
+    );
+    expect(sameSpan(span, null)).toBe(false);
+  });
+
+  it("a name-only edit neither asks nor marks a term, and a save reads the terms from the cache", () => {
+    const guard = flat(guardSrc);
+    expect(guard).toContain(flat("sameSpan(spanOf(input), old)"));
+    expect(guard).toContain(flat("await fetchInstitutionTerms(institutionId)"));
   });
 });
 

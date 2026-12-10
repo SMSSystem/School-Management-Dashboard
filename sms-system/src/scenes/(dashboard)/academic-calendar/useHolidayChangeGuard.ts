@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { useInstitutionTerms } from "@/hooks/useInstitutionTerms";
+import {
+  fetchInstitutionTerms,
+  useInstitutionTerms,
+} from "@/hooks/useInstitutionTerms";
 import { todayIso } from "@/lib/isoDate";
 import {
-  datesToCheck,
+  addedDates,
   registerWarning,
+  sameSpan,
   spanOf,
   termsTouched,
   type DateSpan,
@@ -33,6 +37,8 @@ type HolidayChange = {
   makes: DateSpan[];
   /** Every date the change touches, old and new: matched to terms (H5). */
   touches: DateSpan[];
+  /** The edited day's old dates, already holidays: not asked about again. */
+  except?: DateSpan | null;
 };
 
 export function useHolidayChangeGuard(
@@ -47,7 +53,7 @@ export function useHolidayChangeGuard(
   async function prepare(change: HolidayChange): Promise<string[] | null> {
     setChecking(true);
     try {
-      const dates = datesToCheck(change.makes, todayIso());
+      const dates = addedDates(change.makes, change.except ?? null, todayIso());
       const withRegisters =
         dates.length > 0 ? await datesWithRegisters(institutionId, dates) : [];
       if (withRegisters.length > 0) {
@@ -57,7 +63,12 @@ export function useHolidayChangeGuard(
         setQuestion(null);
         if (!ok) return null;
       }
-      const touched = termsTouched(terms, academicYearId, change.touches);
+      // From the shared cache (usually no read), so a save made before the list loaded still marks its terms.
+      const allTerms =
+        change.touches.length > 0
+          ? await fetchInstitutionTerms(institutionId)
+          : [];
+      const touched = termsTouched(allTerms, academicYearId, change.touches);
       return touched.length > 0
         ? await termsNeedingRebuild(
             institutionId,
@@ -70,14 +81,20 @@ export function useHolidayChangeGuard(
   }
 
   return {
-    /** Add (no `was`) or Edit: the new dates become a holiday, unless the day is turned off. */
-    forSave: (input: Day, was: Day | null) =>
-      !was || was.isActive
-        ? prepare({
-            makes: spansOf(input),
-            touches: spansOf(input, ...(was ? [was] : [])),
-          })
-        : Promise.resolve<string[] | null>([]),
+    /**
+     * Add (no `was`) or Edit: the new dates become a holiday, unless the day is turned off. An edit that keeps the
+     * dates (a new name only) changes no count, so it neither asks nor marks a term.
+     */
+    forSave: (input: Day, was: Day | null) => {
+      const old = was ? spanOf(was) : null;
+      if ((was && !was.isActive) || sameSpan(spanOf(input), old))
+        return Promise.resolve<string[] | null>([]);
+      return prepare({
+        makes: spansOf(input),
+        touches: spansOf(input, ...(was ? [was] : [])),
+        except: old,
+      });
+    },
     /** Turn on makes a holiday; turn off only changes the terms. */
     forToggle: (day: Day) =>
       prepare({

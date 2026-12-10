@@ -40,6 +40,23 @@ export function datesToCheck(spans: DateSpan[], today: string): string[] {
   return [...dates].sort();
 }
 
+export const sameSpan = (a: DateSpan | null, b: DateSpan | null) =>
+  !!a && !!b && a.start === b.start && a.end === b.end;
+
+/**
+ * The dates the register check reads for a change: its past and present dates, less those an old span of the same
+ * day already made holidays (an edit that moves or widens a day asks only about the dates it adds).
+ */
+export function addedDates(
+  spans: DateSpan[],
+  old: DateSpan | null,
+  today: string,
+): string[] {
+  return datesToCheck(spans, today).filter(
+    (d) => !old || d < old.start || d > old.end,
+  );
+}
+
 type Term = {
   id: string;
   academicYearId?: string;
