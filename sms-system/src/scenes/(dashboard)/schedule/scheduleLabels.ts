@@ -2,6 +2,7 @@
 // mode, "term" in academic mode and "time block" in custom mode).
 
 import type { CalendarMode, DayOff } from "@/lib/schedule/weekSchedule";
+import { nonSchoolLabel, nonSchoolLabelInline } from "@/lib/nonSchoolDays";
 
 const LONG_WEEKDAY = [
   "Sunday",
@@ -67,7 +68,28 @@ export function timeLabel(hhmm: string): string {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
-/** Why a whole day has no lessons, in the calendar mode's words. */
+/**
+ * The full words for a day off, for the week grid's screen-reader text: the shared label for a
+ * holiday or closure (PUBLIC_HOLIDAYS_SPEC.md 8, "Public holiday: National Labour Day (observed)"), otherwise as
+ * dayOffLabel.
+ */
+export function dayOffFullLabel(off: DayOff, mode: CalendarMode): string {
+  return off.kind === "nonSchool" && off.range
+    ? nonSchoolLabel(off.range)
+    : dayOffLabel(off, mode);
+}
+
+/**
+ * A day chip's day-off words, inside its accessible name: "no school, public holiday: National Labour Day (observed)"
+ * for a holiday or closure (one colon, C1 review), otherwise "no school: Term break".
+ */
+export function dayOffChipText(off: DayOff, mode: CalendarMode): string {
+  return off.kind === "nonSchool" && off.range
+    ? `no school, ${nonSchoolLabelInline(off.range)}`
+    : `no school: ${dayOffLabel(off, mode)}`;
+}
+
+/** Why a whole day has no lessons, in the calendar mode's words (short, for the week grid's header). */
 export function dayOffLabel(off: DayOff, mode: CalendarMode): string {
   switch (off.kind) {
     case "nonSchool":

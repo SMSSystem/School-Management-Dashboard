@@ -58,7 +58,7 @@ describe("calendarInputFrom", () => {
     expect(cal.bounds).toEqual({ start: "2026-09-07", end: "2027-04-01" });
     expect(cal.terms.map((t) => t.id)).toEqual(["t2", "t1"]);
     expect(cal.terms[0].schoolWeekDays).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(cal.terms[1].nonSchool).toEqual([
+    expect(cal.terms[1].nonSchool).toMatchObject([
       { start: "2026-10-19", end: "2026-10-19", reason: "National Heroes Day" },
       { start: "2027-02-15", end: "2027-02-19", reason: "Mid-term break" },
     ]);
@@ -115,7 +115,7 @@ describe("calendarInputFrom", () => {
       name: "Workshop 1",
       schoolWeekDays: [1, 3],
     });
-    expect(cal.terms[0].nonSchool).toEqual([
+    expect(cal.terms[0].nonSchool).toMatchObject([
       { start: "2026-11-23", end: "2026-11-23", reason: "Closed" },
     ]);
     // A year with no school days recorded falls back to Monday to Friday.

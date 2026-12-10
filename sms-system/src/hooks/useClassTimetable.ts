@@ -8,7 +8,7 @@ import { institutionCollection } from "@/lib/paths";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import type { DateRange, SlotLite } from "@/lib/nextClass";
 import { activeTerms } from "@/lib/scheduleDay";
-import { nonSchoolRangeOf, type NonSchoolRange } from "@/lib/nonSchoolDays";
+import { activeDaysOff } from "@/lib/nonSchoolDays";
 import {
   classIdsOf,
   takesSubject,
@@ -153,10 +153,7 @@ export function useClassTimetable(
   }, [terms]);
 
   const nonSchoolRanges = useMemo(
-    () =>
-      [...nonSchoolDays, ...Object.values(nonSchoolDaysByTermId).flat()]
-        .map(nonSchoolRangeOf)
-        .filter((r): r is NonSchoolRange => r !== null),
+    () => activeDaysOff(nonSchoolDays, nonSchoolDaysByTermId),
     [nonSchoolDays, nonSchoolDaysByTermId],
   );
 

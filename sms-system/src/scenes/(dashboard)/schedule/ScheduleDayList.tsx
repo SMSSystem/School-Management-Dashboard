@@ -8,6 +8,8 @@ import {
   type WeekSchedule,
 } from "@/lib/schedule/weekSchedule";
 import type { CardSlot } from "./LessonCard";
+import { DayOffIcon } from "@/components/DayOffIcon";
+import { nonSchoolLabel } from "@/lib/nonSchoolDays";
 import {
   SCHEDULE_TEXT,
   blockOffNote,
@@ -48,7 +50,15 @@ export default function ScheduleDayList({
       <section className="flex flex-col gap-3">
         {heading}
         <p className="rounded-xl border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-600 dark:border-gray-600 dark:text-gray-300">
-          No school on {longDate(day.date)}: {dayOffLabel(day.off, mode)}.
+          {day.off.kind === "nonSchool" && (
+            <DayOffIcon
+              kind={day.off.range?.kind}
+              className="mr-1.5 inline h-4 w-4 align-[-2px]"
+            />
+          )}
+          {day.off.kind === "nonSchool" && day.off.range
+            ? `No school on ${longDate(day.date)}. ${nonSchoolLabel(day.off.range)}.`
+            : `No school on ${longDate(day.date)}: ${dayOffLabel(day.off, mode)}.`}
         </p>
       </section>
     );

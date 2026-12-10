@@ -2,7 +2,7 @@ import type { CalendarMode, WeekDay } from "@/lib/schedule/weekSchedule";
 import {
   SCHEDULE_TEXT,
   dayMonth,
-  dayOffLabel,
+  dayOffChipText,
   weekdayName,
 } from "./scheduleLabels";
 
@@ -36,7 +36,7 @@ export default function ScheduleDayChips({
         const label = [
           `${weekdayName(d.date)} ${dayMonth(d.date)}${d.today ? " (today)" : ""}`,
           has ? "has classes" : undefined,
-          d.off ? `no school: ${dayOffLabel(d.off, mode)}` : undefined,
+          d.off ? dayOffChipText(d.off, mode) : undefined,
         ]
           .filter(Boolean)
           .join(", ");

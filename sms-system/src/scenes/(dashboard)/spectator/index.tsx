@@ -1,4 +1,5 @@
-import CalendarCard from "@/components/CalendarCard";
+import MonthCalendar from "@/components/MonthCalendar";
+import { useDaysOff } from "@/hooks/useDaysOff";
 import SpectatorQuickLinks from "@/components/SpectatorQuickLinks";
 import AwaitingSignInCard from "@/components/AwaitingSignInCard";
 import PendingRegistrationsCard from "@/components/PendingRegistrationsCard";
@@ -18,6 +19,7 @@ import { useAuth } from "@/lib/AuthContext";
 const SpectatorPage = () => {
   const { institutionId } = useAuth();
   const { activeTerm } = useInstitutionAcademicCalendar();
+  const daysOff = useDaysOff();
   const overdueCount = useOverdueRegisterCount(institutionId, activeTerm);
 
   return (
@@ -43,7 +45,7 @@ const SpectatorPage = () => {
         <SpectatorQuickLinks />
       </HomeCell>
       <HomeCell className="col-span-12 lg:col-span-4 h-full">
-        <CalendarCard />
+        <MonthCalendar daysOff={daysOff} />
       </HomeCell>
 
       {/* AWAITING FIRST SIGN-IN + PENDING REGISTRATIONS (view only) */}

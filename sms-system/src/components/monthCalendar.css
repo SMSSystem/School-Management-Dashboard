@@ -1,0 +1,222 @@
+/* The month calendar (components/MonthCalendar.tsx): react-calendar's own look, the class-day dot and the day-off
+   marks. Moved out of index.css (PUBLIC_HOLIDAYS_SPEC.md 13, PR C1), so it loads with the calendar, not the first page. */
+
+.react-calendar {
+  width: 100% !important;
+  border: none !important;
+  font-family: "Inter", sans-serif !important;
+}
+.dark .react-calendar {
+  background-color: #1f2937 !important; /* gray-800 */
+  color: #e5e7eb !important; /* gray-200 */
+  border-radius: 0.5rem;
+}
+.dark .react-calendar__navigation button {
+  color: #e5e7eb !important;
+}
+.dark .react-calendar__tile {
+  color: #e5e7eb !important;
+}
+.dark .react-calendar__tile--active {
+  background-color: #374151 !important; /* gray-700 */
+  color: #fff !important;
+}
+.dark .react-calendar__tile:enabled:hover,
+.dark .react-calendar__tile:enabled:focus {
+  background-color: #111827 !important; /* gray-900 */
+}
+
+.react-calendar__navigation__label__labelText {
+  font-weight: 600;
+}
+
+.react-calendar__tile--now {
+  background: #fef08a; /* yellow-200, the legend's Today swatch */
+}
+/* Dark mode: today's light yellow needs dark text. Only while it shows that yellow: the selected day (gray-700) and a
+   hovered or focused tile (gray-900) keep the light text above (C1 review fix). */
+.dark
+  .react-calendar__tile--now:not(.react-calendar__tile--active):not(:hover):not(
+    :focus
+  ) {
+  color: #111827 !important;
+}
+
+.react-calendar__tile--active {
+  background-color: #c3ebfa !important;
+  color: black !important;
+}
+
+/* ─── Class days on the student/parent calendar (MonthCalendar `hasClass`) ──
+   A small dot under the date number plus a faint tint, both from the tenant
+   brand colour. The dot always shows; the tint steps aside for today (yellow)
+   and the selected day (blue) so those keep their own highlight. */
+.react-calendar__tile.has-class {
+  position: relative;
+}
+.react-calendar__tile.has-class::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.3rem;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 9999px;
+  background-color: var(--brand-button-bg, #0284c7);
+}
+.react-calendar__tile.has-class:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ) {
+  background-color: color-mix(
+    in srgb,
+    var(--brand-button-bg, #0284c7) 12%,
+    white
+  );
+}
+.react-calendar__tile.has-class:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):enabled:hover,
+.react-calendar__tile.has-class:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):enabled:focus {
+  background-color: color-mix(
+    in srgb,
+    var(--brand-button-bg, #0284c7) 22%,
+    white
+  );
+}
+/* Dark mode: a lighter dot (a brand colour can be too dark on gray-800) and a
+   tint mixed into the card colour instead of white. The existing dark hover
+   rule above already wins on hover (it is !important). */
+.dark .react-calendar__tile.has-class::after {
+  background-color: color-mix(
+    in srgb,
+    var(--brand-button-bg, #0284c7) 55%,
+    white
+  );
+}
+.dark
+  .react-calendar__tile.has-class:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ) {
+  background-color: color-mix(
+    in srgb,
+    var(--brand-button-bg, #0284c7) 26%,
+    #1f2937
+  );
+}
+
+/* ─── Days off (PUBLIC_HOLIDAYS_SPEC.md 8 and 10) ─────────────────────────────
+   An icon in the tile's top-right corner, a 3px bar along the bottom and a faint tint, in rose for a public holiday and
+   slate for a school closure. The tint is never the signal on its own: the bar and the icon reach at least 4.4:1
+   against every tile state (plain, today, selected, hovered; light and dark), and every tile names the day for screen
+   readers. The icon sits in the corner so a week with a day off is no taller than the others. Today (yellow) and the
+   selected day keep their own background, and dates from the next or previous month keep react-calendar's grey, with
+   no tint. The text colour is never forced here. */
+.react-calendar__tile.day-off {
+  position: relative;
+}
+.react-calendar__tile.day-off--public {
+  box-shadow: inset 0 -3px 0 #be123c; /* rose-700 */
+}
+.react-calendar__tile.day-off--closure {
+  box-shadow: inset 0 -3px 0 #475569; /* slate-600 */
+}
+.react-calendar__tile.day-off--public:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):not(.react-calendar__month-view__days__day--neighboringMonth) {
+  background-color: #ffe4e6; /* rose-100 */
+}
+.react-calendar__tile.day-off--closure:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):not(.react-calendar__month-view__days__day--neighboringMonth) {
+  background-color: #f1f5f9; /* slate-100 */
+}
+.react-calendar__tile.day-off--public:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):not(.react-calendar__month-view__days__day--neighboringMonth):enabled:hover,
+.react-calendar__tile.day-off--public:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):not(
+    .react-calendar__month-view__days__day--neighboringMonth
+  ):enabled:focus {
+  background-color: #fecdd3; /* rose-200 */
+}
+.react-calendar__tile.day-off--closure:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):not(.react-calendar__month-view__days__day--neighboringMonth):enabled:hover,
+.react-calendar__tile.day-off--closure:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):not(
+    .react-calendar__month-view__days__day--neighboringMonth
+  ):enabled:focus {
+  background-color: #e2e8f0; /* slate-200 */
+}
+.react-calendar__tile .day-off-icon {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  height: 0.75rem;
+  width: 0.75rem;
+}
+.react-calendar__tile.day-off--public .day-off-icon {
+  color: #be123c;
+}
+.react-calendar__tile.day-off--closure .day-off-icon {
+  color: #475569;
+}
+
+/* Dark mode: lighter bars and icons, and tints mixed into the card colour. The dark hover rule above (gray-900,
+   !important) still wins on hover. */
+.dark .react-calendar__tile.day-off--public {
+  box-shadow: inset 0 -3px 0 #fda4af; /* rose-300 */
+}
+.dark .react-calendar__tile.day-off--closure {
+  box-shadow: inset 0 -3px 0 #cbd5e1; /* slate-300 */
+}
+.dark
+  .react-calendar__tile.day-off--public:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):not(.react-calendar__month-view__days__day--neighboringMonth) {
+  background-color: #3b1f2b;
+}
+.dark
+  .react-calendar__tile.day-off--closure:not(.react-calendar__tile--now):not(
+    .react-calendar__tile--active
+  ):not(.react-calendar__month-view__days__day--neighboringMonth) {
+  background-color: #334155; /* slate-700 */
+}
+.dark .react-calendar__tile.day-off--public .day-off-icon {
+  color: #fda4af;
+}
+.dark .react-calendar__tile.day-off--closure .day-off-icon {
+  color: #cbd5e1;
+}
+/* Today's light yellow (dark mode, not selected, hovered or focused) takes the light-mode bar and icon. */
+.dark
+  .react-calendar__tile.day-off--public.react-calendar__tile--now:not(
+    .react-calendar__tile--active
+  ):not(:hover):not(:focus) {
+  box-shadow: inset 0 -3px 0 #be123c;
+}
+.dark
+  .react-calendar__tile.day-off--public.react-calendar__tile--now:not(
+    .react-calendar__tile--active
+  ):not(:hover):not(:focus)
+  .day-off-icon {
+  color: #be123c;
+}
+.dark
+  .react-calendar__tile.day-off--closure.react-calendar__tile--now:not(
+    .react-calendar__tile--active
+  ):not(:hover):not(:focus) {
+  box-shadow: inset 0 -3px 0 #475569;
+}
+.dark
+  .react-calendar__tile.day-off--closure.react-calendar__tile--now:not(
+    .react-calendar__tile--active
+  ):not(:hover):not(:focus)
+  .day-off-icon {
+  color: #475569;
+}

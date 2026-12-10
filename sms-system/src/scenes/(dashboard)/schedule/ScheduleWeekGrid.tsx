@@ -6,9 +6,11 @@ import type {
   WeekSchedule,
 } from "@/lib/schedule/weekSchedule";
 import type { CardSlot } from "./LessonCard";
+import { DayOffIcon } from "@/components/DayOffIcon";
 import {
   SCHEDULE_TEXT,
   blockOffNote,
+  dayOffFullLabel,
   dayOffLabel,
   timeLabel,
 } from "./scheduleLabels";
@@ -67,8 +69,17 @@ export default function ScheduleWeekGrid({
                   {d.today && <span className="sr-only"> (today)</span>}
                 </span>
                 {d.off && (
-                  <span className="mt-0.5 block font-normal italic">
-                    {dayOffLabel(d.off, mode)}
+                  <span className="mt-0.5 flex items-center justify-center gap-1 font-normal italic">
+                    {d.off.kind === "nonSchool" && (
+                      <DayOffIcon
+                        kind={d.off.range?.kind}
+                        className="h-3 w-3 shrink-0"
+                      />
+                    )}
+                    <span aria-hidden="true">{dayOffLabel(d.off, mode)}</span>
+                    <span className="sr-only">
+                      {dayOffFullLabel(d.off, mode)}
+                    </span>
                   </span>
                 )}
                 {d.notes.map((n) => (

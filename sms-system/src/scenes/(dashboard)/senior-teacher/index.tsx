@@ -3,7 +3,8 @@ import { getDocs, query, where } from "firebase/firestore";
 import Announcements from "@/components/Announcements";
 import BigCalendar from "@/components/BigCalender";
 import EventCalendar from "@/components/EventCalendar";
-import MiniCalendar from "@/components/MiniCalendar";
+import MonthCalendar from "@/components/MonthCalendar";
+import { useDaysOff } from "@/hooks/useDaysOff";
 import NoDepartmentNotice from "@/components/NoDepartmentNotice";
 import SeniorTeacherKPIs from "@/components/SeniorTeacherKPIs";
 import SeniorTeacherQuickActions from "@/components/SeniorTeacherQuickActions";
@@ -20,6 +21,7 @@ const SeniorTeacherPage = () => {
   const { institutionId } = useAuth();
   const { assignedClassId } = useSeniorTeacherProfile();
   const { activeTerm } = useInstitutionAcademicCalendar();
+  const daysOff = useDaysOff();
   const [overdueSlots, setOverdueSlots] = useState<{ session: "AM" | "PM"; label: string }[]>([]);
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
@@ -90,7 +92,7 @@ const SeniorTeacherPage = () => {
       {/* MINI CALENDAR + EVENTS */}
       <div className="col-span-12 lg:col-span-6">
         <CardErrorBoundary>
-          <MiniCalendar />
+          <MonthCalendar daysOff={daysOff} />
         </CardErrorBoundary>
       </div>
       <div className="col-span-12 lg:col-span-6">

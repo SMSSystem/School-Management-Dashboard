@@ -1,6 +1,10 @@
 import { DAY_KEYS, type DayKey } from "./scheduleDay";
 import { weekdayOfIso } from "./isoDate";
-import { nonSchoolReasonOn } from "./nonSchoolDays";
+import {
+  nonSchoolLabel,
+  nonSchoolRangeOn,
+  type NonSchoolRange,
+} from "./nonSchoolDays";
 
 // Warnings about a lesson plan's dates and timing (LESSON_PLANS_FEATURE_SPEC.md section 5, L5), in both calendar modes.
 // They inform and never block saving: a date outside the chosen term or time block, on a weekday it doesn't meet, on
@@ -13,7 +17,7 @@ export type PlanTermDays = {
   end: string;
   /** Mon = 1 … Sat = 6. */
   schoolWeekDays: readonly number[];
-  nonSchool: readonly { start: string; end: string; reason: string }[];
+  nonSchool: readonly NonSchoolRange[];
 };
 
 export type PlanSlotDays = { days: readonly DayKey[]; duration: number };
@@ -21,7 +25,7 @@ export type PlanSlotDays = { days: readonly DayKey[]; duration: number };
 export type DateWarning =
   | { kind: "outside" }
   | { kind: "notMeeting" }
-  | { kind: "nonSchool"; reason: string }
+  | { kind: "nonSchool"; range: NonSchoolRange }
   | { kind: "notSlotDay" };
 
 const dayKeyOf = (iso: string): DayKey | null => {
@@ -41,8 +45,8 @@ export function dateWarnings(
     else if (!term.schoolWeekDays.includes(weekdayOfIso(iso)))
       warnings.push({ kind: "notMeeting" });
     else {
-      const reason = nonSchoolReasonOn(iso, term.nonSchool);
-      if (reason !== null) warnings.push({ kind: "nonSchool", reason });
+      const range = nonSchoolRangeOn(iso, term.nonSchool);
+      if (range) warnings.push({ kind: "nonSchool", range });
     }
   }
   if (slots.length > 0) {
@@ -62,7 +66,7 @@ export function dateWarningText(w: DateWarning, termLabel: string): string {
     case "notMeeting":
       return `The ${term} doesn't meet on this day of the week.`;
     case "nonSchool":
-      return w.reason ? `Not a school day: ${w.reason}.` : "Not a school day.";
+      return `Not a school day. ${nonSchoolLabel(w.range)}.`;
     case "notSlotDay":
       return "None of the chosen timetable slots is on this day.";
   }

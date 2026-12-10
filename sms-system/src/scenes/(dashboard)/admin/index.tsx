@@ -1,4 +1,5 @@
-import CalendarCard from "@/components/CalendarCard";
+import MonthCalendar from "@/components/MonthCalendar";
+import { useDaysOff } from "@/hooks/useDaysOff";
 import AdminQuickActions from "@/components/AdminQuickActions";
 import { PendingAcademicYearCard } from "@/components/attendance/PendingAcademicYearCard";
 import PendingInstitutionProfileCard from "@/components/PendingInstitutionProfileCard";
@@ -16,6 +17,7 @@ import { useForgotPasswordEntry } from "@/hooks/useForgotPasswordSwitch";
 const AdminPage = () => {
   const { institutionId } = useAuth();
   const { draftYear, activeTerm } = useInstitutionAcademicCalendar();
+  const daysOff = useDaysOff();
   const overdueCount = useOverdueRegisterCount(institutionId, activeTerm);
   // The password requests card appears only while the school's switch is open (one cached read of its directory entry).
   const passwordRequestsOpen = isForgotPasswordOpen(useForgotPasswordEntry(institutionId).data);
@@ -53,7 +55,7 @@ const AdminPage = () => {
         <AdminQuickActions />
       </HomeCell>
       <HomeCell className="col-span-12 lg:col-span-4 h-full">
-        <CalendarCard />
+        <MonthCalendar id="tour-home-calendar-card" daysOff={daysOff} />
       </HomeCell>
 
       {/* AWAITING FIRST SIGN-IN + PENDING REGISTRATIONS (+ PASSWORD REQUESTS while open) */}
