@@ -661,8 +661,8 @@ These tools are for maintenance tasks and are not part of daily workflow.
 If attendance summary data is out of sync (e.g., after bulk edits), use this tool to recompute it.
 
 1. In the sidebar, click **Rebuild Summaries** (under **SYSTEM**).
-2. Select the **Class** and **Term** to rebuild.
-3. Click **Rebuild**. The system recomputes all summary records for that class and term from the raw attendance documents.
+2. Click **Start Rebuild**. The system recomputes the summary records of every class and term that has general registers, and shows its progress.
+3. When it finishes, it says how many class–term pairs it processed and how many summaries it wrote. **Rebuild Again** runs it once more.
 
 > Run this tool if the Attendance Summary Register or report card attendance figures appear incorrect.
 
