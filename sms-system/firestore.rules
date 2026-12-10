@@ -1567,15 +1567,47 @@ service cloud.firestore {
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
     }
 
+    // A school's days off: public holidays and school closures (docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md 6.4).
+    // A "YYYY-MM-DD" date string.
+    function isIsoDay(v) {
+      return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // The whole doc after a create or update. The fields are exactly what the app writes (src/types/institution.ts
+    // NonSchoolDayDocument), so a stray field is refused; a field added later must be named here too.
+    function validNonSchoolDay(d) {
+      return d.keys().hasOnly(['institutionId', 'academicYearId', 'type', 'date', 'startDate', 'endDate',
+          'reason', 'source', 'isActive', 'createdAt', 'holidayKey', 'statutoryDate', 'editedByAdmin'])
+        // A public holiday (from the rules or the Gazette) or a closure the school chose.
+        && d.source in ['public_holiday', 'institution_specific']
+        // One day with a date, or a range with both ends.
+        && ((d.type == 'single' && isIsoDay(d.get('date', null)))
+          || (d.type == 'range' && isIsoDay(d.get('startDate', null)) && isIsoDay(d.get('endDate', null))))
+        // The name shown everywhere, including in the mobile app.
+        && d.reason is string && d.reason.size() >= 1 && d.reason.size() <= 100
+        && d.isActive is bool
+        // Holidays from the rules only (src/lib/publicHolidays.ts keys); a moved holiday's statutory date; an admin edit.
+        && (!('holidayKey' in d) || (d.holidayKey is string && d.holidayKey.size() <= 32))
+        && (!('statutoryDate' in d) || isIsoDay(d.statutoryDate))
+        && (!('editedByAdmin' in d) || d.editedByAdmin is bool);
+    }
+
     match /institutions/{institutionId}/nonSchoolDays/{dayId} {
       allow read: if isSignedIn() && inMyInstitution(institutionId);
       allow create: if isAdmin()
         && inMyInstitution(institutionId)
-        && institutionFieldMatchesPath(institutionId);
+        && institutionFieldMatchesPath(institutionId)
+        && validNonSchoolDay(request.resource.data);
+      // An update can't add, change or drop holidayKey, so a holiday from the rules can never be made deletable.
       allow update: if isAdmin()
         && inMyInstitution(institutionId)
-        && institutionFieldMatchesPath(institutionId);
-      allow delete: if isAdmin() && inMyInstitution(institutionId);
+        && institutionFieldMatchesPath(institutionId)
+        && validNonSchoolDay(request.resource.data)
+        && request.resource.data.get('holidayKey', null) == resource.data.get('holidayKey', null);
+      // A holiday from the rules is turned off, never deleted (H9); a day an admin added can be deleted.
+      allow delete: if isAdmin()
+        && inMyInstitution(institutionId)
+        && !('holidayKey' in resource.data);
     }
 
     match /institutions/{institutionId}/academicYears/{yearId} {

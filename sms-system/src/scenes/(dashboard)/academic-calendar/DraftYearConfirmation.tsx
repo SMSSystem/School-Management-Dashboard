@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { AcademicYearDocument } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
-import { activateDraftYear } from '@/lib/academicCalendarSave';
+import { activateDraftYear, fetchDraftYearDetails } from '@/lib/academicCalendarSave';
 import { ALL_WEEK_DAYS, formatDate } from '@/lib/academicCalendarLogic';
+import { easterLine, formatHolidayDate } from '@/lib/holidayManagerLogic';
 
 // ─── Draft Year Confirmation ───────────────────────────────────────────────────
 
@@ -17,7 +19,14 @@ export function DraftYearConfirmation({
   onDone: () => void;
   onEdit: () => void;
 }) {
-  const { user } = useAuth();
+  const { user, institutionId } = useAuth();
+  // The draft's terms and holidays, read once when the page opens (spec S-2: the admin checks them before activating).
+  const details = useQuery({
+    queryKey: ['nonSchoolDays', institutionId, 'draftDetails', draftYear.id],
+    queryFn: () => fetchDraftYearDetails(institutionId as string, draftYear.id),
+    enabled: !!institutionId && institutionId !== '*',
+  });
+  const easter = easterLine(draftYear.startDate, draftYear.endDate);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,8 +51,8 @@ export function DraftYearConfirmation({
             Academic Year {draftYear.name} — Pending Confirmation
           </h2>
           <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">
-            A new academic year has been auto-generated based on the previous year. Review the details
-            carefully — especially the public holidays, as Easter shifts each year.
+            A new academic year has been made from the previous one, with its terms and public holidays. Check the
+            dates below before you activate it.
           </p>
         </div>
 
@@ -58,9 +67,45 @@ export function DraftYearConfirmation({
               {ALL_WEEK_DAYS.filter((d) => draftYear.schoolWeekDays.includes(d.value)).map((d) => d.label).join(', ')}
             </p>
           </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500">
-            Term dates and non-school days can be edited now via "Edit details first," or later on the
-            management view once this year is active.
+          <div>
+            <p className="font-medium text-gray-700 dark:text-gray-200">Terms</p>
+            {details.isPending ? (
+              <p className="text-gray-500 dark:text-gray-400">Loading…</p>
+            ) : details.isError ? (
+              <p role="alert" className="text-red-700 dark:text-red-300">Could not load the terms and holidays.</p>
+            ) : details.data.terms.length === 0 ? (
+              <p className="text-gray-500 dark:text-gray-400">None yet. Add them with Edit details first.</p>
+            ) : (
+              <ul className="text-gray-600 dark:text-gray-400">
+                {details.data.terms.map((t) => (
+                  <li key={t.number}>
+                    {t.name}: {formatDate(t.startDate)} → {formatDate(t.endDate)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {details.data && (
+            <div>
+              <p className="font-medium text-gray-700 dark:text-gray-200">Public holidays</p>
+              {easter && <p className="text-amber-800 dark:text-amber-300">{easter}</p>}
+              {details.data.holidays.length === 0 ? (
+                <p className="text-gray-500 dark:text-gray-400">None yet.</p>
+              ) : (
+                <ul className="text-gray-600 dark:text-gray-400">
+                  {details.data.holidays.map((h) => (
+                    <li key={h.id}>
+                      {formatHolidayDate(h.isoDate)}: {h.name}
+                      {!h.confirmed && ' (off)'}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Terms and days off can be changed now with "Edit details first", or later on this page once the year is
+            active.
           </p>
         </div>
 

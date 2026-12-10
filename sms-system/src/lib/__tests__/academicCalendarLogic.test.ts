@@ -230,13 +230,14 @@ describe('the checks before moving on or saving', () => {
     expect(validateCustomNonSchoolDays([nsd({}), nsd({ id: 2, reason: '' })])).toBe('Each non-school day entry requires a reason.');
   });
 
-  it('checks a non-school day added from the management view without the range order', () => {
+  it('checks a non-school day added or edited in the holiday manager, range order included', () => {
     const base = { type: 'single' as const, date: '2026-10-04', startDate: '', endDate: '', reason: 'Sports day' };
     expect(validateNewNonSchoolDay(base)).toBeNull();
     expect(validateNewNonSchoolDay({ ...base, reason: '' })).toBe('Reason is required.');
     expect(validateNewNonSchoolDay({ ...base, date: '' })).toBe('Date is required.');
     expect(validateNewNonSchoolDay({ ...base, type: 'range', startDate: '2026-10-12' })).toBe('Start and end dates are required.');
-    expect(validateNewNonSchoolDay({ ...base, type: 'range', startDate: '2026-10-12', endDate: '2026-10-09' })).toBeNull();
+    expect(validateNewNonSchoolDay({ ...base, type: 'range', startDate: '2026-10-12', endDate: '2026-10-09' })).toBe('Range end date must be on or after start date.');
+    expect(validateNewNonSchoolDay({ ...base, type: 'range', startDate: '2026-10-09', endDate: '2026-10-12' })).toBeNull();
   });
 
   describe('a new time block', () => {

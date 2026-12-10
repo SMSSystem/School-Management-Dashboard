@@ -232,6 +232,20 @@ These were set aside by decision in the public holidays spec (`docs/miscellaneou
 - **Needs:** a server or Cloud Function, or a background job, and a check of the read cost.
 - **Starts when:** the backend exists, or admins often miss the prompt.
 
+### Remove the legacy top-level nonSchoolDays rules
+
+- **What:** delete the `match /nonSchoolDays/{dayId}` block at the top level of `firestore.rules`, left from before data moved under each institution. The app no longer reads or writes it.
+- **Why it waits:** the owner kept it in public holidays PR B1 (2026-12-10) until the mobile app's developer confirms the app doesn't read it (`PUBLIC_HOLIDAYS_SPEC.md` 6.5). `scripts/non-school-days-report.mjs` counts what is left in it.
+- **Needs:** the confirmation, the block removed, the rules tests run and a rules deploy.
+- **Starts when:** the mobile developer replies.
+
+### Check the holiday manager in a browser, and add its e2e spec
+
+- **What:** try Refresh public holidays, Add a day off, Edit, Turn off and on, and Delete on the Academic Calendar page of a QA year, then clean up; and add the e2e spec for the same steps (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md` section 14).
+- **Why it waits:** the owner deferred both from public holidays PR B1 (2026-12-10). B1 has unit and rules tests, and e2e 01 opens the page, but nothing has pressed the manager's buttons in a browser.
+- **Needs:** a QA scope, production reads and about 20 writes a run, cleaned up afterwards.
+- **Starts when:** before May 2027, when schools need Refresh for Labour Day (Mon 24 May 2027).
+
 ### A super-admin view of holidays across schools
 
 - **What:** a page where the super admin sees each school's holidays and which ones it has turned off or edited.

@@ -83,6 +83,13 @@ export interface WizardHoliday {
   key?: HolidayKey;
   /** The date the Act names, when a weekend rule moved the holiday (shown beside the observed date). */
   statutoryDate?: string;
+  /**
+   * The rule's own dates, kept when the admin edits `isoDate`, so the saved doc still gets its fixed id and is marked
+   * edited (publicHolidayDocs.ts). Absent on days that didn't come from the rules.
+   */
+  rule?: { statutoryDate: string; observedDate: string };
+  /** An admin changed this holiday's date or name earlier (a draft read back with `editedByAdmin`). */
+  edited?: boolean;
   interacted: boolean;
   confirmed: boolean;
 }
@@ -119,6 +126,7 @@ export function initialHolidaysFor(yearStart: string, yearEnd: string): WizardHo
     isoDate: h.observedDate,
     key: h.key,
     ...(h.moved ? { statutoryDate: h.statutoryDate } : {}),
+    rule: { statutoryDate: h.statutoryDate, observedDate: h.observedDate },
     interacted: false,
     confirmed: true, // default checked, user must explicitly interact
   }));
@@ -179,11 +187,12 @@ export function validateCustomNonSchoolDays(customNSDs: CustomNSD[]): string | n
   return null;
 }
 
-/** One non-school day added from the management view (fewer checks than the wizard's: no range order). */
+/** One non-school day added or edited in the holiday manager. */
 export function validateNewNonSchoolDay(n: Omit<CustomNSD, 'id'>): string | null {
   if (!n.reason.trim()) return 'Reason is required.';
   if (n.type === 'single' && !n.date) return 'Date is required.';
   if (n.type === 'range' && (!n.startDate || !n.endDate)) return 'Start and end dates are required.';
+  if (n.type === 'range' && n.endDate < n.startDate) return 'Range end date must be on or after start date.';
   return null;
 }
 
