@@ -243,3 +243,62 @@ test('parent: the child\'s timetable, with a chip per child when there are sever
     await expect(page.getByRole('heading', { level: 2, name: `${name}'s timetable` })).toBeVisible();
   }
 });
+
+// The dashboards' week (PUBLIC_HOLIDAYS_SPEC H4, PR D): the Schedule grid, read-only, on the Homes and a teacher's
+// detail page. The QA institution may have no lessons this week, so a test accepts the grid or the empty line.
+test.describe('dashboard week', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  const weekShown = (page: Page) =>
+    expect(
+      page
+        .getByRole('region', { name: /^Schedule, week of / })
+        .or(page.getByText(/^(Nothing is scheduled this week\.|No school this week: .+\.)$/)),
+    ).toBeVisible({ timeout: 25_000 });
+
+  test('teacher Home: the week and a link to the Schedule page', async ({ page, context }) => {
+    test.skip(!SENIOR.email || !SENIOR.password, 'QA senior teacher missing from .env.qa');
+    await forceLiveData(context);
+    await signIn(page, SENIOR);
+    await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText(/^Week of /)).toBeVisible();
+    await weekShown(page);
+    await expect(page.locator('.rbc-calendar')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Open Schedule' }).click();
+    await expect(page).toHaveURL(/\/dashboard\/schedule(\?|$)/);
+  });
+
+  test("parent Home: the chosen child's week", async ({ page, context }) => {
+    test.skip(!PARENT.email || !PARENT.password, 'QA parent missing from .env.qa');
+    await forceLiveData(context);
+    await signIn(page, PARENT);
+    await expect(page.getByText(/^Week of /)).toBeVisible({ timeout: 25_000 });
+    const chips = page.getByRole('group', { name: 'Child' }).getByRole('button');
+    if ((await chips.count()) > 1) {
+      await chips.nth(1).click();
+      await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    }
+    // The week, the empty line, or why there is none (no class yet).
+    await expect(
+      page
+        .getByRole('region', { name: /^Schedule, week of / })
+        .or(page.getByText(/^(Nothing is scheduled this week\.|No school this week: .+\.|.+ is not assigned to a class yet\.)$/)),
+    ).toBeVisible({ timeout: 25_000 });
+  });
+
+  test("admin: a teacher's detail page shows their week and links to it on the Schedule page", async ({ page, context }) => {
+    await forceLiveData(context);
+    await signIn(page, ADMIN);
+    await page.goto('/dashboard/list/teachers');
+    const details = page.getByRole('link', { name: /^View .+'s details$/ }).first();
+    await expect(details).toBeVisible({ timeout: 25_000 });
+    await details.click();
+    await expect(page).toHaveURL(/\/dashboard\/list\/teachers\/[^/]+$/);
+    const teacherId = new URL(page.url()).pathname.split('/').pop()!;
+    await weekShown(page);
+    await page.getByRole('link', { name: 'Open Schedule' }).click();
+    await expect(page).toHaveURL(/\/dashboard\/schedule\?/);
+    expect(param(page, 'by')).toBe('teacher');
+    expect(param(page, 'id')).toBe(teacherId);
+  });
+});
