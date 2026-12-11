@@ -13,9 +13,13 @@ import { useInstitutionTerms } from "@/hooks/useInstitutionTerms";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import {
   computeGridsheet,
+  DAY_OFF_KEY,
+  DAY_OFF_MARK,
   GridsheetData,
   GridsheetStudent,
 } from "@/lib/attendanceGridsheet";
+import { DayOffIcon } from "@/components/DayOffIcon";
+import { useTermDaysOff } from "@/hooks/useTermDaysOff";
 import { useCurrentTerm } from "@/lib/CurrentTermContext";
 import { byName } from "@/lib/sortByName";
 
@@ -167,14 +171,23 @@ function SessionSummaryTable({ data }: { data: GridsheetData }) {
                 <th
                   key={`${se.date}_${se.session}`}
                   className={`w-8 px-0.5 py-1 text-center font-medium text-gray-600 dark:text-gray-400 last:border-r border-gray-200 dark:border-gray-700 ${
-                    se.session === "PM"
+                    se.session === "PM" || se.dayOff
                       ? "border-r border-gray-200 dark:border-gray-700"
                       : ""
                   } ${band}`}
-                  title={`${se.date} ${se.session}`}
+                  title={se.dayOff ? `${se.date} ${se.dayOff.label}` : `${se.date} ${se.session}`}
                 >
-                  {se.dayIndex}
-                  {se.session === "AM" ? "A" : "P"}
+                  {se.dayOff ? (
+                    <>
+                      <DayOffIcon kind={se.dayOff.kind} className="mx-auto h-3.5 w-3.5" />
+                      <span className="sr-only">{`${se.date}, ${se.dayOff.label}: registers not counted`}</span>
+                    </>
+                  ) : (
+                    <>
+                      {se.dayIndex}
+                      {se.session === "AM" ? "A" : "P"}
+                    </>
+                  )}
                 </th>
               ));
             })}
@@ -199,12 +212,12 @@ function SessionSummaryTable({ data }: { data: GridsheetData }) {
                   <td
                     key={`${se.date}_${se.session}`}
                     className={`w-8 px-0.5 py-1.5 text-center tabular-nums text-gray-700 dark:text-gray-300 ${
-                      se.session === "PM"
+                      se.session === "PM" || se.dayOff
                         ? "border-r border-gray-200 dark:border-gray-700"
                         : ""
                     } ${band}`}
                   >
-                    {row.getValue(se)}
+                    {se.dayOff ? DAY_OFF_MARK : row.getValue(se)}
                   </td>
                 ));
               })}
@@ -240,10 +253,19 @@ export default function AttendanceGridsheetPage() {
     useCurrentTerm();
 
   const [gridLoading, setGridLoading] = useState(false);
-  const [gridData, setGridData] = useState<GridsheetData | null>(null);
+  const [rawGrid, setRawGrid] = useState<{
+    students: GridsheetStudent[];
+    docs: (GeneralAttendanceDocument & { id: string })[];
+  } | null>(null);
   const [pdfOpen, setPdfOpen] = useState(false);
 
   const selectedTerm = terms.find((t) => t.id === selectedTermId) ?? null;
+  // Registers saved on a day that is now off count for nothing (PUBLIC_HOLIDAYS_SPEC.md 8, H6, V-5).
+  const daysOff = useTermDaysOff(selectedTerm?.academicYearId);
+  const gridData: GridsheetData | null = useMemo(
+    () => (rawGrid && !daysOff.loading ? computeGridsheet(rawGrid.students, rawGrid.docs, daysOff.days) : null),
+    [rawGrid, daysOff.loading, daysOff.days],
+  );
 
   const effectiveClassId =
     role === "senior_teacher" ? (assignedClassId ?? "") : selectedClassId;
@@ -255,14 +277,14 @@ export default function AttendanceGridsheetPage() {
   // Load students + attendance docs when class + term are both selected
   useEffect(() => {
     if (!effectiveClassId || !selectedTermId || !institutionId) {
-      setGridData(null);
+      setRawGrid(null);
       return;
     }
     const term = terms.find((t) => t.id === selectedTermId);
     if (!term) return;
 
     setGridLoading(true);
-    setGridData(null);
+    setRawGrid(null);
 
     Promise.all([
       // Students in class (with gender)
@@ -301,7 +323,7 @@ export default function AttendanceGridsheetPage() {
           ...(d.data() as GeneralAttendanceDocument),
         }));
 
-        setGridData(computeGridsheet(students, attendanceDocs));
+        setRawGrid({ students, docs: attendanceDocs });
       }, onLoadError("the attendance summary"))
       .finally(() => setGridLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -389,7 +411,7 @@ export default function AttendanceGridsheetPage() {
       {effectiveClassId && !selectedTermId && (
         <InfoState message="Select a term to view the register." />
       )}
-      {gridLoading && <Spinner />}
+      {(gridLoading || (rawGrid && daysOff.loading)) && <Spinner />}
       {hasNoData && (
         <InfoState message="No attendance records found for this class and term." />
       )}
@@ -432,7 +454,8 @@ export default function AttendanceGridsheetPage() {
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
               Number of students present per session. Column labels: day index
               within month + A (AM) or P (PM). Students with no gender recorded
-              are included in the Total row only.
+              are included in the Total row only. {DAY_OFF_KEY}: registers saved
+              on a day that is now off are not counted.
             </p>
             <SessionSummaryTable data={gridData} />
           </section>

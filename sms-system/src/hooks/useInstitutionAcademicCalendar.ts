@@ -73,8 +73,9 @@ async function fetchTermsForYearIds(institutionId: string, yearIds: string[]): P
   return read.value;
 }
 
-// Academic mode: the active year's active non-school days.
-async function fetchNonSchoolDays(
+// Academic mode: the active year's active non-school days. Also the Attendance Summary Register's read for a term's
+// own year (hooks/useTermDaysOff.ts), under the same query key, so the active year is read once.
+export async function fetchNonSchoolDays(
   institutionId: string,
   academicYearId: string,
 ): Promise<(NonSchoolDayDocument & { id: string })[]> {

@@ -1,6 +1,6 @@
 import { Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import type { GridsheetData } from '@/lib/attendanceGridsheet';
-import { computeGridsheetPDF } from '@/lib/attendanceGridsheet';
+import { computeGridsheetPDF, DAY_OFF_KEY, DAY_OFF_MARK } from '@/lib/attendanceGridsheet';
 import { monthAbbr as sharedMonthAbbr } from '@/lib/monthAbbr';
 
 // ─── Column widths (points) ───────────────────────────────────────────────────
@@ -38,6 +38,7 @@ const styles = StyleSheet.create({
   t:        { fontSize: 5.5, textAlign: 'center' },
   tSm:      { fontSize: 4.5, textAlign: 'center' },
   tData:    { fontSize: 5.5, textAlign: 'center' },
+  dayOffKey: { fontSize: 6, marginTop: 4 },
 });
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -199,7 +200,7 @@ export function GridsheetPDF({ data, termEndDate, className }: GridsheetPDFProps
                 return (
                   <View key={i} style={[styles.cell, { width: W_M, height: HD }]}>
                     <Text style={styles.tData}>
-                      {mk != null ? fmtVal(pr.monthDayTotals[mk]) : ''}
+                      {mk == null ? '' : pr.monthDayOff[mk] ? DAY_OFF_MARK : fmtVal(pr.monthDayTotals[mk])}
                     </Text>
                   </View>
                 );
@@ -211,6 +212,8 @@ export function GridsheetPDF({ data, termEndDate, className }: GridsheetPDFProps
               {/* Month groups */}
               {monthKeys.map((mk) => {
                 const s = pr.monthSessions[mk];
+                // A day off shows "H" in its session cells (PUBLIC_HOLIDAYS_SPEC.md 8, H6).
+                const cell = (v: number | null | undefined) => (pr.monthDayOff[mk] ? DAY_OFF_MARK : fmtVal(v));
                 return (
                   <View key={mk} style={{ flexDirection: 'row', width: 5 * W_M, height: HD }}>
                     {/* Date of Month */}
@@ -219,19 +222,19 @@ export function GridsheetPDF({ data, termEndDate, className }: GridsheetPDFProps
                     </View>
                     {/* Males AM */}
                     <View style={[styles.cell, { width: W_M, height: HD }]}>
-                      <Text style={styles.tData}>{fmtVal(s?.malesAM)}</Text>
+                      <Text style={styles.tData}>{cell(s?.malesAM)}</Text>
                     </View>
                     {/* Males PM */}
                     <View style={[styles.cell, { width: W_M, height: HD }]}>
-                      <Text style={styles.tData}>{fmtVal(s?.malesPM)}</Text>
+                      <Text style={styles.tData}>{cell(s?.malesPM)}</Text>
                     </View>
                     {/* Females AM */}
                     <View style={[styles.cell, { width: W_M, height: HD }]}>
-                      <Text style={styles.tData}>{fmtVal(s?.femalesAM)}</Text>
+                      <Text style={styles.tData}>{cell(s?.femalesAM)}</Text>
                     </View>
                     {/* Females PM */}
                     <View style={[styles.cell, { width: W_M, height: HD }]}>
-                      <Text style={styles.tData}>{fmtVal(s?.femalesPM)}</Text>
+                      <Text style={styles.tData}>{cell(s?.femalesPM)}</Text>
                     </View>
                   </View>
                 );
@@ -250,6 +253,7 @@ export function GridsheetPDF({ data, termEndDate, className }: GridsheetPDFProps
           );
         })}
 
+        <Text style={styles.dayOffKey}>{DAY_OFF_KEY}</Text>
       </Page>
     </Document>
   );
