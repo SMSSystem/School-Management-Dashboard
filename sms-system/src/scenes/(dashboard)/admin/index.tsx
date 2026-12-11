@@ -16,9 +16,10 @@ import { useForgotPasswordEntry } from "@/hooks/useForgotPasswordSwitch";
 
 const AdminPage = () => {
   const { institutionId } = useAuth();
-  const { draftYear, activeTerm } = useInstitutionAcademicCalendar();
+  const calendar = useInstitutionAcademicCalendar();
+  const { draftYear } = calendar;
   const daysOff = useDaysOff();
-  const overdueCount = useOverdueRegisterCount(institutionId, activeTerm);
+  const overdueCount = useOverdueRegisterCount(institutionId, calendar);
   // The password requests card appears only while the school's switch is open (one cached read of its directory entry).
   const passwordRequestsOpen = isForgotPasswordOpen(useForgotPasswordEntry(institutionId).data);
   const bottomSpan = passwordRequestsOpen ? "lg:col-span-4" : "lg:col-span-6";
