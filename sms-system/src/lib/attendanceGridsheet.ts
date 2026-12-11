@@ -163,7 +163,10 @@ export function computeGridsheet(
     });
   }
 
-  sessionEntries.push(...dayOffEntries);
+  // A day off appears only in a month that has counted registers: a month whose only registers fell on days off
+  // gets no all-zero column.
+  const countedMonths = new Set(sessionEntries.map((e) => e.monthKey));
+  sessionEntries.push(...dayOffEntries.filter((e) => countedMonths.has(e.monthKey)));
   sessionEntries.sort((a, b) => a.date.localeCompare(b.date) || a.session.localeCompare(b.session));
 
   const studentRows: GridsheetStudentRow[] = students.map(s => {

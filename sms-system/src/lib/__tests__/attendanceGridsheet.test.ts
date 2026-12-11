@@ -62,6 +62,20 @@ describe('computeGridsheet', () => {
     ]);
   });
 
+  it('leaves out a month whose only registers fell on a day off', () => {
+    const closure = {
+      type: 'single',
+      date: '2026-11-02',
+      reason: 'Staff day',
+      isActive: true,
+      source: 'institution_specific',
+    } as NonSchoolDayDocument;
+    const data = computeGridsheet(students, [...docs, register('2026-11-02', 'AM', { a: 'P' })], [labourDay, closure]);
+    expect(data.monthKeys).toEqual(['2026-10']);
+    expect(data.sessionEntries.some((e) => e.monthKey === '2026-11')).toBe(false);
+    expect(data.studentRows[0].monthlyPresent).toEqual({ '2026-10': 2 });
+  });
+
   it('ignores a turned-off day off', () => {
     const off = { ...labourDay, isActive: false } as NonSchoolDayDocument;
     expect(computeGridsheet(students, docs, [off]).studentRows.map((r) => r.termTotal)).toEqual([3, 3]);

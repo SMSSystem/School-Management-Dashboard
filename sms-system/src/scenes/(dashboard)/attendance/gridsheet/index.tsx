@@ -263,8 +263,11 @@ export default function AttendanceGridsheetPage() {
   // Registers saved on a day that is now off count for nothing (PUBLIC_HOLIDAYS_SPEC.md 8, H6, V-5).
   const daysOff = useTermDaysOff(selectedTerm?.academicYearId);
   const gridData: GridsheetData | null = useMemo(
-    () => (rawGrid && !daysOff.loading ? computeGridsheet(rawGrid.students, rawGrid.docs, daysOff.days) : null),
-    [rawGrid, daysOff.loading, daysOff.days],
+    () =>
+      rawGrid && !daysOff.loading && !daysOff.failed
+        ? computeGridsheet(rawGrid.students, rawGrid.docs, daysOff.days)
+        : null,
+    [rawGrid, daysOff.loading, daysOff.failed, daysOff.days],
   );
 
   const effectiveClassId =
@@ -412,6 +415,9 @@ export default function AttendanceGridsheetPage() {
         <InfoState message="Select a term to view the register." />
       )}
       {(gridLoading || (rawGrid && daysOff.loading)) && <Spinner />}
+      {rawGrid && daysOff.failed && (
+        <InfoState message="The school's days off couldn't be loaded, so the summary isn't shown. Reload the page to try again." />
+      )}
       {hasNoData && (
         <InfoState message="No attendance records found for this class and term." />
       )}
