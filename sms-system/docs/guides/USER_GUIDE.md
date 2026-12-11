@@ -983,6 +983,8 @@ You can view the assignments for your class.
 
 These lists are read-only. Contact your teacher if details appear incorrect.
 
+**Handing in work.** Open an assignment and use **Submit work** (or **Resubmit**) to hand in one file of up to 500 KB: PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG or WEBP. You can hand in the same piece of work up to 20 times, and each time replaces the last. If the app says it could not submit your file, check that your device's date and time are right, then try again.
+
 If an assignment has a rubric, its **Rubric** section starts closed: tap or click it to open it (the app remembers this for each assignment until you sign out). It shows one criterion at a time. A short note above it explains how to use it. Use the arrows or the list between them, or swipe left or right on a phone or tablet. Click **Download rubric** to keep a copy. Once the work is graded with the rubric, the section also shows the rubric score, and each criterion marks the level awarded.
 
 **Taking an online exam.**

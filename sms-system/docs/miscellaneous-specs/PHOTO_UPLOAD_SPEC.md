@@ -1,5 +1,7 @@
 # App-Wide Photo Upload (Base64-Encoded) — Feature Spec
 
+> **Update 2026-12-11:** the file-size limits and the size formatter now live in `src/lib/fileLimits.ts` (`SUBMISSION_FILES_SPEC.md`, PR A). `MAX_SOURCE_FILE_BYTES` in `documentUpload.ts` is now `INLINE_FILE_BYTES`, the 5 MB limit is `LARGE_FILE_BYTES`, the photo limit is `PHOTO_SOURCE_BYTES`, and `formatFileSize` is `formatBytes`. Names below are as they were when this was written.
+
 > **Status (2026-11-28): shipped** in v2.10.0 (#59, 2026-09-22), app-wide. Photos are stored in `users/{uid}/photo/{photoId}`, and list rows read only those with the `hasPhoto` flag (v2.x read-cost work, #86).
 >
 > _Earlier status:_ Planned — not yet implemented (spec written before code, per this repo's standing convention)

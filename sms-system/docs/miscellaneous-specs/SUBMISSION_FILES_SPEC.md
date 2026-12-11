@@ -1,6 +1,6 @@
 # Larger Assignment Submissions: Spec
 
-> **Status (2026-12-11): PR A built** (limits module, the submission rule checks, the attempt cap, S30 and S38), with the five section-13 rows marked A. `uploadLimitLabel` uses `formatLimit` (whole units, "500KB"), so the forms' wording is unchanged; `formatBytes` is the old `formatFileSize`. B1 to F are not built yet.
+> **Status (2026-12-11): PR A built** (limits module, the submission rule checks, the attempt cap, S30 and S38), with the five section-13 rows marked A. `uploadLimitLabel` uses `formatLimit` (whole units, "500KB"), so the forms' wording is unchanged; `formatBytes` is the old `formatFileSize`. The pre-PR review added a check that each attempt matches its submission's attempt number (`getAfter`, one call). B1 to F are not built yet.
 > **Status (2026-12-09): spec only, nothing built.** The owner made decisions S1–S41 (section 2) on 2026-12-09. Only the Firestore storage reading is still open (section 16). Seven code pull requests follow (section 15).
 > **Base:** written against app v2.87.0 (SMS-083). None of the twelve most recent merges (SMS-072 to SMS-083) touched assignments, submissions or file storage.
 > **Review 2026-12-09:**
@@ -579,7 +579,7 @@ The Flutter app (students and parents, v1) may read `fileDataUrl`. When it takes
 - to show the closing date and the graded and returned states;
 - to submit with the two-phase flow (section 5), both gate documents (S34, S39) and the same rules.
 
-Until then, new submissions show in the mobile app without their files. **Once the conversion (S32) runs, old submissions lose `fileDataUrl` too**, so the mobile app shows no submission files at all. The handoff docs must say this when PR C ships.
+Until then, new submissions show in the mobile app without their files. **Once the conversion (S32) runs, old submissions lose `fileDataUrl` too**, so the mobile app shows no submission files at all. The handoff docs must say this when PR C ships. _(2026-12-11: since PR A, a mobile submit must also set `submittedAt` from the server-time offset a few seconds early, and write each attempt in the same batch as its submission; the hand-over docs were updated.)_
 
 ## 15. Pull requests
 
@@ -601,7 +601,7 @@ Ask the owner for a version bump before each pull request.
 - **Rules:** A, B1, B2, C and E change `firestore.rules`. Deploy them **before** the new build goes live.
 - **Indexes:** C and E change `firestore.indexes.json`. Deploy them before the new build too.
 - **Old builds:** each rules change must still accept what the previous build writes until that build is gone, or the deploy is done in two steps (as for exam paper review C1). In particular:
-  - PR A's 2-minute window refuses a submission from an old build on a device whose clock is far out;
+  - PR A's 2-minute window refuses a submission from an old build on a device whose clock is far out; _(2026-12-11 review: also one whose clock runs fast at all, by more than the write's network time, because the old build sends `Timestamp.now()` with no margin and the rules refuse a `submittedAt` after `request.time`. The rules went live on 2026-12-11 and PR A is merged soon after; the new build sets the time 5 s early from the server offset.)_
   - PR A's class and published checks refuse submissions that an old build would have let through; that is the intent;
   - PR C's rules must accept both submission shapes until the old build is gone;
   - after B2, an old build doesn't know the `returned` status and shows it as unknown until it updates.
