@@ -161,4 +161,6 @@ export const SCHEDULE_TEXT = {
   chooseInstitution: "Choose an institution to see its schedule.",
   nothingToShow: "There is no class or teacher to show yet.",
   delegate: "Delegate Schedule Access",
+  openSchedule: "Open Schedule",
+  weekOf: (range: string) => `Week of ${range}`,
 } as const;

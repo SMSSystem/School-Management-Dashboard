@@ -1,0 +1,182 @@
+// The dashboards' week (PUBLIC_HOLIDAYS_SPEC H4, PR D): the Schedule page's week grid, read-only, for the week the
+// Schedule page opens on (this week, or the next teaching week in a break), with a link to the full page. Days off
+// show as they do on the Schedule page. Phones get the day chips and the day list instead of the grid.
+//
+// Reads (free tier): no listener. A teacher's week is useWeekTimetable's cached read, the same key as the Schedule
+// page's teacher view; a child's week is useClassTimetable's cached read of the active terms, the same one the parent
+// Home's month calendar (useClassDays) already makes.
+
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { isoDate } from "@/lib/nextClass";
+import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { useMinuteClock } from "@/hooks/useMinuteClock";
+import { useWeekTimetable } from "@/hooks/useWeekTimetable";
+import { useClassTimetable } from "@/hooks/useClassTimetable";
+import type { ClassMembership } from "@/lib/studentClasses";
+import {
+  buildWeek,
+  defaultWeek,
+  termsCovering,
+  type WeekCell,
+  type WeekRow,
+} from "@/lib/schedule/weekSchedule";
+import LessonCard, { type CardSlot } from "./LessonCard";
+import ScheduleDayChips from "./ScheduleDayChips";
+import ScheduleDayList from "./ScheduleDayList";
+import ScheduleWeekGrid from "./ScheduleWeekGrid";
+import { useAuth } from "@/lib/AuthContext";
+import CardErrorBoundary from "@/components/CardErrorBoundary";
+import { SCHEDULE_TEXT, weekRangeLabel } from "./scheduleLabels";
+import { datesWithClasses, emptyWeekMessage } from "./schedulePageView";
+import { useScheduleCalendar } from "./useSchedulePage";
+
+type DashboardWeekOf =
+  | { by: "teacher"; id: string | undefined }
+  | { by: "student"; membership: ClassMembership | null };
+
+type Props = {
+  of: DashboardWeekOf;
+  /** Where "Open Schedule" goes; null for no link. Defaults to the user's own Schedule. */
+  link?: string | null;
+};
+
+/** The slots of the shown week: a teacher's (by term) or a child's (the active terms), from the cached reads. */
+function useDashboardSlots(of: DashboardWeekOf, termIds: string[]) {
+  const teacher = useWeekTimetable(
+    of.by === "teacher" && of.id ? { by: "teacher", id: of.id } : null,
+    termIds,
+  );
+  const child = useClassTimetable(of.by === "student" ? of.membership : null);
+  const source = of.by === "teacher" ? teacher : child;
+  return {
+    slots: source.slots as CardSlot[] | undefined,
+    loading: source.loading,
+    error: source.error,
+  };
+}
+
+export default function DashboardWeek({
+  of,
+  link = "/dashboard/schedule",
+}: Props) {
+  const isPhone = useMediaQuery(MOBILE_QUERY);
+  const now = useMinuteClock();
+  const today = isoDate(now);
+  const { calendar, loading: calendarLoading } = useScheduleCalendar();
+  const weekStart = defaultWeek(today, calendar);
+  const termIds = useMemo(
+    () => termsCovering(weekStart, calendar),
+    [weekStart, calendar],
+  );
+  const shown = useDashboardSlots(of, termIds);
+  const week = useMemo(
+    () => buildWeek(shown.slots ?? [], weekStart, calendar, now),
+    [shown.slots, weekStart, calendar, now],
+  );
+  const [chosenDay, setChosenDay] = useState<string | null>(null);
+
+  const lastDay = week.days[week.days.length - 1]?.date ?? weekStart;
+  const rangeLabel = weekRangeLabel(weekStart, lastDay);
+  const viewBy = of.by;
+
+  const renderCard = (cell: WeekCell<CardSlot>, row: WeekRow) => (
+    <LessonCard
+      key={cell.slot.id}
+      cell={cell}
+      start={row.start}
+      rowEnd={row.end}
+      viewBy={viewBy}
+      showClash={viewBy === "teacher"}
+      showTermName={week.showTermNames}
+    />
+  );
+
+  let main;
+  if (calendarLoading || shown.loading) {
+    main = (
+      <div
+        role="status"
+        aria-label={SCHEDULE_TEXT.loading}
+        className="h-48 animate-pulse rounded-md bg-gray-100 motion-reduce:animate-none dark:bg-gray-700"
+      />
+    );
+  } else if (shown.error) {
+    main = (
+      <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        {SCHEDULE_TEXT.loadError}
+      </p>
+    );
+  } else if (isPhone) {
+    const day =
+      week.days.find((d) => d.date === chosenDay) ??
+      week.days.find((d) => d.today) ??
+      week.days[0];
+    main = day ? (
+      <>
+        <ScheduleDayChips
+          days={week.days}
+          selected={day.date}
+          withClasses={datesWithClasses(week)}
+          mode={calendar.mode}
+          onSelect={setChosenDay}
+        />
+        <ScheduleDayList
+          week={week}
+          day={day}
+          mode={calendar.mode}
+          renderCard={renderCard}
+        />
+      </>
+    ) : null;
+  } else if (week.lessonCount === 0) {
+    main = (
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        {emptyWeekMessage(week, calendar.mode)}
+      </p>
+    );
+  } else {
+    main = (
+      <ScheduleWeekGrid
+        week={week}
+        mode={calendar.mode}
+        caption={`${SCHEDULE_TEXT.heading}, week of ${rangeLabel}`}
+        renderCard={renderCard}
+      />
+    );
+  }
+
+  return (
+    <div className="mt-2 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="text-gray-600 dark:text-gray-300">
+          {SCHEDULE_TEXT.weekOf(rangeLabel)}
+        </p>
+        {link && (
+          <Link
+            to={link}
+            className="inline-flex min-h-11 items-center font-medium text-sky-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-sky-500 dark:text-sky-400"
+          >
+            {SCHEDULE_TEXT.openSchedule}
+          </Link>
+        )}
+      </div>
+      {main}
+    </div>
+  );
+}
+
+/** The teacher Homes' full-width "Schedule" card: the signed-in teacher's own week. */
+export function MyWeekCard() {
+  const { user } = useAuth();
+  return (
+    <div className="col-span-12">
+      <div className="bg-white dark:bg-gray-800 p-4 rounded-md h-[stretch] min-h-min">
+        <h1 className="text-xl font-semibold">{SCHEDULE_TEXT.heading}</h1>
+        <CardErrorBoundary>
+          <DashboardWeek of={{ by: "teacher", id: user?.uid }} />
+        </CardErrorBoundary>
+      </div>
+    </div>
+  );
+}

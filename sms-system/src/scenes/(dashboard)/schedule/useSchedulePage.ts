@@ -63,8 +63,9 @@ function writeChild(uid: string): void {
   }
 }
 
-/** The active year (academic mode) or the active time blocks (custom mode), as the week builder's input. */
-function useScheduleCalendar() {
+/** The active year (academic mode) or the active time blocks (custom mode), as the week builder's input. Also the
+ * dashboards' week (DashboardWeek.tsx). */
+export function useScheduleCalendar() {
   const { institution } = useAuth();
   const cal = useInstitutionAcademicCalendar();
   const isCustomMode = institution?.calendarMode === "custom";
