@@ -1,5 +1,7 @@
 # BigCalendar Firestore Wiring & Skeleton Shimmer — Implementation Spec
 
+> **Replaced 2026-12-11:** `BigCalender.tsx` and react-big-calendar were removed in the public holidays PR D. The dashboards show the Schedule page's week grid (`scenes/(dashboard)/schedule/DashboardWeek.tsx`); see `docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md` (H4). The skeleton part of this spec still applies.
+
 > Issue #4 (Option B) and Issue #10 from `ISSUES_AND_GAPS.md`.  
 > Written: 2026-06-15. Do NOT push (`git push`) any commits produced by this work.
 >

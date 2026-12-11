@@ -761,7 +761,7 @@ The instructions in this section apply to both roles unless otherwise noted.
 
 Your home dashboard shows:
 
-- A **weekly schedule** (BigCalendar view) of your assigned classes and lessons.
+- A **weekly schedule** of your lessons: the same week grid as the **Schedule** page, read-only, for this week (or the next school week during a break). Public holidays and school closures show in their day's column header, and **Open Schedule** opens the full page. On a phone it shows one day at a time; tap a day to switch.
 - An **Announcements** card, which says announcements are coming soon (the feature is not built yet).
 
 Senior Teachers additionally see departmental overview widgets (check back as these continue to be expanded), and a month calendar that marks public holidays and school closures, with the next three days off listed under it (Section 1.2).
@@ -1049,11 +1049,11 @@ You can view your school's profile information (name, contact details, logo) at 
 
 Your home dashboard shows:
 
-- A **weekly calendar** of your child's class schedule.
+- A **weekly schedule** of your child's lessons: the same week grid as the **Schedule** page, for this week (or the next school week during a break), with public holidays and school closures marked in their day's column header. **Open Schedule** opens the full page. On a phone it shows one day at a time.
 - A **calendar** for the current month, with a dot and a faint tint on every date your child's class has a lesson (see **Class day** under it). Public holidays and days the school is closed are marked too, as the key under the calendar explains, and **Upcoming days off** lists the next three. Dates outside the current term are not marked.
 - **Quick Actions**, and an **Announcements** card that says announcements are coming soon (the feature is not built yet).
 
-If more than one child is linked to your account, a **Showing** row with each child's name appears above the schedule. Select a child to switch both calendars to that child's class. Your children's names and classes are remembered for a few minutes, and the weekly calendar refreshes at the same pace rather than live, so if an administrator has just changed a child's class or links, reload the page after a few minutes. If a child you expect is missing, contact your Institution Administrator to confirm they are linked correctly.
+If more than one child is linked to your account, a **Showing** row with each child's name appears above the schedule. Select a child to switch both calendars to that child's class. Your children's names and classes are remembered for a few minutes, and the weekly schedule refreshes at the same pace rather than live, so if an administrator has just changed a child's class or links, reload the page after a few minutes. If a child you expect is missing, contact your Institution Administrator to confirm they are linked correctly.
 
 ---
 
