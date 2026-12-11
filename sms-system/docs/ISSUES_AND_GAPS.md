@@ -1239,7 +1239,7 @@ Fallow and a pinned Prettier were added ([`CODE_QUALITY.md`](CODE_QUALITY.md)). 
 
 Work the owner chose to defer is in [`BACKLOG.md`](BACKLOG.md).
 
-### 81. Assignment submissions trust the device's clock
+### 81. Assignment submissions trust the device's clock ✅ Resolved
 
 A student's submission time comes from their device, not the server. `submittedAt` is set with `Timestamp.now()` on the device (`src/lib/submissions.ts`). The rules work out `status` (`submitted` or `late`) and `deleteAt` from that value, and check that they match, but never compare it with `request.time` (`firestore.rules`, the `submissions` create and update rules).
 
@@ -1248,7 +1248,7 @@ A student's submission time comes from their device, not the server. `submittedA
 - **The retention date follows it:** `deleteAt` comes from the same value, so a false time also moves when the submission is due for deletion.
 - **Why it matters more for offline work:** a queue of unsent submissions would make late sends routine, so student submissions are left out of the offline queue until this is fixed.
 
-Nothing has changed yet. Possible fixes are to require `submittedAt == request.time` in the rules, which would make a delayed send count as late and needs a policy for work finished on time but sent late, or to have the planned backend set the time. Either fix needs rule tests, and existing submissions keep the times they have.
+_(2026-12-11, SUBMISSION_FILES_SPEC.md PR A (S30): the rules now accept `submittedAt` only between `request.time` − 2 minutes and `request.time`, and the page sets it from the Realtime Database's server-time offset a few seconds early, as exams do. A send held up for more than 2 minutes is refused and the student is asked to check the device clock and try again. Student submissions stay out of the offline queue.)_ Before that, nothing had changed. Possible fixes were to require `submittedAt == request.time` in the rules, which would make a delayed send count as late and needs a policy for work finished on time but sent late, or to have the planned backend set the time. Either fix needs rule tests, and existing submissions keep the times they have.
 
 Related offline work the owner chose to defer is in [`BACKLOG.md`](BACKLOG.md).
 

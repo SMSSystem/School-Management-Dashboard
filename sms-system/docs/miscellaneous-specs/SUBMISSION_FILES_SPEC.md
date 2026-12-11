@@ -1,5 +1,6 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-11): PR A built** (limits module, the submission rule checks, the attempt cap, S30 and S38), with the five section-13 rows marked A. `uploadLimitLabel` uses `formatLimit` (whole units, "500KB"), so the forms' wording is unchanged; `formatBytes` is the old `formatFileSize`. B1 to F are not built yet.
 > **Status (2026-12-09): spec only, nothing built.** The owner made decisions S1–S41 (section 2) on 2026-12-09. Only the Firestore storage reading is still open (section 16). Seven code pull requests follow (section 15).
 > **Base:** written against app v2.87.0 (SMS-083). None of the twelve most recent merges (SMS-072 to SMS-083) touched assignments, submissions or file storage.
 > **Review 2026-12-09:**
