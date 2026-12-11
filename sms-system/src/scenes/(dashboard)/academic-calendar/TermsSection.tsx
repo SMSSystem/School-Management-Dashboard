@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { TermDocument } from '@/lib/firebase';
 import { formatDate } from '@/lib/academicCalendarLogic';
 import { DateInput, Label, TextInput } from './CalendarFields';
+import { TermEditNotice } from '@/components/terms/TermEditNotice';
 
 // The management view's list of terms, each with an inline edit form.
 
@@ -13,6 +14,7 @@ export function TermsSection({
   setTermEdits,
   savingTerm,
   saveTerm,
+  termSave,
   today,
   mayEdit,
 }: {
@@ -23,6 +25,8 @@ export function TermsSection({
   setTermEdits: Dispatch<SetStateAction<Partial<TermDocument>>>;
   savingTerm: boolean;
   saveTerm: (termId: string) => Promise<void>;
+  /** The term-date save (useTermDateSave): what to confirm, and any error. */
+  termSave: { notice: string[] | null; error: string | null; confirming: boolean; reset: () => void };
   today: string;
   mayEdit: boolean;
 }) {
@@ -59,11 +63,19 @@ export function TermsSection({
                     onChange={(v) => setTermEdits((prev) => ({ ...prev, endDate: v }))}
                   />
                 </Label>
+                {termSave.notice && (
+                  <div className="sm:col-span-3">
+                    <TermEditNotice lines={termSave.notice} />
+                  </div>
+                )}
+                {termSave.error && (
+                  <p role="alert" className="sm:col-span-3 text-xs text-red-600 dark:text-red-400">{termSave.error}</p>
+                )}
                 <div className="sm:col-span-3 flex gap-2 mt-1">
                   <button id="tour-academic-calendar-term-edit-save" type="button" onClick={() => saveTerm(t.id)} disabled={savingTerm} className="text-xs font-medium text-sky-600 hover:underline disabled:text-gray-400">
-                    {savingTerm ? 'Saving…' : 'Save'}
+                    {savingTerm ? 'Saving…' : termSave.confirming ? 'Confirm and save' : 'Save'}
                   </button>
-                  <button id="tour-academic-calendar-term-edit-cancel" type="button" onClick={() => { setEditingTermId(null); setTermEdits({}); }} className="text-xs text-gray-500 hover:underline">
+                  <button id="tour-academic-calendar-term-edit-cancel" type="button" onClick={() => { setEditingTermId(null); setTermEdits({}); termSave.reset(); }} className="text-xs text-gray-500 hover:underline">
                     Cancel
                   </button>
                 </div>
@@ -85,7 +97,7 @@ export function TermsSection({
                   <button
                     id={`tour-academic-calendar-term-${t.termNumber}-edit`}
                     type="button"
-                    onClick={() => { setEditingTermId(t.id); setTermEdits({}); }}
+                    onClick={() => { setEditingTermId(t.id); setTermEdits({}); termSave.reset(); }}
                     className="text-xs text-sky-600 hover:underline"
                   >
                     Edit

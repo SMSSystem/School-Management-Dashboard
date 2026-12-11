@@ -7,6 +7,7 @@ import { formatDate } from '@/lib/academicCalendarLogic';
 import { TermsSection } from './TermsSection';
 import { NonSchoolDaysSection } from './NonSchoolDaysSection';
 import { todayIso } from '@/lib/isoDate';
+import { useTermDateSave } from '@/hooks/useTermDateSave';
 
 // ─── Management View ───────────────────────────────────────────────────────────
 
@@ -27,18 +28,24 @@ export function AcademicCalendarManagementView({
   const [editingTermId, setEditingTermId] = useState<string | null>(null);
   const [termEdits, setTermEdits] = useState<Partial<TermDocument>>({});
   const [savingTerm, setSavingTerm] = useState(false);
+  // New dates are checked (S13), and the term's assignments follow them (S24, S25): useTermDateSave.ts.
+  const termSave = useTermDateSave(institutionId);
 
   async function saveTerm(termId: string) {
     if (!institutionId || institutionId === '*') return;
+    const term = activeTerms.find((t) => t.id === termId);
+    if (!term) return;
     setSavingTerm(true);
-    try {
-      await saveTermEdits(institutionId, termId, termEdits);
+    const saved = await termSave.save({
+      termId,
+      original: { startDate: term.startDate, endDate: term.endDate },
+      next: { startDate: termEdits.startDate ?? term.startDate, endDate: termEdits.endDate ?? term.endDate },
+      saveTerm: () => saveTermEdits(institutionId, termId, termEdits),
+    });
+    setSavingTerm(false);
+    if (saved) {
       setEditingTermId(null);
       setTermEdits({});
-    } catch {
-      // show no-op error inline if needed
-    } finally {
-      setSavingTerm(false);
     }
   }
 
@@ -79,6 +86,7 @@ export function AcademicCalendarManagementView({
         setTermEdits={setTermEdits}
         savingTerm={savingTerm}
         saveTerm={saveTerm}
+        termSave={termSave}
         today={today}
         mayEdit={mayEdit}
       />

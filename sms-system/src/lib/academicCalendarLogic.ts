@@ -1,5 +1,6 @@
 import { addDaysIso, isoOfUtcDate, weekdayOfIso } from '@/lib/isoDate';
 import { publicHolidaysBetween, publicHolidaysFor, type HolidayKey } from '@/lib/publicHolidays';
+import { validateTermDates } from '@/lib/assignmentDates';
 
 // The Academic Calendar page's rules (scenes/(dashboard)/academic-calendar): date arithmetic on ISO dates, the
 // default terms and public holidays of a year, the status a term is saved with, the next year's draft, and the
@@ -181,7 +182,8 @@ export function validateYearDates(yearStart: string, yearEnd: string): string | 
 export function validateTerms(terms: WizardTerm[]): string | null {
   for (const t of terms) {
     if (!t.name.trim()) return `Term ${t.number} name is required.`;
-    if (!t.startDate || !t.endDate || t.endDate <= t.startDate) return `Term ${t.number}: end date must be after start date.`;
+    // The shared term-date check (SUBMISSION_FILES_SPEC.md S13), with this wizard's wording.
+    if (validateTermDates(t.startDate, t.endDate)) return `Term ${t.number}: end date must be after start date.`;
   }
   return null;
 }
@@ -272,7 +274,7 @@ export function validateTimeBlock({
   if (!name.trim()) return 'Time block name is required.';
   if (!startDate) return 'Start date is required.';
   if (checkDuration && !(parsedDurationCount > 0)) return 'Duration must be a positive number.';
-  if (!effectiveEndDate || effectiveEndDate <= startDate) return 'End date must be after the start date.';
+  if (validateTermDates(startDate, effectiveEndDate)) return 'End date must be after the start date.';
   if (schoolWeekDays.length === 0) return 'Select at least one session day.';
   return null;
 }
