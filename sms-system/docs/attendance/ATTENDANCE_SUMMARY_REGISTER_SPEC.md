@@ -362,6 +362,8 @@ Promise.all([
 }).finally(() => setGridLoading(false));
 ```
 
+> **Since 2026-12-11 (v2.92.0):** the page keeps the students and registers and computes the grid with the term's days off, `computeGridsheet(students, attendanceDocs, daysOff)`, once `useTermDaysOff` has them. If that read fails the page shows a message instead of counts.
+
 **Why `where('role', '==', 'student')` is safe without a composite index:** All three filters on `users` are equality filters. Firestore does not require a composite index for multiple equality-only filters.
 
 **Why `generalAttendance` requires a composite index:** The query combines two equality filters (`institutionId`, `classId`) with a range filter (`date >= ... AND date <= ...`). Firestore requires a composite index for any query mixing equality and range filters on different fields. The required index is `classId ASC + institutionId ASC + date ASC`.
@@ -419,6 +421,8 @@ computeGridsheet(
   attendanceDocs: (GeneralAttendanceDocument & { id: string })[],
 ): GridsheetData
 ```
+
+> **Since 2026-12-11 (v2.92.0):** a third argument, `nonSchoolDays` (default none), leaves out registers on an active day off, keeps one flagged `dayOff` entry for that date when its month has counted registers, and fills `GridsheetData.daysOff` for the PDF's "H" cells (PUBLIC_HOLIDAYS_SPEC.md 8, H6, V-5).
 
 ### 8.2 Step-by-step process
 

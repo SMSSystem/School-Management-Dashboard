@@ -322,6 +322,8 @@ Save clicked
 
 **Institution_admin minor indicator:** On mount, query `generalAttendance` for today across all classes in the institution. Count slots where the window has closed and `submittedAt` is missing. Show a subtle count badge on a dashboard card: _"3 register slots overdue today."_ This is intentionally minor — a full alert list would be disruptive for large institutions.
 
+> **Since 2026-12-11 (v2.92.0, PUBLIC_HOLIDAYS_SPEC.md V-4):** the admin and spectator homes share this count (`hooks/useOverdueRegisterCount.ts`, rules in `lib/overdueRegisterLogic.ts`). It counts only school days, adds today's unsaved subject sessions from 15:00 on each subject's own meeting pattern, and in custom mode follows each class's own time block. It reads once the calendar has loaded.
+
 **Clearing overdue:** When a retroactive save writes `submittedAt`, the next dashboard load finds the document and the alert no longer fires.
 
 **Limitation:** Detection only runs when a user loads the page. No push or background notification occurs.
