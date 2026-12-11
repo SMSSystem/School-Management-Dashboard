@@ -15,28 +15,43 @@ import { institutionCollection } from "@/lib/paths";
 import { useSeniorTeacherProfile } from "@/hooks/useSeniorTeacherProfile";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { isSessionWindowClosed } from "@/lib/attendanceWindows";
+import { isRegisterDay } from "@/lib/overdueRegisterLogic";
+import { fetchInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { todayIso } from "@/lib/isoDate";
 
-const SeniorTeacherPage = () => {
-  const { institutionId } = useAuth();
-  const { assignedClassId } = useSeniorTeacherProfile();
-  const { activeTerm } = useInstitutionAcademicCalendar();
-  const daysOff = useDaysOff();
-  const [overdueSlots, setOverdueSlots] = useState<{ session: "AM" | "PM"; label: string }[]>([]);
-  const [bannerDismissed, setBannerDismissed] = useState(false);
+type OverdueSlot = { session: "AM" | "PM"; label: string };
+
+// The homeroom class's overdue general registers for today, for the banner. Waits for the calendar, and reads
+// today's registers only on a register day of the class's own term or time block.
+function useHomeroomOverdueSlots(institutionId: string | null | undefined, assignedClassId: string | null | undefined) {
+  const { activeYear, activeTerm, nonSchoolDays, activeTimeBlocks, nonSchoolDaysByTermId, loading } =
+    useInstitutionAcademicCalendar();
+  const [overdueSlots, setOverdueSlots] = useState<OverdueSlot[]>([]);
 
   useEffect(() => {
-    if (USE_MOCK || !institutionId || !assignedClassId || !activeTerm) return;
+    if (USE_MOCK || !institutionId || !assignedClassId || loading) return;
     const today = todayIso();
-    getDocs(
-      query(
-        institutionCollection(institutionId, "generalAttendance"),
-        where("classId", "==", assignedClassId),
-        where("date", "==", today),
-      )
-    ).then((snap) => {
+    const calendar = { activeYear, activeTerm, nonSchoolDays, activeTimeBlocks, nonSchoolDaysByTermId };
+    let cancelled = false;
+    // Only a school day of the class's own term or time block takes a register (PUBLIC_HOLIDAYS_SPEC.md 8, V-4);
+    // on any other day nothing is read. The class list is the cached reference query.
+    fetchInstitutionClasses(institutionId).then((classes) => {
+      if (cancelled) return null;
+      if (!isRegisterDay(calendar, classes, assignedClassId, today)) {
+        setOverdueSlots([]);
+        return null;
+      }
+      return getDocs(
+        query(
+          institutionCollection(institutionId, "generalAttendance"),
+          where("classId", "==", assignedClassId),
+          where("date", "==", today),
+        )
+      );
+    }).then((snap) => {
+      if (!snap || cancelled) return;
       const sessions = ["AM", "PM"] as const;
-      const overdue: { session: "AM" | "PM"; label: string }[] = [];
+      const overdue: OverdueSlot[] = [];
       for (const session of sessions) {
         if (!isSessionWindowClosed(session)) continue;
         const saved = snap.docs.some((d) => d.data().session === session && d.data().submittedAt);
@@ -44,7 +59,20 @@ const SeniorTeacherPage = () => {
       }
       setOverdueSlots(overdue);
     }).catch(() => {});
-  }, [institutionId, assignedClassId, activeTerm]);
+    return () => {
+      cancelled = true;
+    };
+  }, [institutionId, assignedClassId, loading, activeYear, activeTerm, nonSchoolDays, activeTimeBlocks, nonSchoolDaysByTermId]);
+
+  return overdueSlots;
+}
+
+const SeniorTeacherPage = () => {
+  const { institutionId } = useAuth();
+  const { assignedClassId } = useSeniorTeacherProfile();
+  const daysOff = useDaysOff();
+  const overdueSlots = useHomeroomOverdueSlots(institutionId, assignedClassId);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   return (
     <div className="p-4 grid grid-cols-12 gap-4">

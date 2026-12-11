@@ -1,4 +1,6 @@
 import { isSchoolDay } from '@/lib/attendanceCalendar';
+import { indexNonSchoolDays, nonSchoolLabel } from '@/lib/nonSchoolDays';
+import { DayOffIcon } from '@/components/DayOffIcon';
 import type { AttendanceState } from '@/lib/attendanceStates';
 import FillColumnButton from '@/components/attendance/FillColumnButton';
 import { AttendanceStateButton, STATE_CLASS } from '@/components/attendance/AttendanceStateButton';
@@ -75,14 +77,25 @@ export function RegisterGrid({
                 {weekDates.map((dateISO) => {
                   const isSD = effectiveYear && isSchoolDay(dateISO, effectiveYear.schoolWeekDays, effectiveNonSchoolDays);
                   const columnDisabled = viewOnly || isCellDisabled(dateISO);
+                  // A day off names itself, not just a grey column (PUBLIC_HOLIDAYS_SPEC.md 8, V-3).
+                  const dayOff = indexNonSchoolDays(effectiveNonSchoolDays)(dateISO);
+                  const dayOffLabel = dayOff ? nonSchoolLabel(dayOff) : undefined;
                   return (
                     <th
                       key={dateISO}
                       colSpan={2}
-                      className={`px-2 py-2 text-center font-medium text-xs ${isSD ? 'text-gray-700 dark:text-gray-200' : 'text-gray-400 dark:text-gray-600'}`}
+                      aria-label={dayOffLabel && `${formatDayLabel(dateISO)} ${formatDateLabel(dateISO)}, ${dayOffLabel}`}
+                      title={dayOffLabel}
+                      className={`px-2 py-2 text-center font-medium text-xs ${isSD ? 'text-gray-700 dark:text-gray-200' : 'text-gray-500 dark:text-gray-400'}`}
                     >
                       <div>{formatDayLabel(dateISO)}</div>
                       <div className="font-normal">{formatDateLabel(dateISO)}</div>
+                      {dayOff && (
+                        <div className="mt-0.5 inline-flex items-center gap-1 font-normal">
+                          <DayOffIcon kind={dayOff.kind} className="h-3 w-3" />
+                          {dayOff.kind === 'public' ? 'Holiday' : 'Closed'}
+                        </div>
+                      )}
                       <div className="flex gap-1.5 justify-center mt-1">
                         {(['AM', 'PM'] as Session[]).map((s) => {
                           const fillKey: DraftKey = `${dateISO}_${s}`;

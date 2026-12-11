@@ -6,6 +6,8 @@
 > **Branch:** `post-mvp-additions`
 > **Status (2026-11-28):** Web UI live. PDF export (preview and download) and spreadsheet export (CSV and XLSX, from the same preview, added in #47 on 2026-09-06) both shipped. Since this was written, attendance data moved under `institutions/{institutionId}/…` (v2.0.0, #34), so the collection paths below are the old flat ones.
 >
+> **Days off (2026-12-11, PUBLIC_HOLIDAYS_SPEC.md 8, H6, V-5):** registers saved on a day that is now an active public holiday or closure count for nothing. `computeGridsheet` takes the term's year's days off (read by `hooks/useTermDaysOff.ts`, the calendar hook's query) and keeps one flagged entry for the day; the web summary shows it as one column with the day-off icon and "H" in its cells; the PDF, CSV and XLSX show "H" in every day off's cells with the key line "H = public holiday or school closed". A term saved without an `academicYearId` gets no days off.
+>
 > _Earlier status (2026-06):_ Web UI complete and live. PDF export complete (preview modal + download). Spreadsheet export deferred.
 
 ---
@@ -360,6 +362,8 @@ Promise.all([
 }).finally(() => setGridLoading(false));
 ```
 
+> **Since 2026-12-11 (v2.92.0):** the page keeps the students and registers and computes the grid with the term's days off, `computeGridsheet(students, attendanceDocs, daysOff)`, once `useTermDaysOff` has them. If that read fails the page shows a message instead of counts.
+
 **Why `where('role', '==', 'student')` is safe without a composite index:** All three filters on `users` are equality filters. Firestore does not require a composite index for multiple equality-only filters.
 
 **Why `generalAttendance` requires a composite index:** The query combines two equality filters (`institutionId`, `classId`) with a range filter (`date >= ... AND date <= ...`). Firestore requires a composite index for any query mixing equality and range filters on different fields. The required index is `classId ASC + institutionId ASC + date ASC`.
@@ -417,6 +421,8 @@ computeGridsheet(
   attendanceDocs: (GeneralAttendanceDocument & { id: string })[],
 ): GridsheetData
 ```
+
+> **Since 2026-12-11 (v2.92.0):** a third argument, `nonSchoolDays` (default none), leaves out registers on an active day off, keeps one flagged `dayOff` entry for that date when its month has counted registers, and fills `GridsheetData.daysOff` for the PDF's "H" cells (PUBLIC_HOLIDAYS_SPEC.md 8, H6, V-5).
 
 ### 8.2 Step-by-step process
 

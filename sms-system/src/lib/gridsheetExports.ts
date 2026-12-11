@@ -1,4 +1,4 @@
-import type { GridsheetPDFDayRow } from './attendanceGridsheet';
+import { DAY_OFF_KEY, DAY_OFF_MARK, type GridsheetPDFDayRow } from './attendanceGridsheet';
 import type { TermDocument } from './firebase';
 import {
   aoaToSheet,
@@ -50,10 +50,11 @@ export function exportGridsheetCSV(
   const dataRows = rows.map((row) => {
     const dayStr = String(row.dayNum).padStart(2, '0');
     return [
-      ...monthKeys.map((mk) => row.monthDayTotals[mk] ?? ''),
+      ...monthKeys.map((mk) => (row.monthDayOff[mk] ? DAY_OFF_MARK : row.monthDayTotals[mk] ?? '')),
       '',
       ...monthKeys.flatMap((mk) => {
         const s = row.monthSessions[mk];
+        if (row.monthDayOff[mk]) return [dayStr, DAY_OFF_MARK, DAY_OFF_MARK, DAY_OFF_MARK, DAY_OFF_MARK];
         return [dayStr, s.malesAM ?? '', s.malesPM ?? '', s.femalesAM ?? '', s.femalesPM ?? ''];
       }),
       row.malesTotal || '',
@@ -61,7 +62,7 @@ export function exportGridsheetCSV(
     ];
   });
 
-  const csv = [headerRow, ...dataRows]
+  const csv = [headerRow, ...dataRows, [DAY_OFF_KEY]]
     .map((r) => r.map((v) => csvEscape(v)).join(','))
     .join('\n');
 
@@ -140,10 +141,15 @@ export function exportGridsheetXLSX(
     const r = HEADER_ROWS + ri;
     const dayStr = String(row.dayNum).padStart(2, '0');
     monthKeys.forEach((mk, i) => {
-      aoa[r][i] = row.monthDayTotals[mk];
       const s = row.monthSessions[mk];
       const c = monthColStart(i);
       aoa[r][c] = dayStr;
+      if (row.monthDayOff[mk]) {
+        // A day off: "H" in its cells, explained by the key row under the table.
+        for (const col of [i, c + 1, c + 2, c + 3, c + 4]) aoa[r][col] = DAY_OFF_MARK;
+        return;
+      }
+      aoa[r][i] = row.monthDayTotals[mk];
       aoa[r][c + 1] = s.malesAM;
       aoa[r][c + 2] = s.malesPM;
       aoa[r][c + 3] = s.femalesAM;
@@ -153,6 +159,7 @@ export function exportGridsheetXLSX(
     aoa[r][totalFemalesCol] = row.femalesTotal;
   });
 
+  aoa.push([DAY_OFF_KEY]);
   const ws = aoaToSheet(aoa);
 
   const merges: CellRange[] = [

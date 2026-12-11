@@ -18,9 +18,9 @@ import { useAuth } from "@/lib/AuthContext";
 // components and cost the same reads.
 const SpectatorPage = () => {
   const { institutionId } = useAuth();
-  const { activeTerm } = useInstitutionAcademicCalendar();
+  const calendar = useInstitutionAcademicCalendar();
   const daysOff = useDaysOff();
-  const overdueCount = useOverdueRegisterCount(institutionId, activeTerm);
+  const overdueCount = useOverdueRegisterCount(institutionId, calendar);
 
   return (
     <div className="p-4 grid grid-cols-12 gap-4">

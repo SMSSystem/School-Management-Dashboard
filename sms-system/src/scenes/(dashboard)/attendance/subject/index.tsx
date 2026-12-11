@@ -25,9 +25,11 @@ import {
 } from "@/lib/generalAttendanceLogic";
 import {
   buildSubjectRecords,
+  dayOffSessionsOf,
   effectiveRecordOf,
   sessionDatesOf,
 } from "@/lib/subjectAttendanceLogic";
+import { DayOffSessionsNote } from "./DayOffSessionsNote";
 import { useRegisterOutbox } from "@/hooks/useRegisterOutbox";
 import { OutboxNotices } from "@/components/attendance/OutboxNotices";
 import { subjectTargetKey } from "@/lib/offline/registerQueue";
@@ -449,6 +451,10 @@ export default function SubjectAttendancePage() {
             canGoNext={canGoNext}
             weekDates={weekDates}
             isReadOnly={isReadOnly}
+          />
+
+          <DayOffSessionsNote
+            sessions={dayOffSessionsOf(weekDates, selectedSubject, effectiveYear, termStart, effectiveNonSchoolDays)}
           />
 
           {sessionDates.length === 0 && (

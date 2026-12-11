@@ -17,6 +17,18 @@ const fixtureRows: GridsheetPDFDayRow[] = [
     },
     malesTotal: 5,
     femalesTotal: 5,
+    monthDayOff: { '2026-09': false, '2026-10': false },
+  },
+  {
+    dayNum: 2,
+    monthDayTotals: { '2026-09': null, '2026-10': null },
+    monthSessions: {
+      '2026-09': { malesAM: null, malesPM: null, femalesAM: null, femalesPM: null },
+      '2026-10': { malesAM: null, malesPM: null, femalesAM: null, femalesPM: null },
+    },
+    malesTotal: null,
+    femalesTotal: null,
+    monthDayOff: { '2026-09': true, '2026-10': false },
   },
 ];
 
@@ -57,6 +69,21 @@ describe('exportGridsheetXLSX', () => {
     expect(ws['A6'].v).toBe(10);
     expect(ws['D6'].v).toBe('01');
     expect(ws['E6'].v).toBe(3); // malesAM
+
+    spy.mockRestore();
+  });
+
+  it('shows "H" in a day off’s cells and the key row under the table (PUBLIC_HOLIDAYS_SPEC.md 8, H6)', () => {
+    const spy = vi.spyOn(spreadsheetExport, 'downloadXLSX').mockImplementation(() => {});
+
+    exportGridsheetXLSX(fixtureRows, ['2026-09', '2026-10'], fixtureTerm, 'Grade 10B');
+
+    const ws = spy.mock.calls[0][1][0].sheet;
+    // Row index 6 is 2 September, a day off
+    for (const cell of ['A7', 'E7', 'F7', 'G7', 'H7']) expect(ws[cell].v, cell).toBe('H');
+    expect(ws['D7'].v).toBe('02');
+    expect(ws['B7']).toBeUndefined(); // October 2 is a plain blank
+    expect(ws['A8'].v).toBe('H = public holiday or school closed');
 
     spy.mockRestore();
   });
