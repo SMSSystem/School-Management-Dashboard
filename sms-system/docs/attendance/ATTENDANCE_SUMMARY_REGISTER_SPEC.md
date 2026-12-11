@@ -6,6 +6,8 @@
 > **Branch:** `post-mvp-additions`
 > **Status (2026-11-28):** Web UI live. PDF export (preview and download) and spreadsheet export (CSV and XLSX, from the same preview, added in #47 on 2026-09-06) both shipped. Since this was written, attendance data moved under `institutions/{institutionId}/…` (v2.0.0, #34), so the collection paths below are the old flat ones.
 >
+> **Days off (2026-12-11, PUBLIC_HOLIDAYS_SPEC.md 8, H6, V-5):** registers saved on a day that is now an active public holiday or closure count for nothing. `computeGridsheet` takes the term's year's days off (read by `hooks/useTermDaysOff.ts`, the calendar hook's query) and keeps one flagged entry for the day; the web summary shows it as one column with the day-off icon and "H" in its cells; the PDF, CSV and XLSX show "H" in every day off's cells with the key line "H = public holiday or school closed". A term saved without an `academicYearId` gets no days off.
+>
 > _Earlier status (2026-06):_ Web UI complete and live. PDF export complete (preview modal + download). Spreadsheet export deferred.
 
 ---

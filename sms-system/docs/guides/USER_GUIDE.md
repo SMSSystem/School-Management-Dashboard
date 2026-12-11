@@ -617,7 +617,7 @@ The General Attendance Register is the primary tool for recording daily student 
 
 1. In the sidebar, click **General Register** (under **ATTENDANCE**).
 2. If prompted by the scope modal, select the **Class** and **Term** you want to record attendance for.
-3. The register displays the current week by default, with one column per school day (non-school days are skipped automatically based on your Academic Calendar).
+3. The register displays the current week by default, with one column per school day (non-school days are skipped automatically based on your Academic Calendar). A public holiday's column says **Holiday** with a party popper, and a day the school is closed says **Closed** with a closed door; its cells are locked, and pointing at the date (or a screen reader) gives the day's name.
 4. Use the week navigation arrows to move to a different week.
 5. For each student row, click the attendance button for a given day and session to cycle through states:
 
@@ -649,6 +649,7 @@ The Attendance Summary Register provides a read-only overview of all students' a
 2. Select the **Class**, **Term**, and **Month** you want to view.
 3. The gridsheet displays each student as a row and each school day of the selected month as a column, with AM and PM attendance codes.
 4. To export the gridsheet as a PDF, click **Export PDF**. The PDF is formatted for A3 landscape printing.
+5. Registers taken on a day that later became a public holiday or a closure are not counted. In the session summary that day is one column with the day-off icon and **H** in its cells; in the PDF and the spreadsheets, days off show **H**, explained by the line "H = public holiday or school closed".
 
 > Attendance data in the summary register is drawn from pre-computed summaries. If the data appears stale or incorrect, use the **Rebuild Summaries** utility (see Section 2.22).
 
@@ -928,6 +929,7 @@ Regular Teachers have access to the Subject Attendance Register, which tracks at
 3. The register shows each student in the class.
 4. Mark each student as **Present**, **Absent**, **Late**, or **Excused** for this session. To mark everyone who has no mark yet on a date, or to change everyone marked differently, use that date's **Fill** button (Excused is not offered).
 5. Click **Submit** to save. If some students are still unmarked, the confirmation names them before you choose to save anyway.
+6. When a holiday or a closure falls on a day the subject meets, the register leaves that date out and says why above the grid, for example "No lesson on Mon May 25. Public holiday: National Labour Day (observed)."
 
 ---
 
