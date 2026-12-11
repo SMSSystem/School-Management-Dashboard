@@ -2470,6 +2470,35 @@ service cloud.firestore {
                 && d.rubricTotal is number && d.rubricTotal >= 0 && d.rubricTotal <= d.rubricMax));
     }
 
+    // A submitted file as today's build writes it, inline in the document (SUBMISSION_FILES_SPEC.md PR A): at most
+    // 512,000 bytes (fileLimits.ts INLINE_FILE_BYTES), a name of 1 to 200 characters (the page shortens longer ones), and
+    // a MIME type that is one of the six allowed and the same as the data URL's own. No rule calls.
+    function validSubmissionFile(d) {
+      return d.fileSize is int && d.fileSize > 0 && d.fileSize <= 512000
+        && d.fileName is string && d.fileName.size() > 0 && d.fileName.size() <= 200
+        && d.mimeType in ['application/pdf',
+             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+             'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+             'image/jpeg', 'image/png', 'image/webp']
+        && isValidAttachmentDataUrl(d.fileDataUrl)
+        && d.fileDataUrl.split(';')[0] == 'data:' + d.mimeType;
+    }
+
+    // S30: the student's submittedAt is no later than the server's time and at most 2 minutes before it, so work
+    // can't be backdated to dodge "late". The page sets it from the server-time offset a few seconds early
+    // (src/lib/submissionChecks.ts). deleteAt and status are still checked exactly against it. No rule calls.
+    function submittedAtNearNow(t) {
+      return t is timestamp && t <= request.time && t >= request.time - duration.value(2, 'm');
+    }
+
+    // S38: a student may hand in work only for a published assignment of one of their own classes, the same test
+    // the student branch of assignmentReadable() uses. Two calls: the assignment and me(), both already read by the
+    // rules that call this.
+    function studentMaySubmit(institutionId, assignmentId) {
+      let a = assignmentData(institutionId, assignmentId);
+      return a.status == 'published' && inMyClasses(a.classId);
+    }
+
     // ASSIGNMENTS_FEATURE_SPEC.md §5.3 (Implementation Order step 5) — one
     // "current state" document per student per assignment, deterministic ID
     // (studentId, matching the student_parents precedent).
@@ -2488,14 +2517,23 @@ service cloud.firestore {
       // deleteAt is reference-integrity-checked against expectedDeleteAt(),
       // and status is server-verified against expectedSubmissionStatus() —
       // a student can't claim 'submitted' for a genuinely late upload by
-      // lying about the client-side comparison.
+      // lying about the client-side comparison. PR A of SUBMISSION_FILES_SPEC.md adds the file fields, the time
+      // window (S30), the class and published checks (S38), the path ids and the attempt count (first 1, then +1,
+      // at most 20).
       allow create: if myRole() == 'student' && request.auth.uid == studentId
         && request.resource.data.keys().hasOnly([
              'institutionId','assignmentId','studentId','studentName','classId',
              'currentAttemptNumber','fileDataUrl','fileName','mimeType','fileSize',
              'submittedAt','status','assignmentDueDate','deleteAt'
            ])
-        && isValidAttachmentDataUrl(request.resource.data.fileDataUrl)
+        && request.resource.data.institutionId == institutionId
+        && request.resource.data.assignmentId == assignmentId
+        && request.resource.data.studentId == studentId
+        && request.resource.data.currentAttemptNumber == 1
+        && validSubmissionFile(request.resource.data)
+        && submittedAtNearNow(request.resource.data.submittedAt)
+        && studentMaySubmit(institutionId, assignmentId)
+        && request.resource.data.classId == assignmentData(institutionId, assignmentId).classId
         && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt)
         && request.resource.data.status == expectedSubmissionStatus(institutionId, assignmentId, request.resource.data.submittedAt);
       allow update: if myRole() == 'student' && request.auth.uid == studentId
@@ -2503,7 +2541,11 @@ service cloud.firestore {
              'currentAttemptNumber','fileDataUrl','fileName','mimeType','fileSize',
              'submittedAt','status','deleteAt'
            ])
-        && isValidAttachmentDataUrl(request.resource.data.fileDataUrl)
+        && request.resource.data.currentAttemptNumber == resource.data.currentAttemptNumber + 1
+        && request.resource.data.currentAttemptNumber <= 20
+        && validSubmissionFile(request.resource.data)
+        && submittedAtNearNow(request.resource.data.submittedAt)
+        && studentMaySubmit(institutionId, assignmentId)
         && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt)
         && request.resource.data.status == expectedSubmissionStatus(institutionId, assignmentId, request.resource.data.submittedAt);
 
@@ -2537,7 +2579,15 @@ service cloud.firestore {
              'attemptNumber','fileDataUrl','fileName','mimeType','fileSize',
              'submittedAt','assignmentDueDate','deleteAt'
            ])
-        && isValidAttachmentDataUrl(request.resource.data.fileDataUrl)
+        && request.resource.data.attemptNumber is int
+        && request.resource.data.attemptNumber >= 1 && request.resource.data.attemptNumber <= 20
+        && string(request.resource.data.attemptNumber) == attemptNumber
+        // The attempt is written in the same batch as its submission and carries its number, so a student can't add
+        // attempts out of turn (PR A review). One call: getAfter on the submission this batch writes.
+        && getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data.currentAttemptNumber == request.resource.data.attemptNumber
+        && validSubmissionFile(request.resource.data)
+        && submittedAtNearNow(request.resource.data.submittedAt)
+        && studentMaySubmit(institutionId, assignmentId)
         && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt);
       allow update: if false; // immutable log — the trim script
         // (scripts/trim-old-submission-attachments.mjs) runs as the Admin SDK, which

@@ -6,6 +6,7 @@ import { HexColorPicker } from 'react-colorful';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { formatPhone } from '@/lib/phone';
+import { LOGO_MAX_BYTES } from '@/lib/fileLimits';
 import type { InstitutionBrand } from '@/lib/AuthContext';
 import { invalidateInstitutions } from '@/hooks/useAllInstitutions';
 
@@ -291,7 +292,7 @@ export default function BrandForm({
                 accept="image/*"
                 onChange={(e) => {
                   const file = e.target.files?.[0] ?? null;
-                  if (file && file.size > 2 * 1024 * 1024) {
+                  if (file && file.size > LOGO_MAX_BYTES) {
                     setLogoFileError('File exceeds the 2 MB limit. Please choose a smaller image.');
                     setLogoFile(null);
                     e.target.value = '';

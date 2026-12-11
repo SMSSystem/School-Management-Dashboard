@@ -702,6 +702,8 @@ test('gradebook conversion: a standalone-graded assignment is retroactively resc
     // pass.
     await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
     await expect(page.getByText(/^(Submitted|Late)$/)).toBeVisible({ timeout: 15_000 });
+    // "Submitted" comes from the local copy; logging out at once cancelled the write (2026-12-11).
+    await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
     await logout(page);
 
     await login(page, { institutionLabel: INSTITUTION_NAME!, email: TEACHER_EMAIL!, password: TEACHER_PASSWORD! });

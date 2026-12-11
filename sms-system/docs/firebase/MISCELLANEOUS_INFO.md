@@ -87,7 +87,7 @@ institutions/{institutionId}
   email?:                 string
   address?:               string
   brandColor?:            string   // hex e.g. "#3B82F6"
-  logoUrl?:               string   // Firebase Storage download URL
+  logoUrl?:               string   // base64 data URL kept in this document (BRAND_DATA_SPEC.md); not Firebase Storage
   // Institution profile wizard fields
   profileComplete?:       boolean
   authorizedSignature?:   { mode: 'image' | 'text'; imageUrl?: string; text?: string }
@@ -946,7 +946,7 @@ The Firebase Spark (free) plan limits that are most relevant to this app:
 | Firestore reads | 50,000 / day | `onSnapshot` listeners on all 15 list pages; attendance/report card generation; `super_admin` institutions list |
 | Firestore writes | 20,000 / day | Attendance saves; report card batch generation; attendance summary rebuild |
 | Firestore deletes | 20,000 / day | Low risk — no bulk delete paths |
-| Firebase Storage | 1 GB stored · 50K reads · 20K writes / day | Institution logo uploads |
+| Cloud Storage for Firebase | None on Spark since 2026-02-03 (it needs the Blaze plan) | Not used. Logos and other images are base64 in Firestore documents (_updated 2026-12-11_) |
 | Firebase Auth | 10,000 sign-ins / day | Low risk at current scale |
 
 ### Read Pressure Points
@@ -969,7 +969,7 @@ The Firebase Spark (free) plan limits that are most relevant to this app:
 
 ### Storage
 
-**Logo uploads:** Institution logos are resized client-side to ≤300 px before upload and stored at `institutions/{institutionId}/logo`. At ~50 KB per logo, 1 GB Spark storage supports ~20,000 logos. Storage reads are low-frequency (loaded once per session per user). Free tier supports 50,000 reads/day.
+**Logo uploads:** Institution logos are resized in the browser (at most 512 × 512 px) and kept as a base64 data URL in the institution document's `logoUrl` (`docs/brand-data/BRAND_DATA_SPEC.md`), so they count against Firestore's 1 GiB of stored data, not Cloud Storage. A logo is typically 40–110 KB. Cloud Storage for Firebase needs the Blaze plan since 2026-02-03, so this Spark project can't use it (`docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` section 1). _(Corrected 2026-12-11; this used to say logos were in Storage.)_
 
 ### Staying Within Limits
 

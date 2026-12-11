@@ -7,7 +7,7 @@ import RubricPicker, {
 } from "@/components/rubric/RubricPicker";
 import { useRubricActor } from "@/hooks/useRubricActor";
 import { useAuth } from "@/lib/AuthContext";
-import { formatFileSize } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import type { ProcessedRubricFile } from "@/lib/rubricFile";
 import { chooseRubricFile, type FoundRubric } from "@/lib/rubricImportRead";
 import {
@@ -121,7 +121,7 @@ function UploadFields({
         />
         {file && (
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {file.fileName} · {formatFileSize(file.size)}
+            {file.fileName} · {formatBytes(file.size)}
           </p>
         )}
       </div>

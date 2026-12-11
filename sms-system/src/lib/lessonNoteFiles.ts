@@ -1,4 +1,5 @@
 import type { LessonNoteDocument, LessonNoteFile } from './firebase';
+import { limitMb, RECORD_FILES_MAX, RECORD_TOTAL_BYTES } from './fileLimits';
 import {
   recordFileMeterLabel as recordMeterLabel,
   recordFileMeterPercent as recordMeterPercent,
@@ -16,10 +17,10 @@ import {
 // Pure logic, so the form, the delete cascade and the tests share one rule set. The rules themselves are shared with
 // other records that hold files (recordFiles/recordFileLimits.ts); this file binds the lesson-note limits and wording.
 
-export const MAX_LESSON_NOTE_FILES = 12; // mirrors firestore.rules' attachments.size() cap
+export const MAX_LESSON_NOTE_FILES = RECORD_FILES_MAX; // mirrors firestore.rules' attachments.size() cap
 /** Total across a note's files, enforced here only (rules cannot sum a list). */
-export const MAX_LESSON_NOTE_TOTAL_BYTES = 15 * 1024 * 1024;
-export const MAX_LESSON_NOTE_TOTAL_MB = MAX_LESSON_NOTE_TOTAL_BYTES / (1024 * 1024);
+export const MAX_LESSON_NOTE_TOTAL_BYTES = RECORD_TOTAL_BYTES;
+export const MAX_LESSON_NOTE_TOTAL_MB = limitMb(MAX_LESSON_NOTE_TOTAL_BYTES);
 
 /** The id of the one file a note had before several were allowed. */
 export const LEGACY_FILE_ID = 'data';

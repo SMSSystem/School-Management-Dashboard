@@ -38,7 +38,7 @@ describe("LessonNoteForm", () => {
   it('shows the real limit and sizes instead of a fixed "500KB max"', () => {
     expect(form).toContain("{uploadLimitLabel(uploadPolicy)} max each");
     expect(form).not.toContain("500KB max");
-    expect(form).toContain("formatFileSize(file.size)");
+    expect(form).toContain("formatBytes(file.size)");
   });
 
   it("saves through commitWithBlobs so large files are uploaded before the note is written", () => {
@@ -126,7 +126,7 @@ describe("deleting a lesson note (FormModal)", () => {
 
 describe("opening a lesson note file", () => {
   it("the view dialog shows human-readable sizes and a wait hint for large files", () => {
-    expect(view).toContain("formatFileSize(file.size)");
+    expect(view).toContain("formatBytes(file.size)");
     expect(view).toContain("needsBlobStore(file.size)");
     expect(view).not.toContain("Math.round(file.size / 1024)");
   });

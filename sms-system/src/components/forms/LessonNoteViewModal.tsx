@@ -9,7 +9,8 @@ import DownloadAllPanel from "@/components/recordFiles/DownloadAllPanel";
 import OutsideLink from "@/components/OutsideLink";
 import { classifyNoteFileFailure, downloadLessonNoteAttachment, loadNoteFile } from "@/lib/lessonNoteAttachment";
 import type { NoteFileRef } from "@/lib/noteFileStore";
-import { formatFileSize, needsBlobStore } from "@/lib/documentUpload";
+import { needsBlobStore } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import { validateLessonNoteUrl } from "@/lib/lessonNoteLinks";
 import { noteFiles } from "@/lib/lessonNoteFiles";
 import { classLabel, noteClassIds } from "@/lib/lessonNoteClasses";
@@ -113,7 +114,7 @@ export const LessonNoteViewDialog = ({
         {files.length > 0 && (
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
-              {files.length === 1 ? "File" : `${files.length} files, ${formatFileSize(totalBytes)}`}
+              {files.length === 1 ? "File" : `${files.length} files, ${formatBytes(totalBytes)}`}
             </h3>
             {showDownloadAll && <DownloadAllPanel download={downloadAll} mode={mode} />}
             <ul className="flex flex-col gap-3">
@@ -134,7 +135,7 @@ export const LessonNoteViewDialog = ({
                       </button>
                       <span className="text-xs text-gray-500 dark:text-gray-300 break-all">
                         {file.fileName}
-                        {file.size ? ` (${formatFileSize(file.size)})` : ""}
+                        {file.size ? ` (${formatBytes(file.size)})` : ""}
                       </span>
                     </div>
                     {downloading && file.size && needsBlobStore(file.size) ? (

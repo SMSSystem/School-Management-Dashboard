@@ -1,4 +1,5 @@
-import { DocumentValidationError, formatFileSize, processDocumentUpload, uploadLimitLabel } from "@/lib/documentUpload";
+import { DocumentValidationError, processDocumentUpload, uploadLimitLabel } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import type { AssignmentFile } from "@/lib/assignmentFile";
 import { LABEL_CLS } from "./styles";
 
@@ -59,7 +60,7 @@ export function AttachmentField({
         {attachment && (
           <>
             <span className="text-xs text-gray-500 dark:text-gray-300">
-              {attachment.fileName} ({formatFileSize(attachment.size)})
+              {attachment.fileName} ({formatBytes(attachment.size)})
             </span>
             <button
               type="button"

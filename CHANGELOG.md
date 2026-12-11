@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.93.0 · **Last updated:** 2026-12-11
+**Current version:** v2.93.1 · **Last updated:** 2026-12-11
 
 ## Unreleased
 
@@ -10,8 +10,28 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.93.0"></a>
+<a id="v2.93.1"></a>
 <details open>
+<summary><strong>v2.93.1</strong> · 2026-12-11 · Safer Assignment Submissions</summary>
+
+**Security**
+
+- A submission's time is now checked against the server's clock, so work can no longer be backdated to avoid being marked late. If a device's clock is far out, the student is asked to check it and try again.
+- Students can hand in work only for published assignments of their own classes.
+- The server now checks each submitted file's size, name and type, and allows at most 20 attempts per piece of work. A student who has used all 20 is told so. Each attempt must match the submission it belongs to.
+
+**Changed**
+
+- The app's file-size limits are kept in one place. The limits themselves are unchanged.
+
+**Deploy notes**
+
+- Deploy the Firestore rules (`npm run firebase:deploy:rules`) before this build goes live. The current build already writes what the new rules accept, as long as the device clock is right.
+
+</details>
+
+<a id="v2.93.0"></a>
+<details>
 <summary><strong>v2.93.0</strong> · 2026-12-11 · Holidays on the Dashboard Week Schedule</summary>
 
 **Changed**

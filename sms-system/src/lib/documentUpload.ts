@@ -7,6 +7,7 @@
 // cap (ASSIGNMENTS_FEATURE_SPEC.md §3 decision 13) is this pipeline's only
 // real defense against an oversized or malformed upload.
 
+import { formatLimit, INLINE_FILE_BYTES, LARGE_FILE_BYTES } from "./fileLimits";
 import { sniffImageType } from "./imageUpload";
 
 export class DocumentValidationError extends Error {}
@@ -25,19 +26,15 @@ export type AttachmentMimeType =
   | "image/png"
   | "image/webp";
 
-// ~500KB raw, per ASSIGNMENTS_FEATURE_SPEC.md §3 decision 13 — conservative
-// headroom under Firestore's 1MiB per-document hard limit even after
-// base64's ~4/3 inflation. This is the INLINE limit: the file is embedded in a
+// The INLINE limit (fileLimits.ts, ~500KB raw, ASSIGNMENTS_FEATURE_SPEC.md §3 decision 13): conservative headroom
+// under Firestore's 1MiB per-document hard limit even after base64's ~4/3 inflation. The file is embedded in a
 // Firestore document. Students' submissions always use it.
-export const MAX_SOURCE_FILE_BYTES = 500 * 1024;
 // Mirrors firestore.rules' isValidAttachmentDataUrl() 700,000-char cap.
 const MAX_OUTPUT_CHARS = 700_000;
 
 // The larger limit for teachers and institution admins (LARGE_ATTACHMENTS_RTDB_SPEC.md):
-// a file over the inline limit is kept in the Realtime Database and Firestore
-// holds only its key. Mirrors database.rules.json (size <= 5242880, dataUrl
-// <= 7000000 characters).
-export const MAX_BLOB_FILE_BYTES = 5 * 1024 * 1024;
+// a file over the inline limit (up to LARGE_FILE_BYTES in fileLimits.ts) is kept in the Realtime Database and
+// Firestore holds only its key. Mirrors database.rules.json (size <= 5242880, dataUrl <= 7000000 characters).
 export const MAX_BLOB_OUTPUT_CHARS = 7_000_000;
 
 /**
@@ -52,33 +49,22 @@ export type LargeUploadPolicy = "none" | "enabled" | "unconfigured";
 
 export type UploadOptions = { large?: LargeUploadPolicy };
 
-export const LARGE_FILES_UNCONFIGURED_MESSAGE =
-  "Files over 500KB need the Realtime Database, which is not set up in this environment (VITE_FIREBASE_DATABASE_URL). Use a smaller file.";
-
-/** A file size for display: "812 B", "340 KB", "4.8 MB". */
-export function formatFileSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return "";
-  if (bytes < 1024) return `${Math.round(bytes)} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+export const LARGE_FILES_UNCONFIGURED_MESSAGE = `Files over ${formatLimit(INLINE_FILE_BYTES)} need the Realtime Database, which is not set up in this environment (VITE_FIREBASE_DATABASE_URL). Use a smaller file.`;
 
 /** True when a file of this size cannot be embedded and must go to the Realtime Database. */
 export const needsBlobStore = (size: number): boolean =>
-  size > MAX_SOURCE_FILE_BYTES;
+  size > INLINE_FILE_BYTES;
 
 /** The limit shown to the user for a policy, e.g. in "500KB max" helper text. */
 export const uploadLimitLabel = (policy: LargeUploadPolicy = "none"): string =>
-  policy === "enabled" ? "5MB" : "500KB";
+  formatLimit(policy === "enabled" ? LARGE_FILE_BYTES : INLINE_FILE_BYTES);
 
 /** Why a file of this size cannot be uploaded under a policy, or null when it can. */
 export function uploadSizeProblem(
   size: number,
   policy: LargeUploadPolicy = "none",
 ): string | null {
-  if (
-    size <= (policy === "enabled" ? MAX_BLOB_FILE_BYTES : MAX_SOURCE_FILE_BYTES)
-  )
+  if (size <= (policy === "enabled" ? LARGE_FILE_BYTES : INLINE_FILE_BYTES))
     return null;
   return policy === "unconfigured"
     ? LARGE_FILES_UNCONFIGURED_MESSAGE

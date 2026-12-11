@@ -5,6 +5,8 @@
 // of institution-profile/index.tsx's and BrandForm.tsx's near-identical
 // local `processImage` functions.
 
+import { formatLimit, PHOTO_SOURCE_BYTES } from './fileLimits';
+
 export class PhotoValidationError extends Error {}
 
 // Only these 4 formats are accepted, per PHOTO_UPLOAD_SPEC.md's Design
@@ -21,7 +23,6 @@ const WEBP_MARKER_OFFSET = 8;
 const WEBP_MARKER = 'WEBP';
 const SNIFF_BYTE_COUNT = 16;
 
-export const MAX_SOURCE_FILE_BYTES = 5 * 1024 * 1024; // 5MB — rejected before ever attempting to decode
 const MAX_OUTPUT_CHARS = 60_000; // mirrors the Firestore rules cap in PHOTO_UPLOAD_SPEC.md
 const DEFAULT_MAX_PX = 180;
 
@@ -58,8 +59,8 @@ async function sniffFileType(file: File): Promise<'image/jpeg' | 'image/png' | '
 // `img.onerror` regardless of what its magic bytes or extension claimed.
 // See PHOTO_UPLOAD_SPEC.md §Client-Side Image Processing & Security Pipeline.
 export async function processPhotoUpload(file: File, maxPx: number = DEFAULT_MAX_PX): Promise<string> {
-  if (file.size > MAX_SOURCE_FILE_BYTES) {
-    throw new PhotoValidationError('Image must be 5MB or smaller.');
+  if (file.size > PHOTO_SOURCE_BYTES) { // rejected before ever attempting to decode
+    throw new PhotoValidationError(`Image must be ${formatLimit(PHOTO_SOURCE_BYTES)} or smaller.`);
   }
 
   const sniffed = await sniffFileType(file);

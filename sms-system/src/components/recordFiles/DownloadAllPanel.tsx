@@ -3,7 +3,7 @@ import { Download } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import DownloadProgress from "@/components/DownloadProgress";
 import { useKeepAliveWhileOpen } from "@/hooks/useKeepAliveWhileOpen";
-import { formatFileSize } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import type { useRecordFilesDownloadAll } from "@/hooks/useRecordFilesDownloadAll";
 
 const BUTTON_CLS =
@@ -29,7 +29,7 @@ export default function DownloadAllPanel({
   const { button, run, zipDecision, skipped, message } = download;
   if (button.kind === "none") return null;
 
-  const sizeLabel = formatFileSize(download.remainingBytes);
+  const sizeLabel = formatBytes(download.remainingBytes);
   const fileWord = download.remainingCount === 1 ? "file" : "files";
   const verb = mode === "zip" ? "Fetching" : "Saving";
   const label = run?.current

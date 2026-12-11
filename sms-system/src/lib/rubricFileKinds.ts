@@ -1,4 +1,4 @@
-import { MAX_SOURCE_FILE_BYTES } from "./documentUpload";
+import { INLINE_FILE_BYTES } from "./fileLimits";
 import type { RubricDocument } from "@/types/assessment";
 
 // Which files a rubric may be uploaded as, the limit on them, and how a rubric's two forms are described
@@ -8,7 +8,7 @@ import type { RubricDocument } from "@/types/assessment";
 
 export type RubricFileKind = "sheet" | "csv" | "word" | "pdf" | "markdown";
 
-export const MAX_RUBRIC_FILE_BYTES = MAX_SOURCE_FILE_BYTES;
+export const MAX_RUBRIC_FILE_BYTES = INLINE_FILE_BYTES;
 export const RUBRIC_FILE_ACCEPT = ".xlsx,.csv,.docx,.pdf,.md,.markdown";
 /** What a teacher confirms before any rubric file is saved. The app can't check this itself. */
 export const RUBRIC_FILE_CONFIRMATION =

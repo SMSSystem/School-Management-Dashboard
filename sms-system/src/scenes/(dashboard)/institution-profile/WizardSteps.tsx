@@ -1,4 +1,5 @@
 import { formatPhone, formatPhoneForDisplay } from '@/lib/phone';
+import { LOGO_MAX_BYTES, SIGNATURE_MAX_BYTES } from '@/lib/fileLimits';
 import type { GradingSystem } from '@/lib/firebase';
 import type { WizardData } from '@/lib/institutionProfileLogic';
 import { FieldError, inputClass, labelClass } from './FormFields';
@@ -153,7 +154,7 @@ export function LogoStep({
           className="text-sm text-gray-600 dark:text-gray-300"
           onChange={(e) => {
             const file = e.target.files?.[0] ?? null;
-            if (file && file.size > 2 * 1024 * 1024) {
+            if (file && file.size > LOGO_MAX_BYTES) {
               setLogoFileError('File exceeds the 2 MB limit.');
               setLogoFile(null);
               e.target.value = '';
@@ -274,7 +275,7 @@ export function SignatureStep({
               className="text-sm text-gray-600 dark:text-gray-300"
               onChange={(e) => {
                 const file = e.target.files?.[0] ?? null;
-                if (file && file.size > 1 * 1024 * 1024) {
+                if (file && file.size > SIGNATURE_MAX_BYTES) {
                   setSigFileError('File exceeds the 1 MB limit.');
                   setSigFile(null);
                   e.target.value = '';

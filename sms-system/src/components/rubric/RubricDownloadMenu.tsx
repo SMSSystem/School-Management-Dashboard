@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import DialogShell from "@/components/DialogShell";
 import { useAuth } from "@/lib/AuthContext";
-import { formatFileSize } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import { saveBlob } from "@/lib/downloadFile";
 import {
   downloadRubric,
@@ -70,7 +70,7 @@ function DownloadChoices({
         >
           Original file
           <span className="block text-xs text-gray-500 dark:text-gray-400">
-            {rubric.file.fileName} · {formatFileSize(rubric.file.size)}
+            {rubric.file.fileName} · {formatBytes(rubric.file.size)}
           </span>
         </button>
       )}
