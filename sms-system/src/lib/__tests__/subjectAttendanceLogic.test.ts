@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSubjectRecords,
   classesForSubjectDropdown,
+  dayOffSessionsOf,
   effectiveRecordOf,
   isOverdueDate,
   isSubjectSessionDay,
@@ -162,5 +163,30 @@ describe('classesForSubjectDropdown and needsClassSelector', () => {
     expect(needsClassSelector(subject({ classIds: ['c1'] }))).toBe(false);
     expect(needsClassSelector(subject({ classIds: ['c1', 'c2'] }))).toBe(true);
     expect(needsClassSelector(subject({ classScope: 'institution', classIds: [] }))).toBe(true);
+  });
+});
+
+describe('dayOffSessionsOf', () => {
+  const week = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09'];
+  const year = { schoolWeekDays: WEEK_DAYS };
+  const closure = (date: string): NonSchoolDayDocument =>
+    ({ type: 'single', date, reason: 'Sports Day', isActive: true, source: 'institution_specific' }) as NonSchoolDayDocument;
+
+  it('names a weekly lesson a holiday takes away', () => {
+    const day = { ...holiday('2026-10-05'), source: 'public_holiday' } as NonSchoolDayDocument;
+    const out = dayOffSessionsOf(week, subject(), year, TERM_START, [day]);
+    expect(out.map((o) => [o.date, o.range.kind])).toEqual([['2026-10-05', 'public']]);
+  });
+
+  it('names a custom-pattern lesson a closure takes away, and leaves days the subject does not meet', () => {
+    const s = subject({ frequency: 'custom', customFrequencyDays: ['2026-10-07'] });
+    const out = dayOffSessionsOf(week, s, year, TERM_START, [closure('2026-10-07'), closure('2026-10-08')]);
+    expect(out.map((o) => [o.date, o.range.kind])).toEqual([['2026-10-07', 'closure']]);
+  });
+
+  it('is empty with no day off, no subject or no year', () => {
+    expect(dayOffSessionsOf(week, subject(), year, TERM_START, [])).toEqual([]);
+    expect(dayOffSessionsOf(week, null, year, TERM_START, [holiday('2026-10-05')])).toEqual([]);
+    expect(dayOffSessionsOf(week, subject(), null, TERM_START, [holiday('2026-10-05')])).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@ import { isSchoolDay, isFortnightlySessionDay } from '@/lib/attendanceCalendar';
 import type { StudentRow } from '@/lib/generalAttendanceLogic';
 import type { SubjectDocument, NonSchoolDayDocument } from '@/lib/firebase';
 import { jamaicaNow, weekdayOfIso } from '@/lib/isoDate';
+import { indexNonSchoolDays, type NonSchoolRange } from '@/lib/nonSchoolDays';
 
 // The Subject Attendance Register page's rules that need no screen or database (scenes/(dashboard)/
 // attendance/subject): which dates a subject meets, when a session is overdue, which mark a student has for a
@@ -65,6 +66,27 @@ export function sessionDatesOf(
         isSubjectSessionDay(d, subject, termStart, year.schoolWeekDays, nonSchoolDays)
       )
     : [];
+}
+
+/**
+ * The dates of the week the subject would meet on that a day off takes away, each with that day off, so the register
+ * can say why the lesson is missing (PUBLIC_HOLIDAYS_SPEC.md 8, V-3).
+ */
+export function dayOffSessionsOf(
+  weekDates: string[],
+  subject: SubjectDocument | null,
+  year: { schoolWeekDays: number[] } | null,
+  termStart: string,
+  nonSchoolDays: NonSchoolDayDocument[],
+): { date: string; range: NonSchoolRange }[] {
+  if (!subject || !year) return [];
+  const dayOff = indexNonSchoolDays(nonSchoolDays);
+  return weekDates.flatMap((date) => {
+    const range = dayOff(date);
+    return range && isSubjectSessionDay(date, subject, termStart, year.schoolWeekDays, [])
+      ? [{ date, range }]
+      : [];
+  });
 }
 
 /**
