@@ -18,6 +18,7 @@ _Nothing yet._
 
 - The week schedule on the teacher and parent Home pages and on a teacher's detail page is now the same week grid as the Schedule page. Public holidays and school closures show in their day's column, and **Open Schedule** opens the full page. On a phone it shows one day at a time.
 - On a teacher's detail page, administrators and spectators can open that teacher's week on the Schedule page.
+- During a school break, the week shows the first week of the next term, for parents as for teachers. A parent whose child has no class yet is told so, as on the Schedule page.
 - The week schedule loads once and is reused for a few minutes instead of staying connected, which saves database reads.
 
 **Removed**
