@@ -6,6 +6,7 @@
 // `through` date re-derives identical earlier records and only appends newer ones.
 // Every item is { path, data } where `path` is a Firestore document path and timestamps are
 // plain Date objects (the Admin SDK stores a Date as a Timestamp).
+import { defaultCloseDate, jamaicaEndOfDayMs } from './backfillDueTimesLogic.mjs';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Constants
@@ -85,6 +86,7 @@ export function todayInJamaica(now = new Date()) {
   }).format(now);
 }
 const at = (iso, time = '12:00:00') => new Date(`${iso}T${time}Z`);
+const jamaicaEndOfDay = (iso) => new Date(jamaicaEndOfDayMs(iso));
 
 export function addDays(iso, n) {
   const d = at(iso);
@@ -944,7 +946,15 @@ export function buildAssignments(institutionId, subjects, through) {
             type: ASSIGNMENT_TYPES[k % ASSIGNMENT_TYPES.length],
             status: 'published',
             teacherRole: 'regular_teacher',
-            dueDateTimestamp: at(due, '04:59:00'),
+            // 23:59:59 in Jamaica on the due day, with the term's end and default closing time when the work is due
+            // inside the term, as the assignment form writes them (SUBMISSION_FILES_SPEC.md PR B1).
+            dueDateTimestamp: jamaicaEndOfDay(due),
+            ...(due <= CONTENT_TERM.endDate
+              ? {
+                  termEndAt: jamaicaEndOfDay(CONTENT_TERM.endDate),
+                  submissionsCloseAt: jamaicaEndOfDay(defaultCloseDate(due, CONTENT_TERM.endDate)),
+                }
+              : {}),
             gradingMode: 'standalone',
             ...(rubricKey ? { rubricId: rubricDocId(rubricKey) } : {}),
           },
