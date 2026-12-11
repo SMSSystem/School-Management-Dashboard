@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { countOverdueRegisters, type OverdueInput, type OverdueScope } from '../overdueRegisterLogic';
+import {
+  countOverdueRegisters,
+  overdueScopeOf,
+  type OverdueCalendar,
+  type OverdueInput,
+  type OverdueScope,
+} from '../overdueRegisterLogic';
 import type { NonSchoolDayDocument, SubjectDocument } from '../firebase';
 
 // The overdue-register count on the admin and spectator Home pages (PUBLIC_HOLIDAYS_SPEC.md 8, V-4): school days
@@ -91,5 +97,54 @@ describe('countOverdueRegisters', () => {
       input({ classIds: ['c1', 'c2', 'c3'], subjects: [subject({ classIds: ['c1', 'c2', 'c3'] })], scopeOf: (id) => scopes[id] ?? null }),
     );
     expect(count).toBe(3); // c1 AM, PM and Math
+  });
+});
+
+describe('overdueScopeOf', () => {
+  const week = [1, 2, 3, 4, 5];
+  const none: OverdueCalendar = {
+    activeYear: null,
+    activeTerm: null,
+    nonSchoolDays: [],
+    activeTimeBlocks: [],
+    nonSchoolDaysByTermId: {},
+  };
+  const classes = [
+    { id: 'c1', termId: 'blockA' },
+    { id: 'c2', termId: 'blockB' },
+    { id: 'c3', termId: 'ended' },
+  ];
+
+  it('gives every class the active term in academic mode', () => {
+    const days = [holiday(MONDAY)];
+    const scopeOf = overdueScopeOf(
+      { ...none, activeYear: { schoolWeekDays: week }, activeTerm: { startDate: TERM_START }, nonSchoolDays: days },
+      classes,
+    );
+    expect(scopeOf?.('c1')).toEqual({ termStart: TERM_START, schoolWeekDays: week, nonSchoolDays: days });
+    expect(scopeOf?.('anything')).toEqual(scopeOf?.('c3'));
+  });
+
+  it('gives each class its own time block in custom mode, and none outside every block', () => {
+    const daysB = [holiday(MONDAY)];
+    const scopeOf = overdueScopeOf(
+      {
+        ...none,
+        activeTimeBlocks: [
+          { year: { schoolWeekDays: [6] }, term: { id: 'blockA', startDate: '2026-10-03' } },
+          { year: { schoolWeekDays: week }, term: { id: 'blockB', startDate: TERM_START } },
+        ],
+        nonSchoolDaysByTermId: { blockB: daysB },
+      },
+      classes,
+    );
+    expect(scopeOf?.('c1')).toEqual({ termStart: '2026-10-03', schoolWeekDays: [6], nonSchoolDays: [] });
+    expect(scopeOf?.('c2')).toEqual({ termStart: TERM_START, schoolWeekDays: week, nonSchoolDays: daysB });
+    expect(scopeOf?.('c3')).toBeNull();
+  });
+
+  it('is null with no active term and no active block', () => {
+    expect(overdueScopeOf(none, classes)).toBeNull();
+    expect(overdueScopeOf({ ...none, activeYear: { schoolWeekDays: week } }, classes)).toBeNull();
   });
 });

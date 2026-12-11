@@ -30,6 +30,47 @@ export type OverdueInput = {
   scopeOf: (classId: string) => OverdueScope | null;
 };
 
+/** The parts of the academic calendar the scope comes from (hooks/useInstitutionAcademicCalendar.ts). */
+export type OverdueCalendar = {
+  activeYear: { schoolWeekDays: number[] } | null;
+  activeTerm: { startDate: string } | null;
+  nonSchoolDays: NonSchoolDayDocument[];
+  activeTimeBlocks: { year: { schoolWeekDays: number[] }; term: { id: string; startDate: string } }[];
+  nonSchoolDaysByTermId: Record<string, NonSchoolDayDocument[]>;
+};
+
+/**
+ * Each class's calendar today: in academic mode the active year and term for every class; in custom mode the
+ * active time block the class's `termId` points to, or null for a class outside every active block. Null overall
+ * when there is no active term and no active block, so the hook reads nothing.
+ */
+export function overdueScopeOf(
+  calendar: OverdueCalendar,
+  classes: { id: string; termId?: string }[],
+): ((classId: string) => OverdueScope | null) | null {
+  const { activeYear, activeTerm, activeTimeBlocks, nonSchoolDaysByTermId } = calendar;
+  if (activeYear && activeTerm) {
+    const academic = {
+      termStart: activeTerm.startDate,
+      schoolWeekDays: activeYear.schoolWeekDays,
+      nonSchoolDays: calendar.nonSchoolDays,
+    };
+    return () => academic;
+  }
+  if (activeTimeBlocks.length === 0) return null;
+  const termOfClass = new Map(classes.map((c) => [c.id, c.termId]));
+  return (classId) => {
+    const block = activeTimeBlocks.find((b) => b.term.id === termOfClass.get(classId));
+    return block
+      ? {
+          termStart: block.term.startDate,
+          schoolWeekDays: block.year.schoolWeekDays,
+          nonSchoolDays: nonSchoolDaysByTermId[block.term.id] ?? [],
+        }
+      : null;
+  };
+}
+
 const SESSIONS: Session[] = ['AM', 'PM'];
 
 /**
