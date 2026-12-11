@@ -13,7 +13,9 @@ import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { useMinuteClock } from "@/hooks/useMinuteClock";
 import { useWeekTimetable } from "@/hooks/useWeekTimetable";
 import { useClassTimetable } from "@/hooks/useClassTimetable";
-import type { ClassMembership } from "@/lib/studentClasses";
+import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
+import { activeTerms } from "@/lib/scheduleDay";
+import { classIdsOf, type ClassMembership } from "@/lib/studentClasses";
 import {
   buildWeek,
   defaultWeek,
@@ -28,12 +30,22 @@ import ScheduleWeekGrid from "./ScheduleWeekGrid";
 import { useAuth } from "@/lib/AuthContext";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
 import { SCHEDULE_TEXT, weekRangeLabel } from "./scheduleLabels";
-import { datesWithClasses, emptyWeekMessage } from "./schedulePageView";
+import {
+  childEmptyText,
+  childTermOverride,
+  datesWithClasses,
+  emptyWeekMessage,
+} from "./schedulePageView";
 import { useScheduleCalendar } from "./useSchedulePage";
 
 type DashboardWeekOf =
   | { by: "teacher"; id: string | undefined }
-  | { by: "student"; membership: ClassMembership | null };
+  | {
+      by: "student";
+      membership: ClassMembership | null;
+      /** The parent's children: why no week shows when the chosen child has no class, or there is none. */
+      child?: { name?: string; count: number; loading: boolean };
+    };
 
 type Props = {
   of: DashboardWeekOf;
@@ -41,13 +53,21 @@ type Props = {
   link?: string | null;
 };
 
-/** The slots of the shown week: a teacher's (by term) or a child's (the active terms), from the cached reads. */
+/**
+ * The slots of the shown week, from the cached reads: a teacher's for the terms covering the week; a child's for the
+ * active terms (the month calendar's cache), or the covering terms when they differ (a break).
+ */
 function useDashboardSlots(of: DashboardWeekOf, termIds: string[]) {
+  const { activeTerm, activeTimeBlocks } = useInstitutionAcademicCalendar();
+  const activeIds = activeTerms(activeTimeBlocks, activeTerm).map((t) => t.id);
   const teacher = useWeekTimetable(
     of.by === "teacher" && of.id ? { by: "teacher", id: of.id } : null,
     termIds,
   );
-  const child = useClassTimetable(of.by === "student" ? of.membership : null);
+  const child = useClassTimetable(
+    of.by === "student" ? of.membership : null,
+    childTermOverride(termIds, activeIds),
+  );
   const source = of.by === "teacher" ? teacher : child;
   return {
     slots: source.slots as CardSlot[] | undefined,
@@ -55,6 +75,8 @@ function useDashboardSlots(of: DashboardWeekOf, termIds: string[]) {
     error: source.error,
   };
 }
+
+const hasClass = (m: ClassMembership | null) => classIdsOf(m).length > 0;
 
 export default function DashboardWeek({
   of,
@@ -100,6 +122,16 @@ export default function DashboardWeek({
         aria-label={SCHEDULE_TEXT.loading}
         className="h-48 animate-pulse rounded-md bg-gray-100 motion-reduce:animate-none dark:bg-gray-700"
       />
+    );
+  } else if (of.by === "student" && of.child && !hasClass(of.membership)) {
+    main = (
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        {childEmptyText({
+          childrenLoading: of.child.loading,
+          childCount: of.child.count,
+          childName: of.child.name,
+        })}
+      </p>
     );
   } else if (shown.error) {
     main = (

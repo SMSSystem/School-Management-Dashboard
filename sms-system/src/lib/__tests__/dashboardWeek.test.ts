@@ -32,6 +32,8 @@ describe("the dashboards week schedule", () => {
     expect(week).toContain("ScheduleWeekGrid");
     expect(week).toContain("useWeekTimetable(");
     expect(week).toContain("useClassTimetable(");
+    // A child's week reads the terms covering it when no term is active (a break).
+    expect(week).toContain("childTermOverride(termIds, activeIds)");
     expect(week).not.toContain("onSnapshot");
   });
 

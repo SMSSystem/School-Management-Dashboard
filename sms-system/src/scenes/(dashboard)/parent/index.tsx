@@ -47,7 +47,17 @@ const ParentPage = () => {
         <div className="bg-white dark:bg-gray-800 p-4 rounded-md h-[stretch] min-h-min">
           <h1 className="text-xl font-semibold">Schedule</h1>
           <CardErrorBoundary>
-            <DashboardWeek of={{ by: "student", membership: selectedChild }} />
+            <DashboardWeek
+              of={{
+                by: "student",
+                membership: selectedChild,
+                child: {
+                  name: selectedChild?.name,
+                  count: children.length,
+                  loading: childrenLoading,
+                },
+              }}
+            />
           </CardErrorBoundary>
         </div>
       </div>

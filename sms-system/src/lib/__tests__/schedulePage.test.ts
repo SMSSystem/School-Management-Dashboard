@@ -8,6 +8,7 @@ import pageHookRaw from "../../scenes/(dashboard)/schedule/useSchedulePage.ts?ra
 import LessonCard from "../../scenes/(dashboard)/schedule/LessonCard";
 import ScheduleDayChips from "../../scenes/(dashboard)/schedule/ScheduleDayChips";
 import {
+  SCHEDULE_TEXT,
   blockOffNote,
   dayOffChipText,
   dayOffFullLabel,
@@ -20,6 +21,8 @@ import {
 } from "../../scenes/(dashboard)/schedule/scheduleLabels";
 import type { WeekDay } from "../schedule/weekSchedule";
 import {
+  childEmptyText,
+  childTermOverride,
   edgeNoteFor,
   emptyState,
   emptyWeekMessage,
@@ -384,5 +387,26 @@ describe("an empty week's message", () => {
         "academic",
       ),
     ).toBe("Nothing is scheduled this week.");
+  });
+});
+
+describe("the dashboard week (PUBLIC_HOLIDAYS_SPEC H4, PR D)", () => {
+  it("reads a child's week with the active terms, so it shares the month calendar's cache", () => {
+    expect(childTermOverride(["t1"], ["t1"])).toBeUndefined();
+    expect(childTermOverride(["b2", "b1"], ["b1", "b2"])).toBeUndefined();
+  });
+
+  it("reads the terms covering the week when they differ: a break shows next term's lessons", () => {
+    expect(childTermOverride(["t2"], [])).toEqual(["t2"]);
+    expect(childTermOverride(["t2"], ["t1"])).toEqual(["t2"]);
+    expect(childTermOverride([], ["t1"])).toEqual([]);
+  });
+
+  it("says why a parent sees no week, as the Schedule page does", () => {
+    expect(childEmptyText({ childrenLoading: true, childCount: 0, childName: undefined })).toBe(SCHEDULE_TEXT.loading);
+    expect(childEmptyText({ childrenLoading: false, childCount: 0, childName: undefined })).toBe(SCHEDULE_TEXT.noChildren);
+    expect(childEmptyText({ childrenLoading: false, childCount: 1, childName: "Naomi" })).toBe(
+      SCHEDULE_TEXT.childNoClass("Naomi"),
+    );
   });
 });
