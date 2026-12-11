@@ -1,6 +1,7 @@
 import { useState } from "react";
 import DownloadProgress from "@/components/DownloadProgress";
-import { formatFileSize, uploadLimitLabel } from "@/lib/documentUpload";
+import { uploadLimitLabel } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import {
   LESSON_PLAN_FILE_LIMITS as FILES,
   planFileMeterLabel,
@@ -72,7 +73,7 @@ function PlanFilesField({ files }: { files: ReturnType<typeof usePlanFiles> }) {
             {files.files.map((f) => (
               <ItemRow
                 key={f.id}
-                text={`${f.fileName} (${formatFileSize(f.size)})`}
+                text={`${f.fileName} (${formatBytes(f.size)})`}
                 remove={`Remove ${f.fileName}`}
                 onRemove={() => files.remove(f.id)}
               />

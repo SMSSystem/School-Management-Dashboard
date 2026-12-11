@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { formatFileSize, needsBlobStore } from "@/lib/documentUpload";
+import { needsBlobStore } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import { getBlobDataUrl } from "@/lib/blobStore";
 import { saveDataUrl } from "@/lib/downloadFile";
 import type { AssignmentDocument } from "@/lib/firebase";
@@ -49,7 +50,7 @@ const AssignmentAttachment = ({
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col">
           <span className="text-sm">{fileName}</span>
-          {typeof size === "number" && <span className="text-xs text-gray-400">{formatFileSize(size)}</span>}
+          {typeof size === "number" && <span className="text-xs text-gray-400">{formatBytes(size)}</span>}
         </div>
         {assignment.attachmentBlobKey ? (
           <button type="button" onClick={downloadLarge} disabled={downloading} className={BUTTON_CLS}>

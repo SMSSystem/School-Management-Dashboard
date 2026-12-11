@@ -1,4 +1,5 @@
-import { formatFileSize, needsBlobStore } from "../documentUpload";
+import { needsBlobStore } from "../documentUpload";
+import { formatBytes, limitMb } from "../fileLimits";
 
 // The rules for a record's files, shared by every record that holds several files: lesson notes now, lesson plans next
 // (LESSON_PLANS_FEATURE_SPEC.md section 7.4, clean-up C1). The record carries each file's metadata in a list, and each
@@ -17,8 +18,7 @@ export type RecordFileLimits = {
 
 export const newRecordFileId = (): string => crypto.randomUUID();
 
-const totalMb = (limits: RecordFileLimits) =>
-  limits.maxTotalBytes / (1024 * 1024);
+const totalMb = (limits: RecordFileLimits) => limitMb(limits.maxTotalBytes);
 
 /** Why one more file cannot be added to a record holding `current`, or null when it can. */
 export function validateRecordFile(
@@ -51,7 +51,7 @@ export function recordFileMeterLabel(
   limits: RecordFileLimits,
 ): string {
   return (
-    `${fileCount} of ${limits.maxFiles} files · ${formatFileSize(usedBytes)} of ${totalMb(limits)} MB ` +
+    `${fileCount} of ${limits.maxFiles} files · ${formatBytes(usedBytes)} of ${totalMb(limits)} MB ` +
     `(${recordFileMeterPercent(usedBytes, limits)}% used)`
   );
 }

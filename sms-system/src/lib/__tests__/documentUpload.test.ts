@@ -3,18 +3,16 @@ import {
   sniffDocumentType,
   processDocumentUpload,
   DocumentValidationError,
-  MAX_SOURCE_FILE_BYTES,
-  MAX_BLOB_FILE_BYTES,
   MAX_BLOB_OUTPUT_CHARS,
   LARGE_FILES_UNCONFIGURED_MESSAGE,
   needsBlobStore,
-  formatFileSize,
   uploadLimitLabel,
   uploadSizeProblem,
   PDF_MIME,
   DOCX_MIME,
   PPTX_MIME,
 } from '../documentUpload';
+import { formatBytes, INLINE_FILE_BYTES as MAX_SOURCE_FILE_BYTES, LARGE_FILE_BYTES as MAX_BLOB_FILE_BYTES } from '../fileLimits';
 
 // Unlike imageUpload.ts's processPhotoUpload, processDocumentUpload has no
 // canvas/Image decode step (documentUpload.ts's own header comment: "skips
@@ -193,19 +191,19 @@ describe('large file policy', () => {
   });
 });
 
-describe('formatFileSize', () => {
+describe('formatBytes', () => {
   it('shows bytes, kilobytes and megabytes', () => {
-    expect(formatFileSize(0)).toBe('0 B');
-    expect(formatFileSize(812)).toBe('812 B');
-    expect(formatFileSize(1024)).toBe('1 KB');
-    expect(formatFileSize(340 * 1024)).toBe('340 KB');
-    expect(formatFileSize(1024 * 1024)).toBe('1.0 MB');
-    expect(formatFileSize(5 * 1024 * 1024)).toBe('5.0 MB');
-    expect(formatFileSize(4.8 * 1024 * 1024)).toBe('4.8 MB');
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(812)).toBe('812 B');
+    expect(formatBytes(1024)).toBe('1 KB');
+    expect(formatBytes(340 * 1024)).toBe('340 KB');
+    expect(formatBytes(1024 * 1024)).toBe('1.0 MB');
+    expect(formatBytes(5 * 1024 * 1024)).toBe('5.0 MB');
+    expect(formatBytes(4.8 * 1024 * 1024)).toBe('4.8 MB');
   });
 
   it('is empty for an impossible size', () => {
-    expect(formatFileSize(-1)).toBe('');
-    expect(formatFileSize(Number.NaN)).toBe('');
+    expect(formatBytes(-1)).toBe('');
+    expect(formatBytes(Number.NaN)).toBe('');
   });
 });

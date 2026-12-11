@@ -3,8 +3,8 @@ import {
   sniffImageType,
   processPhotoUpload,
   PhotoValidationError,
-  MAX_SOURCE_FILE_BYTES,
 } from '../imageUpload';
+import { PHOTO_SOURCE_BYTES } from '../fileLimits';
 
 // ─── sniffImageType ──────────────────────────────────────────────────────
 // The vitest environment for this project is 'node', not 'jsdom' — there is
@@ -56,8 +56,8 @@ describe('sniffImageType', () => {
 // ─── processPhotoUpload — validation/rejection paths ────────────────────
 
 describe('processPhotoUpload validation', () => {
-  it('rejects a file larger than MAX_SOURCE_FILE_BYTES before sniffing or decoding', async () => {
-    const oversized = new File([new Uint8Array(MAX_SOURCE_FILE_BYTES + 1)], 'big.jpg', {
+  it('rejects a file larger than PHOTO_SOURCE_BYTES before sniffing or decoding', async () => {
+    const oversized = new File([new Uint8Array(PHOTO_SOURCE_BYTES + 1)], 'big.jpg', {
       type: 'image/jpeg',
     });
     await expect(processPhotoUpload(oversized)).rejects.toBeInstanceOf(PhotoValidationError);

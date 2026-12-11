@@ -4,7 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import { useRecordFilesDownloadAll } from "@/hooks/useRecordFilesDownloadAll";
-import { formatFileSize } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import {
   classifyPlanFileFailure,
   downloadPlanFile,
@@ -84,7 +84,7 @@ export default function PlanFilesList({
               {f.fileName}
             </button>
             <span className="text-gray-600 dark:text-gray-300">
-              {downloadingId === f.id ? "Downloading…" : formatFileSize(f.size)}
+              {downloadingId === f.id ? "Downloading…" : formatBytes(f.size)}
             </span>
           </li>
         ))}

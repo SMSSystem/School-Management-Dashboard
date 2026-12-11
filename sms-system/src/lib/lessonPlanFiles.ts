@@ -1,4 +1,5 @@
 import type { ProcessedDocument } from "./documentUpload";
+import { RECORD_FILES_MAX, RECORD_TOTAL_BYTES } from "./fileLimits";
 import {
   planFileChanges,
   recordFileMeterLabel,
@@ -12,8 +13,8 @@ import type { LessonPlanFile } from "@/types/lessonPlans";
 
 /** 12 files and 15 MB in all, as lesson notes (L7); mirrors firestore.rules' attachments.size() cap. */
 export const LESSON_PLAN_FILE_LIMITS: RecordFileLimits = {
-  maxFiles: 12,
-  maxTotalBytes: 15 * 1024 * 1024,
+  maxFiles: RECORD_FILES_MAX,
+  maxTotalBytes: RECORD_TOTAL_BYTES,
   noun: "plan",
 };
 

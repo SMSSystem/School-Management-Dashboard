@@ -15,15 +15,8 @@ import DownloadProgress from "../DownloadProgress";
 import NameCheckList from "./NameCheckList";
 import { useNoteTargets } from "./lessonNote/useNoteTargets";
 import { db, type LessonNoteFile, type LessonNoteLink } from "@/lib/firebase";
-import {
-  DocumentValidationError,
-  formatFileSize,
-  needsBlobStore,
-  processDocumentUpload,
-  uploadLimitLabel,
-  uploadSizeProblem,
-  type ProcessedDocument,
-} from "@/lib/documentUpload";
+import { DocumentValidationError, needsBlobStore, processDocumentUpload, uploadLimitLabel, uploadSizeProblem, type ProcessedDocument } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import { BlobBudgetError, commitWithBlobs, deleteBlobs, largeUploadPolicy, readBudgetWarning } from "@/lib/blobStore";
 import { attachmentData, existingBlobKeys } from "@/lib/lessonNoteFile";
 import {
@@ -74,7 +67,7 @@ function FileRow({ file, onRemove }: { file: { fileName: string; size: number };
   return (
     <li className="flex items-center gap-3 flex-wrap">
       <span className="text-xs text-gray-500 dark:text-gray-300 break-all">
-        {file.fileName} ({formatFileSize(file.size)})
+        {file.fileName} ({formatBytes(file.size)})
       </span>
       <button
         type="button"

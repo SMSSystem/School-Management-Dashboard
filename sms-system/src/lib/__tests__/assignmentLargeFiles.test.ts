@@ -33,7 +33,7 @@ describe("AssignmentForm", () => {
 
   it("shows the real limit and readable sizes", () => {
     expect(form).toContain("{uploadLimitLabel(uploadPolicy)} max.");
-    expect(form).toContain("formatFileSize(attachment.size)");
+    expect(form).toContain("formatBytes(attachment.size)");
     expect(form).not.toContain("Math.round(attachment.size / 1024)");
   });
 

@@ -1,4 +1,4 @@
-import { formatFileSize } from "@/lib/documentUpload";
+import { formatBytes } from "@/lib/fileLimits";
 import { gridChangedAfterUpload } from "@/lib/rubricFileKinds";
 import type { RubricDocument } from "@/types/assessment";
 
@@ -19,7 +19,7 @@ export default function RubricFileDetails({
   return (
     <div className="flex flex-col gap-1 text-xs text-gray-500 dark:text-gray-400">
       <p>
-        Original file: {file.fileName} · {formatFileSize(file.size)}
+        Original file: {file.fileName} · {formatBytes(file.size)}
         {staff &&
           ` · Uploaded by ${file.uploadedByName}${date ? ` on ${date}` : ""}`}
       </p>
