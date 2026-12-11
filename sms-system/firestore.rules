@@ -2582,6 +2582,9 @@ service cloud.firestore {
         && request.resource.data.attemptNumber is int
         && request.resource.data.attemptNumber >= 1 && request.resource.data.attemptNumber <= 20
         && string(request.resource.data.attemptNumber) == attemptNumber
+        // The attempt is written in the same batch as its submission and carries its number, so a student can't add
+        // attempts out of turn (PR A review). One call: getAfter on the submission this batch writes.
+        && getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data.currentAttemptNumber == request.resource.data.attemptNumber
         && validSubmissionFile(request.resource.data)
         && submittedAtNearNow(request.resource.data.submittedAt)
         && studentMaySubmit(institutionId, assignmentId)

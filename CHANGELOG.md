@@ -18,7 +18,7 @@ _Nothing yet._
 
 - A submission's time is now checked against the server's clock, so work can no longer be backdated to avoid being marked late. If a device's clock is far out, the student is asked to check it and try again.
 - Students can hand in work only for published assignments of their own classes.
-- The server now checks each submitted file's size, name and type, and allows at most 20 attempts per piece of work. A student who has used all 20 is told so.
+- The server now checks each submitted file's size, name and type, and allows at most 20 attempts per piece of work. A student who has used all 20 is told so. Each attempt must match the submission it belongs to.
 
 **Changed**
 

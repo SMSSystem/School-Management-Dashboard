@@ -238,9 +238,26 @@ describe("submitting work (SUBMISSION_FILES_SPEC.md PR A)", () => {
     await assertFails(
       setDoc(doc(db, attemptPath("studentA", 21)), attempt(21)),
     );
-    await assertSucceeds(
-      setDoc(doc(db, attemptPath("studentA", 1)), attempt(1)),
-    );
+  });
+
+  it("refuses an attempt out of turn: on its own, or with a number the submission doesn't have", async () => {
+    const db = as("studentA");
+    // No submission yet: an attempt on its own is refused.
+    await assertFails(setDoc(doc(db, attemptPath("studentA", 1)), attempt(1)));
+    // The submission is on attempt 3: attempts 5 and 2 are refused.
+    await seedSubmitted("studentA", 3);
+    await assertFails(setDoc(doc(db, attemptPath("studentA", 5)), attempt(5)));
+    await assertFails(setDoc(doc(db, attemptPath("studentA", 2)), attempt(2)));
+    // A batch that moves the submission to 4 but writes attempt 5 is refused.
+    const submittedAt = justNow();
+    const batch = writeBatch(db);
+    batch.update(doc(db, subPath("studentA")), {
+      currentAttemptNumber: 4,
+      ...fileFields(),
+      ...timeFields(submittedAt),
+    });
+    batch.set(doc(db, attemptPath("studentA", 5)), attempt(5, {}, submittedAt));
+    await assertFails(batch.commit());
   });
 
   it("refuses a resubmission that skips a number or goes past 20 attempts", async () => {
