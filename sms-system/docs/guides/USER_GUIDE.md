@@ -354,6 +354,13 @@ Terms define the academic periods used for attendance, results, and report cards
 
 Click the round **eye** button on a term's row to see its status, start and end dates, length, term number and academic year. The page is read-only.
 
+> **Changing a term's dates.** The end date must be after the start date. If the new dates leave any assignment due outside the term, the form lists them first, and you click **Confirm and save** to go ahead:
+>
+> - work due after the new end date moves to the new end date;
+> - work due before a later start date keeps its date.
+>
+> The same happens when you edit a term in the Academic Calendar.
+
 ---
 
 ### 2.11 Academic Calendar
@@ -841,6 +848,8 @@ You can create and manage exams and assignments for your classes. Students and p
 1. Click **Assignments** (under **ASSESSMENT**).
 2. Click **+** to add a new assignment. Fill in the subject, class, due date, and description.
 3. Click **Create**.
+
+> **Due date and time.** The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless you pick an earlier **Due Time (Jamaica)**. Once a term has ended, its assignments' due dates can't change.
 
 > Only admins can delete exams or assignments.
 

@@ -1,5 +1,7 @@
 # Assignments Feature — Buildout Spec
 
+> **Update 2026-12-11 (PR B1):** an assignment is now due at 23:59:59 Jamaica time on its due day, or at an optional due time (`dueTime`, "HH:MM" in 15-minute steps), instead of midnight UTC. It also stores `termEndAt` (the end of its term) and `submissionsCloseAt` (the default closing time, not used until PR B2). The due date must lie inside the term, ended terms are hidden from the form, and editing a term's dates updates its assignments. See `SUBMISSION_FILES_SPEC.md` PR B1.
+>
 > **Update 2026-12-11:** the submission rules gained the checks of `SUBMISSION_FILES_SPEC.md` PR A: the file's size (1 to 512,000 bytes), name (at most 200 characters) and type (the same as its data URL); `submittedAt` within 2 minutes before the server's time (S30); only a published assignment of the student's own class (S38); and at most 20 attempts, numbered in order. The size limits now live in `src/lib/fileLimits.ts`.
 
 > **Update 2026-11-04:** rubrics can now hold an uploaded file, and sections 4.4 and 5.2 are extended by `RUBRICS_UPLOAD_SPEC.md`. Students and parents download a rubric from the assignment page; decision 22 still stands.
