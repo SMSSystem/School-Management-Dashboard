@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import NotAvailableYet, { NotAvailableNote } from '../../components/forms/NotAvailableYet';
 import { formModalSource as formModalRaw } from './formModalSource';
 import announcementsCardRaw from '../../components/Announcements.tsx?raw';
-import eventsCardRaw from '../../components/EventCalendar.tsx?raw';
 import eventsPageRaw from '../../scenes/(dashboard)/list/events/index.tsx?raw';
 import announcementsPageRaw from '../../scenes/(dashboard)/list/announcements/index.tsx?raw';
 import lessonsPageRaw from '../../scenes/(dashboard)/list/lessons/index.tsx?raw';
@@ -45,10 +44,8 @@ describe('where it is used', () => {
     expect(lf(lessonsPageRaw)).toContain('<NotAvailableNote what="lessons" />');
   });
 
-  it('the Home cards say "coming soon" when they have nothing to show', () => {
+  it('the Announcements card says "coming soon" when it has nothing to show', () => {
     expect(lf(announcementsCardRaw)).toContain('Announcements are coming soon.');
-    expect(lf(eventsCardRaw)).toContain('Events are coming soon.');
     expect(lf(announcementsCardRaw)).not.toContain('No announcements to display');
-    expect(lf(eventsCardRaw)).not.toContain('No upcoming events');
   });
 });

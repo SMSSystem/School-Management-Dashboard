@@ -41,7 +41,6 @@ const PUBLIC_EXPORTS = [
   "resultsData",
   "eventsData",
   "announcementsData",
-  "calendarEvents",
   "activityLogData",
   "auditLogData",
   "termsData",

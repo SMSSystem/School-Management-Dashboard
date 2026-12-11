@@ -98,8 +98,8 @@ test.describe('phone (390x844)', () => {
     await expect(page.getByRole('region', { name: 'Next class' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /announcements/i })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: /^events$/i })).toHaveCount(0);
-    // The weekly calendar is gone from the student dashboard.
-    await expect(page.locator('.rbc-calendar')).toHaveCount(0);
+    // No week schedule on the student dashboard (the Next class card shows the day).
+    await expect(page.getByRole('link', { name: 'Open Schedule' })).toHaveCount(0);
   });
 
   test('dashboard calendar: has the class-day legend', async ({ page, context }) => {

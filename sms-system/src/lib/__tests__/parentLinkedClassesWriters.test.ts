@@ -23,7 +23,6 @@ const CLASSES_EXEMPT: Record<string, string> = {
   'lib/createUserAccount.ts': 'a new student has no links yet',
   'lib/importStudentsCommit.ts': 'an imported student has no links yet',
   // These match the pattern but only copy the value when reading.
-  'components/BigCalender.tsx': 'reads only',
   'lib/gradeTrackingLoader.ts': 'reads only',
   'lib/subjectFormLogic.ts': 'reads only, and of a subject',
 };
