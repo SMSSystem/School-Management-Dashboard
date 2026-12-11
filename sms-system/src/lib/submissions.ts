@@ -6,8 +6,9 @@
 
 import { doc, getDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
-import { processDocumentUpload } from './documentUpload';
 import { computeDeleteAt, computeStatus } from './submissionRetention';
+import { ATTEMPTS_USED_MESSAGE, fitFileName, hasAttemptsLeft, submittedAtMs } from './submissionChecks';
+import { DocumentValidationError, processDocumentUpload } from './documentUpload';
 
 export type SubmitAssignmentWorkParams = {
   institutionId: string;
@@ -32,7 +33,9 @@ export async function submitAssignmentWork(params: SubmitAssignmentWorkParams): 
     file,
   } = params;
 
-  const processed = await processDocumentUpload(file);
+  const upload = await processDocumentUpload(file);
+  // The rules accept a name of at most 200 characters (SUBMISSION_FILES_SPEC.md PR A).
+  const processed = { ...upload, fileName: fitFileName(upload.fileName) };
 
   const submissionRef = doc(
     db,
@@ -52,8 +55,10 @@ export async function submitAssignmentWork(params: SubmitAssignmentWorkParams): 
     getDoc(tombstoneRef),
   ]);
 
-  const currentAttemptNumber =
-    ((existingSubmissionSnap.data()?.currentAttemptNumber as number | undefined) ?? 0) + 1;
+  const previousAttempts = existingSubmissionSnap.data()?.currentAttemptNumber as number | undefined;
+  // The rules refuse a 21st attempt; say so plainly instead of letting the write fail.
+  if (!hasAttemptsLeft(previousAttempts)) throw new DocumentValidationError(ATTEMPTS_USED_MESSAGE);
+  const currentAttemptNumber = (previousAttempts ?? 0) + 1;
 
   const attemptRef = doc(
     db,
@@ -70,7 +75,10 @@ export async function submitAssignmentWork(params: SubmitAssignmentWorkParams): 
   // A serverTimestamp() sentinel would resolve to request.time at rule
   // evaluation, which this client can't know in advance to derive a
   // matching deleteAt/status from before the write actually lands.
-  const submittedAt = Timestamp.now();
+  // The rules accept it only within 2 minutes before request.time (S30), so the device clock is corrected by the
+  // Realtime Database's server-time offset, as exams do; the exam module is loaded only now, at submit time.
+  const { fetchServerOffset } = await import('./examAttemptSession');
+  const submittedAt = Timestamp.fromMillis(submittedAtMs(Date.now(), await fetchServerOffset()));
   const deleteAt = computeDeleteAt(dueDateTimestamp, submittedAt);
   const status = computeStatus(dueDateTimestamp, submittedAt);
 

@@ -5,6 +5,7 @@ import { submitAssignmentWork } from "@/lib/submissions";
 import { gradeSubmission } from "@/lib/grading";
 import { convertAssignmentToGradebook } from "@/lib/gradebookConversion";
 import { DocumentValidationError } from "@/lib/documentUpload";
+import { submitErrorMessage } from "@/lib/submissionChecks";
 import AssignmentAttachment from "@/components/AssignmentAttachment";
 import {
   assignmentTypeLabel,
@@ -124,7 +125,7 @@ const AssignmentDetailPage = () => {
       setUploadError(
         err instanceof DocumentValidationError
           ? err.message
-          : "Could not submit this file. Please try again.",
+          : submitErrorMessage(err),
       );
     } finally {
       setUploadLoading(false);

@@ -152,7 +152,11 @@ describe('student submissions are out of scope (decision: stay at 500 KiB inline
     expect(b).toBeGreaterThan(a);
     const block = rules.slice(a, b);
     expect(block).not.toMatch(/blobKey|BlobKey/);
-    expect(block).toContain('isValidAttachmentDataUrl(request.resource.data.fileDataUrl)');
+    // The data URL is checked through validSubmissionFile() (SUBMISSION_FILES_SPEC.md PR A), which keeps the inline check.
+    expect(block).toContain('validSubmissionFile(request.resource.data)');
+    const helper = rules.slice(rules.indexOf('function validSubmissionFile(d)'), rules.indexOf('function submittedAtNearNow('));
+    expect(helper).toContain('isValidAttachmentDataUrl(d.fileDataUrl)');
+    expect(helper).not.toMatch(/blobKey|BlobKey/);
   });
 
   it('blob keys appear only in the helper, the lesson-note and lesson-plan files and the assignment rule', () => {
