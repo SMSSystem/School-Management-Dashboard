@@ -4,6 +4,7 @@ import { ASSIGNMENT_VALUE_TYPES } from "@/types/assessment";
 import type { ProcessedDocument } from "@/lib/documentUpload";
 import type { AssignmentFile } from "@/lib/assignmentFile";
 import { assignmentGradebookId } from "@/lib/assignmentDetailLogic";
+import { assignmentDateFields, dueMoment, isDueTime } from "@/lib/assignmentDates";
 
 // The assignment form's rules that need no screen or database (components/forms/AssignmentForm): the form's
 // validation, the attachment it starts with, the gradebook it points at, which classes and teachers it offers
@@ -25,6 +26,11 @@ export const schema = z
     classId: z.string().min(1, "Class is required."),
     teacherId: z.string().min(1, "Teacher is required."),
     dueDate: z.string().min(1, "Due date is required."),
+    // "HH:MM" on a quarter hour, or "" for the end of the day (SUBMISSION_FILES_SPEC.md S21).
+    dueTime: z
+      .string()
+      .refine((v) => v === "" || isDueTime(v), "Pick a time from the list.")
+      .optional(),
     description: z
       .string()
       .max(2000, "Description must be 2000 characters or less.")
@@ -171,6 +177,32 @@ export function resolveTeacher({
   return { teacherId, teacherName, departmentId, teacherRole };
 }
 
+/**
+ * The due time and the term fields, set or cleared (on update) like the other optional fields. The due time is kept
+ * only when one was picked, so the form can show it again (S21). The term's end and the default closing time (S29) are
+ * stored so later rules need no term lookup; they are left off when the term's end is unknown or before the due date,
+ * and the rules check them only when they are there.
+ */
+function dueTimeFields(
+  formData: AssignmentFormOutput,
+  type: "create" | "update",
+  termEndDate: string | undefined,
+): Record<string, unknown> {
+  const fields: Record<string, unknown> = {};
+  const clear = type === "update";
+  if (isDueTime(formData.dueTime)) fields.dueTime = formData.dueTime;
+  else if (clear) fields.dueTime = deleteField();
+  const dates = assignmentDateFields(formData.dueDate, formData.dueTime, termEndDate);
+  if (dates) {
+    fields.termEndAt = Timestamp.fromDate(dates.termEndAt);
+    fields.submissionsCloseAt = Timestamp.fromDate(dates.submissionsCloseAt);
+  } else if (clear) {
+    fields.termEndAt = deleteField();
+    fields.submissionsCloseAt = deleteField();
+  }
+  return fields;
+}
+
 /** The document a save writes (without the attachment fields, which are added at write time, and the create-only fields). */
 export function buildAssignmentPayload({
   institutionId,
@@ -178,6 +210,7 @@ export function buildAssignmentPayload({
   type,
   data,
   termName: liveTermName,
+  termEndDate,
   subjectName: liveSubjectName,
   className: liveClassName,
   teacher,
@@ -187,6 +220,8 @@ export function buildAssignmentPayload({
   type: "create" | "update";
   data: AssignmentFormRecord | undefined;
   termName: string | undefined;
+  /** The chosen term's end date, for termEndAt and the default closing time; undefined when the term isn't loaded. */
+  termEndDate?: string;
   subjectName: string | undefined;
   className: string | undefined;
   teacher: { teacherId: string; teacherName: string; departmentId: string | undefined; teacherRole: AssignmentTeacherRole };
@@ -223,6 +258,7 @@ export function buildAssignmentPayload({
   } else if (type === "update") {
     optionalFields.rubricId = deleteField();
   }
+  Object.assign(optionalFields, dueTimeFields(formData, type, termEndDate));
   // The attachment fields are added at write time (assignmentAttachmentFields),
   // because a large file's key only exists once it has been uploaded.
 
@@ -258,9 +294,9 @@ export function buildAssignmentPayload({
     ...(departmentId && { departmentId }),
     teacherRole,
     dueDate: formData.dueDate,
-    // Denormalized Timestamp twin of dueDate — see AssignmentDocument
-    // (types/assessment.ts) and ASSIGNMENTS_FEATURE_SPEC.md §4.1/§9.1.
-    dueDateTimestamp: Timestamp.fromDate(new Date(formData.dueDate)),
+    // The due moment: the due time, or 23:59:59 in Jamaica on the due day (SUBMISSION_FILES_SPEC.md S21). Its
+    // display twin is dueDate; see AssignmentDocument (types/assessment.ts).
+    dueDateTimestamp: Timestamp.fromDate(dueMoment(formData.dueDate, formData.dueTime)),
     ...(formData.description && { description: formData.description }),
     title: formData.title,
     type: formData.type,
@@ -278,6 +314,7 @@ const TEXT_DEFAULTS = [
   "classId",
   "teacherId",
   "dueDate",
+  "dueTime",
   "description",
   "gradebookColumnId",
   "rubricId",

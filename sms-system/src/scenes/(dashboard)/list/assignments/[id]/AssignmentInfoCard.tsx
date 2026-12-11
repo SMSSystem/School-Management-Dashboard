@@ -30,7 +30,7 @@ export function AssignmentInfoCard({
             <span>·</span>
             <span>
               Due{" "}
-              {formatDueDate(assignment.dueDate)}
+              {formatDueDate(assignment.dueDate, assignment.dueTime)}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2 mt-1">

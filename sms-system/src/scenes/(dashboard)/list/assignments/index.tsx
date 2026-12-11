@@ -28,6 +28,9 @@ import { useLinkedStudentIds } from "@/lib/useLinkedStudentIds";
 import { hasAdminView } from "@/lib/roleCapabilities";
 import SubjectFilterBar from "@/components/SubjectFilterBar";
 import { useSubjectFilter } from "@/hooks/useSubjectFilter";
+import { formatDueDate } from "@/lib/assignmentDetailLogic";
+import { daysUntilIso } from "@/lib/assignmentDates";
+import { todayIso } from "@/lib/isoDate";
 
 type Assignment = {
   id: string;
@@ -36,6 +39,7 @@ type Assignment = {
   teacherName: string;
   termName?: string;
   dueDate: string;
+  dueTime?: string;
   description?: string;
   institutionId?: string;
   teacherId?: string;
@@ -386,13 +390,7 @@ const AssignmentListPage = () => {
       <td>{item.className}</td>
       <td className="hidden md:table-cell">{item.teacherName}</td>
       <td className="hidden md:table-cell">
-        {item.dueDate
-          ? new Date(item.dueDate + "T00:00:00").toLocaleDateString("en-US", {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })
-          : "—"}
+        {formatDueDate(item.dueDate, item.dueTime)}
       </td>
       <td>
         <div className="flex items-center gap-2">
@@ -419,11 +417,8 @@ const AssignmentListPage = () => {
   const canDelete = role === "institution_admin" || role === "super_admin";
   const renderCard = (item: Assignment) => {
     const due = item.dueDate ? new Date(item.dueDate + "T00:00:00") : null;
-    const daysLeft = due
-      ? Math.ceil(
-          (due.getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000,
-        )
-      : null;
+    // Counted from today in Jamaica, not the device's day (SUBMISSION_FILES_SPEC.md section 7.5).
+    const daysLeft = item.dueDate ? daysUntilIso(item.dueDate, todayIso()) : null;
     const dueTone =
       daysLeft === null
         ? "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"

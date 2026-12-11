@@ -11,8 +11,11 @@ import {
   type TeacherMeta,
 } from "@/lib/assignmentFormLogic";
 import { saveAssignment } from "@/lib/assignmentFormSave";
+import { dueChoiceProblem } from "@/lib/assignmentDates";
+import { todayIso } from "@/lib/isoDate";
 
 type Named = { id: string; name: string };
+type NamedTerm = Named & { startDate?: string; endDate?: string };
 
 /**
  * What the assignment form (components/forms/AssignmentForm.tsx) does on Save, moved from the form as it was: work
@@ -30,7 +33,7 @@ export function useAssignmentSubmit(p: {
   teacherOptions: { id: string; name: string }[];
   teacherMetaById: Record<string, TeacherMeta>;
   myDepartmentId: string | null | undefined;
-  terms: readonly Named[];
+  terms: readonly NamedTerm[];
   classes: readonly Named[];
   selectedSubject: { name?: string } | undefined;
   attachment: AssignmentFile | null;
@@ -43,6 +46,18 @@ export function useAssignmentSubmit(p: {
   return async (formData) => {
     p.setSubmitError(null);
     if (!p.institutionId) return;
+    // The due date must be inside the term, and can't change once the term has ended (SUBMISSION_FILES_SPEC.md S20).
+    const term = p.terms.find((t) => t.id === formData.termId);
+    const dueProblem = dueChoiceProblem(
+      { dueDate: formData.dueDate, dueTime: formData.dueTime },
+      term,
+      todayIso(),
+      p.type === "update" ? { dueDate: p.data?.dueDate, dueTime: p.data?.dueTime } : undefined,
+    );
+    if (dueProblem) {
+      p.setSubmitError(dueProblem);
+      return;
+    }
     const { teacherId, teacherName, departmentId, teacherRole } =
       resolveTeacher({
         isTeacherRole: p.isTeacherRole,
@@ -69,6 +84,7 @@ export function useAssignmentSubmit(p: {
       type: p.type,
       data: p.data,
       ...assignmentNames(formData, p.terms, p.classes, p.selectedSubject),
+      termEndDate: term?.endDate,
       teacher: { teacherId, teacherName, departmentId, teacherRole },
     });
     const updateId = updateIdFor(p.type, p.data);

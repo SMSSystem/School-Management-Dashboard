@@ -37,6 +37,7 @@
     "src/lib/__tests__/*Source.ts",
     "src/lib/__tests__/allInstitutions.test.ts",
     "src/lib/__tests__/classPopulationWriters.test.ts",
+    "src/lib/__tests__/dueDateDisplay.test.ts",
     "src/lib/__tests__/examImportBundle.test.ts",
     "src/lib/__tests__/mockDataIsDevOnly.test.ts",
     "src/lib/__tests__/queryPolicies.test.ts",
