@@ -193,13 +193,6 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Needs:** a settings document per school and its rules, a migration or a fallback for slots that fit no period, form changes, and an update to the row logic in `lib/schedule/weekSchedule.ts`. Automatic timetable generation also needs it.
 - **Starts when:** schools ask for period numbers, or automatic generation is started.
 
-### The dashboards' week calendars on the new Schedule grid
-
-- **What:** replace react-big-calendar on the parent, regular-teacher and senior-teacher dashboards and the teacher detail page with the Schedule's new week grid, then remove the react-big-calendar dependency.
-- **Why it waits:** the redesign builds the grid for the Schedule page first. Moving four pages and their tests at the same time would make that change much larger.
-- **Needs:** the grid used in a compact form on each page, their tests updated, and a bundle check once the dependency is gone.
-- **Starts when:** the redesign has shipped.
-
 ## Holidays and the calendar
 
 These were set aside by decision in the public holidays spec (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md`, section 15, 2026-12-08).

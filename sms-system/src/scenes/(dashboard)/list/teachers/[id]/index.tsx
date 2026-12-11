@@ -13,7 +13,7 @@ import { onLoadError } from "@/lib/reportError";
 import { useAuth } from "@/lib/AuthContext";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { useInstitutionDepartments } from "@/hooks/useInstitutionDepartments";
-import BigCalendar from "@/components/BigCalender";
+import DashboardWeek from "@/scenes/(dashboard)/schedule/DashboardWeek";
 import { Mail, Phone, Building2, LayoutGrid, User } from "lucide-react";
 import { formatPhoneForDisplay } from "@/lib/phone";
 
@@ -29,9 +29,15 @@ type TeacherInfo = {
   homeroomBuilding?: string;
 };
 
+// Admins and spectators can choose any teacher on the Schedule page, so the link opens this teacher's week there.
+function teacherScheduleLink(id: string | undefined, role: string | null | undefined): string | null {
+  if (!id || (role !== "institution_admin" && role !== "spectator")) return null;
+  return `/dashboard/schedule?by=teacher&id=${encodeURIComponent(id)}`;
+}
+
 const SingleTeacherPage = () => {
   const { id } = useParams<{ id: string }>();
-  const { institutionId } = useAuth();
+  const { institutionId, role } = useAuth();
   const { data: departments = [] } = useInstitutionDepartments();
   const institutionHasDepartments = departments.length > 0;
 
@@ -233,9 +239,12 @@ const SingleTeacherPage = () => {
       </div>
 
       {/* Schedule */}
-      <div className="bg-white dark:bg-gray-800 rounded-md p-4 h-[clamp(36rem,75vh,52rem)] overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-md p-4">
         <h2 className="text-base font-semibold mb-2">Schedule</h2>
-        <BigCalendar teacherIdOverride={id} />
+        <DashboardWeek
+          of={{ by: "teacher", id }}
+          link={teacherScheduleLink(id, role)}
+        />
       </div>
     </div>
   );

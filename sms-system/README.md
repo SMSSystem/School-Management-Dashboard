@@ -89,10 +89,9 @@ The following represents the target completion state beyond the current build:
 | Firebase tooling    | firebase-tools (CLI, devDependency) | ^15.34.0         |
 | PDF generation      | @react-pdf/renderer                 | ^4.5.1           |
 | Charts              | Recharts                            | ^3.8.1           |
-| Calendar            | react-big-calendar / react-calendar | ^1.20.0 / ^6.0.1 |
+| Calendar            | react-calendar                      | ^6.0.1           |
 | Product tour        | nextstepjs                          | ^2.2.0           |
 | Data fetching/cache | @tanstack/react-query               | ^5.103.2         |
-| Date utilities      | moment                              | ^2.31.0          |
 
 > Versions above are transcribed from `package.json` at time of writing — check there directly if this drifts.
 

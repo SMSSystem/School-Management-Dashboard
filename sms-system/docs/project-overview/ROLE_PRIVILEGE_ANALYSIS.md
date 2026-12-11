@@ -1,5 +1,7 @@
 # Role Privilege Analysis — School Management Dashboard
 
+> **Update 2026-12-11:** the dashboards' week calendar (`BigCalender.tsx`, react-big-calendar, moment) and `EventCalendar.tsx` were removed in the public holidays PR D. The dashboards show the Schedule week grid through `src/scenes/(dashboard)/schedule/DashboardWeek.tsx` (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md`, H4). Mentions of the old components below are historical.
+
 > **Status (2026-11-28): historical snapshot** of the MVP branch (May 2026). It predates the `spectator` role (v2.22.0, #73), the data nesting under `institutions/{id}` (v2.0.0, #34), and most features (exams, assignments, rubrics, lesson notes, attendance, report cards, the Schedule redesign). Its rules section names the old `firebase-rules.md` copy; the rules now live in `firestore.rules`. For current access, read `firestore.rules`, `src/lib/roleCapabilities.ts` and `docs/guides/USER_GUIDE.md`.
 >
 > **Generated:** 2026-05-27 · **Last updated:** 2026-05-29

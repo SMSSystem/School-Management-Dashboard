@@ -20,8 +20,6 @@ const LAZY_ONLY_PACKAGES = [
   '@react-pdf/renderer', // ~1.5 MB: the PDF engine
   '@e965/xlsx', // ~0.44 MB: spreadsheet import/export
   'recharts', // ~0.38 MB: dashboard charts
-  'react-big-calendar', // ~0.2 MB together with moment
-  'moment',
   'react-calendar',
   'react-colorful',
 ];

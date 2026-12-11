@@ -1,5 +1,7 @@
 # Brand Data — Implementation Plan
 
+> **Update 2026-12-11:** the dashboards' week calendar (`BigCalender.tsx`, react-big-calendar, moment) and `EventCalendar.tsx` were removed in the public holidays PR D. The dashboards show the Schedule week grid through `src/scenes/(dashboard)/schedule/DashboardWeek.tsx` (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md`, H4). Mentions of the old components below are historical.
+
 > **Spec:** [`BRAND_DATA_SPEC.md`](BRAND_DATA_SPEC.md) (this folder)
 > **Branch:** `post-mvp-additions`
 > **Date:** 2026-06-13

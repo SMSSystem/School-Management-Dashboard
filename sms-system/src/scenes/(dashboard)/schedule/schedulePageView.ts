@@ -52,10 +52,31 @@ export type EmptyState = { text: string; tone: "muted" | "error" };
 
 const muted = (text: string): EmptyState => ({ text, tone: "muted" });
 
+/** Why a parent sees no week: the children are loading, there are none, or the chosen child has no class. */
+export function childEmptyText(
+  input: Pick<EmptyInput, "childrenLoading" | "childCount" | "childName">,
+): string {
+  if (input.childrenLoading) return SCHEDULE_TEXT.loading;
+  if (input.childCount === 0) return SCHEDULE_TEXT.noChildren;
+  return SCHEDULE_TEXT.childNoClass(input.childName ?? "Your child");
+}
+
 function parentEmpty(input: EmptyInput): EmptyState {
-  if (input.childrenLoading) return muted(SCHEDULE_TEXT.loading);
-  if (input.childCount === 0) return muted(SCHEDULE_TEXT.noChildren);
-  return muted(SCHEDULE_TEXT.childNoClass(input.childName ?? "Your child"));
+  return muted(childEmptyText(input));
+}
+
+/**
+ * The term ids a child's week reads, as useClassTimetable's override: undefined while they are the active terms (so the
+ * read shares the month calendar's cache), else the terms covering the shown week (a break, when no term is active and
+ * the week shown is next term's first).
+ */
+export function childTermOverride(
+  covering: string[],
+  active: string[],
+): string[] | undefined {
+  const a = [...new Set(covering)].sort();
+  const b = [...new Set(active)].sort();
+  return a.join(",") === b.join(",") ? undefined : a;
 }
 
 /** What replaces the timetable, in order of precedence; null when the week can be drawn. */

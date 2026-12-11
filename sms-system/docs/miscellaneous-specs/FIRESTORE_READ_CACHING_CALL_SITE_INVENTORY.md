@@ -1,5 +1,7 @@
 # Firestore Read Call-Site Inventory
 
+> **Update 2026-12-11:** the dashboards' week calendar (`BigCalender.tsx`, react-big-calendar, moment) and `EventCalendar.tsx` were removed in the public holidays PR D. The dashboards show the Schedule week grid through `src/scenes/(dashboard)/schedule/DashboardWeek.tsx` (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md`, H4). Mentions of the old components below are historical.
+
 > **Status (2026-10-19).** This file is the raw inventory as of **2026-09-22** and is kept as written; it has not been regenerated. The totals below (81 `onSnapshot`, 139 `getDocs`, 59 `getDoc`) are out of date: a grep on 2026-10-19 of non-test source (comment-only lines excluded) finds `onSnapshot(` 40 calls in 28 files plus 16 uses of the shared `subscribeSnapshot` wrapper, `getDocs(` 123 in 65 files and `getDoc(` 77 in 47 (the method differs from the original pass, so the numbers are indicative). Many of the listed sites moved when the oversized pages were split into `lib/*`, hooks and components (line numbers and file names have changed), and the list pages' listeners now share one registry (`src/lib/sharedListener.ts`). See the status note at the top of `FIRESTORE_READ_CACHING_SPEC.md`.
 
 > Raw, exhaustive companion to `FIRESTORE_READ_CACHING_SPEC.md` §12. Every

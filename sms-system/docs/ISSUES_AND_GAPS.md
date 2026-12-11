@@ -791,7 +791,7 @@ Teachers and institution admins can attach files up to 5 MB (500 KB for everyone
 
 **Limits:**
 
-- An admin teacher has no Teachers-list or detail page, no personal "my schedule" view (`BigCalender` filters by teacher role) and is not in grade-entry tracking's roster. Not changed; revisit when a concrete blocked action is named. The redesigned Schedule page lets an admin pick themself under **Show → A teacher** (they are in the teaching staff list), but it does not open on their own week.
+- An admin teacher has no Teachers-list or detail page, no personal "my schedule" view (`BigCalender` filters by teacher role) and is not in grade-entry tracking's roster. Not changed; revisit when a concrete blocked action is named. The redesigned Schedule page lets an admin pick themself under **Show → A teacher** (they are in the teaching staff list), but it does not open on their own week. _(2026-12-11: `BigCalender` is gone; the dashboards' week (`schedule/DashboardWeek.tsx`) is on the teacher Homes, chosen by role, so an admin teacher still has none.)_
 - A stored teacher name is a copy: renaming or deactivating an admin does not update the subjects, departments or assignments that hold it.
 - The pickers list deactivated accounts too, as before.
 
@@ -848,7 +848,7 @@ Teachers and institution admins can attach files up to 5 MB (500 KB for everyone
 
 - **Students and parents:** no Term select. The page shows the class's slots for every currently active term (academic mode) or time block (custom mode), the same rule as the dashboard. When more than one block is active, each card carries its block name. With no active term or block the page says so.
 - **Teachers and admins:** unchanged (term select, live `termId ==` listener, create/edit/delete).
-- **One rule, one read:** `activeTerms()` in `lib/scheduleDay.ts` is the single definition of "the active terms", used by `useClassTimetable` and `BigCalendar`. The Schedule page reads class-scoped slots through `useClassTimetable` (`classId ==` + `termId in`, no new index, shared cache key with the dashboard), so opening Schedule after the dashboard costs **no extra Firestore reads** and stays inside the Spark free tier. `SlotLite` gained an optional `termName`, copied from the slot document the same read already returns.
+- **One rule, one read:** `activeTerms()` in `lib/scheduleDay.ts` is the single definition of "the active terms", used by `useClassTimetable` and `BigCalendar`. _(2026-12-11: `BigCalendar` was replaced by the dashboard week, `schedule/DashboardWeek.tsx`, which reads through `useClassTimetable` and `useWeekTimetable`; PUBLIC_HOLIDAYS_SPEC H4.)_ The Schedule page reads class-scoped slots through `useClassTimetable` (`classId ==` + `termId in`, no new index, shared cache key with the dashboard), so opening Schedule after the dashboard costs **no extra Firestore reads** and stays inside the Spark free tier. `SlotLite` gained an optional `termName`, copied from the slot document the same read already returns.
 
 **Behaviour to know.**
 

@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { getDocs, query, where } from "firebase/firestore";
 import Announcements from "@/components/Announcements";
-import BigCalendar from "@/components/BigCalender";
-import EventCalendar from "@/components/EventCalendar";
+import { MyWeekCard } from "@/scenes/(dashboard)/schedule/DashboardWeek";
 import MonthCalendar from "@/components/MonthCalendar";
 import { useDaysOff } from "@/hooks/useDaysOff";
 import NoDepartmentNotice from "@/components/NoDepartmentNotice";
@@ -108,24 +107,12 @@ const SeniorTeacherPage = () => {
       </CardErrorBoundary>
 
       {/* SCHEDULE — full width */}
-      <div className="col-span-12">
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-md h-[stretch] min-h-min">
-          <h1 className="text-xl font-semibold">Schedule</h1>
-          <CardErrorBoundary>
-            <BigCalendar />
-          </CardErrorBoundary>
-        </div>
-      </div>
+      <MyWeekCard />
 
-      {/* MINI CALENDAR + EVENTS */}
-      <div className="col-span-12 lg:col-span-6">
+      {/* MINI CALENDAR — full width */}
+      <div className="col-span-12">
         <CardErrorBoundary>
           <MonthCalendar daysOff={daysOff} />
-        </CardErrorBoundary>
-      </div>
-      <div className="col-span-12 lg:col-span-6">
-        <CardErrorBoundary>
-          <EventCalendar />
         </CardErrorBoundary>
       </div>
 

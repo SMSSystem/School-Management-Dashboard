@@ -1,5 +1,7 @@
 # Brand Data Architecture Specification
 
+> **Update 2026-12-11:** the dashboards' week calendar (`BigCalender.tsx`, react-big-calendar, moment) and `EventCalendar.tsx` were removed in the public holidays PR D. The dashboards show the Schedule week grid through `src/scenes/(dashboard)/schedule/DashboardWeek.tsx` (`docs/miscellaneous-specs/PUBLIC_HOLIDAYS_SPEC.md`, H4). Mentions of the old components below are historical.
+
 > **Purpose:** Authoritative reference for the institution brand data feature. Records every design decision, justification, trade-off, code template, Firebase rule, and implementation detail. Read this before implementing any part of this feature.
 >
 > **Date documented:** 2026-06-13

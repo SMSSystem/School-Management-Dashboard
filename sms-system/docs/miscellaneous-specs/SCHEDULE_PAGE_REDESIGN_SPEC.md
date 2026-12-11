@@ -40,7 +40,7 @@ Lessons are tinted cards: the subject in the subject colour, then the teacher or
 | D4 | Grid rows come from the **slot start times** used in the shown week; there are no periods. A bell schedule is in BACKLOG. |
 | D5 | **The week decides the term.** There is no Term dropdown, and the page reads the slots of the term or terms covering the shown week. `CurrentTermContext` stays for other pages, but Schedule stops writing it. |
 | D6 | **No change to rules, collections or indexes.** Tightening who can read slots (ISSUES #50 / S-09) is in BACKLOG (Security). |
-| D7 | Dashboards keep react-big-calendar for now. Moving them to the new grid is in BACKLOG. |
+| D7 | Dashboards keep react-big-calendar for now. Moving them to the new grid is in BACKLOG. **Update 2026-12-11:** done in the public holidays PR D (`PUBLIC_HOLIDAYS_SPEC.md` H4): the teacher and parent dashboards and the teacher detail page show this grid through `schedule/DashboardWeek.tsx`, and react-big-calendar and moment are removed. |
 | D8 | The "Add lesson" button and dialog wait for the Lessons feature (BACKLOG). |
 | D9 | The work ships as **three pull requests** (section 9). |
 | D10 | The **"Clash" tag is for staff only**: admin, spectator, senior and regular teachers. Students and parents see both lessons, with no tag. |
