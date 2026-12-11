@@ -1,5 +1,5 @@
 import Announcements from "@/components/Announcements";
-import BigCalendar from "@/components/BigCalender";
+import { MyWeekCard } from "@/scenes/(dashboard)/schedule/DashboardWeek";
 import NoDepartmentNotice from "@/components/NoDepartmentNotice";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
 
@@ -12,14 +12,7 @@ const RegularTeacherPage = () => {
       </CardErrorBoundary>
 
       {/* SCHEDULE — full width */}
-      <div className="col-span-12">
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-md h-[stretch] min-h-min">
-          <h1 className="text-xl font-semibold">Schedule</h1>
-          <CardErrorBoundary>
-            <BigCalendar />
-          </CardErrorBoundary>
-        </div>
-      </div>
+      <MyWeekCard />
 
       {/* ANNOUNCEMENTS — full width */}
       <div className="col-span-12">

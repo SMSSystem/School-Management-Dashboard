@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Announcements from "@/components/Announcements";
-import BigCalendar from "@/components/BigCalender";
+import DashboardWeek from "@/scenes/(dashboard)/schedule/DashboardWeek";
 import MonthCalendar from "@/components/MonthCalendar";
 import { useDaysOff } from "@/hooks/useDaysOff";
 import { ParentQuickActions } from "@/components/StudentParentQuickActions";
@@ -9,9 +9,9 @@ import { useClassDays } from "@/hooks/useClassDays";
 import { useLinkedChildren } from "@/hooks/useLinkedChildren";
 
 const ParentPage = () => {
-  // The page owns the child selection so the weekly calendar and the mini
-  // calendar always show the same child (BigCalendar skips its own picker and
-  // children load when it is given one). Children come from one cached load.
+  // The page owns the child selection so the week schedule and the mini
+  // calendar always show the same child, from one cached timetable read.
+  // Children come from one cached load.
   const { children, loading: childrenLoading } = useLinkedChildren();
   const [childId, setChildId] = useState("");
   const selectedChild = children.find((c) => c.uid === childId) ?? children[0] ?? null;
@@ -46,9 +46,8 @@ const ParentPage = () => {
       <div className="col-span-12">
         <div className="bg-white dark:bg-gray-800 p-4 rounded-md h-[stretch] min-h-min">
           <h1 className="text-xl font-semibold">Schedule</h1>
-          {/* null (not undefined) while children load, so BigCalendar never starts its own load */}
           <CardErrorBoundary>
-            <BigCalendar controlledChild={selectedChild} />
+            <DashboardWeek of={{ by: "student", membership: selectedChild }} />
           </CardErrorBoundary>
         </div>
       </div>
