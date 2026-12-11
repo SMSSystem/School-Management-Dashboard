@@ -21,7 +21,7 @@ _Nothing yet._
 
 **Fixed**
 
-- The overdue-registers alert on the admin and spectator Home pages no longer counts weekends and days off, follows each subject's own meeting days, and works for schools on time blocks.
+- The overdue-registers alert on the admin and spectator Home pages no longer counts weekends and days off, follows each subject's own meeting days, and works for schools on time blocks. The senior teacher's overdue-register banner follows the same school days.
 - The Attendance Summary Register no longer counts registers taken on a day that later became a holiday; such days show **H** in the summary, the PDF and the spreadsheets.
 
 **Deploy notes**
