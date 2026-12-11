@@ -71,7 +71,42 @@ export function overdueScopeOf(
   };
 }
 
+/**
+ * Whether a class takes a general register today: it follows an active term or time block (overdueScopeOf) and
+ * today is one of that calendar's school days. The senior teacher's Home banner checks this before reading.
+ */
+export function isRegisterDay(
+  calendar: OverdueCalendar,
+  classes: { id: string; termId?: string }[],
+  classId: string,
+  today: string,
+): boolean {
+  const scope = overdueScopeOf(calendar, classes)?.(classId);
+  return !!scope && isSchoolDay(today, scope.schoolWeekDays, scope.nonSchoolDays);
+}
+
 const SESSIONS: Session[] = ['AM', 'PM'];
+
+/** General registers: each closed session of a school day with no submitted register. */
+function overdueGeneral(input: OverdueInput): number {
+  let count = 0;
+  for (const classId of input.classIds) {
+    const scope = input.scopeOf(classId);
+    if (!scope || !isSchoolDay(input.today, scope.schoolWeekDays, scope.nonSchoolDays)) continue;
+    count += SESSIONS.filter((s) => input.sessionClosed(s) && !input.savedGeneral.has(`${classId}_${s}`)).length;
+  }
+  return count;
+}
+
+/** Whether one class of a subject meets today (its own pattern, school days only) and has no saved register. */
+function subjectOverdueFor(input: OverdueInput, subject: SubjectDocument & { id: string }, classId: string): boolean {
+  const scope = input.scopeOf(classId);
+  return (
+    !!scope &&
+    isSubjectSessionDay(input.today, subject, scope.termStart, scope.schoolWeekDays, scope.nonSchoolDays) &&
+    !input.savedSubject.has(`${subject.id}_${classId}`)
+  );
+}
 
 /**
  * General registers: each closed session of a school day with no submitted register. Subject registers (from
@@ -79,27 +114,10 @@ const SESSIONS: Session[] = ['AM', 'PM'];
  * with no saved register.
  */
 export function countOverdueRegisters(input: OverdueInput): number {
-  const { today, classIds, scopeOf } = input;
-  const schoolToday = (scope: OverdueScope) => isSchoolDay(today, scope.schoolWeekDays, scope.nonSchoolDays);
-  let count = 0;
-
-  for (const classId of classIds) {
-    const scope = scopeOf(classId);
-    if (!scope || !schoolToday(scope)) continue;
-    for (const session of SESSIONS) {
-      if (input.sessionClosed(session) && !input.savedGeneral.has(`${classId}_${session}`)) count++;
-    }
-  }
-
-  if (!input.past15) return count;
-  for (const subject of input.subjects) {
-    const classes = subject.classScope === 'institution' ? classIds : subject.classIds ?? [];
-    for (const classId of classes) {
-      const scope = scopeOf(classId);
-      if (!scope) continue;
-      if (!isSubjectSessionDay(today, subject, scope.termStart, scope.schoolWeekDays, scope.nonSchoolDays)) continue;
-      if (!input.savedSubject.has(`${subject.id}_${classId}`)) count++;
-    }
-  }
-  return count;
+  if (!input.past15) return overdueGeneral(input);
+  const subjectCount = input.subjects.reduce((sum, subject) => {
+    const classes = subject.classScope === 'institution' ? input.classIds : subject.classIds ?? [];
+    return sum + classes.filter((classId) => subjectOverdueFor(input, subject, classId)).length;
+  }, 0);
+  return overdueGeneral(input) + subjectCount;
 }

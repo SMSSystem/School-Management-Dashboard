@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   countOverdueRegisters,
+  isRegisterDay,
   overdueScopeOf,
   type OverdueCalendar,
   type OverdueInput,
   type OverdueScope,
 } from '../overdueRegisterLogic';
 import type { NonSchoolDayDocument, SubjectDocument } from '../firebase';
+import seniorSrc from '../../scenes/(dashboard)/senior-teacher/index.tsx?raw';
+import { flat } from './sourceText';
 
 // The overdue-register count on the admin and spectator Home pages (PUBLIC_HOLIDAYS_SPEC.md 8, V-4): school days
 // only, each subject on its own meeting pattern, and in custom mode each class on its own time block.
@@ -146,5 +149,46 @@ describe('overdueScopeOf', () => {
   it('is null with no active term and no active block', () => {
     expect(overdueScopeOf(none, classes)).toBeNull();
     expect(overdueScopeOf({ ...none, activeYear: { schoolWeekDays: week } }, classes)).toBeNull();
+  });
+});
+
+describe('isRegisterDay', () => {
+  const week = [1, 2, 3, 4, 5];
+  const academic: OverdueCalendar = {
+    activeYear: { schoolWeekDays: week },
+    activeTerm: { startDate: TERM_START },
+    nonSchoolDays: [holiday('2026-10-19')],
+    activeTimeBlocks: [],
+    nonSchoolDaysByTermId: {},
+  };
+  const classes = [{ id: 'c1', termId: 'blockA' }, { id: 'c2', termId: 'ended' }];
+
+  it('is true on a school day and false on a weekend or a holiday', () => {
+    expect(isRegisterDay(academic, classes, 'c1', MONDAY)).toBe(true);
+    expect(isRegisterDay(academic, classes, 'c1', SATURDAY)).toBe(false);
+    expect(isRegisterDay(academic, classes, 'c1', '2026-10-19')).toBe(false);
+  });
+
+  it('uses the class’s own time block in custom mode, and is false outside every block', () => {
+    const custom: OverdueCalendar = {
+      ...academic,
+      activeYear: null,
+      activeTerm: null,
+      nonSchoolDays: [],
+      activeTimeBlocks: [{ year: { schoolWeekDays: [6] }, term: { id: 'blockA', startDate: '2026-10-03' } }],
+    };
+    expect(isRegisterDay(custom, classes, 'c1', SATURDAY)).toBe(true);
+    expect(isRegisterDay(custom, classes, 'c1', MONDAY)).toBe(false);
+    expect(isRegisterDay(custom, classes, 'c2', SATURDAY)).toBe(false);
+  });
+});
+
+describe('senior teacher Home banner', () => {
+  it('reads today\u2019s registers only on a register day of the class\u2019s own calendar', () => {
+    const src = flat(seniorSrc);
+    expect(src).toContain(flat("import { isRegisterDay } from '@/lib/overdueRegisterLogic';"));
+    expect(src).toContain(flat('if (!isRegisterDay(calendar, classes, assignedClassId, today)) {'));
+    expect(src.indexOf('isRegisterDay(calendar')).toBeLessThan(src.indexOf('"generalAttendance"'));
+    expect(src).not.toContain('!activeTerm) return;');
   });
 });
