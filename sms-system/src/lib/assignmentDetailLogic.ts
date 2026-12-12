@@ -50,12 +50,15 @@ export const STATUS_BADGE_CLS: Record<string, string> = {
   late: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
   graded:
     "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
+  returned:
+    "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
 };
 
 export const STATUS_LABEL: Record<string, string> = {
   submitted: "Submitted",
   late: "Late",
   graded: "Graded",
+  returned: "Returned",
 };
 
 /** The gradebook an assignment's linked column lives in: class, subject and term. */

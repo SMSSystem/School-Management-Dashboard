@@ -7,7 +7,7 @@
 import { doc, getDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import { computeDeleteAt, computeStatus } from './submissionRetention';
-import { ATTEMPTS_USED_MESSAGE, fitFileName, hasAttemptsLeft, submittedAtMs } from './submissionChecks';
+import { fitFileName, submitBlockedReason, submittedAtMs } from './submissionChecks';
 import { DocumentValidationError, processDocumentUpload } from './documentUpload';
 
 export type SubmitAssignmentWorkParams = {
@@ -18,6 +18,7 @@ export type SubmitAssignmentWorkParams = {
   classId: string;
   assignmentDueDate: string; // AssignmentDocument.dueDate, denormalized onto the submission/attempt
   dueDateTimestamp: Timestamp; // AssignmentDocument.dueDateTimestamp
+  submissionsCloseAt?: Timestamp; // AssignmentDocument.submissionsCloseAt: no submissions after it (S14)
   file: File;
 };
 
@@ -30,6 +31,7 @@ export async function submitAssignmentWork(params: SubmitAssignmentWorkParams): 
     classId,
     assignmentDueDate,
     dueDateTimestamp,
+    submissionsCloseAt,
     file,
   } = params;
 
@@ -56,8 +58,21 @@ export async function submitAssignmentWork(params: SubmitAssignmentWorkParams): 
   ]);
 
   const previousAttempts = existingSubmissionSnap.data()?.currentAttemptNumber as number | undefined;
-  // The rules refuse a 21st attempt; say so plainly instead of letting the write fail.
-  if (!hasAttemptsLeft(previousAttempts)) throw new DocumentValidationError(ATTEMPTS_USED_MESSAGE);
+
+  // The device clock corrected by the Realtime Database's server-time offset, as exams do; the exam module is loaded
+  // only now, at submit time.
+  const { fetchServerOffset } = await import('./examAttemptSession');
+  const offset = await fetchServerOffset();
+
+  // The rules refuse work after closing (S14), on graded work (S19) and a 21st attempt; say why plainly instead of
+  // letting the write fail.
+  const blocked = submitBlockedReason({
+    status: existingSubmissionSnap.data()?.status as string | undefined,
+    attempts: previousAttempts,
+    closeAtMs: submissionsCloseAt?.toMillis(),
+    nowMs: Date.now() + (offset ?? 0),
+  });
+  if (blocked) throw new DocumentValidationError(blocked);
   const currentAttemptNumber = (previousAttempts ?? 0) + 1;
 
   const attemptRef = doc(
@@ -76,9 +91,8 @@ export async function submitAssignmentWork(params: SubmitAssignmentWorkParams): 
   // evaluation, which this client can't know in advance to derive a
   // matching deleteAt/status from before the write actually lands.
   // The rules accept it only within 2 minutes before request.time (S30), so the device clock is corrected by the
-  // Realtime Database's server-time offset, as exams do; the exam module is loaded only now, at submit time.
-  const { fetchServerOffset } = await import('./examAttemptSession');
-  const submittedAt = Timestamp.fromMillis(submittedAtMs(Date.now(), await fetchServerOffset()));
+  // server-time offset fetched above.
+  const submittedAt = Timestamp.fromMillis(submittedAtMs(Date.now(), offset));
   const deleteAt = computeDeleteAt(dueDateTimestamp, submittedAt);
   const status = computeStatus(dueDateTimestamp, submittedAt);
 

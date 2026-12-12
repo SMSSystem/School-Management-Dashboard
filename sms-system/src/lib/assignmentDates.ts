@@ -1,8 +1,8 @@
-// An assignment's dates and its term's: the due moment in Jamaica time, the term's end, the default closing time,
-// the term-date check, and what a term edit does to the term's assignments (SUBMISSION_FILES_SPEC.md S13, S20, S21,
-// S24, S25, S29 and section 7). Pure: no Firebase, so the form and the term editors share it. Scripts can't import
-// TypeScript, so scripts/jamaicaDatesLogic.mjs keeps a copy for the demo seed, and jamaicaDatesLogic.test.ts keeps
-// the two equal.
+// An assignment's dates and its term's: the due moment in Jamaica time, the term's end, the closing time, the
+// term-date check, and what a term edit does to the term's assignments (SUBMISSION_FILES_SPEC.md S13, S20, S21, S23,
+// S24, S25, S29, S37 and section 7). Pure: no Firebase, so the form and the term editors share it. Scripts can't
+// import TypeScript, so scripts/jamaicaDatesLogic.mjs keeps a copy for the demo seed, and jamaicaDatesLogic.test.ts
+// keeps the two equal.
 // Instants are Dates; callers turn them into Timestamps.
 
 import { addDaysIso, isIsoDateString, jamaicaDateTime, jamaicaEndOfDay } from "./isoDate";
@@ -61,9 +61,24 @@ export function defaultCloseDate(dueDate: string, termEndDate: string): string {
   return fromTerm < dueDate ? dueDate : fromTerm;
 }
 
-/** The default closing moment (S29), at 23:59:59 in Jamaica. */
-function defaultCloseMoment(dueDate: string, termEndDate: string): Date {
-  return jamaicaEndOfDay(defaultCloseDate(dueDate, termEndDate));
+/** The closing day: the teacher's own (S23) when set, else the default (S29). */
+export function closeDate(dueDate: string, termEndDate: string, closeOn?: string | null): string {
+  return isIsoDateString(closeOn) ? closeOn : defaultCloseDate(dueDate, termEndDate);
+}
+
+/** Why a teacher's closing date can't be used, or null (S23): it must fall from the due day to the term's last day. */
+export function closeDateProblem(dueDate: string, closeOn: string | null | undefined, termEndDate: unknown): string | null {
+  if (!closeOn) return null;
+  if (!isIsoDateString(closeOn)) return "Enter a valid closing date.";
+  if (closeOn < dueDate) return "Submissions can't close before the due date.";
+  if (isIsoDateString(termEndDate) && closeOn > termEndDate)
+    return "Submissions must close by the term's last day.";
+  return null;
+}
+
+/** S37: a teacher's closing date later than the default, so work handed in late may be removed before it is graded. */
+export function lateCloseWarning(dueDate: string, closeOn: string | null | undefined, termEndDate: unknown): boolean {
+  return isIsoDateString(closeOn) && isIsoDateString(termEndDate) && closeOn > defaultCloseDate(dueDate, termEndDate);
 }
 
 /** The date fields an assignment stores for its due date and its term (section 4.1). */
@@ -74,19 +89,22 @@ export type AssignmentDateFields = {
 };
 
 /**
- * The stored date fields for a due date inside its term. Null when the term's end is not a valid date or the due date
- * falls after it: those fields are then left off, and the rules don't check them.
+ * The stored date fields for a due date inside its term, closing on the teacher's date (S23) or the default (S29).
+ * Null when the term's end is not a valid date, the due date falls after it, or the closing date is out of bounds:
+ * the rules require these fields (PR B2), so the save is refused before it is sent.
  */
 export function assignmentDateFields(
   dueDate: string,
   dueTime: string | null | undefined,
   termEndDate: unknown,
+  closeOn?: string | null,
 ): AssignmentDateFields | null {
   if (!isIsoDateString(dueDate) || !isIsoDateString(termEndDate) || dueDate > termEndDate) return null;
+  if (closeDateProblem(dueDate, closeOn, termEndDate)) return null;
   return {
     dueDateTimestamp: dueMoment(dueDate, dueTime),
     termEndAt: termEndMoment(termEndDate),
-    submissionsCloseAt: defaultCloseMoment(dueDate, termEndDate),
+    submissionsCloseAt: jamaicaEndOfDay(closeDate(dueDate, termEndDate, closeOn)),
   };
 }
 
@@ -136,19 +154,21 @@ export function pickableTerms<T extends { id: string; endDate?: unknown }>(
  * term has ended an existing assignment's due date and time can no longer change (section 7.3).
  */
 export function dueChoiceProblem(
-  choice: { dueDate: string; dueTime?: string },
+  choice: { dueDate: string; dueTime?: string; closeOn?: string },
   term: { startDate?: unknown; endDate?: unknown } | undefined,
   today: string,
-  original?: { dueDate?: unknown; dueTime?: unknown },
+  original?: { dueDate?: unknown; dueTime?: unknown; closeOn?: unknown },
 ): string | null {
+  const same = (a: unknown, b: unknown) => ((a as string | undefined) || "") === ((b as string | undefined) || "");
   const changed =
     !original ||
     choice.dueDate !== original.dueDate ||
-    (choice.dueTime || "") !== ((original.dueTime as string | undefined) || "");
+    !same(choice.dueTime, original.dueTime) ||
+    !same(choice.closeOn, original.closeOn);
   if (!changed) return null;
   if (original && term && isIsoDateString(term.endDate) && term.endDate < today)
-    return "This term has ended, so the due date can no longer change.";
-  return dueDateProblem(choice.dueDate, term);
+    return "This term has ended, so the due and closing dates can no longer change.";
+  return dueDateProblem(choice.dueDate, term) ?? closeDateProblem(choice.dueDate, choice.closeOn, term?.endDate);
 }
 
 /** The assignment fields a term edit reads. */
@@ -157,6 +177,8 @@ export type TermAssignment = {
   title?: string;
   dueDate?: string;
   dueTime?: string;
+  /** The teacher's closing date (S23), when one was set. */
+  submissionsCloseOn?: string;
 };
 
 /** One assignment a term edit changes. */
@@ -164,6 +186,8 @@ export type TermAssignmentUpdate = {
   id: string;
   dueDate: string;
   dueTime?: string;
+  /** The teacher's closing date after the edit, when one was set (capped at the new end, S24). */
+  submissionsCloseOn?: string;
   fields: AssignmentDateFields;
 };
 
@@ -173,16 +197,18 @@ export type TermEditPlan = {
   movedToEnd: TermAssignment[];
   /** Assignments due before the new start date: they keep their dates. */
   beforeStart: TermAssignment[];
+  /** Assignments not due after the new end, whose teacher-set closing date is after it: it moves to the end (S24). */
+  closeMovedToEnd: TermAssignment[];
   /** Every assignment the save rewrites, in batches of ASSIGNMENTS_PER_BATCH: all of them when the end date changes, else only the moved ones. */
   batches: TermAssignmentUpdate[][];
 };
 
 /**
  * The plan for a term whose dates change: an assignment due after the new end moves to the end date, keeping its due
- * time. When the end date changes (or `oldEndDate` is unknown), every assignment with a valid due date gets the new
- * term end and default closing time (S25, since a blank closing date follows the term); otherwise only the moved ones
- * are written, so a start-date change costs no writes. An assignment due before the new start keeps its date and is
- * only listed.
+ * time, and a closing date the teacher set after the new end moves to it (S24). When the end date changes (or
+ * `oldEndDate` is unknown), every assignment with a valid due date gets the new term end and its closing time again
+ * (S25: a blank closing date follows the term, a teacher's stays); otherwise only the moved ones are written, so a
+ * start-date change costs no writes. An assignment due before the new start keeps its dates and is only listed.
  */
 export function termEditPlan(
   assignments: TermAssignment[],
@@ -193,6 +219,7 @@ export function termEditPlan(
   const endChanged = oldEndDate !== newEndDate;
   const movedToEnd: TermAssignment[] = [];
   const beforeStart: TermAssignment[] = [];
+  const closeMovedToEnd: TermAssignment[] = [];
   const updates: TermAssignmentUpdate[] = [];
   for (const a of assignments) {
     if (!isIsoDateString(a.dueDate)) continue;
@@ -204,14 +231,26 @@ export function termEditPlan(
     } else if (dueDate < newStartDate) {
       beforeStart.push(a);
     }
+    let closeOn = isIsoDateString(a.submissionsCloseOn) ? a.submissionsCloseOn : undefined;
+    if (closeOn && closeOn > newEndDate) {
+      if (!moves) closeMovedToEnd.push(a);
+      closeOn = newEndDate;
+    }
     if (!moves && !endChanged) continue;
-    const fields = assignmentDateFields(dueDate, a.dueTime, newEndDate);
-    if (fields) updates.push({ id: a.id, dueDate, ...(isDueTime(a.dueTime) && { dueTime: a.dueTime }), fields });
+    const fields = assignmentDateFields(dueDate, a.dueTime, newEndDate, closeOn);
+    if (fields)
+      updates.push({
+        id: a.id,
+        dueDate,
+        ...(isDueTime(a.dueTime) && { dueTime: a.dueTime }),
+        ...(closeOn && { submissionsCloseOn: closeOn }),
+        fields,
+      });
   }
   const batches: TermAssignmentUpdate[][] = [];
   for (let i = 0; i < updates.length; i += ASSIGNMENTS_PER_BATCH)
     batches.push(updates.slice(i, i + ASSIGNMENTS_PER_BATCH));
-  return { movedToEnd, beforeStart, batches };
+  return { movedToEnd, beforeStart, closeMovedToEnd, batches };
 }
 
 /** The lines an admin confirms before the save (S24): what moves to the new end, and what now falls before the start. */
@@ -219,6 +258,7 @@ export function termEditNotice(plan: TermEditPlan, endDate: string): string[] {
   const name = (a: TermAssignment) => `"${a.title || "Untitled"}" (due ${a.dueDate})`;
   return [
     ...plan.movedToEnd.map((a) => `${name(a)} will be due on ${endDate} instead.`),
+    ...plan.closeMovedToEnd.map((a) => `${name(a)} will close to submissions on ${endDate} instead of ${a.submissionsCloseOn}.`),
     ...plan.beforeStart.map((a) => `${name(a)} will be due before the term starts. Its date stays as it is.`),
   ];
 }

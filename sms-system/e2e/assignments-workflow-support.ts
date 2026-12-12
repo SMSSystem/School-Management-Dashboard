@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { dismissTourIfPresent, reloadFresh } from './helpers';
+import { dismissTourIfPresent, login, reloadFresh } from './helpers';
 import { DEPARTMENT_NAME, TERM_NAME, qaEmail } from './qa-names';
 
 // Helpers for 08-assignments-workflow.spec.ts, moved out of it unchanged so the spec reads as its tests:
@@ -409,6 +409,7 @@ type CreateAssignmentOpts = {
   gradingMode?: 'gradebook' | 'standalone';
   gradebookColumnId?: string; // required when gradingMode === 'gradebook'
   rubricTitle?: string;
+  closeOnOffsetDays?: number; // "Submissions close on" (SUBMISSION_FILES_SPEC.md S23), days from today; blank when absent
 };
 
 // Drives AssignmentForm.tsx as a teacher (regular or senior) — Teacher
@@ -481,6 +482,8 @@ export async function createAssignmentAsTeacher(page: Page, opts: CreateAssignme
   await page.locator('select[name="subjectId"]').selectOption({ label: SUBJECT_NAME });
   await page.locator('select[name="classId"]').selectOption({ label: opts.className });
   await page.locator('input[name="dueDate"]').fill(isoDate(opts.dueDateOffsetDays));
+  if (opts.closeOnOffsetDays !== undefined)
+    await page.locator('input[name="submissionsCloseOn"]').fill(isoDate(opts.closeOnOffsetDays));
   if (opts.type) await page.locator('select[name="type"]').selectOption({ label: opts.type });
   if (opts.status) await page.locator('select[name="status"]').selectOption({ label: opts.status });
   if (opts.gradingMode) {
@@ -578,4 +581,15 @@ export async function openAssignment(page: Page, className: string, dueDateOffse
   }
   await link.click({ timeout: 20_000 });
   await page.waitForURL(/\/dashboard\/list\/assignments\/[^/]+$/, { timeout: 10_000 });
+}
+
+// The spec signs the fixture student in many times; one helper keeps it under the 600-line cap.
+export async function loginAsAssignmentsStudent(page: Page) {
+  await login(page, {
+    institutionLabel: INSTITUTION_NAME!,
+    email: process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!,
+    password: process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!,
+  });
+  await ensurePastChangePassword(page, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
+  await dismissTourIfPresent(page);
 }

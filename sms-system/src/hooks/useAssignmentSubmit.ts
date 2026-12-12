@@ -1,6 +1,7 @@
 import type { User } from "firebase/auth";
 import type { AssignmentFile } from "@/lib/assignmentFile";
 import {
+  assignmentDatesMissing,
   assignmentNames,
   buildAssignmentPayload,
   resolveTeacher,
@@ -46,14 +47,18 @@ export function useAssignmentSubmit(p: {
   return async (formData) => {
     p.setSubmitError(null);
     if (!p.institutionId) return;
-    // The due date must be inside the term, and can't change once the term has ended (SUBMISSION_FILES_SPEC.md S20).
+    // The due date must be inside the term, the closing date from the due day to the term's end, and neither can
+    // change once the term has ended (SUBMISSION_FILES_SPEC.md S20, S23). The rules need the term's end (PR B2).
     const term = p.terms.find((t) => t.id === formData.termId);
-    const dueProblem = dueChoiceProblem(
-      { dueDate: formData.dueDate, dueTime: formData.dueTime },
-      term,
-      todayIso(),
-      p.type === "update" ? { dueDate: p.data?.dueDate, dueTime: p.data?.dueTime } : undefined,
-    );
+    const dueProblem =
+      dueChoiceProblem(
+        { dueDate: formData.dueDate, dueTime: formData.dueTime, closeOn: formData.submissionsCloseOn },
+        term,
+        todayIso(),
+        p.type === "update"
+          ? { dueDate: p.data?.dueDate, dueTime: p.data?.dueTime, closeOn: p.data?.submissionsCloseOn }
+          : undefined,
+      ) ?? assignmentDatesMissing(formData, term?.endDate);
     if (dueProblem) {
       p.setSubmitError(dueProblem);
       return;

@@ -141,9 +141,12 @@ export type AssignmentDocument = {
   dueDateTimestamp: Timestamp;
   // SUBMISSION_FILES_SPEC.md section 4.1 (PR B1). dueDateTimestamp is the due moment: dueTime ("HH:MM", a quarter
   // hour) in Jamaica, or 23:59:59 there when dueTime is absent. termEndAt is 23:59:59 in Jamaica on the term's end
-  // date, and submissionsCloseAt the default closing time (S29). Assignments saved before B1 got them from a one-time
-  // backfill on 2026-12-11; one saved since by an older build may still lack them until B2 makes the rules strict.
+  // date, and submissionsCloseAt the closing time: 23:59:59 in Jamaica on submissionsCloseOn, or the S29 default.
+  // Assignments saved before B1 got them from a one-time backfill on 2026-12-11; since PR B2 the rules require them.
   dueTime?: string;
+  // The teacher's "Submissions close on" date ("YYYY-MM-DD"), when set (S23); blank means the S29 default. No student
+  // may submit after submissionsCloseAt (S14).
+  submissionsCloseOn?: string;
   termEndAt?: Timestamp;
   submissionsCloseAt?: Timestamp;
 
@@ -188,7 +191,9 @@ export type SubmissionDocument = {
   mimeType: string;
   fileSize: number;
   submittedAt: Timestamp;
-  status: "submitted" | "late" | "graded";
+  // "returned": the teacher handed graded work back for resubmission (SUBMISSION_FILES_SPEC.md S19, section 6); the
+  // grade fields are removed and the student may resubmit until the assignment closes.
+  status: "submitted" | "late" | "graded" | "returned";
 
   grade?: number;
   maxGrade?: number;
@@ -202,6 +207,9 @@ export type SubmissionDocument = {
   rubricScores?: RubricScore[];
   rubricTotal?: number;
   rubricMax?: number;
+  // Set by Return for resubmission (src/lib/returnSubmission.ts): when, and by whom.
+  returnedAt?: Timestamp;
+  returnedBy?: string;
 
   // Retention (§9) — denormalized from the parent assignment's dueDate at
   // write time. Normally identical across every submission/attempt under

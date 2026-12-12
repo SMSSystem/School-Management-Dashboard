@@ -10,6 +10,7 @@ import {
 import { rubricFill, scoreState, type RubricPicks } from "@/lib/rubricScoring";
 import type { RubricCriterion } from "@/types/assessment";
 import { RubricScorePicker } from "./RubricScorePicker";
+import { ReturnForResubmission } from "./ReturnForResubmission";
 
 // What the rubric's picks put in Score and Max Score: in gradebook mode the total scaled to the column, whose max stays.
 function fillFor(
@@ -175,6 +176,8 @@ type GradeDialogProps = {
   gradingLoading: boolean;
   setGradingTarget: (student: RosterStudent | null) => void;
   handleGradeSubmit: () => Promise<void>;
+  /** Return for resubmission (S19): offered for graded work only. */
+  handleReturn: () => Promise<void>;
 };
 
 // The rubric's levels, when it has a grid, and Score and Max Score, which each pick fills in.
@@ -226,8 +229,9 @@ function RubricAndScore(
 }
 
 // Grade one student's submission: the file, the rubric's levels when it has a grid, the score and maximum, and
-// feedback. Saving needs the server, so Save Grade waits while offline and the picks stay in the dialog. The shared
-// dialog (components/DialogShell.tsx): Escape and the X cancel, except while the grade saves.
+// feedback; for graded work, Return for resubmission too. Saving needs the server, so Save Grade waits while offline
+// and the picks stay in the dialog. The shared dialog (components/DialogShell.tsx): Escape and the X cancel, except
+// while the grade saves.
 export function GradeDialog(props: GradeDialogProps) {
   const { gradingTarget, gradeFeedback, setGradeFeedback } = props;
   const submission = props.submissionsByStudent[gradingTarget.uid];
@@ -259,6 +263,15 @@ export function GradeDialog(props: GradeDialogProps) {
           onCancel={() => props.setGradingTarget(null)}
           onSave={props.handleGradeSubmit}
         />
+
+        {submission?.status === "graded" && (
+          <ReturnForResubmission
+            submission={submission}
+            closeAtMs={props.assignment.submissionsCloseAt?.toMillis()}
+            onReturn={props.handleReturn}
+            disabled={props.gradingLoading}
+          />
+        )}
     </DialogShell>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Timestamp } from 'firebase/firestore';
 import {
+  assignmentDatesMissing,
   buildAssignmentPayload,
   classOptionsFor,
   gradebookIdFor,
@@ -216,6 +217,20 @@ describe('buildAssignmentPayload', () => {
     const p = buildAssignmentPayload({ institutionId: 'i1', formData: { ...formData, dueTime: '' }, type: 'create', data: undefined, ...names, teacher }) as Record<string, unknown>;
     expect((p.dueDateTimestamp as Timestamp).toDate().toISOString()).toBe('2026-10-31T04:59:59.000Z');
     for (const key of ['dueTime', 'termEndAt', 'submissionsCloseAt']) expect(key in p, key).toBe(false);
+  });
+
+  it('stores a teacher\'s closing date and closes at its end, and clears it on update when blank (B2)', () => {
+    const set = buildAssignmentPayload({ institutionId: 'i1', formData: { ...formData, submissionsCloseOn: '2026-12-10' }, type: 'create', data: undefined, ...names, termEndDate: '2026-12-18', teacher }) as Record<string, unknown>;
+    expect(set.submissionsCloseOn).toBe('2026-12-10');
+    expect((set.submissionsCloseAt as Timestamp).toDate().toISOString()).toBe('2026-12-11T04:59:59.000Z');
+    const cleared = buildAssignmentPayload({ institutionId: 'i1', formData: { ...formData, submissionsCloseOn: '' }, type: 'update', data: {}, ...names, termEndDate: '2026-12-18', teacher }) as Record<string, unknown>;
+    expect(cleared.submissionsCloseOn).not.toBe('');
+    expect('submissionsCloseOn' in cleared).toBe(true);
+  });
+
+  it('refuses the save when the term\'s end is unknown, since the rules need the date fields (B2)', () => {
+    expect(assignmentDatesMissing(formData, undefined)).toMatch(/term's dates couldn't be loaded/);
+    expect(assignmentDatesMissing(formData, '2026-12-18')).toBeNull();
   });
 
   it('keeps the “other” label only for the Other type', () => {

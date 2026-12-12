@@ -231,10 +231,10 @@ describe("pickableTerms and dueChoiceProblem (S20)", () => {
     const original = { dueDate: "2026-12-01", dueTime: "09:00" };
     expect(dueChoiceProblem({ dueDate: "2026-12-01", dueTime: "09:00" }, term, "2027-01-05", original)).toBeNull();
     expect(dueChoiceProblem({ dueDate: "2026-12-02", dueTime: "09:00" }, term, "2027-01-05", original)).toBe(
-      "This term has ended, so the due date can no longer change.",
+      "This term has ended, so the due and closing dates can no longer change.",
     );
     expect(dueChoiceProblem({ dueDate: "2026-12-01" }, term, "2027-01-05", original)).toBe(
-      "This term has ended, so the due date can no longer change.",
+      "This term has ended, so the due and closing dates can no longer change.",
     );
   });
 });

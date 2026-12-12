@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.94.1 · **Last updated:** 2026-12-11
+**Current version:** v2.95.0 · **Last updated:** 2026-12-11
 
 ## Unreleased
 
@@ -10,8 +10,21 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.94.1"></a>
+<a id="v2.95.0"></a>
 <details open>
+<summary><strong>v2.95.0</strong> · 2026-12-11 · Closing Dates and Return for Resubmission</summary>
+
+- **Added** an optional "Submissions close on" date for each assignment. Left blank, work can be handed in until 3 days before the term ends (never before the due date), and the form shows that date. A later date shows a warning that late work may be removed at term end before it is graded.
+- **Added** Return for resubmission in the grade dialog: the teacher hands graded work back, the grade is removed from the gradebook and report cards, and the student can resubmit until the closing date. The work shows as Returned.
+- **Changed** students can no longer submit after an assignment closes, or resubmit work once it is graded unless the teacher returns it. The page says why.
+- **Changed** a term edit now also moves a teacher's closing date that falls after the new term end, and lists it before saving.
+- **Security** the Firestore rules now require every assignment's due, closing and term-end times and check them against its dates, refuse submissions after closing and on graded work, and let a teacher delete a result only when returning that work.
+- **Deploy notes:** deploy the Firestore rules before merging: `firebase deploy --only firestore:rules --project school-sms-v1`. They accept what v2.94.1 writes. No indexes, environment variables or script runs.
+
+</details>
+
+<a id="v2.94.1"></a>
+<details>
 <summary><strong>v2.94.1</strong> · 2026-12-11 · Remove the Finished Due-Times Backfill</summary>
 
 - **Removed** the one-time script that moved older assignments' due times to 11:59 pm Jamaica time. It ran on 2026-12-11 and updated 214 assignments, so it is no longer needed.

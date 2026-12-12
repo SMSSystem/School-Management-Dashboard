@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { submitAssignmentWork } from "@/lib/submissions";
 import { gradeSubmission } from "@/lib/grading";
+import { returnSubmission } from "@/lib/returnSubmission";
 import { convertAssignmentToGradebook } from "@/lib/gradebookConversion";
 import { DocumentValidationError } from "@/lib/documentUpload";
 import { submitErrorMessage } from "@/lib/submissionChecks";
@@ -119,6 +120,7 @@ const AssignmentDetailPage = () => {
         classId: assignment.classId,
         assignmentDueDate: assignment.dueDate,
         dueDateTimestamp: assignment.dueDateTimestamp,
+        submissionsCloseAt: assignment.submissionsCloseAt,
         file,
       });
     } catch (err) {
@@ -199,6 +201,13 @@ const AssignmentDetailPage = () => {
     } finally {
       setGradingLoading(false);
     }
+  };
+
+  // Return for resubmission (S19): the dialog asks first and shows any failure; on success it closes.
+  const handleReturn = async () => {
+    if (!gradingTarget || !assignment || !id || !institutionId || institutionId === "*" || !user) return;
+    await returnSubmission({ institutionId, assignment: { ...assignment, id }, studentId: gradingTarget.uid, returnedBy: user.uid });
+    setGradingTarget(null);
   };
 
   const openConversionModal = async () => {
@@ -319,6 +328,7 @@ const AssignmentDetailPage = () => {
       ) : role === "student" ? (
         <StudentSubmissionSection
           mySubmission={mySubmission}
+          closeAtMs={assignment.submissionsCloseAt?.toMillis()}
           handleUpload={handleUpload}
           uploadLoading={uploadLoading}
           uploadError={uploadError}
@@ -353,6 +363,7 @@ const AssignmentDetailPage = () => {
           gradingLoading={gradingLoading}
           setGradingTarget={setGradingTarget}
           handleGradeSubmit={handleGradeSubmit}
+          handleReturn={handleReturn}
         />
       )}
 
