@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.95.0 · **Last updated:** 2026-12-11
+**Current version:** v2.96.0 · **Last updated:** 2026-12-12
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.95.0"></a>
+<a id="v2.96.0"></a>
 <details open>
+<summary><strong>v2.96.0</strong> · 2026-12-12 · Larger Submissions in Firestore Chunks</summary>
+
+- **Added:** students can hand in a file of up to 5 MB (was 500 KB), with a progress bar, Cancel, and Retry when the connection drops. Cancel keeps the previous submission.
+- **Added:** teachers, admins and linked parents can download work handed in either way, before or after this version.
+- **Changed:** submission files are kept in pieces outside the submission itself, so lists and rosters no longer load them, and each school's submission space (75 MB, 300 MB across all schools) is counted. When a school's space is full, only work over 500 KB is refused.
+- **Security:** a student may start at most 10 uploads an hour and one at a time per assignment.
+- **Deploy notes:** deploy the Firestore indexes and rules before this build goes live: `firebase deploy --only firestore:indexes,firestore:rules` from `sms-system/`. The rules still accept submissions from older open tabs. The mobile app's inline submit keeps working until the next submissions release (C2); the mobile notes say so.
+
+</details>
+
+<a id="v2.95.0"></a>
+<details>
 <summary><strong>v2.95.0</strong> · 2026-12-11 · Closing Dates and Return for Resubmission</summary>
 
 - **Added** an optional "Submissions close on" date for each assignment. Left blank, work can be handed in until 3 days before the term ends (never before the due date), and the form shows that date. A later date shows a warning that late work may be removed at term end before it is graded.

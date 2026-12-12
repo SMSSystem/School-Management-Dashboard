@@ -1,6 +1,6 @@
 # Firebase Rules
 
-> **Status (2026-11-28):** the notes below are current as of v2.66.0. The rules themselves are `firestore.rules`; this file only explains decisions.
+> **Status (2026-12-12):** the notes below are current as of v2.96.0. The rules themselves are `firestore.rules`; this file only explains decisions.
 
 > **Convention change (see `docs/overhaul/FIRESTORE_INSTITUTION_NESTING_SPEC.md` §7.2):** the authoritative copy of the security rules is now the tracked **`firestore.rules`** file at the repo root, deployed via `npm run firebase:deploy:rules` (or `npm run firebase:deploy` for rules + indexes together) — not the Firebase Console. **Confirmed in effect** — the first confirming deploy (§11 step 1 of that spec) succeeded via `npm run firebase:deploy`: rules compiled and released cleanly (already matching the Console, so nothing to upload), and indexes deployed successfully from `firestore.indexes.json`. This file no longer carries a full copy of the rules text — duplicating 700+ lines across two files is exactly the stale-mirror pattern this repo's own overhaul spec flagged as a bug elsewhere (§13.1) — it now exists only for context that plain rules code can't hold: the rationale behind specific decisions and the composite-index notes below, which supplement (not replace) the full, current index list in `firestore.indexes.json`.
 >
@@ -96,6 +96,25 @@ Added in v2.65.0 (#129). Before it, the users rule let a teacher read **student*
 
 **Privacy:** rules cannot limit fields, so a senior teacher can read the whole profile document of each teacher in their own department, not only the name. Accepted by the owner (2026-11-27); a server-side staff list would allow names only.
 
+## Submission files in chunks (`submissions/{studentId}/uploads/{uploadId}` and `…/chunks/{chunkId}`, v2.96.0)
+
+Design: `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` (sections 4, 5 and 9). A student's work is sent as an upload record plus chunks of at most 921,600 bytes, in four kinds of batch:
+
+- **Reserve.** The student creates their own `pending` upload while the work is open, taking the assignment's upload gate (`uploadGate/state.pendingUploadId`), one start on their hourly gate (`institutions/{id}/submissionUploadGates/{studentId}`, 10 an hour) and the upload's bytes on both space counters. Large work (over 512,000 bytes) is refused past 75,000,000 bytes for the school, 300,000,000 in total, or while `appConfig/submissionFiles.largePaused` is true.
+- **Chunk.** Only the student, only while the upload is pending and under 24 hours old (`createdAt + 24h`; nothing stores an expiry). A chunk may be written again, so a retry after a lost reply works.
+- **Commit.** The upload goes `pending` → `committed` in the batch that writes the submission, its attempt, the tombstone and the freed gate, with the submission's `uploadId` pointing at it; the previous upload goes `committed` → `superseded`.
+- **Removal.** Chunks first, then the record, with both counters lowered by its `totalBytes` in the same batch. The student may remove only a pending or superseded upload, never their current files; an admin may remove any.
+
+**Counters.** `institutions/{id}/usage/submissionFiles` and `usage/submissionFiles` change only together with an upload made or removed in the same batch: each write names it in `lastUploadPath`, and the change must equal its `totalBytes` (up when it is created in this batch, down when it is gone). Any member of the school reads the school's counter; any signed-in user reads the total.
+
+**Who reads.** The upload record: the student, the assignment's teacher, a senior teacher who may act on it, and admins. The chunks: the same, plus a linked parent. The spectator reads neither (S26). The gates are read by their student only.
+
+**The 1,000-expression limit.** Firestore stops a request after 1,000 expressions, counted across the whole batch, and evaluates `let` bindings and function arguments again at each use. A 12-file reserve and commit with checks per file went over it. So the submission and attempt keep parallel lists (`fileNames`, `fileTypes`, `fileSizes`) checked whole (`join()` with a regular expression, `hasOnly`, list equality), the attempt is checked as a copy of its submission through `getAfter`, and the per-file checks read the request's own fields, never a `get()` result. `rules-tests/submissionChunks.rules.test.ts` commits 12 files to keep this in view.
+
+**Index.** `firestore.indexes.json` exempts `chunks.data` from single-field indexing, so the bytes are not stored twice.
+
+**Until C2** the rules still accept the old inline submission write, for web tabs opened before v2.96.0. Deleting an assignment does not yet remove its uploads (`docs/ISSUES_AND_GAPS.md` item 92).
+
 ## Realtime Database rules (`database.rules.json`)
 
 The tracked file `database.rules.json` is authoritative; deploy with `firebase deploy --only database --project <id>`. It is pinned by `src/lib/__tests__/databaseRules.test.ts` and explained in `docs/miscellaneous-specs/LARGE_ATTACHMENTS_RTDB_SPEC.md`. Default is deny; three branches are open:
@@ -108,7 +127,7 @@ The tracked file `database.rules.json` is authoritative; deploy with `firebase d
 
 **Known limits:** these rules cannot read Firestore and the app has no custom claims, so they **cannot check a caller's role, class or institution**. Any signed-in account that learns a file's key can read it, and any signed-in account can create files within the budgets. "Only teachers and institution admins may upload large files" is enforced in the UI only. The counters are accounting, not authentication.
 
-**Firestore side** (`firestore.rules`): `isValidBlobKey()` and `isValidAttachmentSize()` helpers; a lesson note's `attachment/data` holds exactly one of `dataUrl` or `blobKey`; an assignment's `attachmentBlobKey` may not accompany `attachmentDataUrl`; student submissions never use a key.
+**Firestore side** (`firestore.rules`): `isValidBlobKey()` and `isValidAttachmentSize()` helpers; a lesson note's `attachment/data` holds exactly one of `dataUrl` or `blobKey`; an assignment's `attachmentBlobKey` may not accompany `attachmentDataUrl`; student submissions never use a key (since v2.96.0 they use Firestore chunks, above).
 
 ## History
 

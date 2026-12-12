@@ -2618,6 +2618,174 @@ service cloud.firestore {
         && getAfter(submission).data.status == 'returned';
     }
 
+    // ── Submission files in Firestore chunks (SUBMISSION_FILES_SPEC.md sections 4.2–4.5 and 9, PR C1) ──────────────
+    // A submission's files sit in chunks under an upload record (submissions/{studentId}/uploads/{uploadId}), and the
+    // submission keeps their names, types and sizes only. The limits mirror src/lib/fileLimits.ts: 5,242,880 bytes a
+    // file, 12 files, 15,728,640 bytes in all, 921,600 bytes a chunk, and 512,000 bytes for a "large" submission.
+    // Rules have no loops, so a list of up to 12 files is checked entry by entry.
+
+    // Firestore stops a request after 1,000 expressions, counted across the whole batch, and rules evaluate a
+    // function's arguments and let bindings again at each use. So these checks read the request's own fields per
+    // file, never a get() result, and the rule-call limit test commits 12 files (rules-tests/submissionChunks).
+
+    // The upload record keeps only its files' sizes (fileSizes), each 1 byte to 5 MB, adding up to totalBytes: at
+    // most 12 files and 15 MB, with large set when over 512,000 bytes (S1, S7, S11). A file's chunks follow from its
+    // size (validChunk). No rule calls.
+    function uploadSizeAt(sizes, i) {
+      return sizes.size() <= i ? 0 : (sizes[i] is int && sizes[i] > 0 && sizes[i] <= 5242880 ? sizes[i] : 99999999);
+    }
+
+    function validUploadSizes(d) {
+      let sizes = d.fileSizes;
+      return sizes is list && sizes.size() >= 1 && sizes.size() <= 12
+        && d.totalBytes is int && d.totalBytes <= 15728640
+        && d.totalBytes == uploadSizeAt(sizes, 0) + uploadSizeAt(sizes, 1) + uploadSizeAt(sizes, 2)
+             + uploadSizeAt(sizes, 3) + uploadSizeAt(sizes, 4) + uploadSizeAt(sizes, 5) + uploadSizeAt(sizes, 6)
+             + uploadSizeAt(sizes, 7) + uploadSizeAt(sizes, 8) + uploadSizeAt(sizes, 9) + uploadSizeAt(sizes, 10)
+             + uploadSizeAt(sizes, 11)
+        && d.large == (d.totalBytes > 512000);
+    }
+
+    // A submission's files as three lists of the same length, one entry per file (section 4.2): fileNames (1 to 200
+    // characters, no path separator), fileTypes (the six allowed) and fileSizes (checked on the upload record). Each
+    // is checked whole, so the cost does not grow with the number of files: a check per entry of 12 files passes
+    // Firestore's limit of 1,000 expressions a request. No rule calls.
+    function validFileNamesAndTypes(d) {
+      return d.fileNames is list && d.fileTypes is list && d.fileSizes is list
+        && d.fileNames.size() == d.fileSizes.size() && d.fileTypes.size() == d.fileSizes.size()
+        && d.fileNames.join('/').matches('^[^/\\\\]{1,200}(/[^/\\\\]{1,200}){0,11}$')
+        && d.fileNames.join('/').split('/').size() == d.fileNames.size()
+        && d.fileTypes.hasOnly(['application/pdf',
+             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+             'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+             'image/jpeg', 'image/png', 'image/webp']);
+    }
+
+    function uploadDoc(institutionId, assignmentId, studentId, uploadId) {
+      return /databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)/uploads/$(uploadId);
+    }
+
+    // An upload record's path as the counters store it in lastUploadPath (section 4.5).
+    function uploadPathText(institutionId, assignmentId, studentId, uploadId) {
+      return 'institutions/' + institutionId + '/assignments/' + assignmentId + '/submissions/' + studentId
+        + '/uploads/' + uploadId;
+    }
+
+    // A submission whose files are in chunks. The fields of the old inline shape are gone, the names and types are
+    // valid, and uploadId names this student's upload record, committed by the end of the batch, with the same file
+    // sizes and total, which is what the space counters count. The submission copies the assignment's term and its
+    // end, which is when the files are removed (S9, section 4.2). Two calls: the assignment (already read by the rule
+    // that calls this) and getAfter on the upload record.
+    function chunkedSubmissionValid(institutionId, assignmentId, studentId, d) {
+      let a = assignmentData(institutionId, assignmentId);
+      let upload = getAfter(uploadDoc(institutionId, assignmentId, studentId, d.uploadId)).data;
+      return !d.keys().hasAny(['fileDataUrl', 'fileName', 'mimeType', 'fileSize'])
+        && validFileNamesAndTypes(d)
+        && upload.status == 'committed' && upload.fileSizes == d.fileSizes && upload.totalBytes == d.totalBytes
+        && d.large == (d.totalBytes > 512000)
+        && d.termId == a.termId && d.filesDeleteAt == a.termEndAt && d.filesRemoved == false;
+    }
+
+    // Either shape of a student's submission: files in chunks (PR C1), or one inline file as builds before v2.96.0
+    // write it. The inline shape is accepted only until web pages from those builds have gone; PR C2 removes it. A
+    // document never mixes the two. Up to two calls (see chunkedSubmissionValid).
+    function submissionFilesValid(institutionId, assignmentId, studentId, d) {
+      return 'uploadId' in d
+        ? chunkedSubmissionValid(institutionId, assignmentId, studentId, d)
+        : (!d.keys().hasAny(['fileNames', 'fileTypes', 'fileSizes', 'totalBytes', 'large', 'termId', 'filesDeleteAt',
+                             'filesRemoved'])
+           && validSubmissionFile(d));
+    }
+
+    // An attempt whose files are in chunks holds their metadata only (S3, section 4.3): an exact copy of the
+    // submission this batch writes, whose own rule checked the files, the time and the assignment. Copying keeps the
+    // batch within Firestore's expression limit. One call: getAfter on the submission, already read by the rule that
+    // calls this.
+    function attemptCopiesSubmission(institutionId, assignmentId, studentId, d) {
+      let sub = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data;
+      return !d.keys().hasAny(['fileDataUrl', 'fileName', 'mimeType', 'fileSize'])
+        && d.fileNames == sub.fileNames && d.fileTypes == sub.fileTypes && d.fileSizes == sub.fileSizes
+        && d.totalBytes == sub.totalBytes
+        && d.submittedAt == sub.submittedAt && d.deleteAt == sub.deleteAt
+        && d.assignmentDueDate == sub.assignmentDueDate;
+    }
+
+    // A pending upload takes chunks for 24 hours after it was made; after that it is abandoned and only removed.
+    function uploadStillOpen(upload) {
+      return upload.status == 'pending' && request.time < upload.createdAt + duration.value(24, 'h');
+    }
+
+    // A chunk {fileIndex}_{chunkIndex} of a pending upload: raw bytes, 921,600 in every chunk of a file but its
+    // last, which holds the rest, so a file's chunks add up to its size exactly and a 5 MB file has 6. No rule calls
+    // (the caller passes the upload record it read).
+    function validChunk(upload, chunkId) {
+      let parts = chunkId.split('_');
+      let size = upload.fileSizes[int(parts[0])];
+      let offset = int(parts[1]) * 921600;
+      let data = request.resource.data.data;
+      return chunkId.matches('^([0-9]|1[01])_[0-5]$')
+        && request.resource.data.keys().hasOnly(['data'])
+        && data is bytes
+        && size is int && size <= 5242880 && offset < size
+        && data.size() == (size - offset > 921600 ? 921600 : size - offset);
+    }
+
+    // The student may start an upload only while the work is open to them: a published assignment of their own
+    // class, before it closes, and not graded (S38, S14, S19). Three calls: the assignment, me() and the submission.
+    function studentMayUpload(institutionId, assignmentId, studentId) {
+      let sub = get(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId));
+      return studentMaySubmit(institutionId, assignmentId)
+        && assignmentOpen(institutionId, assignmentId)
+        && (sub == null || sub.data.status != 'graded');
+    }
+
+    // Both space counters changed for this upload in this batch (section 4.5): the counter rule checks the amount.
+    // When the upload is large, the pause switch must be off and the counters must stay within 75,000,000 bytes for
+    // the school and 300,000,000 in all (S11, S31); small uploads are always let through. Two calls, three when large
+    // (appConfig).
+    function countersChangedFor(institutionId, uploadPath, large) {
+      let school = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/usage/submissionFiles);
+      let total = getAfter(/databases/$(database)/documents/usage/submissionFiles);
+      return school != null && school.data.lastUploadPath == uploadPath && school.data.updatedAt == request.time
+        && total != null && total.data.lastUploadPath == uploadPath && total.data.updatedAt == request.time
+        && (!large || (school.data.bytes <= 75000000 && total.data.bytes <= 300000000
+                       && !largeUploadsPaused()));
+    }
+
+    function largeUploadsPaused() {
+      let config = get(/databases/$(database)/documents/appConfig/submissionFiles);
+      return config != null && config.data.get('largePaused', false) == true;
+    }
+
+    // The upload gates (S34, S39): this upload is now the assignment's only pending one, and it is counted on the
+    // student's hourly gate. The gates' own rules check the rest. Two calls: getAfter on each gate.
+    function uploadGatesTakenBy(institutionId, assignmentId, studentId, uploadId) {
+      let gate = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)/uploadGate/state);
+      let hourly = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/submissionUploadGates/$(studentId));
+      return gate != null && gate.data.pendingUploadId == uploadId
+        && hourly != null && hourly.data.lastStartAt == request.time;
+    }
+
+    // A space counter's change (section 4.5): it names, in lastUploadPath, the one upload record this batch creates
+    // (the counter goes up by its totalBytes) or deletes (down by its totalBytes). It never goes below 0. Up to two
+    // calls: getAfter and get on that upload record.
+    function counterChangeValid(before, institutionPattern) {
+      let d = request.resource.data;
+      let p = d.lastUploadPath;
+      return d.keys().hasOnly(['bytes', 'lastUploadPath', 'updatedAt'])
+        && d.updatedAt == request.time
+        && p is string && p.matches('^institutions/' + institutionPattern + '/assignments/[^/]+/submissions/[^/]+/uploads/[^/]+$')
+        && d.bytes is int && d.bytes >= 0
+        && counterDeltaMatches(path('/databases/' + database + '/documents/' + p), d.bytes - before);
+    }
+
+    function counterDeltaMatches(uploadPath, delta) {
+      let after = getAfter(uploadPath);
+      return after != null
+        ? (after.data.status == 'pending' && after.data.createdAt == request.time && delta == after.data.totalBytes)
+        : get(uploadPath).data.totalBytes == -delta;
+    }
+
     // ASSIGNMENTS_FEATURE_SPEC.md §5.3 (Implementation Order step 5) — one
     // "current state" document per student per assignment, deterministic ID
     // (studentId, matching the student_parents precedent).
@@ -2639,18 +2807,21 @@ service cloud.firestore {
       // lying about the client-side comparison. PR A of SUBMISSION_FILES_SPEC.md adds the file fields, the time
       // window (S30), the class and published checks (S38), the path ids and the attempt count (first 1, then +1,
       // at most 20). PR B2 adds the closing time (S14) and, on update, the graded lock (S19): graded work can't be
-      // resubmitted until the teacher returns it.
+      // resubmitted until the teacher returns it. PR C1 adds the files in chunks (submissionFilesValid above), the
+      // only shape once PR C2 removes the inline one.
       allow create: if myRole() == 'student' && request.auth.uid == studentId
         && request.resource.data.keys().hasOnly([
              'institutionId','assignmentId','studentId','studentName','classId',
              'currentAttemptNumber','fileDataUrl','fileName','mimeType','fileSize',
+             'uploadId','fileNames','fileTypes','fileSizes','totalBytes','large','termId','filesDeleteAt',
+             'filesRemoved',
              'submittedAt','status','assignmentDueDate','deleteAt'
            ])
         && request.resource.data.institutionId == institutionId
         && request.resource.data.assignmentId == assignmentId
         && request.resource.data.studentId == studentId
         && request.resource.data.currentAttemptNumber == 1
-        && validSubmissionFile(request.resource.data)
+        && submissionFilesValid(institutionId, assignmentId, studentId, request.resource.data)
         && submittedAtNearNow(request.resource.data.submittedAt)
         && studentMaySubmit(institutionId, assignmentId)
         && assignmentOpen(institutionId, assignmentId)
@@ -2660,12 +2831,14 @@ service cloud.firestore {
       allow update: if myRole() == 'student' && request.auth.uid == studentId
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
              'currentAttemptNumber','fileDataUrl','fileName','mimeType','fileSize',
+             'uploadId','fileNames','fileTypes','fileSizes','totalBytes','large','termId','filesDeleteAt',
+             'filesRemoved',
              'submittedAt','status','deleteAt'
            ])
         && request.resource.data.currentAttemptNumber == resource.data.currentAttemptNumber + 1
         && request.resource.data.currentAttemptNumber <= 20
         && resource.data.status != 'graded'
-        && validSubmissionFile(request.resource.data)
+        && submissionFilesValid(institutionId, assignmentId, studentId, request.resource.data)
         && submittedAtNearNow(request.resource.data.submittedAt)
         && studentMaySubmit(institutionId, assignmentId)
         && assignmentOpen(institutionId, assignmentId)
@@ -2701,6 +2874,7 @@ service cloud.firestore {
       allow create: if myRole() == 'student' && request.auth.uid == studentId
         && request.resource.data.keys().hasOnly([
              'attemptNumber','fileDataUrl','fileName','mimeType','fileSize',
+             'fileNames','fileTypes','fileSizes','totalBytes',
              'submittedAt','assignmentDueDate','deleteAt'
            ])
         && request.resource.data.attemptNumber is int
@@ -2709,11 +2883,14 @@ service cloud.firestore {
         // The attempt is written in the same batch as its submission and carries its number, so a student can't add
         // attempts out of turn (PR A review). One call: getAfter on the submission this batch writes.
         && getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data.currentAttemptNumber == request.resource.data.attemptNumber
-        && validSubmissionFile(request.resource.data)
-        && submittedAtNearNow(request.resource.data.submittedAt)
-        && studentMaySubmit(institutionId, assignmentId)
-        && assignmentOpen(institutionId, assignmentId)
-        && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt);
+        && ('fileSizes' in request.resource.data
+            ? attemptCopiesSubmission(institutionId, assignmentId, studentId, request.resource.data)
+            : (!request.resource.data.keys().hasAny(['fileNames', 'fileTypes', 'fileSizes', 'totalBytes'])
+               && validSubmissionFile(request.resource.data)
+               && submittedAtNearNow(request.resource.data.submittedAt)
+               && studentMaySubmit(institutionId, assignmentId)
+               && assignmentOpen(institutionId, assignmentId)
+               && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt)));
       allow update: if false; // immutable log — the trim script
         // (scripts/trim-old-submission-attachments.mjs) runs as the Admin SDK, which
         // bypasses rules entirely, same as every other scripts/*.mjs tool here.
@@ -2747,6 +2924,148 @@ service cloud.firestore {
       // Kept for as long as its assignment: an admin deletes it only with the assignment
       // (src/lib/assignmentDelete.ts). Students and teachers can never delete it.
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
+    }
+
+    // ── Submission uploads, chunks, gates, space counters and the pause switch (SUBMISSION_FILES_SPEC.md section 9,
+    // PR C1). A submission's files are sent as an upload (src/lib/submissionUpload/): a reserve batch makes the
+    // pending record, takes both gates and adds its bytes to both counters; chunk batches send the bytes; a commit
+    // batch marks it committed with the submission, attempt and tombstone; a tidy-up removes the previous upload.
+
+    // The upload record. Read by the student, the assignment's teacher, a senior teacher who may act on it, and
+    // admins; the spectator reads names and sizes on the submission only (S26).
+    match /institutions/{institutionId}/assignments/{assignmentId}/submissions/{studentId}/uploads/{uploadId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && (request.auth.uid == studentId
+            || isAdminOrAbove()
+            || seniorTeacherMayActOnAssignment(institutionId, assignmentId)
+            || assignmentData(institutionId, assignmentId).teacherId == request.auth.uid);
+
+      // Reserve (section 5, step 2): the student's own pending upload, made now, while the work is open, taking both
+      // gates and both counters. Eight calls, nine when large: me(), the assignment, the submission, both gates, both
+      // counters and appConfig.
+      allow create: if myRole() == 'student' && request.auth.uid == studentId && inMyInstitution(institutionId)
+        && request.resource.data.keys().hasOnly(['status', 'fileSizes', 'totalBytes', 'large', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && validUploadSizes(request.resource.data)
+        && studentMayUpload(institutionId, assignmentId, studentId)
+        && uploadGatesTakenBy(institutionId, assignmentId, studentId, uploadId)
+        && countersChangedFor(institutionId, uploadPathText(institutionId, assignmentId, studentId, uploadId),
+                              request.resource.data.large);
+
+      // Commit (step 4): pending to committed within 24 hours, with the submission now pointing at it; or, once a
+      // newer upload holds the submission, committed to superseded. Only the status changes. One call: getAfter on
+      // the submission.
+      allow update: if isSignedIn() && request.auth.uid == studentId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && ((resource.data.status == 'pending' && request.resource.data.status == 'committed'
+             && uploadStillOpen(resource.data)
+             && getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data.get('uploadId', '') == uploadId)
+            || (resource.data.status == 'committed' && request.resource.data.status == 'superseded'
+             && getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data.get('uploadId', '') != uploadId));
+
+      // Removal (steps 5 and 6), after its chunks: the student's own pending or superseded upload, or any upload by an
+      // admin; never the student's current files. Both counters come down by its bytes in the same batch. Two calls,
+      // plus me() for an admin.
+      allow delete: if isSignedIn() && inMyInstitution(institutionId)
+        && ((request.auth.uid == studentId && resource.data.status in ['pending', 'superseded'])
+            || isAdminOrAbove())
+        && countersChangedFor(institutionId, uploadPathText(institutionId, assignmentId, studentId, uploadId), false);
+    }
+
+    // A chunk of an upload's file. Read by whoever may download the work: the student, the assignment's teacher, a
+    // senior teacher who may act on it, admins and a linked parent; never the spectator (S26). Written only by the
+    // student while the upload is pending (a retry may write a chunk again); never changed after the commit.
+    match /institutions/{institutionId}/assignments/{assignmentId}/submissions/{studentId}/uploads/{uploadId}/chunks/{chunkId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && (request.auth.uid == studentId
+            || isAdminOrAbove()
+            || seniorTeacherMayActOnAssignment(institutionId, assignmentId)
+            || assignmentData(institutionId, assignmentId).teacherId == request.auth.uid
+            || (isParent() && exists(/databases/$(database)/documents/student_parents/$(request.auth.uid + '_' + studentId))));
+
+      // Two calls: me() and the upload record.
+      allow create, update: if request.auth.uid == studentId && myRole() == 'student'
+        && uploadStillOpen(get(uploadDoc(institutionId, assignmentId, studentId, uploadId)).data)
+        && validChunk(get(uploadDoc(institutionId, assignmentId, studentId, uploadId)).data, chunkId);
+
+      // The same people as the upload record. A chunk whose record is already gone can be removed by its student.
+      // One call, plus me() for an admin.
+      allow delete: if isSignedIn()
+        && ((request.auth.uid == studentId
+             && (get(uploadDoc(institutionId, assignmentId, studentId, uploadId)) == null
+                 || get(uploadDoc(institutionId, assignmentId, studentId, uploadId)).data.status in ['pending', 'superseded']))
+            || (isAdminOrAbove() && inMyInstitution(institutionId)));
+    }
+
+    // The assignment's upload gate (S34): pendingUploadId names the student's one unfinished upload. It is taken by
+    // the batch that makes that upload, and freed once the upload is committed or removed. One call: getAfter on
+    // the upload it names.
+    match /institutions/{institutionId}/assignments/{assignmentId}/submissions/{studentId}/uploadGate/{gateId} {
+      allow read: if isSignedIn() && request.auth.uid == studentId;
+      allow create, update: if isSignedIn() && request.auth.uid == studentId && gateId == 'state'
+        && request.resource.data.keys().hasOnly(['pendingUploadId'])
+        && uploadGateChangeValid(institutionId, assignmentId, studentId,
+                                 resource == null ? null : resource.data.get('pendingUploadId', null),
+                                 request.resource.data.pendingUploadId);
+    }
+
+    // Taking the gate: the upload it names was made in this batch (createdAt is the server's time only on create, and
+    // a new upload is always pending). Freeing it: that upload is committed or gone.
+    function uploadGateChangeValid(institutionId, assignmentId, studentId, before, next) {
+      return (before == null && next is string
+              && getAfter(uploadDoc(institutionId, assignmentId, studentId, next)).data.createdAt == request.time)
+        || (before is string && next == null
+            && (getAfter(uploadDoc(institutionId, assignmentId, studentId, before)) == null
+                || getAfter(uploadDoc(institutionId, assignmentId, studentId, before)).data.status == 'committed'));
+    }
+
+    // The student's hourly gate (S39): at most 10 upload starts an hour across all their assignments. Each start
+    // counts one, with lastStartAt set to the server's time so the upload rule can see it was counted in its batch.
+    // The window starts again only once it is an hour old. A student can only use up their own starts, so this needs
+    // no rule calls beyond me().
+    match /institutions/{institutionId}/submissionUploadGates/{studentId} {
+      allow read: if isSignedIn() && request.auth.uid == studentId;
+      allow create: if request.auth.uid == studentId && myRole() == 'student' && inMyInstitution(institutionId)
+        && request.resource.data.keys().hasOnly(['windowStart', 'startsInWindow', 'lastStartAt'])
+        && request.resource.data.windowStart == request.time
+        && request.resource.data.startsInWindow == 1
+        && request.resource.data.lastStartAt == request.time;
+      allow update: if request.auth.uid == studentId && myRole() == 'student' && inMyInstitution(institutionId)
+        && request.resource.data.keys().hasOnly(['windowStart', 'startsInWindow', 'lastStartAt'])
+        && request.resource.data.lastStartAt == request.time
+        && ((request.resource.data.windowStart == resource.data.windowStart
+             && request.resource.data.startsInWindow == resource.data.startsInWindow + 1
+             && request.resource.data.startsInWindow <= 10)
+            || (resource.data.windowStart + duration.value(1, 'h') <= request.time
+                && request.resource.data.windowStart == request.time
+                && request.resource.data.startsInWindow == 1));
+    }
+
+    // The school's space counter for submission files (S31, S35). Every member of the school may read it; it changes
+    // only with an upload made or removed in the same batch (counterChangeValid), and is never deleted.
+    match /institutions/{institutionId}/usage/{counterId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId) && counterId == 'submissionFiles';
+      allow create: if isSignedIn() && counterId == 'submissionFiles' && counterChangeValid(0, institutionId);
+      allow update: if isSignedIn() && counterId == 'submissionFiles'
+        && counterChangeValid(resource.data.bytes, institutionId);
+    }
+
+    // The counter for every school together (S31, S35). Any signed-in user may read it; changes as above.
+    match /usage/{counterId} {
+      allow read: if isSignedIn() && counterId == 'submissionFiles';
+      allow create: if isSignedIn() && counterId == 'submissionFiles' && counterChangeValid(0, '[^/]+');
+      allow update: if isSignedIn() && counterId == 'submissionFiles' && counterChangeValid(resource.data.bytes, '[^/]+');
+    }
+
+    // The pause switch for large submissions (S6). Read by every signed-in user; written by a super_admin only. A
+    // missing document means not paused.
+    match /appConfig/{configId} {
+      allow read: if isSignedIn() && configId == 'submissionFiles';
+      allow write: if isSuperAdmin() && configId == 'submissionFiles'
+        && request.resource.data.keys().hasOnly(['largePaused', 'updatedAt'])
+        && request.resource.data.largePaused is bool
+        && request.resource.data.updatedAt == request.time;
     }
 
     // A rubric's stored file, up to 512,000 raw bytes as base64 (RUBRICS_UPLOAD_SPEC.md section 10).

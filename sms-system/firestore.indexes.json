@@ -621,6 +621,11 @@
       "indexes": []
     },
     {
+      "collectionGroup": "chunks",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
       "collectionGroup": "attempts",
       "fieldPath": "deleteAt",
       "indexes": [

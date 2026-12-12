@@ -51,10 +51,15 @@ export const INSTITUTION_TREE = {
     papers: {},
   },
   assignments: {
-    submissions: { attempts: {} },
+    // uploads, their chunks and the upload gate: submission files since v2.96.0 (SUBMISSION_FILES_SPEC.md 4.4).
+    submissions: { attempts: {}, uploads: { chunks: {} }, uploadGate: {} },
     submissionTombstones: {},
     rubric: {},
   },
+  submissionUploadGates: {},
+  // The school's space counter for submission files. The all-schools counter (top-level usage) keeps this school's
+  // bytes until it is rebuilt (SUBMISSION_FILES_SPEC.md section 8, PR E).
+  usage: {},
   rubrics: { file: {} },
   results: {},
   feedback_comments: {},

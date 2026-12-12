@@ -1,5 +1,20 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-12, PR C1 built, v2.96.0):** PR C is split into C1 (this) and C2 (owner, 2026-12-12; section 15).
+>
+> - **Upload:** one file up to 5 MB goes into Firestore chunks through the two-phase flow (section 5) in `src/lib/submissionUpload/`, with a progress bar, Cancel at any point before the commit (the reserve included), three tries per chunk, a 30-second limit on the reads before the reserve, and Retry. A download gives up after 2 minutes (`BLOB_DOWNLOAD_TIMEOUT_MS`), so offline the button comes back with an error. A cancelled or failed upload is removed in the background; the next upload waits for that removal. The previous upload is removed after the commit. The rules still accept the old inline write until old web tabs are gone; C2 removes it.
+> - **Gates, counters and the pause switch (S11, S31, S34, S35, S39):** every new submission reserves its bytes on both counters in the same batch as its upload record. Large work is refused at 75,000,000 bytes per school, 300,000,000 in total, or when `appConfig/submissionFiles.largePaused` is true. A missing `appConfig` document means not paused.
+> - **Reading:** teachers, senior teachers who may act, admins and linked parents download either shape; chunks are read on click only. The spectator reads no chunks (S26).
+> - **Changed from sections 4.2–4.4, to fit the rules' 1,000-expression limit per batch** (a 12-file reserve and commit failed with checks per list entry):
+>   - the submission and attempt keep three parallel lists, `fileNames`, `fileTypes` and `fileSizes`, instead of `files: [{…}]`; the rules check each list whole (`join()` and a regular expression, `hasOnly`, list equality);
+>   - the upload record keeps `fileSizes` only; chunk counts are worked out from the sizes, and the chunk rule checks each chunk's length against its file's size;
+>   - there is no stored `expiresAt`: the rules use `createdAt + 24 h`;
+>   - a chunk may be rewritten while its upload is pending, so a retry after a lost reply works;
+>   - the attempt is checked as a copy of its submission (`getAfter`), not field by field;
+>   - the hourly gate (S39) counts forward only and records `lastStartAt`; a reset needs an hour plus the margin.
+> - **Gap until C2:** deleting an assignment in the app removes its submissions and attempts but not their uploads and chunks, and leaves their bytes on both counters (seen in the e2e run, 2026-12-12; ISSUES_AND_GAPS item 92).
+- **Not in C1:** the deletion paths (section 8), the conversion (S32) and removing the inline write path are C2. `filesDeleteAt` is written as `termEndAt`; its change on grading is E.
+
 > **Status (2026-12-11, PR B2 built, v2.95.0):**
 >
 > - **Closing date (S23, S29, S37):** the form has an optional "Submissions close on" date, from the due day to the term's end, stored as `submissionsCloseOn`; blank means the S29 default, which the form names. A later date than the default shows the S37 warning.
@@ -88,6 +103,8 @@ While planning, five more gaps turned up. All five are fixed in this feature (S1
 | Device files     | `src/lib/noteFileStore.ts`                                                                                                     | Lesson-note and lesson-plan files kept in IndexedDB (50 MB, **not encrypted**), deleted at sign-out by `src/lib/sessionPurge.ts`, and wiped whole when a different account signs in (`setNoteFileOwner`).                                                                                                                                                      |
 | Offline key      | `src/lib/offline/sessionKey.ts`, `offlineCrypto.ts`                                                                            | One random key per person in `users/{uid}/deviceKeys/outbox`, kept for the tab. Today it is made and read at sign-in only for regular teachers, senior teachers and institution admins (`offline/offlineStart.ts`). It encrypts offline registers.                                                                                                             |
 | Server clock     | `src/lib/examClock.ts`                                                                                                         | Exams correct the device clock with the RTDB `.info/serverTimeOffset`, over the session-lock connection. Every role holds that connection when single-session is on (production); otherwise exams trust the device clock with a 60-second margin.                                                                                                              |
+
+_(2026-12-12: the table describes the code before PR C1. Since v2.96.0 the Submit row is `src/lib/submissionUpload/`; `src/lib/submissions.ts` is deleted.)_
 
 ## 2. Decisions
 
@@ -207,6 +224,8 @@ Every path is under `institutions/{institutionId}/assignments/{assignmentId}`, u
 | `termId`                                          | string              | A copy of the assignment's `termId`; the rules check that it matches. Used by the reminder's counts (S28, section 8.1).                                                                                                                                              |
 | `fileDataUrl`, `fileName`, `mimeType`, `fileSize` | —                   | **Legacy.** No longer written. The conversion (S32) removes them; until then they are read only.                                                                                                                                                                     |
 
+_(As built in C1, 2026-12-12: `files` is three parallel lists, `fileNames`, `fileTypes` and `fileSizes`, so the rules can check them whole; `compressedFrom` comes with D. See the status note at the top.)_
+
 ### 4.3 Attempt `submissions/{studentId}/attempts/{n}`
 
 The attempt keeps `attemptNumber`, `submittedAt`, `assignmentDueDate`, `deleteAt`, `files` (metadata) and `totalBytes`. It holds **no file data** (S3). `attemptNumber` is capped at 20, and a Return never raises the cap (S27).
@@ -236,6 +255,7 @@ institutions/{institutionId}/submissionUploadGates/{studentUid}   (S39, one per 
 - `uploadId` is a random Firestore id made in the browser.
 - A 5 MB file is 6 chunks. A 15 MB submission (15,728,640 bytes) is at least 18 chunks, and at most 29 when its 12 files each end in a part-filled chunk.
 - `superseded` marks the previous upload once a new one is committed, until its chunks are deleted (section 5).
+- _As built in C1 (2026-12-12):_ the upload record holds `status`, `fileSizes`, `totalBytes`, `large` and `createdAt`; there is no `files` list and no `expiresAt` (the rules use `createdAt + 24 h`). The hourly gate also holds `lastStartAt`, which the reserve batch sets to `request.time`.
 
 ### 4.5 Space counters and pause switch (new)
 
@@ -602,6 +622,8 @@ The Flutter app (students and parents, v1) may read `fileDataUrl`. When it takes
 - to show the closing date and the graded and returned states;
 - to submit with the two-phase flow (section 5), both gate documents (S34, S39) and the same rules.
 
+_(2026-12-12, C1: the files are in `fileNames`, `fileTypes` and `fileSizes`, chunks ordered by the two numbers in the id. The rules accept the app's inline submit only until C2; after C2 the mobile app can't submit until it implements the chunked flow. The hand-over notes must say so.)_
+
 Until then, new submissions show in the mobile app without their files. **Once the conversion (S32) runs, old submissions lose `fileDataUrl` too**, so the mobile app shows no submission files at all. The handoff docs must say this when PR C ships. _(2026-12-11: since PR A, a mobile submit must also set `submittedAt` from the server-time offset a few seconds early, and write each attempt in the same batch as its submission; the hand-over docs were updated.)_
 
 ## 15. Pull requests
@@ -614,15 +636,16 @@ Ask the owner for a version bump before each pull request.
 | A    | The limits module and `formatBytes` (section 13); rule checks on today's submission fields (`fileSize`, `fileName`, `mimeType`); the attempt cap; the 2-minute window for `submittedAt` with the server-clock offset (S30); the class and published checks (S38).                                                                                                             | patch          |
 | B1   | Terms and due dates: S13 (shared check and rules), S20 (picker, `min`/`max`), S21 (UTC-5 and the due time), the due-date display audit (7.5), S22 (backfill script), S24 and S25 (term-edit flow), `termEndAt`. _(Built 2026-12-11, v2.94.0; also stores the S29 default `submissionsCloseAt`.)_                                                                                | minor          |
 | B2   | _(Built 2026-12-11, v2.95.0.)_ Closing and resubmission (also: make B1's lenient date checks strict, see the status note): S23, S29 and S37 (closing date, `submissionsCloseAt` and the late-close warning), S14 (cutoff in the page and rules), S19 (blocked once graded, Return for resubmission with its result removal and rule change (S36) and its close-time limit (S40), the new `returned` status), S27 (attempt cap applies to Returns).                             | minor          |
-| C    | Chunked storage: upload records with `superseded`, chunks, the gate documents (S34, S39), counters for every submission (S31, S35), `appConfig`, the two-phase upload with progress, Cancel and retry, 5 MB for one file, reading both shapes, the roster without file data, the chunk index exemption, S11, the deletion paths (section 8), and the conversion script (S32). | minor          |
+| C1   | _(Built 2026-12-12, v2.96.0; PR C split by the owner.)_ Upload records with `superseded`, chunks, the gate documents (S34, S39), counters for every new submission (S31, S35), `appConfig` (read only), the two-phase upload with progress, Cancel and retry, 5 MB for one file, reading and downloading both shapes, the chunk index exemption, S11. The rules accept both shapes. | minor          |
+| C2   | The deletion paths (section 8: assignment delete, institution delete, the orphan prune), the conversion script (S32), and removing the inline write path from the rules once old web tabs are gone.                                                                                                                                                                         | patch or minor |
 | D    | Several files (S7), photo compression (S5), Take photo, student downloads, Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33).                                                                                                                                                                                              | minor          |
 | E    | Removal: `filesDeleteAt` (S9, S12, S18), clean-up when the page opens, Free space now with its index, the extended trim script, the rebuild and sweep scripts (with record deletion, S41), the admin and super_admin meters, the pause switch UI, and the ungraded-work reminder (S28, section 8.1) with its index.                                                           | minor          |
 | F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |
 
 **Deploy notes:**
 
-- **Rules:** A, B1, B2, C and E change `firestore.rules`. Deploy them **before** the new build goes live.
-- **Indexes:** C and E change `firestore.indexes.json`. Deploy them before the new build too.
+- **Rules:** A, B1, B2, C1, C2 and E change `firestore.rules`. Deploy them **before** the new build goes live.
+- **Indexes:** C1 and E change `firestore.indexes.json`. Deploy them before the new build too.
 - **Old builds:** each rules change must still accept what the previous build writes until that build is gone, or the deploy is done in two steps (as for exam paper review C1). In particular:
   - PR A's 2-minute window refuses a submission from an old build on a device whose clock is far out; _(2026-12-11 review: also one whose clock runs fast at all, by more than the write's network time, because the old build sends `Timestamp.now()` with no margin and the rules refuse a `submittedAt` after `request.time`. The rules went live on 2026-12-11 and PR A is merged soon after; the new build sets the time 5 s early from the server offset.)_
   - PR A's class and published checks refuse submissions that an old build would have let through; that is the intent;

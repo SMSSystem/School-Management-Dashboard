@@ -1,7 +1,8 @@
 import { StatusBadge } from "./StatusBadge";
 import type { Submission } from "@/lib/assignmentDetailLogic";
+import { SubmissionFiles } from "./SubmissionFiles";
 
-// A parent's view of their child's submission in this assignment's class, with a download link.
+// A parent's view of their child's submission in this assignment's class, with its files to download.
 export function ParentSubmissionSection({
   childId,
   childSubmission,
@@ -18,24 +19,10 @@ export function ParentSubmissionSection({
           </p>
         ) : childSubmission ? (
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex flex-col">
-                <span className="text-sm">{childSubmission.fileName}</span>
-                <span className="text-xs text-gray-400">
-                  {Math.round(childSubmission.fileSize / 1024)} KB
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <StatusBadge status={childSubmission.status} />
-                <a
-                  href={childSubmission.fileDataUrl}
-                  download={childSubmission.fileName}
-                  className="text-xs font-medium px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
-                >
-                  Download
-                </a>
-              </div>
+            <div className="flex justify-end">
+              <StatusBadge status={childSubmission.status} />
             </div>
+            <SubmissionFiles submission={childSubmission} canDownload />
             {childSubmission.status === "graded" && (
               <div className="text-sm rounded-md bg-gray-50 dark:bg-gray-900 p-3">
                 <p className="font-medium">

@@ -1,5 +1,6 @@
 // Pure, Firestore-free retention math for assignment submissions — split
-// out of submissions.ts (which otherwise pulls in ./firebase's app/App
+// out of the submit code (src/lib/submissions.ts until v2.96.0, now
+// src/lib/submissionUpload/, which pulls in ./firebase's app/App
 // Check/persistent-cache initialization, unsafe to import in a Node test
 // environment: `self` isn't defined there) so this can be unit-tested in
 // isolation, mirroring gradeEntryTracking.ts/reportBuilder.ts/
