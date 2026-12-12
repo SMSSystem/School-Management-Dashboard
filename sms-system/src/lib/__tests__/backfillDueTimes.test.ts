@@ -31,6 +31,12 @@ describe("backfill-assignment-due-times", () => {
     });
   });
 
+  it("moves the demo seed's old 04:59:00 UTC due moment the same way", () => {
+    const fromMidnight = planAssignment({ dueDate: "2026-12-01", dueMs: midnightUtc("2026-12-01"), termEndAtMs: null, closeAtMs: null, termEndDate: "2026-12-18" });
+    const fromSeed = planAssignment({ dueDate: "2026-12-01", dueMs: Date.parse("2026-12-01T04:59:00Z"), termEndAtMs: null, closeAtMs: null, termEndDate: "2026-12-18" });
+    expect(fromSeed).toEqual(fromMidnight);
+  });
+
   it("changes nothing the second time", () => {
     const first = planAssignment({ dueDate: "2026-12-01", dueMs: midnightUtc("2026-12-01"), termEndAtMs: null, closeAtMs: null, termEndDate: "2026-12-18" }).update!;
     const again = planAssignment({ dueDate: "2026-12-01", dueMs: first.dueDateTimestamp!, termEndAtMs: first.termEndAt!, closeAtMs: first.submissionsCloseAt!, termEndDate: "2026-12-18" });

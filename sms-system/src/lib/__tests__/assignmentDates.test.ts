@@ -3,6 +3,7 @@ import {
   ASSIGNMENTS_PER_BATCH,
   assignmentDateFields,
   daysUntilIso,
+  dueDateLimits,
   defaultCloseDate,
   dueChoiceProblem,
   dueDateProblem,
@@ -153,9 +154,20 @@ describe("termEditPlan (S24, S25)", () => {
   });
 
   it("lists work due before a later start, and keeps its date", () => {
-    const plan = termEditPlan(assignments, "2026-09-14", "2026-12-18");
+    const plan = termEditPlan(assignments, "2026-09-14", "2026-12-11", "2026-12-18");
     expect(plan.beforeStart.map((a) => a.id)).toEqual(["a"]);
     expect(plan.batches.flat().find((u) => u.id === "a")?.dueDate).toBe("2026-09-08");
+  });
+
+  it("writes nothing when only the start date moves and nothing falls past the end", () => {
+    const plan = termEditPlan(assignments, "2026-09-14", "2027-01-08", "2027-01-08");
+    expect(plan.beforeStart.map((a) => a.id)).toEqual(["a"]);
+    expect(plan.batches).toEqual([]);
+  });
+
+  it("writes only the moved assignments when the end date stays the same", () => {
+    const plan = termEditPlan(assignments, "2026-09-07", "2026-12-11", "2026-12-11");
+    expect(plan.batches.flat().map((u) => u.id)).toEqual(["c"]);
   });
 
   it("lists what the admin confirms", () => {
@@ -171,6 +183,20 @@ describe("termEditPlan (S24, S25)", () => {
     const many = Array.from({ length: 7 }, (_, i) => ({ id: `x${i}`, dueDate: "2026-10-01" }));
     const plan = termEditPlan(many, "2026-09-07", "2026-12-18");
     expect(plan.batches.map((b) => b.length)).toEqual([ASSIGNMENTS_PER_BATCH, ASSIGNMENTS_PER_BATCH, 1]);
+  });
+});
+
+describe("dueDateLimits (S20)", () => {
+  const term = { startDate: "2026-09-07", endDate: "2026-12-18" };
+  it("limits the picker to the term", () => {
+    expect(dueDateLimits(term)).toEqual({ min: "2026-09-07", max: "2026-12-18" });
+    expect(dueDateLimits(term, "2026-10-01")).toEqual({ min: "2026-09-07", max: "2026-12-18" });
+  });
+  it("sets no limits for a stored due date already outside the term, or an unknown term", () => {
+    expect(dueDateLimits(term, "2026-12-20")).toEqual({});
+    expect(dueDateLimits(term, "2026-09-01")).toEqual({});
+    expect(dueDateLimits(undefined)).toEqual({});
+    expect(dueDateLimits({ startDate: "", endDate: "2026-12-18" })).toEqual({});
   });
 });
 

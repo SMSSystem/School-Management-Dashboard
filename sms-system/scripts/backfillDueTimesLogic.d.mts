@@ -10,6 +10,7 @@ export type BackfillPlan = {
 export function isIsoDate(value: unknown): value is string;
 export function jamaicaEndOfDayMs(iso: string): number;
 export function defaultCloseDate(dueDate: string, termEndDate: string): string;
+export function isOldDueMoment(dueDate: string, dueMs: number | null): boolean;
 export function parseBackfillArgs(
   argv: string[],
 ):

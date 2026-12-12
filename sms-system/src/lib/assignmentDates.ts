@@ -99,6 +99,20 @@ export function dueDateProblem(
   return null;
 }
 
+/**
+ * The date picker's limits (S20): the term's first and last days. None when editing an assignment whose stored due
+ * date is already outside the term (saved before PR B1), because the browser would then refuse to save the form at
+ * all; a changed date is still checked on Save (dueChoiceProblem).
+ */
+export function dueDateLimits(
+  term: { startDate?: unknown; endDate?: unknown } | undefined,
+  storedDueDate?: unknown,
+): { min?: string; max?: string } {
+  if (!term || !isIsoDateString(term.startDate) || !isIsoDateString(term.endDate)) return {};
+  if (isIsoDateString(storedDueDate) && dueDateProblem(storedDueDate, term)) return {};
+  return { min: term.startDate, max: term.endDate };
+}
+
 /** Whole days from `today` to `dueDate` (negative once it has passed), both "YYYY-MM-DD". */
 export function daysUntilIso(dueDate: string, today: string): number {
   return Math.round((Date.parse(`${dueDate}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
@@ -157,32 +171,38 @@ export type TermEditPlan = {
   movedToEnd: TermAssignment[];
   /** Assignments due before the new start date: they keep their dates. */
   beforeStart: TermAssignment[];
-  /** Every assignment the save rewrites, in batches of ASSIGNMENTS_PER_BATCH. */
+  /** Every assignment the save rewrites, in batches of ASSIGNMENTS_PER_BATCH: all of them when the end date changes, else only the moved ones. */
   batches: TermAssignmentUpdate[][];
 };
 
 /**
  * The plan for a term whose dates change: an assignment due after the new end moves to the end date, keeping its due
- * time; every assignment with a valid due date gets the new term end and default closing time (S25, since a blank
- * closing date follows the term). An assignment due before the new start keeps its date and is only listed.
+ * time. When the end date changes (or `oldEndDate` is unknown), every assignment with a valid due date gets the new
+ * term end and default closing time (S25, since a blank closing date follows the term); otherwise only the moved ones
+ * are written, so a start-date change costs no writes. An assignment due before the new start keeps its date and is
+ * only listed.
  */
 export function termEditPlan(
   assignments: TermAssignment[],
   newStartDate: string,
   newEndDate: string,
+  oldEndDate?: string,
 ): TermEditPlan {
+  const endChanged = oldEndDate !== newEndDate;
   const movedToEnd: TermAssignment[] = [];
   const beforeStart: TermAssignment[] = [];
   const updates: TermAssignmentUpdate[] = [];
   for (const a of assignments) {
     if (!isIsoDateString(a.dueDate)) continue;
     let dueDate = a.dueDate;
-    if (dueDate > newEndDate) {
+    const moves = dueDate > newEndDate;
+    if (moves) {
       movedToEnd.push(a);
       dueDate = newEndDate;
     } else if (dueDate < newStartDate) {
       beforeStart.push(a);
     }
+    if (!moves && !endChanged) continue;
     const fields = assignmentDateFields(dueDate, a.dueTime, newEndDate);
     if (fields) updates.push({ id: a.id, dueDate, ...(isDueTime(a.dueTime) && { dueTime: a.dueTime }), fields });
   }

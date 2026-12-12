@@ -6,7 +6,8 @@
  * Why: before PR B1 the app saved the due moment as midnight UTC, which is 7 pm the evening before in Jamaica, so work
  * handed in on the due day was marked late. New and edited assignments already get the new values.
  *
- * Changes a due moment only when it is exactly 00:00:00 UTC on its due day; any other value is listed and left as it
+ * Changes a due moment only when it is one of the old values (00:00:00 UTC on its due day, or the demo seed's 04:59:00
+ * UTC); any other value is listed and left as it
  * is. An assignment whose term is missing, has no valid end date or ends before the due date gets no term fields and
  * is listed for the owner to fix by hand. "late" statuses already recorded on submissions stay as they are.
  *

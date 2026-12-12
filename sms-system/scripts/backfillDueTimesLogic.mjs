@@ -23,6 +23,14 @@ export function defaultCloseDate(dueDate, termEndDate) {
   return fromTerm < dueDate ? dueDate : fromTerm;
 }
 
+/**
+ * The due moments written before PR B1: midnight UTC on the due day (the assignment form), and 04:59:00 UTC on the due
+ * day (the demo seed, 11:59 pm the night before in Jamaica).
+ */
+export function isOldDueMoment(dueDate, dueMs) {
+  return dueMs === Date.parse(`${dueDate}T00:00:00Z`) || dueMs === Date.parse(`${dueDate}T04:59:00Z`);
+}
+
 /** The script's flags, as { opts }, { help: true } or { error }. Never exits, so it can be tested. */
 export function parseBackfillArgs(argv) {
   const opts = { keyPath: null, institution: null, live: false };
@@ -41,8 +49,8 @@ export function parseBackfillArgs(argv) {
 /**
  * What one assignment needs, from its stored values (times in ms, or null when absent):
  *  - `update`: the fields to write, in ms (dueDateTimestamp, termEndAt, submissionsCloseAt), or null when none;
- *  - `notes`: what the owner should look at: "due-not-midnight" (a due moment that isn't exactly 00:00 UTC on its due
- *    day, nor already the new one, so it is left as it is), "no-due-date", "no-term-end" (its term is missing or has no
+ *  - `notes`: what the owner should look at: "due-not-midnight" (a due moment that is none of the old values, nor
+ *    already the new one, so it is left as it is), "no-due-date", "no-term-end" (its term is missing or has no
  *    valid end date) and "due-after-term" (due after its term ends). The last two get no term fields.
  * Running it twice changes nothing the second time.
  */
@@ -52,7 +60,7 @@ export function planAssignment({ dueDate, dueTime, dueMs, termEndAtMs, closeAtMs
   if (!isIsoDate(dueDate)) return { update: null, notes: ["no-due-date"] };
   const target = dueTime ? Date.parse(`${dueDate}T${dueTime}:00-05:00`) : jamaicaEndOfDayMs(dueDate);
   let newDue = dueMs;
-  if (dueMs === Date.parse(`${dueDate}T00:00:00Z`)) newDue = target;
+  if (isOldDueMoment(dueDate, dueMs)) newDue = target;
   else if (dueMs !== target) notes.push("due-not-midnight");
   if (newDue !== dueMs) update.dueDateTimestamp = newDue;
 

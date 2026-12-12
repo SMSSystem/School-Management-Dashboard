@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { termEditNotice, validateTermDates } from "@/lib/assignmentDates";
 import { applyTermEdit, planTermEdit } from "@/lib/termEditSave";
+import { reportError } from "@/lib/reportError";
 import type { TermEditPlan } from "@/lib/assignmentDates";
 
 type Dates = { startDate: string; endDate: string };
@@ -39,7 +40,7 @@ export function useTermDateSave(institutionId: string | null | undefined) {
         const plan =
           pending?.key === key
             ? pending.plan
-            : await planTermEdit(institutionId, p.termId, p.next.startDate, p.next.endDate);
+            : await planTermEdit(institutionId, p.termId, p.next, p.original?.endDate);
         const lines = termEditNotice(plan, p.next.endDate);
         if (lines.length > 0 && pending?.key !== key) {
           setPending({ key, plan });
@@ -50,7 +51,8 @@ export function useTermDateSave(institutionId: string | null | undefined) {
       }
       reset();
       return true;
-    } catch {
+    } catch (err) {
+      reportError(err, { what: "term dates", quiet: true });
       setError("Could not save the term. Check your connection and try again.");
       return false;
     }

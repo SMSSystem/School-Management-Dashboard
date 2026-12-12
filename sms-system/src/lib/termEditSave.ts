@@ -16,14 +16,14 @@ async function loadTermAssignments(institutionId: string, termId: string): Promi
   });
 }
 
-/** What saving these term dates would do to the term's assignments. */
+/** What saving these term dates (`next`, replacing the saved end date `oldEndDate`) would do to the term's assignments. */
 export async function planTermEdit(
   institutionId: string,
   termId: string,
-  startDate: string,
-  endDate: string,
+  next: { startDate: string; endDate: string },
+  oldEndDate: string | undefined,
 ): Promise<TermEditPlan> {
-  return termEditPlan(await loadTermAssignments(institutionId, termId), startDate, endDate);
+  return termEditPlan(await loadTermAssignments(institutionId, termId), next.startDate, next.endDate, oldEndDate);
 }
 
 /** Writes the plan's assignment updates, a few per batch, then runs `saveTerm`. */

@@ -19,7 +19,7 @@ import {
   type AssignmentFormRecord,
 } from "@/lib/assignmentFormLogic";
 import { useAssignmentSubmit } from "@/hooks/useAssignmentSubmit";
-import { pickableTerms } from "@/lib/assignmentDates";
+import { dueDateLimits, pickableTerms } from "@/lib/assignmentDates";
 import { todayIso } from "@/lib/isoDate";
 import { AssignmentScopeFields } from "./assignment/AssignmentScopeFields";
 import { AssignmentTypeFields } from "./assignment/AssignmentTypeFields";
@@ -158,7 +158,7 @@ const AssignmentForm = ({
           isTeacherRole={isTeacherRole}
           lockedTeacherName={lockedTeacherName}
           values={{ termId: watchedTermId, subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") }}
-          dueLimits={{ min: selectedTerm?.startDate, max: selectedTerm?.endDate }}
+          dueLimits={dueDateLimits(selectedTerm, data?.dueDate)}
         />
         <AssignmentTypeFields
           register={register}
