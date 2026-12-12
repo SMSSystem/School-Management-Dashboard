@@ -1,5 +1,7 @@
 # Large Attachments (5 MiB) via Realtime Database — Spec
 
+> **Update 2026-12-12 (v2.96.0):** owner decision 4 (section 13) and the "Submissions" row of section 2 are replaced by `SUBMISSION_FILES_SPEC.md` PR C1: a student's submission may now be up to 5 MB, stored in Firestore chunks (`src/lib/submissionUpload/`), never in the Realtime Database. `src/lib/submissions.ts` is gone.
+
 > **Update 2026-12-11:** the file-size limits and the size formatter now live in `src/lib/fileLimits.ts` (`SUBMISSION_FILES_SPEC.md`, PR A). `MAX_SOURCE_FILE_BYTES` in `documentUpload.ts` is now `INLINE_FILE_BYTES`, the 5 MB limit is `LARGE_FILE_BYTES`, the photo limit is `PHOTO_SOURCE_BYTES`, and `formatFileSize` is `formatBytes`. Names below are as they were when this was written.
 
 > **Status (2026-11-28): shipped** in v2.23.0 (#74, 2026-10-09). Later: up to 12 files per lesson note and safer large-file deletes v2.41.0 (#93); Download all, monthly download limits and the read/write kill switches v2.42.0 (#94). The rules are explained in `docs/firebase/firebase-rules.md` (Realtime Database).

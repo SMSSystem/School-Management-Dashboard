@@ -1,5 +1,7 @@
 # Assignments Feature — Buildout Spec
 
+> **Update 2026-12-12 (PR C1, v2.96.0):** a student's submission may now be up to 5 MB. Its file is kept in Firestore chunks under an upload record, not in the submission, and its attempt keeps only the file's name, type and size; decision 13's 500 KB cap no longer applies to new submissions. The upload shows its progress and can be cancelled. Work handed in before v2.96.0 keeps its inline file. Details in `SUBMISSION_FILES_SPEC.md` (status note and sections 4 and 5).
+
 > **Update 2026-12-11 (PR B2, v2.95.0):** an assignment may have a teacher's closing date (`submissionsCloseOn`); without one it closes 3 days before its term ends, never before the due day. No student may submit after `submissionsCloseAt` (page and rules). Graded work can't be resubmitted; the teacher's **Return for resubmission** removes the grade and its `results` document and sets the new status `returned`. The assignment date rules are now strict. Details in `SUBMISSION_FILES_SPEC.md` sections 6 and 9.
 
 > **Update 2026-12-11 (PR B1):** an assignment is now due at 23:59:59 Jamaica time on its due day, or at an optional due time (`dueTime`, "HH:MM" in 15-minute steps), instead of midnight UTC. It also stores `termEndAt` (the end of its term) and `submissionsCloseAt` (the default closing time, not used until PR B2). The due date must lie inside the term, ended terms are hidden from the form, and editing a term's dates updates its assignments. See `SUBMISSION_FILES_SPEC.md` PR B1.

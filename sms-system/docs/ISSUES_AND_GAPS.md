@@ -764,7 +764,9 @@ Seven usability gaps found on the live site:
 
 **Files:** `src/lib/blobStore.ts`, `blobStoreLogic.ts`, `documentUpload.ts`, `lessonNoteFile.ts`, `assignmentFile.ts`, `downloadFile.ts`, `src/components/AssignmentAttachment.tsx`, `forms/LessonNoteForm.tsx`, `forms/AssignmentForm.tsx`, `database.rules.json`, `scripts/sweep-orphan-blobs.mjs`. Design: `docs/miscellaneous-specs/LARGE_ATTACHMENTS_RTDB_SPEC.md`.
 
-Teachers and institution admins can attach files up to 5 MB (500 KB for everyone else, and for student submissions). A file over 500 KB is stored in the Realtime Database and Firestore keeps only its key.
+Teachers and institution admins can attach files up to 5 MB (500 KB for everyone else). A file over 500 KB is stored in the Realtime Database and Firestore keeps only its key.
+
+_(2026-12-12, v2.96.0: student submissions are no longer limited to 500 KB. A submission file may be up to 5 MB and is stored in Firestore chunks, not here; its space is counted per school (75 MB) and in total (300 MB). See `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md`.)_
 
 **Limits:**
 
