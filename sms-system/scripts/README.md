@@ -38,7 +38,6 @@ These read and write only the repository's own files and git; the rules are in [
 | Script                                   | When                                                                                                                                      | Default |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | `rotate-spectator-default-passwords.mjs` | Right after deploy (or with `--created-before=<deploy time>`), for spectators who never signed in and still have the old public password. | dry run |
-| `backfill-assignment-due-times.mjs` | After the v2.94.0 rules and build are live: moves old assignment due moments to 23:59:59 Jamaica time and sets `termEndAt` and `submissionsCloseAt`; lists what it can't fix. Delete with `backfillDueTimesLogic.*` and its test once the `--live` run is done. | dry run |
 | `rename-institution.mjs`                 | Once, when an institution changes its name.                                                                                               | dry run |
 
 ## Bulk-seed institution (stress test) and its teardown
@@ -68,4 +67,4 @@ These read and write only the repository's own files and git; the rules are in [
 
 `adminCli.mjs` holds usage printing and the service-account key check that many scripts share. Each script keeps its own flag parsing, so its dry-run behaviour stays visible.
 
-`*Logic.mjs` files (with `.d.mts` typings) hold the pure decisions of a script so that vitest can test them from `src/lib/__tests__`; they do no I/O. `readSourcesLogic.mjs`, `bundleGraphLogic.mjs`, `cardBoundaryLogic.mjs`, `loadErrorScanLogic.mjs` and `maxLinesLogic.mjs` serve the source-scanning tests instead.
+`*Logic.mjs` files (with `.d.mts` typings) hold the pure decisions of a script so that vitest can test them from `src/lib/__tests__`; they do no I/O. `readSourcesLogic.mjs`, `bundleGraphLogic.mjs`, `cardBoundaryLogic.mjs`, `loadErrorScanLogic.mjs` and `maxLinesLogic.mjs` serve the source-scanning tests instead. `jamaicaDatesLogic.mjs` holds the assignment date rules that scripts share (today the demo seed); it repeats `src/lib/assignmentDates.ts`, and `jamaicaDatesLogic.test.ts` keeps the two in step.

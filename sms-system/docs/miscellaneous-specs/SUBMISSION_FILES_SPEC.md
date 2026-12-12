@@ -7,7 +7,7 @@
 > - **The assignment form:** it hides ended terms and keeps the due date inside the term (S20).
 > - **Stored with each assignment:** `termEndAt`, and the S29 default `submissionsCloseAt`, which has no UI or enforcement until B2.
 > - **Term edits:** they list the assignments the new dates affect and move or recompute them on confirm (S24, S25).
-> - **Backfill:** `scripts/backfill-assignment-due-times.mjs` covers S22.
+> - **Backfill:** `scripts/backfill-assignment-due-times.mjs` covered S22. It ran on 2026-12-11 (214 assignments updated) and was then deleted in v2.94.1; it can be restored from commit `b8f6d8b1`.
 > - **The rules are lenient until B2.** A write without the new fields is accepted. When the fields are present, they are checked.
 > - **Deviation from section 4.1:** the check that `termEndAt` equals the term's end (one `get`) runs only on create or when the term changes. A term edit writes its assignments before the term, so a check on every update would refuse them.
 > - **Deviation from section 9:** the term-edit confirmation is an inline notice under the form (`TermEditNotice`), and the Save button becomes **Confirm and save**, not a `DialogShell` dialog.
@@ -353,7 +353,7 @@ The submission time comes from the device clock corrected by the RTDB server-tim
    - It lists any whose due or closing date would fall outside, and asks for confirmation.
    - On confirm, the affected assignments get new `dueDateTimestamp`, `submissionsCloseAt` and `termEndAt` values as S24 and S25 set out, then the term is saved.
    - Each assignment update must pass the full assignment rule, which can call `get` (gradebook mode), and a batch allows 20 rule calls in all. So the updates go in small batches of a few assignments each, sized by the calls per write, not hundreds at once. The term is saved last, so a failure part-way leaves the old term and can be retried.
-7. **Backfill (S22):** `scripts/backfill-assignment-due-times.mjs`, a dry run unless `--live`.
+7. **Backfill (S22):** `scripts/backfill-assignment-due-times.mjs`, a dry run unless `--live`. Done: it ran on 2026-12-11, then was deleted in v2.94.1.
    - It changes only due dates at **exactly** midnight UTC. Any other value (seeded or imported) is listed for the owner instead.
    - It also sets `submissionsCloseAt` and `termEndAt` on every assignment.
    - It lists any assignment whose term is missing or has no valid end date, for the owner to fix by hand.
@@ -619,7 +619,7 @@ Ask the owner for a version bump before each pull request.
   - PR A's class and published checks refuse submissions that an old build would have let through; that is the intent;
   - PR C's rules must accept both submission shapes until the old build is gone;
   - after B2, an old build doesn't know the `returned` status and shows it as unknown until it updates.
-- **Backfill and conversion:** the B1 backfill (S22) runs after B1's rules and build are live, dry run first. The C conversion (S32) runs after C's rules and build are live, dry run first.
+- **Backfill and conversion:** the B1 backfill (S22) ran on 2026-12-11, after B1's rules and build were live (dry run first). The C conversion (S32) runs after C's rules and build are live, dry run first.
 - **sessionPurge:** D leaves the encrypted file cache out of the sign-out purge (S33). Today's `sessionPurge.test.ts` pins only storage, filters and the query cache, so D adds a test that the file cache survives sign-out while `sms_note_files` and `sms_offline` are still deleted.
 - Ask the owner before each deploy.
 
