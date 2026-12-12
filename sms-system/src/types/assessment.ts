@@ -141,8 +141,8 @@ export type AssignmentDocument = {
   dueDateTimestamp: Timestamp;
   // SUBMISSION_FILES_SPEC.md section 4.1 (PR B1). dueDateTimestamp is the due moment: dueTime ("HH:MM", a quarter
   // hour) in Jamaica, or 23:59:59 there when dueTime is absent. termEndAt is 23:59:59 in Jamaica on the term's end
-  // date, and submissionsCloseAt the default closing time (S29). Assignments saved before B1 may lack them until the
-  // backfill (scripts/backfill-assignment-due-times.mjs) runs.
+  // date, and submissionsCloseAt the default closing time (S29). Assignments saved before B1 got them from a one-time
+  // backfill on 2026-12-11; one saved since by an older build may still lack them until B2 makes the rules strict.
   dueTime?: string;
   termEndAt?: Timestamp;
   submissionsCloseAt?: Timestamp;
