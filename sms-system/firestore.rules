@@ -215,41 +215,69 @@ service cloud.firestore {
         || validTermDates(request.resource.data);
     }
 
-    // An assignment's date fields (SUBMISSION_FILES_SPEC.md PR B1, section 4.1). Lenient until B2: a write without
-    // them is accepted, for tabs still on an older build and for assignments the backfill hasn't reached. They are
-    // checked on create, and on an update that changes any of them or the term, so an update to other fields (a rubric
-    // freeze, a gradebook conversion) never trips over dates stored earlier.
+    // An assignment's date fields (SUBMISSION_FILES_SPEC.md section 4.1; PR B1, strict since PR B2). They are checked
+    // on create, and on an update that changes any of them or the term, so an update to other fields (a rubric freeze,
+    // a gradebook conversion) never trips over dates stored earlier. Every assignment had them by 2026-12-11 (backfill).
     function assignmentDatesChanged() {
       return resource == null
         || request.resource.data.diff(resource.data).affectedKeys()
-             .hasAny(['dueDateTimestamp', 'dueTime', 'termEndAt', 'submissionsCloseAt', 'termId']);
+             .hasAny(['dueDate', 'dueDateTimestamp', 'dueTime', 'submissionsCloseOn', 'termEndAt', 'submissionsCloseAt',
+                      'termId']);
     }
 
-    // 23:59:59 in Jamaica (UTC-5) on a "YYYY-MM-DD" date: 04:59:59 UTC the next day. No calls.
+    function isIsoDate(s) {
+      return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // 23:59:59 in Jamaica (UTC-5, no daylight saving) on a "YYYY-MM-DD" date: 04:59:59 UTC the next day. No calls.
     function jamaicaEndOfDay(iso) {
       return timestamp.date(int(iso[0:4]), int(iso[5:7]), int(iso[8:10]))
         + duration.value(1, 'd') + duration.value(17999, 's');
     }
 
-    // termEndAt must be the term's end. One call (get on the term), made only on create or when the term changes:
-    // a term edit rewrites its assignments before saving the term (section 7.6), so their new termEndAt can't be
-    // compared with the term until it is saved.
+    // "HH:MM" in Jamaica on a "YYYY-MM-DD" date: the UTC time is 5 hours later. No calls.
+    function jamaicaAt(iso, hhmm) {
+      return timestamp.date(int(iso[0:4]), int(iso[5:7]), int(iso[8:10]))
+        + duration.value(int(hhmm[0:2]) * 3600 + int(hhmm[3:5]) * 60 + 18000, 's');
+    }
+
+    // The due moment (S21): the due time on the due day, or the end of that day. No calls.
+    function expectedDueMoment(d) {
+      return 'dueTime' in d ? jamaicaAt(d.dueDate, d.dueTime) : jamaicaEndOfDay(d.dueDate);
+    }
+
+    // The closing moment: the end of the teacher's closing day (S23), or the S29 default, the later of the end of the
+    // due day and 3 days before the term's end. No calls.
+    function expectedCloseMoment(d) {
+      let fromTerm = d.termEndAt - duration.value(3, 'd');
+      let dueDayEnd = jamaicaEndOfDay(d.dueDate);
+      return 'submissionsCloseOn' in d
+        ? jamaicaEndOfDay(d.submissionsCloseOn)
+        : (fromTerm < dueDayEnd ? dueDayEnd : fromTerm);
+    }
+
+    // termEndAt must be the term's end. Up to one call (get on the term). An admin's update is trusted here: a term
+    // edit (admin only) rewrites its assignments before it saves the term (section 7.6), so their new termEndAt can't
+    // be compared with the term until it is saved (owner, 2026-12-11). A teacher's date change is always checked.
     function termEndMatchesTerm(institutionId, d) {
-      return (resource != null && resource.data.termId == d.termId)
+      return (resource != null && isAdminOrAbove())
         || jamaicaEndOfDay(get(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(d.termId)).data.endDate)
              == d.termEndAt;
     }
 
-    // Up to one call (termEndMatchesTerm).
+    // Strict (PR B2): the due and closing moments must match the dates they come from, the closing date must fall from
+    // the due moment to the term's end (S23), and termEndAt must be the term's. Up to one call (termEndMatchesTerm).
     function validAssignmentDates(institutionId, d) {
       return !assignmentDatesChanged() || (
-        (!('dueTime' in d) || (d.dueTime is string && d.dueTime.matches('^([01][0-9]|2[0-3]):(00|15|30|45)$')))
-        && (('termEndAt' in d) == ('submissionsCloseAt' in d))
-        && (!('termEndAt' in d)
-            || (d.termEndAt is timestamp && d.submissionsCloseAt is timestamp
-                && d.dueDateTimestamp <= d.submissionsCloseAt
-                && d.submissionsCloseAt <= d.termEndAt
-                && termEndMatchesTerm(institutionId, d))));
+        isIsoDate(d.dueDate)
+        && (!('dueTime' in d) || (d.dueTime is string && d.dueTime.matches('^([01][0-9]|2[0-3]):(00|15|30|45)$')))
+        && (!('submissionsCloseOn' in d) || isIsoDate(d.submissionsCloseOn))
+        && d.termEndAt is timestamp && d.submissionsCloseAt is timestamp
+        && d.dueDateTimestamp == expectedDueMoment(d)
+        && d.submissionsCloseAt == expectedCloseMoment(d)
+        && d.dueDateTimestamp <= d.submissionsCloseAt
+        && d.submissionsCloseAt <= d.termEndAt
+        && termEndMatchesTerm(institutionId, d));
     }
 
     function isValidAssignmentType(t) {
@@ -2556,6 +2584,40 @@ service cloud.firestore {
       return a.status == 'published' && inMyClasses(a.classId);
     }
 
+    // S14 (PR B2): no student write after the assignment's closing time. request.time, not submittedAt, so the
+    // 2-minute window (S30) can't stretch it. No new call: the assignment is the one studentMaySubmit reads.
+    function assignmentOpen(institutionId, assignmentId) {
+      return request.time <= assignmentData(institutionId, assignmentId).submissionsCloseAt;
+    }
+
+    // A teacher's update of a submission is a grade or a Return (PR B2, section 6). A grade sets status 'graded' and
+    // leaves the Return fields alone. A Return (S19) hands graded work back: status 'returned', no grade fields left,
+    // returnedBy the teacher and returnedAt the server's time, refused at the attempt cap (S27) and once the assignment
+    // has closed (S40). Up to one call (the assignment, already read by the rule that calls this).
+    function validGradeOrReturn(institutionId, assignmentId) {
+      let d = request.resource.data;
+      return (d.status == 'graded' && !d.diff(resource.data).affectedKeys().hasAny(['returnedAt', 'returnedBy']))
+        || (d.status == 'returned' && resource.data.status == 'graded'
+            && !d.keys().hasAny(['grade', 'maxGrade', 'feedback', 'gradedBy', 'gradedByName', 'gradedAt',
+                                 'rubricScores', 'rubricTotal', 'rubricMax'])
+            && d.returnedBy == request.auth.uid && d.returnedAt == request.time
+            && resource.data.currentAttemptNumber < 20
+            && assignmentOpen(institutionId, assignmentId));
+    }
+
+    // S36: a result may be deleted by the assignment's teacher, or a senior teacher who may act on it, only in the
+    // batch that returns that student's submission: before it, the submission is graded; after it, returned. Four
+    // calls: the assignment, me() (via the role checks), and get and getAfter on the submission.
+    function resultReturnedInThisBatch(institutionId) {
+      let assignmentId = resource.data.assignmentId;
+      let submission = /databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(resource.data.studentId);
+      return assignmentId is string
+        && (assignmentData(institutionId, assignmentId).teacherId == request.auth.uid
+            || seniorTeacherMayActOnAssignment(institutionId, assignmentId))
+        && get(submission).data.status == 'graded'
+        && getAfter(submission).data.status == 'returned';
+    }
+
     // ASSIGNMENTS_FEATURE_SPEC.md §5.3 (Implementation Order step 5) — one
     // "current state" document per student per assignment, deterministic ID
     // (studentId, matching the student_parents precedent).
@@ -2576,7 +2638,8 @@ service cloud.firestore {
       // a student can't claim 'submitted' for a genuinely late upload by
       // lying about the client-side comparison. PR A of SUBMISSION_FILES_SPEC.md adds the file fields, the time
       // window (S30), the class and published checks (S38), the path ids and the attempt count (first 1, then +1,
-      // at most 20).
+      // at most 20). PR B2 adds the closing time (S14) and, on update, the graded lock (S19): graded work can't be
+      // resubmitted until the teacher returns it.
       allow create: if myRole() == 'student' && request.auth.uid == studentId
         && request.resource.data.keys().hasOnly([
              'institutionId','assignmentId','studentId','studentName','classId',
@@ -2590,6 +2653,7 @@ service cloud.firestore {
         && validSubmissionFile(request.resource.data)
         && submittedAtNearNow(request.resource.data.submittedAt)
         && studentMaySubmit(institutionId, assignmentId)
+        && assignmentOpen(institutionId, assignmentId)
         && request.resource.data.classId == assignmentData(institutionId, assignmentId).classId
         && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt)
         && request.resource.data.status == expectedSubmissionStatus(institutionId, assignmentId, request.resource.data.submittedAt);
@@ -2600,22 +2664,25 @@ service cloud.firestore {
            ])
         && request.resource.data.currentAttemptNumber == resource.data.currentAttemptNumber + 1
         && request.resource.data.currentAttemptNumber <= 20
+        && resource.data.status != 'graded'
         && validSubmissionFile(request.resource.data)
         && submittedAtNearNow(request.resource.data.submittedAt)
         && studentMaySubmit(institutionId, assignmentId)
+        && assignmentOpen(institutionId, assignmentId)
         && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt)
         && request.resource.data.status == expectedSubmissionStatus(institutionId, assignmentId, request.resource.data.submittedAt);
 
-      // Teacher/admin: grade fields only, never the submitted file itself.
+      // Teacher/admin: grade fields only, never the submitted file itself; or a Return for resubmission (PR B2).
       allow update: if inMyInstitution(institutionId)
         && (isAdminOrAbove()
             || seniorTeacherMayActOnAssignment(institutionId, assignmentId)
             || assignmentData(institutionId, assignmentId).teacherId == request.auth.uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
              'grade','maxGrade','feedback','gradedBy','gradedByName','gradedAt','status',
-             'rubricScores','rubricTotal','rubricMax'
+             'rubricScores','rubricTotal','rubricMax','returnedAt','returnedBy'
            ])
-        && validRubricScores(request.resource.data);
+        && validRubricScores(request.resource.data)
+        && validGradeOrReturn(institutionId, assignmentId);
 
       // Admin only, when the assignment is deleted (src/lib/assignmentDelete.ts). No check that the assignment
       // still exists, so a delete that stopped part-way can be finished. Grades in results are never touched.
@@ -2645,6 +2712,7 @@ service cloud.firestore {
         && validSubmissionFile(request.resource.data)
         && submittedAtNearNow(request.resource.data.submittedAt)
         && studentMaySubmit(institutionId, assignmentId)
+        && assignmentOpen(institutionId, assignmentId)
         && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt);
       allow update: if false; // immutable log — the trim script
         // (scripts/trim-old-submission-attachments.mjs) runs as the Admin SDK, which
@@ -2814,8 +2882,10 @@ service cloud.firestore {
                    /databases/$(database)/documents/institutions/$(institutionId)/subjects/$(request.resource.data.subjectId)
                  ).data.teacherIds));
 
+      // A teacher may also delete an assignment's result in the batch that returns the work (S36, PR B2).
       allow delete: if (isAdminOrAbove() && inMyInstitution(institutionId))
-        || (isTeacher() && inMyInstitution(institutionId) && resource.data.source == 'gradebook');
+        || (isTeacher() && inMyInstitution(institutionId) && resource.data.source == 'gradebook')
+        || (isTeacher() && inMyInstitution(institutionId) && resultReturnedInThisBatch(institutionId));
     }
 
     match /institutions/{institutionId}/feedback_comments/{docId} {

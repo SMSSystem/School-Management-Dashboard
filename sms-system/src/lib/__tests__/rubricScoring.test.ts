@@ -208,11 +208,11 @@ describe("the wiring", () => {
     const rules = flat(rulesRaw);
     expect(rules).toContain(
       flat(
-        "'grade','maxGrade','feedback','gradedBy','gradedByName','gradedAt','status', 'rubricScores','rubricTotal','rubricMax'",
+        "'grade','maxGrade','feedback','gradedBy','gradedByName','gradedAt','status', 'rubricScores','rubricTotal','rubricMax','returnedAt','returnedBy'",
       ),
     );
     expect(rules).toContain(
-      flat("&& validRubricScores(request.resource.data);"),
+      flat("&& validRubricScores(request.resource.data) && validGradeOrReturn(institutionId, assignmentId);"),
     );
   });
 

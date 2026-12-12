@@ -44,6 +44,8 @@ const assignment = {
   departmentId: "dept1",
   dueDate: "2026-12-31",
   dueDateTimestamp: due,
+  // Open for another fortnight (S14, PR B2).
+  submissionsCloseAt: Timestamp.fromMillis(Date.now() + 14 * 24 * 3600_000),
   gradingMode: "standalone",
 };
 
