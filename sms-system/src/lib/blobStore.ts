@@ -28,6 +28,7 @@ import {
   checkBudget,
   institutionUsagePath,
   isPermissionDenied,
+  withTimeout,
   newBlobKey,
   policyFor,
   type Usage,
@@ -76,22 +77,6 @@ async function load(): Promise<{ mod: Rtdb; database: Database }> {
   // Loaded on demand so the (sizeable) database SDK stays out of the main bundle.
   const mod = await import('firebase/database');
   return { mod, database: mod.getDatabase(app, databaseUrl) };
-}
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), ms);
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
 }
 
 async function readUsage(mod: Rtdb, database: Database, institutionId: string): Promise<Usage> {

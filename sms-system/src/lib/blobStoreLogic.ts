@@ -28,6 +28,23 @@ export const BLOB_DOWNLOAD_TIMEOUT_MS = 120_000;
 // fails, so without a limit the upload dialog would stay on "Uploading" for good.
 export const BLOB_USAGE_READ_TIMEOUT_MS = 20_000;
 
+/** The promise, or a rejection with Error('timeout') once `ms` has passed. Also used by submission uploads. */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export const TOTAL_USAGE_PATH = 'usage/total/bytes';
 export const blobPath = (institutionId: string, key: string): string => `files/${institutionId}/${key}`;
 export const institutionUsagePath = (institutionId: string): string =>
