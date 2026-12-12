@@ -20,6 +20,13 @@ import {
   startEnv,
   stopEnv,
 } from "./helpers";
+import {
+  attemptFile,
+  chunkedFile,
+  commitUploadIn,
+  INLINE_FILE,
+  seedPendingUpload,
+} from "./chunkedSubmissionHelpers";
 
 // SUBMISSION_FILES_SPEC.md PR B2: no submission after the closing time (S14), graded work is locked (S19), and the
 // teacher's Return for resubmission: refused at attempt 20 (S27) or after closing (S40), and the only way a teacher
@@ -43,20 +50,14 @@ const assignment = {
   departmentId: "dept1",
   dueDate: "2026-12-31",
   dueDateTimestamp: due,
+  termId: "term1",
+  termEndAt: Timestamp.fromMillis(Date.now() + 60 * DAY),
   submissionsCloseAt: Timestamp.fromMillis(Date.now() + 14 * DAY),
   gradingMode: "standalone",
 };
 const closed = {
   ...assignment,
   submissionsCloseAt: Timestamp.fromMillis(Date.now() - 60_000),
-};
-
-const DATA_URL = "data:application/pdf;base64,JVBERi0xLjQK";
-const file = {
-  fileDataUrl: DATA_URL,
-  fileName: "essay.pdf",
-  mimeType: "application/pdf",
-  fileSize: 1234,
 };
 
 function timeFields(submittedAt: Timestamp) {
@@ -77,7 +78,7 @@ const graded = {
   status: "graded",
 };
 
-/** A submission already on `attempts`, with extra fields such as a grade. */
+/** A submission already on `attempts`, with extra fields such as a grade; its file inline, as before v2.96.0. */
 async function seedSubmission(
   uid: string,
   attempts: number,
@@ -92,7 +93,7 @@ async function seedSubmission(
     classId: CLASS_A,
     currentAttemptNumber: attempts,
     assignmentDueDate: assignment.dueDate,
-    ...file,
+    ...INLINE_FILE,
     ...timeFields(t),
     ...over,
   });
@@ -105,15 +106,22 @@ async function seedSubmission(
   });
 }
 
-/** The page's resubmission batch: the submission, attempt n and the tombstone. */
-function resubmit(uid: string, n: number) {
+/** The page's resubmission batch: the upload's commit, the submission in chunks, attempt n and the tombstone. */
+async function resubmit(uid: string, n: number) {
   const submittedAt = Timestamp.fromMillis(Date.now() - 5_000);
   const t = timeFields(submittedAt);
+  const uploadId = `u${n}`;
+  await seedPendingUpload(path, uid, uploadId);
   const db = as(uid);
   const batch = writeBatch(db);
+  commitUploadIn(batch, db, path, uid, uploadId);
   batch.update(doc(db, subPath(uid)), {
     currentAttemptNumber: n,
-    ...file,
+    ...chunkedFile(uploadId, assignment),
+    fileDataUrl: deleteField(),
+    fileName: deleteField(),
+    mimeType: deleteField(),
+    fileSize: deleteField(),
     ...t,
   });
   batch.set(doc(db, `${subPath(uid)}/attempts/${n}`), {
@@ -121,7 +129,7 @@ function resubmit(uid: string, n: number) {
     assignmentDueDate: assignment.dueDate,
     submittedAt,
     deleteAt: t.deleteAt,
-    ...file,
+    ...attemptFile,
   });
   batch.update(doc(db, `${path}/submissionTombstones/${uid}`), {
     lastSubmittedAt: submittedAt,
