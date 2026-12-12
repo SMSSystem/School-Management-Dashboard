@@ -73,7 +73,7 @@ export function StudentSubmissionSection({
                 disabled={uploadLoading}
               />
             </label>
-            {closeLabel && <p className="text-xs text-gray-600 dark:text-gray-300">Closes on {closeLabel} at 11:59 pm.</p>}
+            {closeLabel && <p className="text-xs text-gray-600 dark:text-gray-300">Closes on {closeLabel} at 11:59 pm Jamaica time.</p>}
           </>
         )}
         {uploadLoading && <p className="text-xs text-gray-400">Submitting…</p>}

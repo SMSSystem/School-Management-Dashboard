@@ -69,8 +69,12 @@ export function closingDayLabel(closeAtMs: number): string {
 }
 
 /** Has the assignment closed to submissions? Unknown closing times count as open; the rules decide then. */
-const isClosed = (closeAtMs: number | undefined, nowMs: number): boolean =>
-  closeAtMs !== undefined && nowMs > closeAtMs;
+function isClosed(
+  closeAtMs: number | undefined,
+  nowMs: number,
+): closeAtMs is number {
+  return closeAtMs !== undefined && nowMs > closeAtMs;
+}
 
 export const closedMessage = (closeAtMs: number): string =>
   `Submissions for this assignment closed on ${closingDayLabel(closeAtMs)}.`;
@@ -88,7 +92,7 @@ export function submitBlockedReason(p: {
   closeAtMs: number | undefined;
   nowMs: number;
 }): string | null {
-  if (p.closeAtMs !== undefined && isClosed(p.closeAtMs, p.nowMs)) return closedMessage(p.closeAtMs);
+  if (isClosed(p.closeAtMs, p.nowMs)) return closedMessage(p.closeAtMs);
   if (p.status === "graded") return GRADED_LOCK_MESSAGE;
   if (!hasAttemptsLeft(p.attempts)) return ATTEMPTS_USED_MESSAGE;
   return null;
@@ -108,6 +112,18 @@ export const GRADE_FIELDS = [
 ] as const;
 
 /**
+ * The results a Return deletes: only those this assignment wrote. In gradebook mode the result is found by its column,
+ * which another assignment may share, and then it may hold that assignment's grade (S36: "whose assignmentId is that
+ * assignment").
+ */
+export function resultsOfAssignment<T extends { assignmentId?: unknown }>(
+  results: T[],
+  assignmentId: string,
+): T[] {
+  return results.filter((r) => r.assignmentId === assignmentId);
+}
+
+/**
  * Why graded work can't be returned now, or null: a Return never raises the cap of attempts (S27), and none is offered
  * once the assignment has closed, since the student couldn't resubmit (S40). The rules refuse both.
  */
@@ -118,7 +134,7 @@ export function returnBlockedReason(p: {
 }): string | null {
   if (!hasAttemptsLeft(p.attempts))
     return `This student has used all ${SUBMISSION_MAX_ATTEMPTS} attempts, so the work can't be returned.`;
-  if (p.closeAtMs !== undefined && isClosed(p.closeAtMs, p.nowMs))
+  if (isClosed(p.closeAtMs, p.nowMs))
     return `Submissions closed on ${closingDayLabel(p.closeAtMs)}, so the student couldn't resubmit. Return isn't available.`;
   return null;
 }

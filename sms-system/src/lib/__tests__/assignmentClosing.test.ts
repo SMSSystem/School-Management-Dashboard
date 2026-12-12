@@ -14,6 +14,7 @@ import {
   GRADED_LOCK_MESSAGE,
   closedMessage,
   closingDayLabel,
+  resultsOfAssignment,
   returnBlockedReason,
   submitBlockedReason,
 } from "../submissionChecks";
@@ -208,6 +209,16 @@ describe("before a submission or a Return (S14, S19, S27, S40)", () => {
     ).toBe(
       "Submissions closed on December 15, 2026, so the student couldn't resubmit. Return isn't available.",
     );
+  });
+
+  it("deletes only this assignment's result when a gradebook column is shared (S36)", () => {
+    const results = [
+      { id: "r1", assignmentId: "a1" },
+      { id: "r2", assignmentId: "a2" },
+      { id: "r3" },
+    ];
+    expect(resultsOfAssignment(results, "a1").map((r) => r.id)).toEqual(["r1"]);
+    expect(resultsOfAssignment(results, "a3")).toEqual([]);
   });
 
   it("removes every grade field the rules refuse on a returned submission", () => {

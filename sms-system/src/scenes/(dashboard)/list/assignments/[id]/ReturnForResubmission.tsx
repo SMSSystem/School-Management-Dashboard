@@ -2,10 +2,11 @@ import { useState } from "react";
 import type { Submission } from "@/lib/assignmentDetailLogic";
 import { closingDayLabel, returnBlockedReason } from "@/lib/submissionChecks";
 import { DIALOG_SECONDARY_CLS } from "@/components/dialogStyles";
+import { useOffline } from "@/hooks/useOffline";
 
 // Return for resubmission, in the grade dialog for graded work (SUBMISSION_FILES_SPEC.md S19). It asks once more
 // before removing the grade. Off, with the reason beside it, at the attempt cap (S27) or once the assignment has closed
-// (S40).
+// (S40). Like Save Grade, it waits while offline: a Return queued offline could reach the server after closing.
 export function ReturnForResubmission({
   submission,
   closeAtMs,
@@ -20,6 +21,7 @@ export function ReturnForResubmission({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const offline = useOffline();
   const blocked = returnBlockedReason({
     attempts: submission.currentAttemptNumber,
     closeAtMs,
@@ -71,7 +73,7 @@ export function ReturnForResubmission({
               type="button"
               className={DIALOG_SECONDARY_CLS}
               onClick={confirm}
-              disabled={busy || disabled}
+              disabled={busy || disabled || offline}
             >
               {busy ? "Returning…" : "Confirm return"}
             </button>
@@ -90,10 +92,15 @@ export function ReturnForResubmission({
           type="button"
           className={`${DIALOG_SECONDARY_CLS} self-start`}
           onClick={() => setConfirming(true)}
-          disabled={disabled}
+          disabled={disabled || offline}
         >
           Return for resubmission
         </button>
+      )}
+      {offline && !blocked && (
+        <p className="text-xs text-amber-700 dark:text-amber-300">
+          Return needs a connection. Try again when you're back online.
+        </p>
       )}
       {error && (
         <p role="alert" className="text-xs text-red-500">
