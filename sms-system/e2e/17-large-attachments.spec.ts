@@ -34,6 +34,7 @@ import {
   seedBlob,
   type Counters,
 } from './large-files-support';
+import { deleteAssignmentWithUploads } from './assignments-workflow-support';
 
 // LARGE_ATTACHMENTS_RTDB_SPEC.md Phase 7: a real browser against the live QA
 // institution, with ground truth read from the Realtime Database through the
@@ -187,7 +188,7 @@ test.afterAll(async () => {
     }
   }
   for (const id of createdAssignmentIds) {
-    await db().collection('institutions').doc(iid).collection('assignments').doc(id).delete().catch(() => undefined);
+    await deleteAssignmentWithUploads(db().collection('institutions').doc(iid).collection('assignments').doc(id)).catch(() => undefined);
   }
   for (const key of seededKeys) await removeBlob(iid, key).catch(() => undefined);
   await removeBlobsExcept(iid, preExisting);
@@ -365,7 +366,7 @@ function assignmentRow(page: Page) {
   return { iso, row: page.locator('tr').filter({ has: page.getByRole('link', { name: SUBJECT_NAME, exact: true }) }).filter({ hasText: label }).first() };
 }
 
-test('assignment: a 1 MB teacher attachment is stored by key; the student downloads it and may not submit over 500KB', async ({ page, context }) => {
+test('assignment: a 1 MB teacher attachment is stored by key; the student downloads it and submits 1 MB in Firestore chunks', async ({ page, context }) => {
   test.setTimeout(480_000);
   await forceLiveData(context);
   await loginAs(page, 'teacher');
@@ -410,9 +411,17 @@ test('assignment: a 1 MB teacher attachment is stored by key; the student downlo
     expect(statSync((await download.path())!).size).toBe(MB);
   });
 
-  await test.step('a student submission over 500KB is still refused (submissions stay inline)', async () => {
-    await page.locator('input[type="file"]').setInputFiles({ name: 'work-600kb.pdf', mimeType: 'application/pdf', buffer: pdfBuffer(600 * 1024) });
-    await expect(page.getByText('File must be 500KB or smaller.')).toBeVisible();
+  await test.step('a 1 MB student submission goes to Firestore chunks, never the Realtime Database (SUBMISSION_FILES_SPEC.md PR C1)', async () => {
+    await expect(page.getByText('up to 5 MB.')).toBeVisible();
+    await page.locator('input[type="file"]').setInputFiles({ name: 'work-1mb.pdf', mimeType: 'application/pdf', buffer: pdfBuffer(MB) });
+    await expect(page.getByText('Your work was submitted.').last()).toBeVisible({ timeout: 120_000 });
+    const submissions = db().collection('institutions').doc(iid).collection('assignments').doc(createdAssignmentIds[0]).collection('submissions');
+    const sub = (await submissions.get()).docs[0];
+    expect(sub.data()).toMatchObject({ fileNames: ['work-1mb.pdf'], fileSizes: [MB], totalBytes: MB, large: true, filesRemoved: false });
+    expect(sub.data().fileDataUrl, 'the file must not be inline').toBeUndefined();
+    const upload = sub.ref.collection('uploads').doc(sub.data().uploadId);
+    expect((await upload.get()).data()).toMatchObject({ status: 'committed', fileSizes: [MB], totalBytes: MB });
+    expect((await upload.collection('chunks').get()).size, '1 MB is two chunks of up to 900 KiB').toBe(2);
     expect(await newKeys(), 'a student upload must never reach the Realtime Database').toHaveLength(1);
   });
 

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore, type DocumentReference } from 'firebase-admin/firestore';
 import { dismissTourIfPresent, login, reloadFresh } from './helpers';
 import { DEPARTMENT_NAME, TERM_NAME, qaEmail } from './qa-names';
 
@@ -434,6 +434,27 @@ async function assignmentInFirestore(title: string, dueDate: string): Promise<bo
 // yesterday, and one due tomorrow, made today), and the row lookup would then open it instead, or skip creating
 // today's. So this also deletes any other "QA " assignment in the same class due on the same day: a fixture of today's
 // run never shares both, because each spec uses its own day offsets.
+/**
+ * Deletes an assignment with everything under it, first taking its students' upload bytes off the space counters
+ * (SUBMISSION_FILES_SPEC.md 4.5), so a QA run leaves the production counters as it found them. The app's own delete
+ * learns this in PR C2.
+ */
+export async function deleteAssignmentWithUploads(ref: DocumentReference): Promise<void> {
+  let bytes = 0;
+  // listDocuments, not get: the app's delete (until PR C2) removes the submission documents but leaves their uploads,
+  // and get() skips a missing document even when it still has subcollections.
+  for (const submission of await ref.collection('submissions').listDocuments()) {
+    for (const upload of (await submission.collection('uploads').get()).docs) bytes += Number(upload.data().totalBytes ?? 0);
+  }
+  if (bytes > 0) {
+    const change = { bytes: FieldValue.increment(-bytes), lastUploadPath: 'e2e-cleanup', updatedAt: FieldValue.serverTimestamp() };
+    const institution = ref.parent.parent;
+    if (institution) await institution.collection('usage').doc('submissionFiles').set(change, { merge: true });
+    await ref.firestore.collection('usage').doc('submissionFiles').set(change, { merge: true });
+  }
+  await ref.firestore.recursiveDelete(ref);
+}
+
 async function deleteOlderCopies(title: string, keepDueDate: string, className: string): Promise<void> {
   if (!adminDb || !title.startsWith('QA ')) return;
   const institution = adminDb.collection('institutions').doc(await resolveInstitutionId());
@@ -453,7 +474,7 @@ async function deleteOlderCopies(title: string, keepDueDate: string, className: 
     }
     const results = await institution.collection('results').where('assignmentId', '==', copy.id).get();
     await Promise.all(results.docs.map((r) => r.ref.delete()));
-    await adminDb.recursiveDelete(copy.ref);
+    await deleteAssignmentWithUploads(copy.ref);
   }
 }
 
