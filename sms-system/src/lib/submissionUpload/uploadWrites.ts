@@ -331,6 +331,15 @@ async function commitAndTidy(
   }
 }
 
+/**
+ * Removes an unfinished upload after the student is told, behind any removal still running, so a second failure
+ * can't leave an earlier one unfinished. The next upload waits for the queue.
+ */
+function queueRemoval(r: UploadRef, meta: SubmissionFileMeta[]): void {
+  const sizes = meta.map((file) => file.size);
+  removalInFlight = removalInFlight.then(() => removeUpload(r, sizes, true));
+}
+
 /** An error from the reads or the reserve as the student sees it: a refusal in plain words, anything else retryable. */
 function startError(error: unknown): unknown {
   if (
@@ -353,6 +362,7 @@ async function start(
   files: ReadyFile[],
   meta: SubmissionFileMeta[],
 ): Promise<Prepared> {
+  let reserveSent = false;
   try {
     await abortable(
       withTimeout(removalInFlight, PREPARE_TIMEOUT_MS).catch(() => undefined),
@@ -363,10 +373,18 @@ async function start(
       p.signal,
     );
     await abortable(clearAbandonedUpload(base, prepared.gate), p.signal);
-    // Not cancellable once sent: a reserve that lands after Cancel is removed with the chunks (below).
-    await send((batch) => addReserve(batch, db, r, meta, prepared.step));
+    reserveSent = true;
+    // Cancel stops the wait, not the batch: a reserve that lands anyway is removed below, or by the next upload
+    // through the gate.
+    await send(
+      (batch) => addReserve(batch, db, r, meta, prepared.step),
+      p.signal,
+    );
     return prepared;
   } catch (error) {
+    // A refused reserve never lands; a cancelled or timed-out one may, so it is removed in the background.
+    if (reserveSent && errorCode(error) !== "permission-denied")
+      queueRemoval(r, meta);
     throw startError(error);
   }
 }
@@ -397,11 +415,7 @@ export async function submitAssignmentWork(
     await commitAndTidy(base, r, meta, p, prepared);
   } catch (error) {
     // The student is told at once; the removal runs on, and the next upload waits for it (offline it can take minutes).
-    removalInFlight = removeUpload(
-      r,
-      meta.map((file) => file.size),
-      true,
-    );
+    queueRemoval(r, meta);
     if (error instanceof UploadCancelledError) throw error;
     throw new DocumentValidationError(
       errorCode(error) === "permission-denied"

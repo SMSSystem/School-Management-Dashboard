@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import rules from "../../../firestore.rules?raw";
 import writesRaw from "../submissionUpload/uploadWrites.ts?raw";
+import downloadRaw from "../submissionUpload/submissionDownload.ts?raw";
 import {
   SCHOOL_SUBMISSION_BUDGET,
   SUBMISSION_CHUNK_BYTES,
@@ -209,11 +210,37 @@ describe("upload order (section 5)", () => {
       flat("removeUpload({ ...base, uploadId: previousUploadId }"),
     );
     const unfinished = writes.indexOf(
-      flat("removalInFlight = removeUpload(r, meta.map((file) => file.size), true);"),
+      flat(
+        "queueRemoval(r, meta);\n    if (error instanceof UploadCancelledError) throw error;",
+      ),
     );
     expect(commit).toBeGreaterThan(-1);
     expect(previous).toBeGreaterThan(commit);
     expect(unfinished).toBeGreaterThan(previous);
+  });
+
+  it("lets Cancel stop the wait for the reserve, and removes a reserve that may have landed", () => {
+    expect(writes).toContain(
+      flat(
+        "await send((batch) => addReserve(batch, db, r, meta, prepared.step), p.signal);",
+      ),
+    );
+    expect(writes).toContain(
+      flat(
+        'if (reserveSent && errorCode(error) !== "permission-denied") queueRemoval(r, meta);',
+      ),
+    );
+    expect(writes).toContain(
+      flat(
+        "removalInFlight = removalInFlight.then(() => removeUpload(r, sizes, true));",
+      ),
+    );
+  });
+
+  it("gives up a download after the download time limit", () => {
+    expect(downloadRaw).toMatch(
+      /withTimeout\(\s*Promise\.all\([\s\S]*?getDoc[\s\S]*?\),\s*BLOB_DOWNLOAD_TIMEOUT_MS,?\s*\)/,
+    );
   });
 
   it("checks Cancel between chunks", () => {

@@ -5,6 +5,7 @@
 
 import { Bytes, doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { BLOB_DOWNLOAD_TIMEOUT_MS, withTimeout } from "../blobStoreLogic";
 import { saveBlob, saveDataUrl } from "../downloadFile";
 import { sniffDocumentType } from "../documentUpload";
 import { chunkPath } from "./uploadBatches";
@@ -30,11 +31,17 @@ export async function downloadSubmissionFile(
   }
   if (!owner.uploadId) throw new Error(FILE_UNAVAILABLE_MESSAGE);
   const r = { ...owner, uploadId: owner.uploadId };
-  const snaps = await Promise.all(
-    fileChunkIds(file.index, file.size).map((id) =>
-      getDoc(doc(db, chunkPath(r, id))),
+  // Offline, get() waits for a connection and never fails, so the button would stay on "Downloading…" for good.
+  const snaps = await withTimeout(
+    Promise.all(
+      fileChunkIds(file.index, file.size).map((id) =>
+        getDoc(doc(db, chunkPath(r, id))),
+      ),
     ),
-  );
+    BLOB_DOWNLOAD_TIMEOUT_MS,
+  ).catch(() => {
+    throw new Error(FILE_UNAVAILABLE_MESSAGE);
+  });
   const parts = snaps.map((snap) => snap.data()?.data);
   if (!parts.every((part): part is Bytes => part instanceof Bytes))
     throw new Error(FILE_UNAVAILABLE_MESSAGE);
