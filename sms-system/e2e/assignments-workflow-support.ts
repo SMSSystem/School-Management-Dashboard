@@ -379,9 +379,12 @@ export async function ensureUserExists(
   await expect(page.getByText(`${opts.name} was created successfully.`)).toBeVisible({ timeout: 10_000 });
 }
 
+// The date `offsetDays` from today in Jamaica (UTC-5 all year, as the app's todayIso counts it). The UTC date
+// moved to "tomorrow" at 7 pm Jamaica time, so a run in the evening used dates a day later than one earlier that day.
+const JAMAICA_OFFSET_MS = 5 * 60 * 60 * 1000;
 function isoDate(offsetDays: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
+  const d = new Date(Date.now() - JAMAICA_OFFSET_MS);
+  d.setUTCDate(d.getUTCDate() + offsetDays);
   return d.toISOString().slice(0, 10);
 }
 
@@ -424,14 +427,27 @@ async function assignmentInFirestore(title: string, dueDate: string): Promise<bo
 // (17 by 2026-11-16). Before creating today's, delete the QA institution's older copies of this title, with their
 // results, submissions, attempts and tombstones. Only "QA " titles, and only in the QA institution. A copy whose
 // attachment lives in the Realtime Database is skipped with a warning: removing it here would orphan the blob.
-async function deleteOlderCopies(title: string, keepDueDate: string): Promise<void> {
+//
+// The list shows an assignment's subject, class and due date, not its title, so assignmentRow() finds a fixture by
+// those. Another fixture left from an earlier day can share today's class and due date (one due in 2 days, made
+// yesterday, and one due tomorrow, made today), and the row lookup would then open it instead, or skip creating
+// today's. So this also deletes any other "QA " assignment in the same class due on the same day: a fixture of today's
+// run never shares both, because each spec uses its own day offsets.
+async function deleteOlderCopies(title: string, keepDueDate: string, className: string): Promise<void> {
   if (!adminDb || !title.startsWith('QA ')) return;
   const institution = adminDb.collection('institutions').doc(await resolveInstitutionId());
-  const snap = await institution.collection('assignments').where('title', '==', title).get();
-  for (const copy of snap.docs) {
-    if (copy.data().dueDate === keepDueDate) continue;
+  const sameTitle = await institution.collection('assignments').where('title', '==', title).get();
+  const sameDay = await institution.collection('assignments').where('dueDate', '==', keepDueDate).get();
+  const stale = [
+    ...sameTitle.docs.filter((d) => d.data().dueDate !== keepDueDate),
+    ...sameDay.docs.filter((d) => {
+      const a = d.data();
+      return a.title !== title && typeof a.title === 'string' && a.title.startsWith('QA ') && a.className === className;
+    }),
+  ];
+  for (const copy of stale) {
     if (copy.data().attachmentBlobKey) {
-      console.warn(`Kept an older "${title}" (${copy.id}): its attachment is in the Realtime Database.`);
+      console.warn(`Kept an older "${copy.data().title}" (${copy.id}): its attachment is in the Realtime Database.`);
       continue;
     }
     const results = await institution.collection('results').where('assignmentId', '==', copy.id).get();
@@ -441,7 +457,7 @@ async function deleteOlderCopies(title: string, keepDueDate: string): Promise<vo
 }
 
 export async function createAssignmentAsTeacher(page: Page, opts: CreateAssignmentOpts) {
-  await deleteOlderCopies(opts.title, isoDate(opts.dueDateOffsetDays));
+  await deleteOlderCopies(opts.title, isoDate(opts.dueDateOffsetDays), opts.className);
   // Asked of Firestore by title before anything else: the list can lag, and a builder that trusted it created a second copy.
   if ((await assignmentInFirestore(opts.title, isoDate(opts.dueDateOffsetDays))) === true) {
     await page.goto('/dashboard/list/assignments');
@@ -455,7 +471,8 @@ export async function createAssignmentAsTeacher(page: Page, opts: CreateAssignme
   // checked with a real wait (not just isVisible()'s instant check) so the
   // idempotency check below isn't racing an empty first paint.
   await page.waitForTimeout(1500);
-  if (await assignmentRow(page, opts.className, opts.dueDateOffsetDays).isVisible().catch(() => false)) return;
+  // Without the Admin SDK there is no title check, so a row with this class and due date has to stand in for it.
+  if (!adminDb && (await assignmentRow(page, opts.className, opts.dueDateOffsetDays).isVisible().catch(() => false))) return;
   await page.getByRole('button', { name: 'Add new assignment' }).click();
   await expect(page.locator('input[name="title"]')).toBeVisible({ timeout: 10_000 });
 
