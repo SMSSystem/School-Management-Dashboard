@@ -27,6 +27,7 @@ _Nothing yet._
 **Fixed**
 
 - Work handed in on its due day is no longer marked late. Assignments were due at 7 pm the evening before, Jamaica time.
+- Older assignments whose due date falls outside their term can still be edited.
 
 **Deploy notes**
 

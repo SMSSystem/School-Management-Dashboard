@@ -503,6 +503,8 @@ Assignments are coursework tasks due by a specific date, visible to students and
 2. Click **+** to add a new assignment. Enter the subject, class, due date, and description.
 3. Click **Create**.
 
+> The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless an earlier **Due Time (Jamaica)** is picked. Once a term has ended, its assignments' due dates can't change.
+
 > Only admins can delete assignments. Teachers can create and edit their own.
 
 > **Deleting an assignment** also deletes every student's submission for it, with each attempt and file. The dialog says how many. Grades already given stay in Results, the gradebook and report cards.
@@ -987,7 +989,7 @@ On a phone each note is a card showing its subject, class, teacher, and whether 
 
 You can view the assignments for your class.
 
-1. Click **Assignments** (under **ASSESSMENT**) to see all assignments and their due dates. On a phone each assignment is a card with a coloured due-date label (red when overdue, amber when due within three days).
+1. Click **Assignments** (under **ASSESSMENT**) to see all assignments and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date. On a phone each assignment is a card with a coloured due-date label (red when overdue, amber when due within three days).
 2. Click **Exams** (under **ASSESSMENT**) to see the exams of your classes: the date, the time allowed, a status (_Scheduled_, _Open now_, _In progress_, _Submitted_, _Result released_, _Missed_ or _Closed_) and, once your teacher has released it, your score.
 
 These lists are read-only. Contact your teacher if details appear incorrect.
@@ -1088,7 +1090,7 @@ In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **Lesson Not
 You can view upcoming exams and assignments for your child's classes.
 
 1. Click **Exams** (under **ASSESSMENT**) to see the exams of your children's classes. Each row names the child, the date and time allowed, and a status (_Scheduled_, _Open_ or _Closed_). Once the teacher has released a child's score it appears in the **Result** column.
-2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates.
+2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date.
 
 These lists are read-only. A parent cannot sit the exam or see its questions.
 
