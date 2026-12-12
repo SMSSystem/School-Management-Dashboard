@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { assignmentFormSource as formRaw } from "./assignmentFormSource";
 import attachmentRaw from "../../components/AssignmentAttachment.tsx?raw";
 import { assignmentDetailSource as detailRaw } from "./assignmentDetailSource";
-import submissionsRaw from "../submissions.ts?raw";
+import submissionsRaw from "../submissionUpload/uploadWrites.ts?raw";
 import assignmentDeleteRaw from "../assignmentDelete.ts?raw";
 
 // Phase 5 of docs/miscellaneous-specs/LARGE_ATTACHMENTS_RTDB_SPEC.md: the
 // assignment form, the delete flow and the attachment on the assignment page use
-// the large-file store; student submissions do not. There is no component test
+// the large-file store; student submissions do not (they go to Firestore chunks, SUBMISSION_FILES_SPEC.md PR C1).
+// There is no component test
 // harness here, so this reads the sources as text and pins the order of
 // operations the design depends on. It cannot prove a real upload.
 
@@ -122,11 +123,11 @@ describe("the attachment on the assignment page", () => {
   });
 });
 
-describe("student submissions stay inline (decision: 500KB, no Realtime Database)", () => {
-  it("submissions.ts uses the default 500KB policy and never the blob store", () => {
-    expect(submissions).toContain("processDocumentUpload(file)");
+describe("student submissions never use the Realtime Database (SUBMISSION_FILES_SPEC.md S2)", () => {
+  it("uploadWrites.ts sends chunks to Firestore and never the blob store", () => {
+    expect(submissions).toContain("addChunk(batch, db, r, chunk.id, bytes)");
     expect(submissions).not.toMatch(
-      /large:|blobStore|putBlob|commitWithBlob|BlobKey/,
+      /from "\.\.\/blobStore"|putBlob|commitWithBlob|BlobKey|firebase\/database/,
     );
   });
 });

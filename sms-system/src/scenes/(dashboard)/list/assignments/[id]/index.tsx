@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
-import { submitAssignmentWork } from "@/lib/submissions";
 import { gradeSubmission } from "@/lib/grading";
 import { returnSubmission } from "@/lib/returnSubmission";
 import { convertAssignmentToGradebook } from "@/lib/gradebookConversion";
-import { DocumentValidationError } from "@/lib/documentUpload";
-import { submitErrorMessage } from "@/lib/submissionChecks";
 import AssignmentAttachment from "@/components/AssignmentAttachment";
 import {
   assignmentTypeLabel,
@@ -20,6 +17,7 @@ import type { RubricPicks } from "@/lib/rubricScoring";
 import { fetchConversionColumns } from "@/lib/assignmentDetailFetch";
 import { useAssignmentRecord } from "@/hooks/useAssignmentRecord";
 import { useAssignmentParticipants } from "@/hooks/useAssignmentParticipants";
+import { uploadTarget, useSubmissionUpload } from "@/hooks/useSubmissionUpload";
 import { AssignmentInfoCard } from "./AssignmentInfoCard";
 import { RubricSection } from "./RubricSection";
 import { RosterTable } from "./RosterTable";
@@ -63,8 +61,7 @@ const AssignmentDetailPage = () => {
     childSubmission,
   } = useAssignmentParticipants(id, assignment);
 
-  const [uploadLoading, setUploadLoading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const upload = useSubmissionUpload(uploadTarget(institutionId, assignment, user, displayName));
 
   const [gradingTarget, setGradingTarget] = useState<RosterStudent | null>(
     null,
@@ -90,49 +87,6 @@ const AssignmentDetailPage = () => {
   const [conversionColumnId, setConversionColumnId] = useState("");
   const [conversionLoading, setConversionLoading] = useState(false);
   const [conversionError, setConversionError] = useState<string | null>(null);
-
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (
-      !file ||
-      !assignment ||
-      !institutionId ||
-      institutionId === "*" ||
-      !user ||
-      !id
-    )
-      return;
-    if (!assignment.dueDateTimestamp) {
-      setUploadError(
-        "This assignment is missing setup data required for submission — contact your teacher.",
-      );
-      return;
-    }
-    setUploadError(null);
-    setUploadLoading(true);
-    try {
-      await submitAssignmentWork({
-        institutionId,
-        assignmentId: id,
-        studentId: user.uid,
-        studentName: displayName || user.uid,
-        classId: assignment.classId,
-        assignmentDueDate: assignment.dueDate,
-        dueDateTimestamp: assignment.dueDateTimestamp,
-        submissionsCloseAt: assignment.submissionsCloseAt,
-        file,
-      });
-    } catch (err) {
-      setUploadError(
-        err instanceof DocumentValidationError
-          ? err.message
-          : submitErrorMessage(err),
-      );
-    } finally {
-      setUploadLoading(false);
-    }
-  };
 
   const openGradingModal = (student: RosterStudent) => {
     const submission = submissionsByStudent[student.uid];
@@ -329,9 +283,7 @@ const AssignmentDetailPage = () => {
         <StudentSubmissionSection
           mySubmission={mySubmission}
           closeAtMs={assignment.submissionsCloseAt?.toMillis()}
-          handleUpload={handleUpload}
-          uploadLoading={uploadLoading}
-          uploadError={uploadError}
+          upload={upload}
         />
       ) : role === "parent" ? (
         <ParentSubmissionSection

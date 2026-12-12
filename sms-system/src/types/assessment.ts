@@ -186,10 +186,24 @@ export type SubmissionDocument = {
   classId: string;
 
   currentAttemptNumber: number;
-  fileDataUrl: string;
-  fileName: string;
-  mimeType: string;
-  fileSize: number;
+  // The files, in Firestore chunks since PR C1 (SUBMISSION_FILES_SPEC.md section 4.2): uploadId names the upload
+  // record under this submission (uploads/{uploadId}/chunks/{fileIndex}_{chunkIndex}), and three lists hold each
+  // file's name, type and size in order. termId, filesDeleteAt (when the files go, S9) and filesRemoved come with them.
+  // Read both shapes through submissionFileList() (src/lib/submissionUpload/uploadPlan.ts).
+  uploadId?: string;
+  fileNames?: string[];
+  fileTypes?: string[];
+  fileSizes?: number[];
+  totalBytes?: number;
+  large?: boolean;
+  termId?: string;
+  filesDeleteAt?: Timestamp;
+  filesRemoved?: boolean;
+  // Legacy: one file inline, as builds before v2.96.0 wrote it. Read only; PR C2 converts it to chunks.
+  fileDataUrl?: string;
+  fileName?: string;
+  mimeType?: string;
+  fileSize?: number;
   submittedAt: Timestamp;
   // "returned": the teacher handed graded work back for resubmission (SUBMISSION_FILES_SPEC.md S19, section 6); the
   // grade fields are removed and the student may resubmit until the assignment closes.
@@ -224,17 +238,21 @@ export type SubmissionDocument = {
 };
 
 // institutions/{institutionId}/assignments/{assignmentId}/submissions/{studentId}/attempts/{attemptNumber}
-// — full file kept per attempt (§3 decision 12), not just the current one.
-// The current attempt's file is also duplicated onto the parent
-// SubmissionDocument above, so "download the current submission" stays a
-// single-document read instead of a query for the highest attemptNumber.
+// Since PR C1 an attempt keeps its files' names, types and sizes only, a copy of the submission's lists
+// (SUBMISSION_FILES_SPEC.md S3, section 4.3); only the current submission's upload keeps the files. Attempts written
+// before v2.96.0 hold the file inline.
 /** @expected-unused -- records this Firestore document's shape */
 export type SubmissionAttemptDocument = {
   attemptNumber: number;
-  fileDataUrl: string; // cleared by the future 4-month trim script (§9.2, Implementation Order step 7)
-  fileName: string;
-  mimeType: string;
-  fileSize: number;
+  fileNames?: string[];
+  fileTypes?: string[];
+  fileSizes?: number[];
+  totalBytes?: number;
+  // Legacy, inline; cleared by the trim script (§9.2).
+  fileDataUrl?: string;
+  fileName?: string;
+  mimeType?: string;
+  fileSize?: number;
   submittedAt: Timestamp;
 
   assignmentDueDate: string;

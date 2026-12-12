@@ -11,6 +11,7 @@ import { rubricFill, scoreState, type RubricPicks } from "@/lib/rubricScoring";
 import type { RubricCriterion } from "@/types/assessment";
 import { RubricScorePicker } from "./RubricScorePicker";
 import { ReturnForResubmission } from "./ReturnForResubmission";
+import { SubmissionFiles } from "./SubmissionFiles";
 
 // What the rubric's picks put in Score and Max Score: in gradebook mode the total scaled to the column, whose max stays.
 function fillFor(
@@ -95,22 +96,6 @@ function ScoreFields({
         </p>
       )}
     </>
-  );
-}
-
-// The submitted file and its download link.
-function SubmissionFile({ submission }: { submission: Submission }) {
-  return (
-    <div className="flex items-center justify-between gap-4 text-sm">
-      <span>{submission.fileName}</span>
-      <a
-        href={submission.fileDataUrl}
-        download={submission.fileName}
-        className="text-xs font-medium px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700"
-      >
-        Download
-      </a>
-    </div>
   );
 }
 
@@ -242,7 +227,7 @@ export function GradeDialog(props: GradeDialogProps) {
       busy={props.gradingLoading}
     >
 
-        {submission && <SubmissionFile submission={submission} />}
+        {submission && <SubmissionFiles submission={submission} canDownload />}
 
         <RubricAndScore {...props} />
 

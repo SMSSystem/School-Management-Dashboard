@@ -24,8 +24,23 @@ export const SIGNATURE_MAX_BYTES = 1 * MIB;
 
 /** A student may submit one piece of work at most this many times; mirrors firestore.rules (submissions). */
 export const SUBMISSION_MAX_ATTEMPTS = 20;
-/** The longest file name a submission stores; mirrors firestore.rules' validSubmissionFile(). */
+/** The longest file name a submission stores; mirrors firestore.rules' validSubmissionFile() and validFileEntry(). */
 export const SUBMISSION_NAME_MAX = 200;
+
+// Submission files in Firestore chunks (SUBMISSION_FILES_SPEC.md sections 2.1, 2.3 and 4, PR C1). Each mirrors
+// firestore.rules (validFileEntry, validFileList, validChunk, countersChangedFor).
+/** One file a student hands in (S1). */
+export const SUBMISSION_FILE_BYTES = 5 * MIB;
+/** A submission's files together (S7), at most RECORD_FILES_MAX of them. */
+export const SUBMISSION_TOTAL_BYTES = RECORD_TOTAL_BYTES;
+/** The raw bytes in one chunk document (S10): 900 KiB, under Firestore's 1 MiB document limit. */
+export const SUBMISSION_CHUNK_BYTES = 900 * KIB;
+/** Over this many bytes in all, a submission is "large" and refused once the space budget is reached (S11). */
+export const SUBMISSION_SMALL_BYTES = 512_000;
+/** The space budget for submission files, in decimal bytes like the RTDB budgets (S8): per school... */
+export const SCHOOL_SUBMISSION_BUDGET = 75_000_000;
+/** ...and for every school together. */
+export const TOTAL_SUBMISSION_BUDGET = 300_000_000;
 
 /** A file size for display: "812 B", "340 KB", "4.8 MB". Empty for a size that is not a number. */
 export function formatBytes(bytes: number): string {
