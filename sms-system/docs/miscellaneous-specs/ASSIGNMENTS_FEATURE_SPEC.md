@@ -164,7 +164,7 @@ export type SubmissionDocument = {
   mimeType: string;
   fileSize: number;
   submittedAt: Timestamp;
-  status: "submitted" | "late" | "graded";
+  status: "submitted" | "late" | "graded" | "returned"; // "returned" since PR B2 (SUBMISSION_FILES_SPEC.md S19)
 
   // Grading (written only by the grading role, never the student — see §6).
   grade?: number;
@@ -178,6 +178,10 @@ export type SubmissionDocument = {
   rubricScores?: RubricScore[];
   rubricTotal?: number;
   rubricMax?: number;
+
+  // Return for resubmission (PR B2): set when the teacher hands graded work back; the grade fields above are removed.
+  returnedAt?: Timestamp;
+  returnedBy?: string;
 
   // Retention (§9) — denormalized from the parent assignment's dueDate at
   // write time, same pattern as departmentId/teacherRole elsewhere in this
