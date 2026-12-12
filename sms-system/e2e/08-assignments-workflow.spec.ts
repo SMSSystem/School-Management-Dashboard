@@ -32,6 +32,7 @@ import {
   assignmentRow,
   ensurePastChangePassword,
   openAssignment,
+  loginAsAssignmentsStudent,
 } from './assignments-workflow-support';
 
 // ASSIGNMENTS_FEATURE_SPEC.md §12 QA pass, driven end-to-end against the
@@ -215,13 +216,7 @@ test('regular_teacher: draft assignment is invisible to the student; publishing 
   });
 
   await test.step('student: sees neither the draft (own class) nor the Class B assignment (different class)', async () => {
-    await login(page, {
-      institutionLabel: INSTITUTION_NAME!,
-      email: process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!,
-      password: process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!,
-    });
-    await ensurePastChangePassword(page, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
-    await dismissTourIfPresent(page);
+    await loginAsAssignmentsStudent(page);
     // Client-side navigation (sidebar link), not page.goto() — reproduced
     // empirically while building this spec: a hard reload immediately after
     // this account's very first mustChangePassword-clearing submit can
@@ -376,7 +371,7 @@ test('senior_teacher visibility: own + same-department regular_teacher, but not 
 // then a resubmission bumps the attempt count.
 const TEST_PDF_PATH = 'e2e/.fixtures/qa-submission.pdf';
 
-test('submission + standalone grading: student submits, regular_teacher grades, student and parent both see it, resubmission increments the attempt', async ({
+test('submission + standalone grading: student submits, regular_teacher grades, student and parent both see it, graded work stays locked until the teacher returns it, then a resubmission increments the attempt', async ({
   page,
   context,
 }) => {
@@ -387,13 +382,7 @@ test('submission + standalone grading: student submits, regular_teacher grades, 
   await forceLiveData(context);
 
   await test.step('student submits work', async () => {
-    await login(page, {
-      institutionLabel: INSTITUTION_NAME!,
-      email: process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!,
-      password: process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!,
-    });
-    await ensurePastChangePassword(page, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
-    await dismissTourIfPresent(page);
+    await loginAsAssignmentsStudent(page);
     await openAssignment(page, CLASS_A_NAME, GOLDEN_DUE_OFFSET);
     await expect(page.getByRole('heading', { name: 'QA Golden Path Assignment' })).toBeVisible({ timeout: 10_000 });
 
@@ -446,13 +435,7 @@ test('submission + standalone grading: student submits, regular_teacher grades, 
   });
 
   await test.step('student sees the grade and feedback', async () => {
-    await login(page, {
-      institutionLabel: INSTITUTION_NAME!,
-      email: process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!,
-      password: process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!,
-    });
-    await ensurePastChangePassword(page, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
-    await dismissTourIfPresent(page);
+    await loginAsAssignmentsStudent(page);
     await openAssignment(page, CLASS_A_NAME, GOLDEN_DUE_OFFSET);
     if (!(await page.getByText('Grade: 8 / 10').isVisible({ timeout: 5_000 }).catch(() => false))) {
       await page.reload();
@@ -481,27 +464,77 @@ test('submission + standalone grading: student submits, regular_teacher grades, 
     await logout(page);
   });
 
-  await test.step('student resubmits — attempt count increments, status reverts from Graded', async () => {
-    await login(page, {
-      institutionLabel: INSTITUTION_NAME!,
-      email: process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!,
-      password: process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!,
-    });
-    await ensurePastChangePassword(page, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
+  // PR B2 (SUBMISSION_FILES_SPEC.md S19): graded work is locked until the teacher returns it. The grade step above
+  // runs on every run, so these steps do too: lock, Return, then a resubmission one attempt higher.
+  await test.step('student cannot resubmit graded work (S19)', async () => {
+    await loginAsAssignmentsStudent(page);
+    await openAssignment(page, CLASS_A_NAME, GOLDEN_DUE_OFFSET);
+    await expect(page.getByText(/This work has been graded, so it can't be resubmitted/)).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    await logout(page);
+  });
+
+  await test.step('regular_teacher returns the work for resubmission, which removes the grade (S19, S36)', async () => {
+    await login(page, { institutionLabel: INSTITUTION_NAME!, email: TEACHER_EMAIL!, password: TEACHER_PASSWORD! });
     await dismissTourIfPresent(page);
     await openAssignment(page, CLASS_A_NAME, GOLDEN_DUE_OFFSET);
-    // Wait for the real attempt count to render (auto-waiting expect, not a
-    // one-shot isVisible() — see the earlier fixed race in this same spec)
-    // before deciding whether a resubmission is still needed, and read
-    // whatever the actual current number is rather than assuming 1.
+    await page.getByRole('button', { name: 'Re-grade', exact: true }).click({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /^Grade —/ })).toBeVisible({ timeout: 10_000 });
+    await page.getByRole('button', { name: 'Return for resubmission', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm return', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /^Grade —/ })).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByText('Returned', { exact: true })).toBeVisible({ timeout: 10_000 });
+    const assignmentId = page.url().split('/').pop()!;
+    await expect.poll(() => getResultForAssignment(assignmentId), { timeout: 15_000 }).toBeNull();
+    await logout(page);
+  });
+
+  await test.step('student resubmits returned work — the attempt count goes up by one', async () => {
+    await loginAsAssignmentsStudent(page);
+    await openAssignment(page, CLASS_A_NAME, GOLDEN_DUE_OFFSET);
+    await expect(page.getByText(/Your teacher returned this work\. You can resubmit until/)).toBeVisible({ timeout: 10_000 });
+    // Read the real attempt count once it renders (auto-waiting, not a one-shot isVisible(): see the earlier race).
     const attemptText = page.getByText(/^Attempt \d+ ·/);
     await expect(attemptText).toBeVisible({ timeout: 10_000 });
     const currentAttempt = Number((await attemptText.textContent())?.match(/Attempt (\d+)/)?.[1] ?? '1');
-    if (currentAttempt >= 2) {
-      return; // already resubmitted by a previous run — idempotent no-op
-    }
     await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
-    await expect(page.getByText('Attempt 2', { exact: false })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(`Attempt ${currentAttempt + 1}`, { exact: false })).toBeVisible({ timeout: 15_000 });
+    await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
+  });
+});
+
+// PR B2 (S14, S23): a teacher's closing date already past. The student sees why and gets no file picker; the rules
+// refuse such a write anyway (rules-tests/closingAndReturn.rules.test.ts).
+const CLOSED_DUE_OFFSET = -6;
+const CLOSED_CLOSE_OFFSET = -5;
+
+test('closed assignment: after its closing date the student sees why and cannot submit', async ({ page, context }) => {
+  test.skip(!INSTITUTION_NAME || !TEACHER_EMAIL, 'QA_TEACHER_* missing from .env.qa');
+  await forceLiveData(context);
+
+  await test.step('regular_teacher creates a published assignment that closed yesterday', async () => {
+    await login(page, { institutionLabel: INSTITUTION_NAME!, email: TEACHER_EMAIL!, password: TEACHER_PASSWORD! });
+    await dismissTourIfPresent(page);
+    await createAssignmentAsTeacher(page, {
+      title: 'QA Closed Assignment',
+      className: CLASS_A_NAME,
+      dueDateOffsetDays: CLOSED_DUE_OFFSET,
+      closeOnOffsetDays: CLOSED_CLOSE_OFFSET,
+      type: 'Homework',
+      status: 'Published',
+      gradingMode: 'standalone',
+    });
+    await expect(assignmentRow(page, CLASS_A_NAME, CLOSED_DUE_OFFSET)).toBeVisible({ timeout: 10_000 });
+    await logout(page);
+  });
+
+  await test.step('student sees "Submissions for this assignment closed on …" and no file picker', async () => {
+    await loginAsAssignmentsStudent(page);
+    await openAssignment(page, CLASS_A_NAME, CLOSED_DUE_OFFSET);
+    await expect(page.getByRole('heading', { name: 'QA Closed Assignment' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/^Submissions for this assignment closed on /)).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    await logout(page);
   });
 });
 
@@ -536,13 +569,7 @@ test('late submission: a submission made after an assignment\'s due date is corr
   });
 
   await test.step('student submits after the due date — status is Late, not Submitted', async () => {
-    await login(page, {
-      institutionLabel: INSTITUTION_NAME!,
-      email: process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!,
-      password: process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!,
-    });
-    await ensurePastChangePassword(page, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
-    await dismissTourIfPresent(page);
+    await loginAsAssignmentsStudent(page);
     await openAssignment(page, CLASS_A_NAME, LATE_DUE_OFFSET);
     await expect(page.getByRole('heading', { name: 'QA Late Submission Assignment' })).toBeVisible({ timeout: 10_000 });
 
@@ -594,13 +621,7 @@ test('gradebook-mode grading: max score is locked to the linked column, and the 
   });
 
   await test.step('student submits', async () => {
-    await login(page, {
-      institutionLabel: INSTITUTION_NAME!,
-      email: process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!,
-      password: process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!,
-    });
-    await ensurePastChangePassword(page, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
-    await dismissTourIfPresent(page);
+    await loginAsAssignmentsStudent(page);
     await openAssignment(page, CLASS_A_NAME, GRADEBOOK_MODE_DUE_OFFSET);
     await expect(page.getByRole('heading', { name: 'QA Gradebook Mode Assignment' })).toBeVisible({ timeout: 10_000 });
     if (!(await submissionExists(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!))) {
@@ -683,13 +704,7 @@ test('gradebook conversion: a standalone-graded assignment is retroactively resc
     await expect(assignmentRow(page, CLASS_A_NAME, CONVERT_DUE_OFFSET)).toBeVisible({ timeout: 10_000 });
     await logout(page);
 
-    await login(page, {
-      institutionLabel: INSTITUTION_NAME!,
-      email: process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!,
-      password: process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!,
-    });
-    await ensurePastChangePassword(page, process.env.QA_ASSIGNMENTS_STUDENT_PASSWORD!);
-    await dismissTourIfPresent(page);
+    await loginAsAssignmentsStudent(page);
     await openAssignment(page, CLASS_A_NAME, CONVERT_DUE_OFFSET);
     await expect(page.getByRole('heading', { name: 'QA Convert Assignment' })).toBeVisible({ timeout: 10_000 });
     // Unconditional, not gated on submissionExists() — that check proved
@@ -699,11 +714,18 @@ test('gradebook conversion: a standalone-graded assignment is retroactively resc
     // already existed). Submitting again when one already exists is just an
     // ordinary, harmless resubmission (a new attempt, same grade fields
     // untouched) — not worth chasing the race for a one-time verification
-    // pass.
-    await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
-    await expect(page.getByText(/^(Submitted|Late)$/)).toBeVisible({ timeout: 15_000 });
-    // "Submitted" comes from the local copy; logging out at once cancelled the write (2026-12-11).
-    await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
+    // pass. Since PR B2 graded work can't be resubmitted (S19): a same-day rerun finds it graded and skips the upload.
+    const gradedEarlier = await page
+      .getByText(/This work has been graded, so it can't be resubmitted/)
+      .waitFor({ state: 'visible', timeout: 5_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!gradedEarlier) {
+      await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
+      await expect(page.getByText(/^(Submitted|Late)$/)).toBeVisible({ timeout: 15_000 });
+      // "Submitted" comes from the local copy; logging out at once cancelled the write (2026-12-11).
+      await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
+    }
     await logout(page);
 
     await login(page, { institutionLabel: INSTITUTION_NAME!, email: TEACHER_EMAIL!, password: TEACHER_PASSWORD! });
