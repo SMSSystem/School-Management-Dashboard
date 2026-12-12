@@ -115,7 +115,7 @@ function CloseDateField({
       />
       <p id="assignment-close-on-hint" className="text-xs text-gray-600 dark:text-gray-300">
         {fallback
-          ? `Leave blank to close on ${formatDueDate(fallback)} at 11:59 pm.`
+          ? `Leave blank to close on ${formatDueDate(fallback)} at 11:59 pm Jamaica time.`
           : "Leave blank to close 3 days before the term ends."}
       </p>
       {warn && (
