@@ -1,6 +1,8 @@
 // An assignment's dates and its term's: the due moment in Jamaica time, the term's end, the default closing time,
 // the term-date check, and what a term edit does to the term's assignments (SUBMISSION_FILES_SPEC.md S13, S20, S21,
-// S24, S25, S29 and section 7). Pure: no Firebase, so the form, the term editors and the backfill script share it.
+// S24, S25, S29 and section 7). Pure: no Firebase, so the form and the term editors share it. Scripts can't import
+// TypeScript, so scripts/jamaicaDatesLogic.mjs keeps a copy for the demo seed, and jamaicaDatesLogic.test.ts keeps
+// the two equal.
 // Instants are Dates; callers turn them into Timestamps.
 
 import { addDaysIso, isIsoDateString, jamaicaDateTime, jamaicaEndOfDay } from "./isoDate";

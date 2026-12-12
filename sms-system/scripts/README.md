@@ -67,4 +67,4 @@ These read and write only the repository's own files and git; the rules are in [
 
 `adminCli.mjs` holds usage printing and the service-account key check that many scripts share. Each script keeps its own flag parsing, so its dry-run behaviour stays visible.
 
-`*Logic.mjs` files (with `.d.mts` typings) hold the pure decisions of a script so that vitest can test them from `src/lib/__tests__`; they do no I/O. `readSourcesLogic.mjs`, `bundleGraphLogic.mjs`, `cardBoundaryLogic.mjs`, `loadErrorScanLogic.mjs` and `maxLinesLogic.mjs` serve the source-scanning tests instead.
+`*Logic.mjs` files (with `.d.mts` typings) hold the pure decisions of a script so that vitest can test them from `src/lib/__tests__`; they do no I/O. `readSourcesLogic.mjs`, `bundleGraphLogic.mjs`, `cardBoundaryLogic.mjs`, `loadErrorScanLogic.mjs` and `maxLinesLogic.mjs` serve the source-scanning tests instead. `jamaicaDatesLogic.mjs` holds the assignment date rules that scripts share (today the demo seed); it repeats `src/lib/assignmentDates.ts`, and `jamaicaDatesLogic.test.ts` keeps the two in step.

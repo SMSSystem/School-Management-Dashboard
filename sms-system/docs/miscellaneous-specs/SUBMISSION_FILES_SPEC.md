@@ -619,7 +619,7 @@ Ask the owner for a version bump before each pull request.
   - PR A's class and published checks refuse submissions that an old build would have let through; that is the intent;
   - PR C's rules must accept both submission shapes until the old build is gone;
   - after B2, an old build doesn't know the `returned` status and shows it as unknown until it updates.
-- **Backfill and conversion:** the B1 backfill (S22) runs after B1's rules and build are live, dry run first. The C conversion (S32) runs after C's rules and build are live, dry run first.
+- **Backfill and conversion:** the B1 backfill (S22) ran on 2026-12-11, after B1's rules and build were live (dry run first). The C conversion (S32) runs after C's rules and build are live, dry run first.
 - **sessionPurge:** D leaves the encrypted file cache out of the sign-out purge (S33). Today's `sessionPurge.test.ts` pins only storage, filters and the query cache, so D adds a test that the file cache survives sign-out while `sms_note_files` and `sms_offline` are still deleted.
 - Ask the owner before each deploy.
 
