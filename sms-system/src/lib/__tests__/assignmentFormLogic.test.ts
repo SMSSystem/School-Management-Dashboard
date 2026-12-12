@@ -204,6 +204,20 @@ describe('buildAssignmentPayload', () => {
     for (const key of ['departmentId', 'description', 'gradebookColumnId', 'rubricId']) expect(key in p, key).toBe(false);
   });
 
+  it('stores the due moment in Jamaica time, the due time, the term end and the default closing time (B1)', () => {
+    const p = buildAssignmentPayload({ institutionId: 'i1', formData: { ...formData, dueTime: '14:30' }, type: 'create', data: undefined, ...names, termEndDate: '2026-12-18', teacher }) as Record<string, unknown>;
+    expect((p.dueDateTimestamp as Timestamp).toDate().toISOString()).toBe('2026-10-30T19:30:00.000Z');
+    expect(p.dueTime).toBe('14:30');
+    expect((p.termEndAt as Timestamp).toDate().toISOString()).toBe('2026-12-19T04:59:59.000Z');
+    expect((p.submissionsCloseAt as Timestamp).toDate().toISOString()).toBe('2026-12-16T04:59:59.000Z');
+  });
+
+  it('ends the due day at 23:59:59 in Jamaica without a time, and leaves the term fields off when the term is unknown', () => {
+    const p = buildAssignmentPayload({ institutionId: 'i1', formData: { ...formData, dueTime: '' }, type: 'create', data: undefined, ...names, teacher }) as Record<string, unknown>;
+    expect((p.dueDateTimestamp as Timestamp).toDate().toISOString()).toBe('2026-10-31T04:59:59.000Z');
+    for (const key of ['dueTime', 'termEndAt', 'submissionsCloseAt']) expect(key in p, key).toBe(false);
+  });
+
   it('keeps the “other” label only for the Other type', () => {
     const other = buildAssignmentPayload({ institutionId: 'i1', formData: { ...formData, type: 'other', otherTypeLabel: 'Field trip' }, type: 'create', data: undefined, ...names, teacher }) as Record<string, unknown>;
     expect(other.otherTypeLabel).toBe('Field trip');

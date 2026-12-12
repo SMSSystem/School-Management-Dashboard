@@ -82,3 +82,16 @@ export function mondayOfIso(iso: string): string {
 export function inRangeIso(iso: string, start: string, end: string): boolean {
   return start <= iso && iso <= end;
 }
+
+/**
+ * The last second of `iso` in Jamaica, 23:59:59 at UTC−5 (04:59:59 UTC the next day): an assignment's default due
+ * moment, and a term's end (SUBMISSION_FILES_SPEC.md S21, section 7.4).
+ */
+export function jamaicaEndOfDay(iso: string): Date {
+  return new Date(`${iso}T23:59:59-05:00`);
+}
+
+/** `hhmm` ("HH:MM") on `iso` in Jamaica, as an instant. */
+export function jamaicaDateTime(iso: string, hhmm: string): Date {
+  return new Date(`${iso}T${hhmm}:00-05:00`);
+}

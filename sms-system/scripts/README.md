@@ -38,6 +38,7 @@ These read and write only the repository's own files and git; the rules are in [
 | Script                                   | When                                                                                                                                      | Default |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | `rotate-spectator-default-passwords.mjs` | Right after deploy (or with `--created-before=<deploy time>`), for spectators who never signed in and still have the old public password. | dry run |
+| `backfill-assignment-due-times.mjs` | After the v2.94.0 rules and build are live: moves old assignment due moments to 23:59:59 Jamaica time and sets `termEndAt` and `submissionsCloseAt`; lists what it can't fix. Delete with `backfillDueTimesLogic.*` and its test once the `--live` run is done. | dry run |
 | `rename-institution.mjs`                 | Once, when an institution changes its name.                                                                                               | dry run |
 
 ## Bulk-seed institution (stress test) and its teardown

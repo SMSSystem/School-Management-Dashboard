@@ -1392,6 +1392,23 @@ On the redesigned Schedule page (spec `docs/miscellaneous-specs/SCHEDULE_PAGE_RE
 
 **Deploy:** `firebase deploy --only firestore:rules,firestore:indexes` before the app. The password-reset action URL in the Firebase console points to `<live app>/password/change` (set by Firebase Support on 2026-12-09).
 
+### 91. Assignments were due at 7 pm the evening before ✅ Resolved (SUBMISSION_FILES_SPEC.md PR B1)
+
+An assignment's `dueDateTimestamp` was midnight UTC on its due day, which is 7 pm the evening before in Jamaica, so work handed in on the due day was marked late. Nothing checked a term's dates, and a due date could fall outside its term.
+
+- **Fixed (2026-12-11, PR B1):**
+  - **Due moment:** an assignment is now due at 23:59:59 Jamaica time on its due day, or at an optional due time.
+  - **Term dates:** they are checked in both forms and in the rules.
+  - **The assignment form:** it keeps the due date inside the term and hides ended terms.
+  - **Term edits:** they list and update the assignments the new dates affect.
+  - **Existing assignments:** `scripts/backfill-assignment-due-times.mjs` moves their due moments. A `late` status recorded before the fix stays as it is.
+- **Still open:**
+  - **Old builds:** until B2 makes the rules strict, an older build can still save an assignment without the new fields. Its due moment is midnight UTC again, until the backfill runs once more.
+  - **Terms saved earlier with bad dates:** they keep them until someone edits their dates.
+  - **The mobile app:** it must show the due time, and read the new fields, as its hand-over docs say.
+  - **Lenient rules until B2:** on an update that keeps the term, the rules don't compare `termEndAt` with the term, nor `dueDateTimestamp` with `dueDate` and `dueTime`.
+  - **Term-edit reads:** changing a term's dates reads the term's whole assignment documents, attachments included, once per save. It is rare, but large for a term with many inline attachments.
+
 ---
 
 ## 🟡 Open Questions Blocking Implementation

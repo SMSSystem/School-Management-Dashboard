@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.93.1 · **Last updated:** 2026-12-11
+**Current version:** v2.94.0 · **Last updated:** 2026-12-11
 
 ## Unreleased
 
@@ -10,8 +10,34 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.93.1"></a>
+<a id="v2.94.0"></a>
 <details open>
+<summary><strong>v2.94.0</strong> · 2026-12-11 · Due Dates in Jamaica Time and Term Date Checks</summary>
+
+**Added**
+
+- Teachers can pick a due time for an assignment, in Jamaica time, in 15-minute steps. Without one, work is due at 11:59 pm on the due date.
+- Changing a term's dates lists the assignments the new dates affect before saving. Work due after the new end date moves to it.
+
+**Changed**
+
+- An assignment's due date must fall within its term, and terms that have ended are no longer offered.
+- A term's end date must be after its start date, in every form and on the server.
+
+**Fixed**
+
+- Work handed in on its due day is no longer marked late. Assignments were due at 7 pm the evening before, Jamaica time.
+- Older assignments whose due date falls outside their term can still be edited.
+
+**Deploy notes**
+
+- Run `firebase deploy --only firestore:rules` before the new build goes live.
+- After the build is live, run `node scripts/backfill-assignment-due-times.mjs --key=<path>` as a dry run, check what it lists, then run it again with `--live`.
+
+</details>
+
+<a id="v2.93.1"></a>
+<details>
 <summary><strong>v2.93.1</strong> · 2026-12-11 · Safer Assignment Submissions</summary>
 
 **Security**

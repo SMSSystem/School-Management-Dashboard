@@ -7,16 +7,36 @@ import { useAuth } from "@/lib/AuthContext";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { DATA_MODE } from "@/lib/data";
 import InputField from "../InputField";
+import { validateTermDates } from "@/lib/assignmentDates";
+import { useTermDateSave } from "@/hooks/useTermDateSave";
+import { TermEditNotice } from "../terms/TermEditNotice";
 
-const schema = z.object({
-  name: z.string().min(1, "Name is required.").max(100),
-  startDate: z.string().min(1, "Start date is required."),
-  endDate: z.string().min(1, "End date is required."),
-  status: z.enum(["upcoming", "active", "completed"]),
-});
+const schema = z
+  .object({
+    name: z.string().min(1, "Name is required.").max(100),
+    startDate: z.string().min(1, "Start date is required."),
+    endDate: z.string().min(1, "End date is required."),
+    status: z.enum(["upcoming", "active", "completed"]),
+  })
+  // The shared term-date check (SUBMISSION_FILES_SPEC.md S13); the rules enforce the same.
+  .superRefine((val, ctx) => {
+    const problem = validateTermDates(val.startDate, val.endDate);
+    if (problem) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["endDate"], message: problem });
+  });
 
 type Inputs = z.infer<typeof schema>;
 type FormData = Partial<Record<string, string | number | readonly string[] | undefined>>;
+
+function submitLabel(saving: boolean, type: "create" | "update", confirming: boolean): string {
+  if (saving) return "Saving…";
+  if (type === "create") return "Create";
+  return confirming ? "Confirm and save" : "Update";
+}
+
+/** The term's saved dates, from the row the form was opened with. */
+function savedDates(data: FormData | undefined): { startDate?: string; endDate?: string } {
+  return { startDate: data?.startDate as string | undefined, endDate: data?.endDate as string | undefined };
+}
 
 const TermForm = ({
   type,
@@ -29,6 +49,8 @@ const TermForm = ({
 }) => {
   const { institutionId } = useAuth();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // New dates move or strand the term's assignments only after a second Save (S24, S25): useTermDateSave.ts.
+  const termSave = useTermDateSave(institutionId);
 
   const {
     register,
@@ -51,7 +73,13 @@ const TermForm = ({
         const id = data?.id;
         if (DATA_MODE !== "live") return;
         if (!id) return;
-        await updateDoc(institutionDoc(institutionId, "terms", String(id)), { ...formData });
+        const saved = await termSave.save({
+          termId: String(id),
+          original: savedDates(data),
+          next: { startDate: formData.startDate, endDate: formData.endDate },
+          saveTerm: () => updateDoc(institutionDoc(institutionId, "terms", String(id)), { ...formData }),
+        });
+        if (!saved) return;
       }
       onClose?.();
     } catch (err) {
@@ -104,14 +132,15 @@ const TermForm = ({
           )}
         </div>
       </div>
-      {submitError && (
-        <p className="text-xs text-red-400">{submitError}</p>
+      {termSave.notice && <TermEditNotice lines={termSave.notice} />}
+      {(submitError || termSave.error) && (
+        <p className="text-xs text-red-400">{submitError ?? termSave.error}</p>
       )}
       <button
         className="bg-blue-400 text-white p-2 rounded-md disabled:opacity-50"
         disabled={isSubmitting}
       >
-        {isSubmitting ? "Saving…" : type === "create" ? "Create" : "Update"}
+        {submitLabel(isSubmitting, type, termSave.confirming)}
       </button>
     </form>
   );

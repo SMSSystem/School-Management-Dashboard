@@ -67,6 +67,11 @@ describe('formatDueDate', () => {
     expect(formatDueDate(undefined)).toBe('—');
     expect(formatDueDate('')).toBe('—');
   });
+
+  it('adds the due time when one was set (B1)', () => {
+    expect(formatDueDate('2026-10-05', '15:30')).toBe('October 5, 2026, 3:30 pm Jamaica time');
+    expect(formatDueDate('2026-10-05', '')).toBe('October 5, 2026');
+  });
 });
 
 describe('buildRoster', () => {

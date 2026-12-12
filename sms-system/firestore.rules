@@ -200,6 +200,58 @@ service cloud.firestore {
       return n is number && n >= 0 && n <= 5242880;
     }
 
+    // A term's dates (SUBMISSION_FILES_SPEC.md S13): two "YYYY-MM-DD" strings, the end after the start (string order
+    // is date order in this format). No calls.
+    function validTermDates(d) {
+      return d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.endDate is string && d.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.endDate > d.startDate;
+    }
+
+    // Checked only when an update changes the dates, so a term saved before S13 with bad dates can still take other
+    // updates (holidayRebuildPending, grade-entry tracking). No calls.
+    function termDatesStillValid() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['startDate', 'endDate'])
+        || validTermDates(request.resource.data);
+    }
+
+    // An assignment's date fields (SUBMISSION_FILES_SPEC.md PR B1, section 4.1). Lenient until B2: a write without
+    // them is accepted, for tabs still on an older build and for assignments the backfill hasn't reached. They are
+    // checked on create, and on an update that changes any of them or the term, so an update to other fields (a rubric
+    // freeze, a gradebook conversion) never trips over dates stored earlier.
+    function assignmentDatesChanged() {
+      return resource == null
+        || request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['dueDateTimestamp', 'dueTime', 'termEndAt', 'submissionsCloseAt', 'termId']);
+    }
+
+    // 23:59:59 in Jamaica (UTC-5) on a "YYYY-MM-DD" date: 04:59:59 UTC the next day. No calls.
+    function jamaicaEndOfDay(iso) {
+      return timestamp.date(int(iso[0:4]), int(iso[5:7]), int(iso[8:10]))
+        + duration.value(1, 'd') + duration.value(17999, 's');
+    }
+
+    // termEndAt must be the term's end. One call (get on the term), made only on create or when the term changes:
+    // a term edit rewrites its assignments before saving the term (section 7.6), so their new termEndAt can't be
+    // compared with the term until it is saved.
+    function termEndMatchesTerm(institutionId, d) {
+      return (resource != null && resource.data.termId == d.termId)
+        || jamaicaEndOfDay(get(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(d.termId)).data.endDate)
+             == d.termEndAt;
+    }
+
+    // Up to one call (termEndMatchesTerm).
+    function validAssignmentDates(institutionId, d) {
+      return !assignmentDatesChanged() || (
+        (!('dueTime' in d) || (d.dueTime is string && d.dueTime.matches('^([01][0-9]|2[0-3]):(00|15|30|45)$')))
+        && (('termEndAt' in d) == ('submissionsCloseAt' in d))
+        && (!('termEndAt' in d)
+            || (d.termEndAt is timestamp && d.submissionsCloseAt is timestamp
+                && d.dueDateTimestamp <= d.submissionsCloseAt
+                && d.submissionsCloseAt <= d.termEndAt
+                && termEndMatchesTerm(institutionId, d))));
+    }
+
     function isValidAssignmentType(t) {
       return t in [
         'essay','case_study','project','presentation','portfolio','homework',
@@ -899,10 +951,12 @@ service cloud.firestore {
     // Still authoritative — see the subjects note above; same cutover.
     match /terms/{termId} {
       allow read: if isSignedIn() && sameInstitution(resource.data.institutionId);
-      allow create: if isAdminOrAbove() && writingToMyInstitution();
+      allow create: if isAdminOrAbove() && writingToMyInstitution()
+        && validTermDates(request.resource.data);
       allow update: if isAdminOrAbove()
         && sameInstitution(resource.data.institutionId)
-        && institutionNotChanged();
+        && institutionNotChanged()
+        && termDatesStillValid();
       allow delete: if isAdminOrAbove() && sameInstitution(resource.data.institutionId);
     }
 
@@ -1654,10 +1708,12 @@ service cloud.firestore {
       allow read: if isSignedIn() && inMyInstitution(institutionId);
       allow create: if isAdminOrAbove()
         && inMyInstitution(institutionId)
-        && institutionFieldMatchesPath(institutionId);
+        && institutionFieldMatchesPath(institutionId)
+        && validTermDates(request.resource.data);
       allow update: if isAdminOrAbove()
         && inMyInstitution(institutionId)
-        && institutionFieldMatchesPath(institutionId);
+        && institutionFieldMatchesPath(institutionId)
+        && termDatesStillValid();
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
     }
 
@@ -2363,6 +2419,7 @@ service cloud.firestore {
         // ahead of needing it, so a step-5 read can never find it absent or
         // the wrong type.
         && request.resource.data.dueDateTimestamp is timestamp
+        && validAssignmentDates(institutionId, request.resource.data)
         && isValidAssignmentType(request.resource.data.type)
         && (request.resource.data.type != 'other'
             || (request.resource.data.otherTypeLabel is string

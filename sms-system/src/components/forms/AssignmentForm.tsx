@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useMissingRecordNotice } from "./MissingRecordNotice";
@@ -19,6 +19,8 @@ import {
   type AssignmentFormRecord,
 } from "@/lib/assignmentFormLogic";
 import { useAssignmentSubmit } from "@/hooks/useAssignmentSubmit";
+import { dueDateLimits, pickableTerms } from "@/lib/assignmentDates";
+import { todayIso } from "@/lib/isoDate";
 import { AssignmentScopeFields } from "./assignment/AssignmentScopeFields";
 import { AssignmentTypeFields } from "./assignment/AssignmentTypeFields";
 import { AssignmentGradingFields } from "./assignment/AssignmentGradingFields";
@@ -43,7 +45,12 @@ const AssignmentForm = ({
   // Database); every other role keeps the 500KB limit.
   const uploadPolicy = largeUploadPolicy(role);
 
-  const { terms, subjects, classes } = useAssignmentFormLists();
+  const { terms: allTerms, subjects, classes } = useAssignmentFormLists();
+  // Finished terms are not offered, except the assignment's own when editing (SUBMISSION_FILES_SPEC.md S20).
+  const terms = useMemo(
+    () => pickableTerms(allTerms, todayIso(), data?.termId as string | undefined),
+    [allTerms, data?.termId],
+  );
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // The attachment as stored, and whether it was changed here (useAssignmentAttachment.ts).
@@ -78,6 +85,7 @@ const AssignmentForm = ({
   const watchedType = watch("type");
   const watchedGradingMode = watch("gradingMode");
   const selectedSubject = subjects.find((s) => s.id === watchedSubjectId);
+  const selectedTerm = terms.find((t) => t.id === watchedTermId);
 
   // The gradebook the chosen class, subject and term share (the same id list/gradebook/index.tsx uses).
   const gradebookId = gradebookIdFor(watchedClassId, watchedSubjectId, watchedTermId);
@@ -150,6 +158,7 @@ const AssignmentForm = ({
           isTeacherRole={isTeacherRole}
           lockedTeacherName={lockedTeacherName}
           values={{ termId: watchedTermId, subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") }}
+          dueLimits={dueDateLimits(selectedTerm, data?.dueDate)}
         />
         <AssignmentTypeFields
           register={register}

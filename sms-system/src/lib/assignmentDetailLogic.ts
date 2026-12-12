@@ -1,3 +1,4 @@
+import { formatDueTime, isDueTime } from "@/lib/assignmentDates";
 import type {
   AssignmentDocument,
   RubricCriterion,
@@ -77,15 +78,19 @@ export function assignmentTypeLabel(
     : "—"; // legacy assignment, predates the type field
 }
 
-/** The due date as "October 5, 2026", or a dash when there is none. */
-export function formatDueDate(dueDate: string | undefined): string {
-  return dueDate
-    ? new Date(dueDate + "T00:00:00").toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      })
-    : "—";
+/**
+ * The due date as "October 5, 2026", with the due time when one was set ("October 5, 2026, 3:00 pm Jamaica time"),
+ * or a dash when there is none. Read from the date string, never from dueDateTimestamp, so the day is Jamaica's
+ * whatever the device's time zone (SUBMISSION_FILES_SPEC.md section 7.5).
+ */
+export function formatDueDate(dueDate: string | undefined, dueTime?: string): string {
+  if (!dueDate) return "—";
+  const day = new Date(dueDate + "T00:00:00").toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  return isDueTime(dueTime) ? `${day}, ${formatDueTime(dueTime)} Jamaica time` : day;
 }
 
 /** The students of the class who take the subject, by name, from the class's student documents. */

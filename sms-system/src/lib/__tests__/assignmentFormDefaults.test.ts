@@ -17,6 +17,7 @@ describe("assignmentDefaultValues", () => {
       classId: "",
       teacherId: "",
       dueDate: "",
+      dueTime: "",
       description: "",
       gradebookColumnId: "",
       rubricId: "",

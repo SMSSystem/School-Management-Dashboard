@@ -111,6 +111,17 @@ describe('the dated records', () => {
     }
   });
 
+  it('ends each due day at 23:59:59 in Jamaica, with term fields only for work due inside the term (B1)', () => {
+    type Dated = { dueDate: string; dueDateTimestamp: Date; termEndAt?: Date; submissionsCloseAt?: Date };
+    for (const i of dated.assignments) {
+      const d = i.data as Dated;
+      expect(d.dueDateTimestamp.toISOString()).toBe(new Date(`${d.dueDate}T23:59:59-05:00`).toISOString());
+      if (!d.termEndAt) continue;
+      expect(d.dueDateTimestamp <= d.submissionsCloseAt!).toBe(true);
+      expect(d.submissionsCloseAt! <= d.termEndAt).toBe(true);
+    }
+  });
+
   it('keeps every mark within its maximum, and only for columns that have arrived', () => {
     const cols = new Set(dated.results.map((i) => (i.data as { gradebookColumnId: string }).gradebookColumnId));
     expect([...cols].sort()).toEqual(['col1', 'col2']);
