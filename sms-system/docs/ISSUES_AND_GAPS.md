@@ -1411,6 +1411,19 @@ An assignment's `dueDateTimestamp` was midnight UTC on its due day, which is 7 p
   - **Admins and the term:** an admin's update isn't compared with the term, so an admin could save a `termEndAt` that isn't the term's. The form always writes the term's.
   - **Term-edit reads:** changing a term's dates reads the term's whole assignment documents, attachments included, once per save. It is rare, but large for a term with many inline attachments.
 
+### 92. Deleting an assignment leaves new-style submission files until PR C2
+
+**Files:** `src/lib/assignmentDelete.ts`, `firestore.rules` (the `uploads` and `chunks` matches). Design: `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` section 8.
+
+Since v2.96.0 a submission's files are kept under `submissions/{studentId}/uploads/{uploadId}/chunks/` and counted on the school's and the all-schools space counters (`usage/submissionFiles`). Deleting an assignment in the app removes its submissions, their attempts and the tombstones, but not the uploads or their chunks, and leaves their bytes on both counters.
+
+- **Effects:**
+  - The files keep using Firestore storage, and the counters overstate the space in use, so a school reaches its 75 MB (and all schools their 300 MB) sooner; small work still goes through (S11).
+  - A student's files outlive the assignment and the submission that referred to them, which matters for the data-protection retention promise.
+  - Work handed in before v2.96.0 is inline and is deleted with its submission as before.
+- **Workaround:** none in the app. With the Admin SDK, subtract each upload's `totalBytes` from both counters before deleting the assignment's tree; the e2e helper `deleteAssignmentWithUploads` (`e2e/assignments-workflow-support.ts`) does this. Uploads left behind are found with a collection-group query on `uploads`.
+- **Fix:** PR C2 adds the uploads to the assignment, institution and orphan-prune deletions, with the counters in the same batches.
+
 ---
 
 ## 🟡 Open Questions Blocking Implementation

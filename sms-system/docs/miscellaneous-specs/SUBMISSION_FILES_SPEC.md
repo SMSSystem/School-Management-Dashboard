@@ -2,7 +2,7 @@
 
 > **Status (2026-12-12, PR C1 built, v2.96.0):** PR C is split into C1 (this) and C2 (owner, 2026-12-12; section 15).
 >
-> - **Upload:** one file up to 5 MB goes into Firestore chunks through the two-phase flow (section 5) in `src/lib/submissionUpload/`, with a progress bar, Cancel at any point before the commit, three tries per chunk, a 30-second limit on the reads before the reserve, and Retry. A cancelled or failed upload is removed in the background; the next upload waits for that removal. The previous upload is removed after the commit. The rules still accept the old inline write until old web tabs are gone; C2 removes it.
+> - **Upload:** one file up to 5 MB goes into Firestore chunks through the two-phase flow (section 5) in `src/lib/submissionUpload/`, with a progress bar, Cancel at any point before the commit (the reserve included), three tries per chunk, a 30-second limit on the reads before the reserve, and Retry. A download gives up after 2 minutes (`BLOB_DOWNLOAD_TIMEOUT_MS`), so offline the button comes back with an error. A cancelled or failed upload is removed in the background; the next upload waits for that removal. The previous upload is removed after the commit. The rules still accept the old inline write until old web tabs are gone; C2 removes it.
 > - **Gates, counters and the pause switch (S11, S31, S34, S35, S39):** every new submission reserves its bytes on both counters in the same batch as its upload record. Large work is refused at 75,000,000 bytes per school, 300,000,000 in total, or when `appConfig/submissionFiles.largePaused` is true. A missing `appConfig` document means not paused.
 > - **Reading:** teachers, senior teachers who may act, admins and linked parents download either shape; chunks are read on click only. The spectator reads no chunks (S26).
 > - **Changed from sections 4.2–4.4, to fit the rules' 1,000-expression limit per batch** (a 12-file reserve and commit failed with checks per list entry):
@@ -12,7 +12,7 @@
 >   - a chunk may be rewritten while its upload is pending, so a retry after a lost reply works;
 >   - the attempt is checked as a copy of its submission (`getAfter`), not field by field;
 >   - the hourly gate (S39) counts forward only and records `lastStartAt`; a reset needs an hour plus the margin.
-> - **Gap until C2:** deleting an assignment in the app removes its submissions and attempts but not their uploads and chunks, and leaves their bytes on both counters (seen in the e2e run, 2026-12-12).
+> - **Gap until C2:** deleting an assignment in the app removes its submissions and attempts but not their uploads and chunks, and leaves their bytes on both counters (seen in the e2e run, 2026-12-12; ISSUES_AND_GAPS item 92).
 - **Not in C1:** the deletion paths (section 8), the conversion (S32) and removing the inline write path are C2. `filesDeleteAt` is written as `termEndAt`; its change on grading is E.
 
 > **Status (2026-12-11, PR B2 built, v2.95.0):**
@@ -103,6 +103,8 @@ While planning, five more gaps turned up. All five are fixed in this feature (S1
 | Device files     | `src/lib/noteFileStore.ts`                                                                                                     | Lesson-note and lesson-plan files kept in IndexedDB (50 MB, **not encrypted**), deleted at sign-out by `src/lib/sessionPurge.ts`, and wiped whole when a different account signs in (`setNoteFileOwner`).                                                                                                                                                      |
 | Offline key      | `src/lib/offline/sessionKey.ts`, `offlineCrypto.ts`                                                                            | One random key per person in `users/{uid}/deviceKeys/outbox`, kept for the tab. Today it is made and read at sign-in only for regular teachers, senior teachers and institution admins (`offline/offlineStart.ts`). It encrypts offline registers.                                                                                                             |
 | Server clock     | `src/lib/examClock.ts`                                                                                                         | Exams correct the device clock with the RTDB `.info/serverTimeOffset`, over the session-lock connection. Every role holds that connection when single-session is on (production); otherwise exams trust the device clock with a 60-second margin.                                                                                                              |
+
+_(2026-12-12: the table describes the code before PR C1. Since v2.96.0 the Submit row is `src/lib/submissionUpload/`; `src/lib/submissions.ts` is deleted.)_
 
 ## 2. Decisions
 
