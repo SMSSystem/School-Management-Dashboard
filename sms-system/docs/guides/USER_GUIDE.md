@@ -503,7 +503,9 @@ Assignments are coursework tasks due by a specific date, visible to students and
 2. Click **+** to add a new assignment. Enter the subject, class, due date, and description.
 3. Click **Create**.
 
-> The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless an earlier **Due Time (Jamaica)** is picked. Once a term has ended, its assignments' due dates can't change.
+> The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless an earlier **Due Time (Jamaica)** is picked. Once a term has ended, its assignments' due and closing dates can't change.
+
+> **Closing date.** Students can hand in work, late if need be, until **Submissions close on**, at 11:59 pm Jamaica time. Left blank, it is 3 days before the term ends (never before the due date), and the form shows that date. A later date, up to the term's last day, shows a warning that work handed in after the default may be removed at term end before it can be graded. When you shorten a term, the save lists any closing date that moves to the new end.
 
 > Only admins can delete assignments. Teachers can create and edit their own.
 
@@ -851,7 +853,11 @@ You can create and manage exams and assignments for your classes. Students and p
 2. Click **+** to add a new assignment. Fill in the subject, class, due date, and description.
 3. Click **Create**.
 
-> **Due date and time.** The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless you pick an earlier **Due Time (Jamaica)**. Once a term has ended, its assignments' due dates can't change.
+> **Due date and time.** The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless you pick an earlier **Due Time (Jamaica)**. Once a term has ended, its assignments' due and closing dates can't change.
+
+> **Closing date.** Students can hand in work, late if need be, until **Submissions close on**, at 11:59 pm Jamaica time. Leave it blank for 3 days before the term ends (never before the due date); the form shows that date. You may pick a later date, up to the term's last day, and the form warns that work handed in after the default may be removed at term end before you can grade it.
+
+> **Return for resubmission.** Once you grade work, the student can't resubmit it. To let them, open **Re-grade** and press **Return for resubmission**, then **Confirm return**. The grade, feedback and rubric scores are removed (from the gradebook and report cards too), the status becomes _Returned_, and the student can resubmit until the closing date. Return isn't offered once the assignment has closed, or when the student has used all 20 attempts; the dialog says why.
 
 > Only admins can delete exams or assignments.
 
@@ -994,7 +1000,7 @@ You can view the assignments for your class.
 
 These lists are read-only. Contact your teacher if details appear incorrect.
 
-**Handing in work.** Open an assignment and use **Submit work** (or **Resubmit**) to hand in one file of up to 500 KB: PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG or WEBP. You can hand in the same piece of work up to 20 times, and each time replaces the last. If the app says it could not submit your file, check that your device's date and time are right, then try again.
+**Handing in work.** Open an assignment and use **Submit work** (or **Resubmit**) to hand in one file of up to 500 KB: PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG or WEBP. You can hand in the same piece of work up to 20 times, and each time replaces the last, until the assignment closes (the page shows **Closes on** a date) or your teacher grades it. Graded work can't be resubmitted unless your teacher returns it: the status then shows _Returned_ and the page says until when you can resubmit. If the app says it could not submit your file, check that your device's date and time are right, then try again.
 
 If an assignment has a rubric, its **Rubric** section starts closed: tap or click it to open it (the app remembers this for each assignment until you sign out). It shows one criterion at a time. A short note above it explains how to use it. Use the arrows or the list between them, or swipe left or right on a phone or tablet. Click **Download rubric** to keep a copy. Once the work is graded with the rubric, the section also shows the rubric score, and each criterion marks the level awarded.
 
@@ -1090,7 +1096,7 @@ In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **Lesson Not
 You can view upcoming exams and assignments for your child's classes.
 
 1. Click **Exams** (under **ASSESSMENT**) to see the exams of your children's classes. Each row names the child, the date and time allowed, and a status (_Scheduled_, _Open_ or _Closed_). Once the teacher has released a child's score it appears in the **Result** column.
-2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date.
+2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date. A child's work shows _Returned_ when the teacher has handed it back to be done again.
 
 These lists are read-only. A parent cannot sit the exam or see its questions.
 

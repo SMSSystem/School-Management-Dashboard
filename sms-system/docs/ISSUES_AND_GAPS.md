@@ -1402,11 +1402,11 @@ An assignment's `dueDateTimestamp` was midnight UTC on its due day, which is 7 p
   - **The assignment form:** it keeps the due date inside the term and hides ended terms.
   - **Term edits:** they list and update the assignments the new dates affect.
   - **Existing assignments:** a one-time backfill ran on 2026-12-11 and moved 214 due moments (none needed a hand fix). The script was deleted in v2.94.1. A `late` status recorded before the fix stays as it is.
+- **Fixed (2026-12-11, PR B2, v2.95.0):** the rules are strict. Every assignment write that touches its dates must carry `termEndAt` and `submissionsCloseAt`; `dueDateTimestamp` must match `dueDate` and `dueTime`, and `submissionsCloseAt` the closing date or its default. A teacher's date change is checked against the term (one read). An admin's update isn't, because a term edit saves its assignments before the term (owner, 2026-12-11). A build older than v2.94.0 can no longer save an assignment.
 - **Still open:**
-  - **Old builds:** until B2 makes the rules strict, an older build can still save an assignment without the new fields. Its due moment is midnight UTC again. If that happens before B2, restore the backfill from git and run it again: `git show b8f6d8b1:sms-system/scripts/backfill-assignment-due-times.mjs`, with `backfillDueTimesLogic.mjs` from the same commit.
   - **Terms saved earlier with bad dates:** they keep them until someone edits their dates.
   - **The mobile app:** it must show the due time, and read the new fields, as its hand-over docs say.
-  - **Lenient rules until B2:** on an update that keeps the term, the rules don't compare `termEndAt` with the term, nor `dueDateTimestamp` with `dueDate` and `dueTime`.
+  - **Admins and the term:** an admin's update isn't compared with the term, so an admin could save a `termEndAt` that isn't the term's. The form always writes the term's.
   - **Term-edit reads:** changing a term's dates reads the term's whole assignment documents, attachments included, once per save. It is rare, but large for a term with many inline attachments.
 
 ---

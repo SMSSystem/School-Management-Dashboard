@@ -1,5 +1,7 @@
 # Assignments Feature — Buildout Spec
 
+> **Update 2026-12-11 (PR B2, v2.95.0):** an assignment may have a teacher's closing date (`submissionsCloseOn`); without one it closes 3 days before its term ends, never before the due day. No student may submit after `submissionsCloseAt` (page and rules). Graded work can't be resubmitted; the teacher's **Return for resubmission** removes the grade and its `results` document and sets the new status `returned`. The assignment date rules are now strict. Details in `SUBMISSION_FILES_SPEC.md` sections 6 and 9.
+
 > **Update 2026-12-11 (PR B1):** an assignment is now due at 23:59:59 Jamaica time on its due day, or at an optional due time (`dueTime`, "HH:MM" in 15-minute steps), instead of midnight UTC. It also stores `termEndAt` (the end of its term) and `submissionsCloseAt` (the default closing time, not used until PR B2). The due date must lie inside the term, ended terms are hidden from the form, and editing a term's dates updates its assignments. See `SUBMISSION_FILES_SPEC.md` PR B1.
 >
 > **Update 2026-12-11:** the submission rules gained the checks of `SUBMISSION_FILES_SPEC.md` PR A: the file's size (1 to 512,000 bytes), name (at most 200 characters) and type (the same as its data URL); `submittedAt` within 2 minutes before the server's time (S30); only a published assignment of the student's own class (S38); and at most 20 attempts, numbered in order. The size limits now live in `src/lib/fileLimits.ts`.
