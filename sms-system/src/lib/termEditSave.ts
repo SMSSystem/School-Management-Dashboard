@@ -12,7 +12,7 @@ async function loadTermAssignments(institutionId: string, termId: string): Promi
   const snap = await getDocs(query(institutionCollection(institutionId, "assignments"), where("termId", "==", termId)));
   return snap.docs.map((d) => {
     const a = d.data();
-    return { id: d.id, title: a.title, dueDate: a.dueDate, dueTime: a.dueTime };
+    return { id: d.id, title: a.title, dueDate: a.dueDate, dueTime: a.dueTime, submissionsCloseOn: a.submissionsCloseOn };
   });
 }
 
@@ -40,6 +40,8 @@ export async function applyTermEdit(
         dueDateTimestamp: Timestamp.fromDate(u.fields.dueDateTimestamp),
         termEndAt: Timestamp.fromDate(u.fields.termEndAt),
         submissionsCloseAt: Timestamp.fromDate(u.fields.submissionsCloseAt),
+        // A teacher's closing date, capped at the new end (S24); a blank one stays blank and follows the term (S25).
+        ...(u.submissionsCloseOn && { submissionsCloseOn: u.submissionsCloseOn }),
       });
     }
     await batch.commit();

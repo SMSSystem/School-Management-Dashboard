@@ -31,6 +31,8 @@ export const schema = z
       .string()
       .refine((v) => v === "" || isDueTime(v), "Pick a time from the list.")
       .optional(),
+    // "YYYY-MM-DD", or "" for the default: 3 days before the term ends, never before the due day (S23, S29).
+    submissionsCloseOn: z.string().optional(),
     description: z
       .string()
       .max(2000, "Description must be 2000 characters or less.")
@@ -178,10 +180,10 @@ export function resolveTeacher({
 }
 
 /**
- * The due time and the term fields, set or cleared (on update) like the other optional fields. The due time is kept
- * only when one was picked, so the form can show it again (S21). The term's end and the default closing time (S29) are
- * stored so later rules need no term lookup; they are left off when the term's end is unknown or before the due date,
- * and the rules check them only when they are there.
+ * The due time, the closing date and the term fields. The due time and the teacher's closing date are kept only when
+ * set, so the form can show them again (S21, S23), and cleared on update otherwise. The term's end and the closing
+ * time are stored so the submission rules need no term lookup; the rules require them (PR B2), so useAssignmentSubmit
+ * refuses the save first when they can't be worked out (assignmentDatesMissing).
  */
 function dueTimeFields(
   formData: AssignmentFormOutput,
@@ -192,15 +194,21 @@ function dueTimeFields(
   const clear = type === "update";
   if (isDueTime(formData.dueTime)) fields.dueTime = formData.dueTime;
   else if (clear) fields.dueTime = deleteField();
-  const dates = assignmentDateFields(formData.dueDate, formData.dueTime, termEndDate);
+  if (formData.submissionsCloseOn) fields.submissionsCloseOn = formData.submissionsCloseOn;
+  else if (clear) fields.submissionsCloseOn = deleteField();
+  const dates = assignmentDateFields(formData.dueDate, formData.dueTime, termEndDate, formData.submissionsCloseOn);
   if (dates) {
     fields.termEndAt = Timestamp.fromDate(dates.termEndAt);
     fields.submissionsCloseAt = Timestamp.fromDate(dates.submissionsCloseAt);
-  } else if (clear) {
-    fields.termEndAt = deleteField();
-    fields.submissionsCloseAt = deleteField();
   }
   return fields;
+}
+
+/** Why the stored date fields can't be worked out, so the save would be refused: the term or its end isn't known. */
+export function assignmentDatesMissing(formData: AssignmentFormOutput, termEndDate: string | undefined): string | null {
+  return assignmentDateFields(formData.dueDate, formData.dueTime, termEndDate, formData.submissionsCloseOn)
+    ? null
+    : "The term's dates couldn't be loaded. Check the term has a start and end date, then try again.";
 }
 
 /** The document a save writes (without the attachment fields, which are added at write time, and the create-only fields). */
@@ -315,6 +323,7 @@ const TEXT_DEFAULTS = [
   "teacherId",
   "dueDate",
   "dueTime",
+  "submissionsCloseOn",
   "description",
   "gradebookColumnId",
   "rubricId",

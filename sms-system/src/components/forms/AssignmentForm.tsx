@@ -159,6 +159,7 @@ const AssignmentForm = ({
           lockedTeacherName={lockedTeacherName}
           values={{ termId: watchedTermId, subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") }}
           dueLimits={dueDateLimits(selectedTerm, data?.dueDate)}
+          closing={{ dueDate: watch("dueDate"), closeOn: watch("submissionsCloseOn"), termEndDate: selectedTerm?.endDate }}
         />
         <AssignmentTypeFields
           register={register}

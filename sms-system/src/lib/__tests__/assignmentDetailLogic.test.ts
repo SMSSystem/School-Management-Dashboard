@@ -39,9 +39,9 @@ describe('who may edit and who may see the roster', () => {
 });
 
 describe('submission status text', () => {
-  it('has a label and a colour for each of the three statuses', () => {
-    expect(STATUS_LABEL).toEqual({ submitted: 'Submitted', late: 'Late', graded: 'Graded' });
-    expect(Object.keys(STATUS_BADGE_CLS)).toEqual(['submitted', 'late', 'graded']);
+  it('has a label and a colour for each of the four statuses', () => {
+    expect(STATUS_LABEL).toEqual({ submitted: 'Submitted', late: 'Late', graded: 'Graded', returned: 'Returned' });
+    expect(Object.keys(STATUS_BADGE_CLS)).toEqual(['submitted', 'late', 'graded', 'returned']);
   });
 });
 
