@@ -6,7 +6,7 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Removed:** the one-time script that moved old submission files into chunks. It ran on 2026-12-13 and nothing is left for it to convert.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
