@@ -4,6 +4,7 @@ import { assignmentDeleteWarning } from "../assignmentDeleteLogic";
 import { assignmentDeleteDetail } from "../teacherAudit";
 import cascadeRaw from "../assignmentDelete.ts?raw";
 import deleteRecordRaw from "../deleteRecord.ts?raw";
+import cleanupRaw from "../submissionUpload/uploadCleanup.ts?raw";
 import { formModalSource } from "./formModalSource";
 
 // Deleting an assignment takes its students' submissions, their attempts and the submission tombstones with it, and
@@ -12,6 +13,7 @@ import { formModalSource } from "./formModalSource";
 const norm = (s: string) => s.split("\r\n").join("\n");
 const cascade = norm(cascadeRaw);
 const deleteRecord = norm(deleteRecordRaw);
+const cleanup = norm(cleanupRaw);
 
 describe("the confirmation", () => {
   it("says how many submissions go and how many grades stay", () => {
@@ -70,6 +72,33 @@ describe("deleteAssignmentCascade", () => {
     expect(body.indexOf("if (!snap.exists()) return;")).toBeGreaterThan(
       body.indexOf("await batch.commit();"),
     );
+  });
+
+  it("removes the students' uploads one at a time before any batch, and never frees the gate it deletes (PR C2)", () => {
+    const uploads = body.indexOf("await removeSubmissionUploads(db, {");
+    expect(uploads).toBeGreaterThan(-1);
+    expect(uploads).toBeLessThan(
+      body.indexOf("for (const group of chunkOperations(refs))"),
+    );
+    expect(body).toContain(
+      "for (const studentId of [...submitted, ...unsubmitted]) {",
+    );
+    expect(cleanup).toContain(
+      "addUploadRemoval(batch, db, r, totalBytes, false);",
+    );
+    expect(cleanup).toContain("gate.delete(doc(db, uploadGatePath(base)));");
+  });
+
+  it("also checks the class's students with no submission, who may have an unfinished first upload", () => {
+    const roster = cascade.slice(
+      cascade.indexOf("async function studentsWithoutSubmission("),
+      cascade.indexOf("const submissionsOf ="),
+    );
+    expect(roster).toContain('where("role", "==", "student")');
+    expect(roster).toContain('where("classIds", "array-contains", classId)');
+    expect(roster).toContain(".filter((id) => !submitted.has(id))");
+    // Only while the assignment exists: a re-press after it is gone leaves the rest to the orphan clean-up script.
+    expect(body).toContain("const unsubmitted = snap.exists()");
   });
 
   it("reads every attempt of every submission, and the tombstones", () => {

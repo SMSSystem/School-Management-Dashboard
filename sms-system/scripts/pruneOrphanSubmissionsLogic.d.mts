@@ -10,6 +10,8 @@ export type OrphanSummary = {
   attempts: number;
   tombstones: number;
   bytes: number;
+  uploads: number;
+  uploadBytes: number;
 };
 
 export function parseOrphanArgs(
@@ -21,6 +23,7 @@ export function parseOrphanArgs(
 export function summariseOrphan(p: {
   submissionSizes: (number | undefined)[];
   attemptSizes: (number | undefined)[];
+  uploadSizes?: (number | undefined)[];
   tombstones: number;
 }): OrphanSummary;
 export function totalOrphans(

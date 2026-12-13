@@ -41,6 +41,7 @@ describe("the totals", () => {
       summariseOrphan({
         submissionSizes: [100, undefined],
         attemptSizes: [100, 50, -1],
+        uploadSizes: [1_000_000, undefined],
         tombstones: 2,
       }),
     ).toEqual({
@@ -48,17 +49,28 @@ describe("the totals", () => {
       attempts: 3,
       tombstones: 2,
       bytes: 250,
+      uploads: 2,
+      uploadBytes: 1_000_000,
     });
   });
 
   it("adds up many orphans", () => {
-    const one = { submissions: 1, attempts: 2, tombstones: 1, bytes: 10 };
+    const one = {
+      submissions: 1,
+      attempts: 2,
+      tombstones: 1,
+      bytes: 10,
+      uploads: 1,
+      uploadBytes: 5,
+    };
     expect(totalOrphans([one, one])).toEqual({
       assignments: 2,
       submissions: 2,
       attempts: 4,
       tombstones: 2,
       bytes: 20,
+      uploads: 2,
+      uploadBytes: 10,
     });
     expect(totalOrphans([])).toEqual({
       assignments: 0,
@@ -66,17 +78,30 @@ describe("the totals", () => {
       attempts: 0,
       tombstones: 0,
       bytes: 0,
+      uploads: 0,
+      uploadBytes: 0,
     });
   });
 });
 
 describe("the script", () => {
   it("deletes only with --live, and only assignment paths whose document is gone", () => {
-    expect(script).toContain("if (opts.live) await db.recursiveDelete(ref);");
+    expect(script).toContain("if (opts.live) {");
+    expect(script).toContain("await db.recursiveDelete(ref);");
     expect(script).toContain(
       "return snaps.filter((s) => !s.exists).map((s) => s.ref);",
     );
-    expect(script.match(/recursiveDelete|\.delete\(/g)).toHaveLength(1);
+    // The recursive delete, and an upload's chunks and record (PR C2), all under --live.
+    expect(script.match(/recursiveDelete|\.delete\(/g)).toHaveLength(3);
+  });
+
+  it("finds uploads under submission documents already gone, and takes their bytes off both counters", () => {
+    expect(script).toContain('ref.collection("submissions").listDocuments()');
+    expect(script).toContain("bytes: FieldValue.increment(-upload.totalBytes)");
+    expect(script).toContain(
+      "institutions/${institutionId}/usage/submissionFiles",
+    );
+    expect(script).toContain('db.doc("usage/submissionFiles")');
   });
 
   it("never touches the grades, and reads only file sizes, never the files", () => {

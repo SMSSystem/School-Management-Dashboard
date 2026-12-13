@@ -1411,7 +1411,7 @@ An assignment's `dueDateTimestamp` was midnight UTC on its due day, which is 7 p
   - **Admins and the term:** an admin's update isn't compared with the term, so an admin could save a `termEndAt` that isn't the term's. The form always writes the term's.
   - **Term-edit reads:** changing a term's dates reads the term's whole assignment documents, attachments included, once per save. It is rare, but large for a term with many inline attachments.
 
-### 92. Deleting an assignment leaves new-style submission files until PR C2
+### 92. Deleting an assignment leaves new-style submission files until PR C2 ✅ Resolved (PR C2, v2.97.0)
 
 **Files:** `src/lib/assignmentDelete.ts`, `firestore.rules` (the `uploads` and `chunks` matches). Design: `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` section 8.
 
@@ -1423,6 +1423,10 @@ Since v2.96.0 a submission's files are kept under `submissions/{studentId}/uploa
   - Work handed in before v2.96.0 is inline and is deleted with its submission as before.
 - **Workaround:** none in the app. With the Admin SDK, subtract each upload's `totalBytes` from both counters before deleting the assignment's tree; the e2e helper `deleteAssignmentWithUploads` (`e2e/assignments-workflow-support.ts`) does this. Uploads left behind are found with a collection-group query on `uploads`.
 - **Fix:** PR C2 adds the uploads to the assignment, institution and orphan-prune deletions, with the counters in the same batches.
+- **Fixed (2026-12-12, PR C2, v2.97.0):**
+  - **Deleting an assignment** removes each student's uploads first: the chunks, then each upload record with its bytes off both counters, then the upload gate (`src/lib/submissionUpload/uploadCleanup.ts`). The rules let an admin delete the gate. A first upload that was never finished has no submission document, so the class's students without one are checked too. A student who left the class after starting an upload, or a second press once the assignment is gone, is left to the orphan prune.
+  - **Deleting an institution** (`scripts/delete-real-institution.mjs`) takes the school's bytes off the all-schools counter before deleting its own counter.
+  - **The orphan prune** (`scripts/prune-orphan-submissions.mjs`) finds uploads under submission documents already gone, and removes them with their counter bytes. Run it once after C2 to clear what the app left between v2.96.0 and v2.97.0: its dry run on 2026-12-12 found nothing to remove.
 
 ---
 

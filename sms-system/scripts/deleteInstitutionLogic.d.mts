@@ -13,6 +13,7 @@ export function isValidInstitutionId(id: unknown): boolean;
 export function collectionPaths(tree: CollectionTree, prefix?: string): string[];
 export function rulesCollectionPaths(rulesText: string): string[];
 export function phaseOrder(): string[];
+export function submissionCounterRelease(args: { school: unknown; total: unknown }): { school: number; total: number };
 export function checkTarget(args: { institutionId?: string | null; confirmName?: string | null; exists?: boolean; storedName?: string }): string[];
 export type RosterUser = { uid: string; role?: string; institutionId?: string };
 export function rosterProblems(users: RosterUser[], institutionId: string): string[];

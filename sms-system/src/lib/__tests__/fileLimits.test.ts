@@ -57,10 +57,12 @@ describe("the limits match the rules", () => {
   });
 
   it("a submission file, its name and its attempts match firestore.rules", () => {
+    // Since PR C2 every submission is chunked: "large" starts past the old inline limit, and each file name is
+    // checked inside the joined list of names.
     expect(INLINE_FILE_BYTES).toBe(512000);
-    expect(rules).toMatch(/d\.fileSize <= 512000/);
-    expect(rules).toMatch(
-      new RegExp(`d\\.fileName\\.size\\(\\) <= ${SUBMISSION_NAME_MAX}`),
+    expect(rules).toMatch(/d\.large == \(d\.totalBytes > 512000\)/);
+    expect(rules).toContain(
+      `matches('^[^/\\\\\\\\]{1,${SUBMISSION_NAME_MAX}}(/[^/\\\\\\\\]{1,${SUBMISSION_NAME_MAX}}){0,11}$')`,
     );
     expect(rules).toMatch(
       new RegExp(`currentAttemptNumber <= ${SUBMISSION_MAX_ATTEMPTS}`),

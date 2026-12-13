@@ -2555,20 +2555,6 @@ service cloud.firestore {
                 && d.rubricTotal is number && d.rubricTotal >= 0 && d.rubricTotal <= d.rubricMax));
     }
 
-    // A submitted file as today's build writes it, inline in the document (SUBMISSION_FILES_SPEC.md PR A): at most
-    // 512,000 bytes (fileLimits.ts INLINE_FILE_BYTES), a name of 1 to 200 characters (the page shortens longer ones), and
-    // a MIME type that is one of the six allowed and the same as the data URL's own. No rule calls.
-    function validSubmissionFile(d) {
-      return d.fileSize is int && d.fileSize > 0 && d.fileSize <= 512000
-        && d.fileName is string && d.fileName.size() > 0 && d.fileName.size() <= 200
-        && d.mimeType in ['application/pdf',
-             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-             'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-             'image/jpeg', 'image/png', 'image/webp']
-        && isValidAttachmentDataUrl(d.fileDataUrl)
-        && d.fileDataUrl.split(';')[0] == 'data:' + d.mimeType;
-    }
-
     // S30: the student's submittedAt is no later than the server's time and at most 2 minutes before it, so work
     // can't be backdated to dodge "late". The page sets it from the server-time offset a few seconds early
     // (src/lib/submissionChecks.ts). deleteAt and status are still checked exactly against it. No rule calls.
@@ -2686,15 +2672,12 @@ service cloud.firestore {
         && d.termId == a.termId && d.filesDeleteAt == a.termEndAt && d.filesRemoved == false;
     }
 
-    // Either shape of a student's submission: files in chunks (PR C1), or one inline file as builds before v2.96.0
-    // write it. The inline shape is accepted only until web pages from those builds have gone; PR C2 removes it. A
-    // document never mixes the two. Up to two calls (see chunkedSubmissionValid).
+    // A student's submission always has its files in chunks. Builds before v2.96.0 wrote one inline file; PR C2
+    // (v2.97.0) stopped accepting that shape. A resubmission may still delete the old inline fields from a document
+    // the conversion script (scripts/convert-legacy-submission-files.mjs) hasn't reached. Up to two calls (see
+    // chunkedSubmissionValid).
     function submissionFilesValid(institutionId, assignmentId, studentId, d) {
-      return 'uploadId' in d
-        ? chunkedSubmissionValid(institutionId, assignmentId, studentId, d)
-        : (!d.keys().hasAny(['fileNames', 'fileTypes', 'fileSizes', 'totalBytes', 'large', 'termId', 'filesDeleteAt',
-                             'filesRemoved'])
-           && validSubmissionFile(d));
+      return 'uploadId' in d && chunkedSubmissionValid(institutionId, assignmentId, studentId, d);
     }
 
     // An attempt whose files are in chunks holds their metadata only (S3, section 4.3): an exact copy of the
@@ -2807,12 +2790,12 @@ service cloud.firestore {
       // lying about the client-side comparison. PR A of SUBMISSION_FILES_SPEC.md adds the file fields, the time
       // window (S30), the class and published checks (S38), the path ids and the attempt count (first 1, then +1,
       // at most 20). PR B2 adds the closing time (S14) and, on update, the graded lock (S19): graded work can't be
-      // resubmitted until the teacher returns it. PR C1 adds the files in chunks (submissionFilesValid above), the
-      // only shape once PR C2 removes the inline one.
+      // resubmitted until the teacher returns it. PR C1 adds the files in chunks (submissionFilesValid above), and
+      // PR C2 makes them the only shape: a create carries no inline fields, and an update may only delete them.
       allow create: if myRole() == 'student' && request.auth.uid == studentId
         && request.resource.data.keys().hasOnly([
              'institutionId','assignmentId','studentId','studentName','classId',
-             'currentAttemptNumber','fileDataUrl','fileName','mimeType','fileSize',
+             'currentAttemptNumber',
              'uploadId','fileNames','fileTypes','fileSizes','totalBytes','large','termId','filesDeleteAt',
              'filesRemoved',
              'submittedAt','status','assignmentDueDate','deleteAt'
@@ -2873,7 +2856,7 @@ service cloud.firestore {
             || assignmentData(institutionId, assignmentId).teacherId == request.auth.uid);
       allow create: if myRole() == 'student' && request.auth.uid == studentId
         && request.resource.data.keys().hasOnly([
-             'attemptNumber','fileDataUrl','fileName','mimeType','fileSize',
+             'attemptNumber',
              'fileNames','fileTypes','fileSizes','totalBytes',
              'submittedAt','assignmentDueDate','deleteAt'
            ])
@@ -2883,14 +2866,9 @@ service cloud.firestore {
         // The attempt is written in the same batch as its submission and carries its number, so a student can't add
         // attempts out of turn (PR A review). One call: getAfter on the submission this batch writes.
         && getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data.currentAttemptNumber == request.resource.data.attemptNumber
-        && ('fileSizes' in request.resource.data
-            ? attemptCopiesSubmission(institutionId, assignmentId, studentId, request.resource.data)
-            : (!request.resource.data.keys().hasAny(['fileNames', 'fileTypes', 'fileSizes', 'totalBytes'])
-               && validSubmissionFile(request.resource.data)
-               && submittedAtNearNow(request.resource.data.submittedAt)
-               && studentMaySubmit(institutionId, assignmentId)
-               && assignmentOpen(institutionId, assignmentId)
-               && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt)));
+        // Since PR C2 only the chunked copy (the inline attempt of builds before v2.96.0 is refused).
+        && 'fileSizes' in request.resource.data
+        && attemptCopiesSubmission(institutionId, assignmentId, studentId, request.resource.data);
       allow update: if false; // immutable log — the trim script
         // (scripts/trim-old-submission-attachments.mjs) runs as the Admin SDK, which
         // bypasses rules entirely, same as every other scripts/*.mjs tool here.
@@ -3008,6 +2986,8 @@ service cloud.firestore {
         && uploadGateChangeValid(institutionId, assignmentId, studentId,
                                  resource == null ? null : resource.data.get('pendingUploadId', null),
                                  request.resource.data.pendingUploadId);
+      // Admin only, when the assignment is deleted (src/lib/assignmentDelete.ts, PR C2).
+      allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
     }
 
     // Taking the gate: the upload it names was made in this batch (createdAt is the server's time only on create, and

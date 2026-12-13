@@ -26,6 +26,7 @@ import {
   addReserve,
   addUploadRemoval,
   APP_CONFIG_PATH,
+  DELETES_PER_BATCH,
   hourlyGatePath,
   schoolCounterPath,
   submissionPath,
@@ -73,8 +74,6 @@ export type SubmitAssignmentWorkParams = {
 
 /** Each chunk batch is tried this many times (blobStore.ts's MAX_PUT_ATTEMPTS), each within BLOB_UPLOAD_TIMEOUT_MS. */
 const SEND_ATTEMPTS = 3;
-/** Chunks removed per batch: each delete reads the upload record, so a batch stays within 20 rule calls. */
-const DELETES_PER_BATCH = 5;
 const SNIFF_BYTES = 16;
 /** The reads before an upload (the submission, gates, counters, server time). Offline, get() waits for a connection. */
 const PREPARE_TIMEOUT_MS = 30_000;

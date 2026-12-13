@@ -144,7 +144,7 @@ describe('assignment attachment (teacher file)', () => {
   });
 });
 
-describe('student submissions are out of scope (decision: stay at 500 KiB inline)', () => {
+describe('student submissions never use the Realtime Database (chunks in Firestore since v2.96.0)', () => {
   it('no submission or attempt rule mentions a blob key', () => {
     const a = rules.indexOf('match /institutions/{institutionId}/assignments/{assignmentId}/submissions/{studentId} {');
     const b = rules.indexOf('match /institutions/{institutionId}/assignments/{assignmentId}/submissionTombstones/');
@@ -152,11 +152,13 @@ describe('student submissions are out of scope (decision: stay at 500 KiB inline
     expect(b).toBeGreaterThan(a);
     const block = rules.slice(a, b);
     expect(block).not.toMatch(/blobKey|BlobKey/);
-    // The data URL is checked through validSubmissionFile() (SUBMISSION_FILES_SPEC.md PR A), which keeps the inline check.
-    expect(block).toContain('validSubmissionFile(request.resource.data)');
-    const helper = rules.slice(rules.indexOf('function validSubmissionFile(d)'), rules.indexOf('function submittedAtNearNow('));
-    expect(helper).toContain('isValidAttachmentDataUrl(d.fileDataUrl)');
-    expect(helper).not.toMatch(/blobKey|BlobKey/);
+    // Since PR C2 a submission's files are chunks in Firestore only (SUBMISSION_FILES_SPEC.md), never an inline data URL
+    // or a Realtime Database key: the inline helper is gone and the submission rule checks the chunked shape.
+    expect(rules).not.toContain('function validSubmissionFile(');
+    expect(block).toContain('submissionFilesValid(institutionId, assignmentId, studentId, request.resource.data)');
+    const helper = rules.slice(rules.indexOf('function submissionFilesValid('), rules.indexOf('function attemptCopiesSubmission('));
+    expect(helper).toContain("'uploadId' in d && chunkedSubmissionValid(");
+    expect(helper).not.toMatch(/blobKey|BlobKey|fileDataUrl/);
   });
 
   it('blob keys appear only in the helper, the lesson-note and lesson-plan files and the assignment rule', () => {

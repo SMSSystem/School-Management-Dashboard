@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.96.0 · **Last updated:** 2026-12-12
+**Current version:** v2.97.0 · **Last updated:** 2026-12-12
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.96.0"></a>
+<a id="v2.97.0"></a>
 <details open>
+<summary><strong>v2.97.0</strong> · 2026-12-12 · Submission Files Removed With Their Assignment, and Old Files Converted</summary>
+
+- **Fixed:** deleting an assignment now also removes every student's uploaded files and gives their space back to the school.
+- **Changed:** students hand in work only through the upload with progress and Cancel. A page opened before v2.96.0 must be reloaded before it can submit.
+- **Added:** an owner-run script moves work handed in before v2.96.0 into the same storage as new work, and removes the second copy each attempt kept.
+- **Changed:** deleting an institution also frees its submission space on the all-schools total, and the orphan clean-up script removes leftover uploads with their counted space.
+- **Deploy notes:** deploy the Firestore rules before this build goes live: `firebase deploy --only firestore:rules` from `sms-system/`. Once it is live, run `node scripts/prune-orphan-submissions.mjs` and then `node scripts/convert-legacy-submission-files.mjs`, each as a dry run first and then with `--live` (`--limit` splits a large conversion over days). The mobile app can no longer submit until it uses the chunked upload.
+
+</details>
+
+<a id="v2.96.0"></a>
+<details>
 <summary><strong>v2.96.0</strong> · 2026-12-12 · Larger Submissions in Firestore Chunks</summary>
 
 - **Added:** students can hand in a file of up to 5 MB (was 500 KB), with a progress bar, Cancel, and Retry when the connection drops. Cancel keeps the previous submission.
