@@ -12,7 +12,12 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { BLOB_UPLOAD_TIMEOUT_MS, withTimeout } from "../blobStoreLogic";
-import { DocumentValidationError, sniffDocumentType } from "../documentUpload";
+import {
+  DocumentValidationError,
+  HEIC_MESSAGE,
+  isHeicPhoto,
+  sniffDocumentType,
+} from "../documentUpload";
 import { errorCode } from "../reportError";
 import {
   submitBlockedReason,
@@ -45,6 +50,7 @@ import {
   TOO_MANY_UPLOADS_MESSAGE,
   UPLOAD_CANCELLED_MESSAGE,
   UPLOAD_FAILED_MESSAGE,
+  wrongTypeMessage,
   type SubmissionFileMeta,
 } from "./uploadPlan";
 
@@ -113,7 +119,7 @@ async function readFiles(files: File[]): Promise<ReadyFile[]> {
       );
       if (!mimeType) {
         throw new DocumentValidationError(
-          `"${file.name}" must be a PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG or WEBP file.`,
+          isHeicPhoto(bytes) ? HEIC_MESSAGE : wrongTypeMessage(file.name),
         );
       }
       return {

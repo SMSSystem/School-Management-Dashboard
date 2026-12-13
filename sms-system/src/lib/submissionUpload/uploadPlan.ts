@@ -125,6 +125,9 @@ export const UPLOAD_CANCELLED_MESSAGE =
   "Upload cancelled. Nothing was submitted.";
 export const UPLOAD_FAILED_MESSAGE =
   "The upload didn't finish. Check your connection, then try again. Nothing was submitted.";
+/** A file whose first bytes are not one of the six allowed types. */
+export const wrongTypeMessage = (name: string): string =>
+  `"${name}" must be a PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG or WEBP file.`;
 
 /** Why these files can't be handed in, or null. Sizes only; the type is checked from the file's first bytes. */
 export function filesProblem(
