@@ -162,7 +162,7 @@ export default function DelegateAccessPanel() {
                       aria-label={`${t.canGenerateSchedule ? "Revoke" : "Grant"} schedule access for ${t.name}`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-150 ${
                           t.canGenerateSchedule
                             ? "translate-x-4"
                             : "translate-x-1"

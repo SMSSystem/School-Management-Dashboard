@@ -26,7 +26,7 @@ const QuickActionsPanel = ({ actions }: { actions: QuickAction[] }) => (
         <Link
           key={action.label}
           to={action.href}
-          className={`flex flex-col gap-2 p-4 rounded-xl transition-all hover:scale-[1.02] hover:shadow-sm ${action.colorClasses}`}
+          className={`flex flex-col gap-2 p-4 rounded-xl transition-all duration-150 hover:scale-[1.02] hover:shadow-sm ${action.colorClasses}`}
         >
           <action.Icon className="w-5 h-5 shrink-0" />
           <span className="font-semibold text-sm">{action.label}</span>

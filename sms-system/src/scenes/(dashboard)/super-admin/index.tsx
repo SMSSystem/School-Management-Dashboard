@@ -168,7 +168,7 @@ const SuperAdminPage = () => {
           <Link
             key={action.label}
             to={action.href}
-            className={`flex items-center gap-2 px-4 py-3 rounded-xl font-medium text-sm transition-all hover:scale-[1.02] hover:shadow-sm ${action.colorClasses}`}
+            className={`flex items-center gap-2 px-4 py-3 rounded-xl font-medium text-sm transition-all duration-150 hover:scale-[1.02] hover:shadow-sm ${action.colorClasses}`}
           >
             <action.Icon aria-hidden="true" className="w-4 h-4 shrink-0" />
             <span>{action.label}</span>

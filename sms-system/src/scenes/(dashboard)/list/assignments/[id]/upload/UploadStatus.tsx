@@ -36,7 +36,7 @@ export function UploadProgress({
         className="h-2 w-full max-w-md overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
       >
         <div
-          className="h-full w-full origin-left bg-blue-600 transition-transform! duration-150! motion-reduce:transition-none! dark:bg-blue-400"
+          className="h-full w-full origin-left bg-blue-600 transition-transform duration-150 motion-reduce:transition-none dark:bg-blue-400"
           style={{ transform: `scaleX(${percent / 100})` }}
         />
       </div>

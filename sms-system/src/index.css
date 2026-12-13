@@ -11,6 +11,10 @@
   --color-lamaYellowLight: #fefce8;
   --color-lamaPurple: #cfceff;
   --color-lamaPurpleLight: #f1f0ff;
+  /* A transition class with no duration of its own (transition-colors, transition) fades over 0.5 s, the same speed
+     as the colour fade below, so hovers and the theme switch keep one pace. Movement (opacity, transform, size) names
+     its own speed, usually duration-150. */
+  --default-transition-duration: 500ms;
 }
 
 :root {
@@ -48,10 +52,14 @@ select {
 }
 
 /* Colour changes (the theme switch, hovers) ease in, but only on devices that allow motion. The backstop at the end
-   of this file stops anything else when the device asks for reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  * {
-    @apply transition-colors duration-500;
+   of this file stops anything else when the device asks for reduced motion. The rule is in the base layer so that a
+   transition class on an element (transition-opacity, transition-transform and the rest) wins over it; outside a
+   layer it beat every such class and no other motion ran (ISSUES_AND_GAPS item 93). */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    * {
+      @apply transition-colors duration-500;
+    }
   }
 }
 

@@ -1430,7 +1430,7 @@ Since v2.96.0 a submission's files are kept under `submissions/{studentId}/uploa
   - **Deleting an institution** (`scripts/delete-real-institution.mjs`) takes the school's bytes off the all-schools counter before deleting its own counter.
   - **The orphan prune** (`scripts/prune-orphan-submissions.mjs`) finds uploads under submission documents already gone, and removes them with their counter bytes. Run it once after C2 to clear what the app left between v2.96.0 and v2.97.0: its dry run on 2026-12-12 found nothing to remove.
 
-### 93. A global rule stops Tailwind transitions from running
+### 93. A global rule stopped Tailwind transitions from running ✅ Resolved (SMS-101)
 
 **Files:** `src/index.css` (the `* { @apply transition-colors duration-500; }` rule under `prefers-reduced-motion: no-preference`), pinned by `src/lib/__tests__/dialogsTopLayer.test.ts`. Found 2026-12-13 in the browser check for SUBMISSION_FILES_SPEC.md PR D1.
 
@@ -1442,6 +1442,11 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
   - Tests and the build can't catch it: the classes are present, they just lose. Check with `getComputedStyle(el).transitionProperty` in a browser.
 - **Workaround:** mark the transition classes important with Tailwind v4's `!` suffix, for example `transition-[opacity]! duration-150! motion-reduce:transition-none!`. The submission file list and progress bars do this since v2.98.0.
 - **Fix:** a later PR moves the rule into a layer (for example `@layer base`) so utilities win, or limits it to colour properties on the elements that need it. Then check the animated screens, drop the `!` workarounds, and keep the intent of the `dialogsTopLayer.test.ts` pin (colours ease, and nothing moves under reduced motion).
+- **Fixed (2026-12-13, SMS-101):**
+  - **The rule** is in `@layer base`, so a transition class on an element wins over it. Elements with no transition class still fade colours in 0.5 s.
+  - **Colour speed:** `--default-transition-duration` is 500 ms, so a `transition-colors` or `transition` class with no duration keeps today's 0.5 s and the theme switch fades at one pace.
+  - **Movement** that named no speed (hover lifts, chevrons, the delegate toggle, opacity fades) now says `duration-150`, and so do the sign-in and password inputs, whose `transition-all` would otherwise fade their focus ring in over 0.5 s. Classes that already named one keep it: the phone sidebar slides in 300 ms and the desktop sidebar collapses in 300 ms.
+  - **The D1 workaround** is gone: the submission file list and progress bars use plain classes again.
 
 ---
 

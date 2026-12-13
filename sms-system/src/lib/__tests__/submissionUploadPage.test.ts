@@ -97,7 +97,7 @@ describe("the student's upload controls", () => {
 
   it("keep motion short and still it under reduced motion", () => {
     for (const src of [listRaw, statusRaw])
-      has(src, "duration-150! motion-reduce:transition-none!");
+      has(src, "duration-150 motion-reduce:transition-none");
   });
 });
 
@@ -112,18 +112,18 @@ describe("review fixes before the PR (2026-12-13)", () => {
     has(pickedHookRaw, "update(id, { leaving: true });");
     has(
       listRaw,
-      "data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 motion-reduce:transition-none!",
+      "data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 motion-reduce:transition-none",
     );
     has(
       listRaw,
-      "transition-[grid-template-rows,opacity]! duration-150! starting:grid-rows-[0fr] starting:opacity-0",
+      "transition-[grid-template-rows,opacity] duration-150 starting:grid-rows-[0fr] starting:opacity-0",
     );
   });
 
   it("draws the tick, at once under reduced motion", () => {
     has(
       listRaw,
-      "duration-150! starting:[stroke-dashoffset:1] motion-reduce:transition-none!",
+      "duration-150 starting:[stroke-dashoffset:1] motion-reduce:transition-none",
     );
   });
 

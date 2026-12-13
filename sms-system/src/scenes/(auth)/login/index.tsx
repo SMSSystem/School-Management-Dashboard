@@ -340,7 +340,7 @@ function LoginFormView({
                     <input
                       id="email"
                       type="email"
-                      className={`w-full h-11 pl-9 pr-4 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
+                      className={`w-full h-11 pl-9 pr-4 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all duration-150 bg-slate-50 ${
                         fieldErrors.email
                           ? "border-red-400 focus:ring-2 focus:ring-red-200"
                           : "border-slate-200 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
@@ -389,7 +389,7 @@ function LoginFormView({
                       <input
                         id="password"
                         type={showPassword ? "text" : "password"}
-                        className={`w-full h-11 pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
+                        className={`w-full h-11 pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all duration-150 bg-slate-50 ${
                           fieldErrors.password
                             ? "border-red-400 focus:ring-2 focus:ring-red-200"
                             : "border-slate-200 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
