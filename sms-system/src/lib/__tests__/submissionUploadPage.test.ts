@@ -127,6 +127,13 @@ describe("review fixes before the PR (2026-12-13)", () => {
     );
   });
 
+  it("moves focus to a neighbouring Remove, or to Choose files when the list empties", () => {
+    has(listRaw, "const next = focusTargetAfterRemove(list, id);");
+    has(listRaw, "if (next === null) onEmpty();");
+    has(listRaw, "data-remove-for={picked.id}");
+    has(sectionRaw, "onEmpty={() => focus.pickerButton.current?.focus()}");
+  });
+
   it("offers Retry only while the list still holds the files that failed", () => {
     has(sectionRaw, "sameFiles(picked.list, upload.retryFiles)");
     has(statusRaw, "upload.canRetry && !offline && onRetry");

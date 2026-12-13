@@ -34,6 +34,20 @@ export type PickedFile = {
 export const activeFiles = (list: readonly PickedFile[]): PickedFile[] =>
   list.filter((f) => !f.leaving);
 
+/**
+ * Where focus goes after Remove (section 11.3): the next file's row, else the previous one, or null for an empty list
+ * (the page then focuses Choose files). Rows already fading out are skipped.
+ */
+export function focusTargetAfterRemove(
+  list: readonly PickedFile[],
+  removedId: string,
+): string | null {
+  const active = activeFiles(list);
+  const at = active.findIndex((f) => f.id === removedId);
+  if (at < 0) return null;
+  return (active[at + 1] ?? active[at - 1])?.id ?? null;
+}
+
 /** Whether the list holds exactly these files, in this order: Retry may resend them only then. */
 export function sameFiles(
   list: readonly PickedFile[],

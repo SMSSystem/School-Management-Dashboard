@@ -111,6 +111,7 @@ export default function StudentSubmissionSection({
             sendStates={sendStates}
             sending={upload.sending}
             onRemove={picked.remove}
+            onEmpty={() => focus.pickerButton.current?.focus()}
           />
           {upload.sending && <UploadProgress upload={upload} sizes={sizes} />}
           <SubmitBar

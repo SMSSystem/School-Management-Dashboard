@@ -1,6 +1,8 @@
+import { useRef } from "react";
 import { formatBytes } from "@/lib/fileLimits";
 import {
   compressedNote,
+  focusTargetAfterRemove,
   rowLabel,
   rowStateText,
   type PickedFile,
@@ -12,29 +14,47 @@ import { BUTTON } from "./uploadStyles";
 // size, "compressed from …" for a photo made smaller, the row's state with its own small bar while it uploads, a tick
 // when it is sent, and Remove. A row's problem is tied to it with aria-describedby. Rows fade and grow in, fade and
 // shrink out after Remove, and the tick draws itself, each in about 150 ms (section 11.4); under reduced motion all of
-// it happens at once.
+// it happens at once. After Remove, focus moves to the next file's Remove, else the previous one, else (onEmpty) to
+// Choose files (section 11.3), so a keyboard or screen-reader user isn't sent back to the top of the page.
 export function PickedFileList({
   list,
   sendStates,
   sending,
   onRemove,
+  onEmpty,
 }: {
   list: readonly PickedFile[];
   /** Each row's place in the upload while it is sent, by row id; null before. */
   sendStates: ReadonlyMap<string, SendState> | null;
   sending: boolean;
   onRemove: (id: string) => void;
+  /** Called when Remove empties the list, to move focus to Choose files. */
+  onEmpty: () => void;
 }) {
+  const ul = useRef<HTMLUListElement>(null);
   if (list.length === 0) return null;
+  const remove = (id: string) => {
+    const next = focusTargetAfterRemove(list, id);
+    onRemove(id);
+    if (next === null) onEmpty();
+    else
+      ul.current
+        ?.querySelector<HTMLButtonElement>(`[data-remove-for="${next}"]`)
+        ?.focus();
+  };
   return (
-    <ul className="flex max-w-prose flex-col" aria-label="Files to hand in">
+    <ul
+      ref={ul}
+      className="flex max-w-prose flex-col"
+      aria-label="Files to hand in"
+    >
       {list.map((picked) => (
         <PickedRow
           key={picked.id}
           picked={picked}
           send={sendStates?.get(picked.id) ?? null}
           sending={sending}
-          onRemove={onRemove}
+          onRemove={remove}
         />
       ))}
     </ul>
@@ -77,6 +97,7 @@ function PickedRow({
             {!sending && (
               <button
                 type="button"
+                data-remove-for={picked.id}
                 onClick={() => onRemove(picked.id)}
                 aria-label={`Remove ${picked.file.name}`}
                 aria-describedby={picked.problem ? problemId : undefined}

@@ -6,6 +6,7 @@ import {
   filesSent,
   fileSendStates,
   fileSizeProblem,
+  focusTargetAfterRemove,
   listProblem,
   progressText,
   REMOVE_PROBLEM_FILES_MESSAGE,
@@ -104,6 +105,22 @@ describe("a row fading out after Remove (section 11.4)", () => {
     const leaving = picked(16 * MB, { leaving: true, problem: HEIC_MESSAGE });
     expect(activeFiles([kept, leaving])).toEqual([kept]);
     expect(listProblem([kept, leaving])).toBeNull();
+  });
+});
+
+describe("focus after Remove (section 11.3)", () => {
+  it("goes to the next file, else the previous one, else nowhere (Choose files)", () => {
+    const [a, b, c] = [picked(1), picked(2), picked(3)];
+    expect(focusTargetAfterRemove([a, b, c], b.id)).toBe(c.id);
+    expect(focusTargetAfterRemove([a, b, c], c.id)).toBe(b.id);
+    expect(focusTargetAfterRemove([a], a.id)).toBeNull();
+  });
+
+  it("skips a row already fading out", () => {
+    const [a, b] = [picked(1), picked(2)];
+    const leaving = picked(3, { leaving: true });
+    expect(focusTargetAfterRemove([a, leaving, b], a.id)).toBe(b.id);
+    expect(focusTargetAfterRemove([a, leaving], a.id)).toBeNull();
   });
 });
 
