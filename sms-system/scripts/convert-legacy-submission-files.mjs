@@ -15,7 +15,10 @@
  * DRY RUN BY DEFAULT: nothing is written unless you pass --live. The dry run reads only sizes, never the files, and
  * reports for each school the submissions, attempts and bytes, and its space counter after converting against the
  * 75 MB budget. Run it after the C2 rules and build are live. Each submission is written in its own batches, so a run
- * that stops can be started again: converted submissions are skipped, and a part-written one is written again.
+ * that stops can be started again: converted submissions are skipped, and a part-written one is written again. The
+ * submission is written only if it hasn't changed since it was read, so a student who resubmits meanwhile keeps the
+ * new work; that submission is skipped and logged, and the chunks written for it are deleted (its attempts have
+ * already lost their file copies).
  * Every run writes a log to scripts/logs/ (gitignored) with ids and counts only, never names or files.
  *
  * Writes: about 5 per submission plus 1 per attempt (the dry run prints the total). Spark allows 20,000 a day, so use
@@ -56,6 +59,9 @@ Usage:
   --live              Actually convert. Omit for a dry run (the default).
 `);
 
+/** The gRPC code of a write whose lastUpdateTime precondition failed. */
+const FAILED_PRECONDITION = 9;
+
 const ms = (t) =>
   t && typeof t.toMillis === "function" ? t.toMillis() : undefined;
 
@@ -90,33 +96,24 @@ async function legacyOf(db, institutionId) {
   return found;
 }
 
-/** Converts one submission: attempts first, then the chunk, then the record, submission and counters in one batch. */
-async function convertOne(db, institutionId, item) {
-  const snap = await item.ref.get();
-  const sub = snap.data();
-  if (!sub || !isLegacySubmission(sub)) return { skip: "already converted" };
-  const plan = planConversion(
-    { ...sub, gradedAtMs: ms(sub.gradedAt) },
-    item.assignment,
-  );
-  if (plan.skip) return plan;
-
-  const attempts = await item.ref.collection("attempts").listDocuments();
+/** Every attempt loses its copy of the file (fileDataUrl) and keeps its name, type and size. Returns the attempts. */
+async function stripAttempts(db, submissionRef) {
+  const attempts = await submissionRef.collection("attempts").listDocuments();
   for (let i = 0; i < attempts.length; i += 400) {
     const batch = db.batch();
     for (const a of attempts.slice(i, i + 400))
       batch.update(a, { fileDataUrl: FieldValue.delete() });
     await batch.commit();
   }
+  return attempts;
+}
 
-  const upload = item.ref.collection("uploads").doc(plan.uploadId);
-  for (const c of plan.chunks) {
-    await upload
-      .collection("chunks")
-      .doc(c.id)
-      .set({ data: Buffer.from(plan.bytes.subarray(c.start, c.end)) });
-  }
-
+/**
+ * The upload record, the submission and both counters in one batch. The submission is written only if it hasn't
+ * changed since it was read, so a student who resubmitted in between keeps the new work: then nothing is written and
+ * this returns false.
+ */
+async function commitConversion(db, institutionId, snap, upload, plan) {
   const { filesDeleteAtMs, ...fields } = plan.fields;
   const change = {
     bytes: FieldValue.increment(plan.upload.totalBytes),
@@ -128,22 +125,61 @@ async function convertOne(db, institutionId, item) {
     ...plan.upload,
     createdAt: FieldValue.serverTimestamp(),
   });
-  batch.update(item.ref, {
-    uploadId: plan.uploadId,
-    ...fields,
-    filesDeleteAt: Timestamp.fromMillis(filesDeleteAtMs),
-    fileDataUrl: FieldValue.delete(),
-    fileName: FieldValue.delete(),
-    mimeType: FieldValue.delete(),
-    fileSize: FieldValue.delete(),
-  });
+  batch.update(
+    snap.ref,
+    {
+      uploadId: plan.uploadId,
+      ...fields,
+      filesDeleteAt: Timestamp.fromMillis(filesDeleteAtMs),
+      fileDataUrl: FieldValue.delete(),
+      fileName: FieldValue.delete(),
+      mimeType: FieldValue.delete(),
+      fileSize: FieldValue.delete(),
+    },
+    { lastUpdateTime: snap.updateTime },
+  );
   batch.set(
     db.doc(`institutions/${institutionId}/usage/submissionFiles`),
     change,
     { merge: true },
   );
   batch.set(db.doc("usage/submissionFiles"), change, { merge: true });
-  await batch.commit();
+  try {
+    await batch.commit();
+    return true;
+  } catch (e) {
+    if (e?.code === FAILED_PRECONDITION) return false;
+    throw e;
+  }
+}
+
+/** Converts one submission: attempts first, then the chunk, then the record, submission and counters in one batch. */
+async function convertOne(db, institutionId, item) {
+  const snap = await item.ref.get();
+  const sub = snap.data();
+  if (!sub || !isLegacySubmission(sub)) return { skip: "already converted" };
+  const plan = planConversion(
+    { ...sub, gradedAtMs: ms(sub.gradedAt) },
+    item.assignment,
+  );
+  if (plan.skip) return plan;
+
+  const attempts = await stripAttempts(db, item.ref);
+  const upload = item.ref.collection("uploads").doc(plan.uploadId);
+  for (const c of plan.chunks) {
+    await upload
+      .collection("chunks")
+      .doc(c.id)
+      .set({ data: Buffer.from(plan.bytes.subarray(c.start, c.end)) });
+  }
+  if (!(await commitConversion(db, institutionId, snap, upload, plan))) {
+    // The student resubmitted meanwhile: the new work stays, and the chunks written above go.
+    const batch = db.batch();
+    for (const c of plan.chunks)
+      batch.delete(upload.collection("chunks").doc(c.id));
+    await batch.commit();
+    return { skip: "changed while converting (resubmitted); left as it is" };
+  }
   return { converted: plan.upload.totalBytes, attempts: attempts.length };
 }
 

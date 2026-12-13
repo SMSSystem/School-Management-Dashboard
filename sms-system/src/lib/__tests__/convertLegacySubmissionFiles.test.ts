@@ -196,9 +196,12 @@ describe("the script", () => {
   });
 
   it("strips the attempts first, and writes the record, submission and both counters in one batch", () => {
-    const attempts = script.indexOf("fileDataUrl: FieldValue.delete() });");
-    const chunks = script.indexOf('.collection("chunks")');
-    const last = script.indexOf("batch.set(upload,");
+    const one = script.slice(script.indexOf("async function convertOne("));
+    const attempts = one.indexOf("await stripAttempts(db, item.ref);");
+    const chunks = one.indexOf('.collection("chunks")');
+    const last = one.indexOf("await commitConversion(");
+    expect(script).toContain("fileDataUrl: FieldValue.delete() });");
+    expect(script).toMatch(/batch\.set\(upload, \{/);
     expect(attempts).toBeGreaterThan(0);
     expect(chunks).toBeGreaterThan(attempts);
     expect(last).toBeGreaterThan(chunks);
@@ -209,6 +212,17 @@ describe("the script", () => {
       "institutions/${institutionId}/usage/submissionFiles",
     );
     expect(script).toContain('db.doc("usage/submissionFiles")');
+  });
+
+  it("writes the submission only if it hasn't changed since it was read, and skips it if it has", () => {
+    expect(script).toContain("{ lastUpdateTime: snap.updateTime }");
+    expect(script).toContain("const FAILED_PRECONDITION = 9;");
+    expect(script).toContain(
+      'return { skip: "changed while converting (resubmitted); left as it is" };',
+    );
+    expect(script).toContain(
+      'batch.delete(upload.collection("chunks").doc(c.id));',
+    );
   });
 
   it("never touches the grades", () => {
