@@ -147,7 +147,7 @@ export default function ChangePasswordPage() {
                   <input
                     id="currentPassword"
                     type={showCurrent ? "text" : "password"}
-                    className={`w-full pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all bg-slate-50 ${
+                    className={`w-full pl-9 pr-10 py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-400 outline-none transition-all duration-150 bg-slate-50 ${
                       fieldErrors.currentPassword
                         ? "border-red-400 focus:ring-2 focus:ring-red-200"
                         : "border-slate-200 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8"
