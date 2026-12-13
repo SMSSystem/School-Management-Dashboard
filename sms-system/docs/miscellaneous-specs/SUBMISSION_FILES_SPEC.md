@@ -1,5 +1,13 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-13, PR D1 built, v2.98.0):** PR D is split into D1 (this) and D2 (owner, 2026-12-13; section 15).
+>
+> - **Several files (S7):** Choose files (several at once), Take photo and the drop zone add to a list; each row shows the name, the size and Remove, and one Submit sends the whole list (owner, 2026-12-13). Up to 12 files, 5 MB each and 15 MB in total; the pipeline and rules already took 12 files from C1, so D1 changes no rules. A resubmission still replaces every file.
+> - **Photo compression (S5, section 5.1):** done in the browser when a photo is added, so the row shows "compressed from …" before Submit. **`compressedFrom` is not stored** (owner, 2026-12-13): it is shown only in the list, so the rules and the data model are unchanged. HEIC photos are refused with the section 11.8 message, both when added and when sent.
+> - **Take photo** shows only on touch devices, the drop zone only with a mouse or trackpad (section 11.1). The submit bar sticks to the bottom of narrow screens. The upload controls are their own chunk in `list/assignments/[id]/upload/`, loaded for students only.
+> - **Student downloads:** a student can download their own files, one read per chunk, on click only. There is no device cache yet.
+> - **Left for D2:** the encrypted device cache with its memory fallback (S33), its `sessionPurge` exception, and Download all for teachers and parents (which needs `useRecordFilesDownloadAll` reworked so minors' files never go into the unencrypted `noteFileStore`).
+
 > **Status (2026-12-12, PR C2 built, v2.97.0):**
 >
 > - **Inline write removed (rules):** a submission or attempt can no longer be created with the old inline fields; a resubmission may only delete them. Web tabs from before v2.96.0, and the mobile app until it builds the chunked flow, can no longer submit.
@@ -231,7 +239,7 @@ Every path is under `institutions/{institutionId}/assignments/{assignmentId}`, u
 | `termId`                                          | string              | A copy of the assignment's `termId`; the rules check that it matches. Used by the reminder's counts (S28, section 8.1).                                                                                                                                              |
 | `fileDataUrl`, `fileName`, `mimeType`, `fileSize` | —                   | **Legacy.** No longer written. The conversion (S32) removes them; until then they are read only.                                                                                                                                                                     |
 
-_(As built in C1, 2026-12-12: `files` is three parallel lists, `fileNames`, `fileTypes` and `fileSizes`, so the rules can check them whole; `compressedFrom` comes with D. See the status note at the top.)_
+_(As built in C1, 2026-12-12: `files` is three parallel lists, `fileNames`, `fileTypes` and `fileSizes`, so the rules can check them whole. `compressedFrom` is not stored (owner, 2026-12-13): D1 shows it in the file list before Submit only. See the status notes at the top.)_
 
 ### 4.3 Attempt `submissions/{studentId}/attempts/{n}`
 
@@ -645,7 +653,8 @@ Ask the owner for a version bump before each pull request.
 | B2   | _(Built 2026-12-11, v2.95.0.)_ Closing and resubmission (also: make B1's lenient date checks strict, see the status note): S23, S29 and S37 (closing date, `submissionsCloseAt` and the late-close warning), S14 (cutoff in the page and rules), S19 (blocked once graded, Return for resubmission with its result removal and rule change (S36) and its close-time limit (S40), the new `returned` status), S27 (attempt cap applies to Returns).                             | minor          |
 | C1   | _(Built 2026-12-12, v2.96.0; PR C split by the owner.)_ Upload records with `superseded`, chunks, the gate documents (S34, S39), counters for every new submission (S31, S35), `appConfig` (read only), the two-phase upload with progress, Cancel and retry, 5 MB for one file, reading and downloading both shapes, the chunk index exemption, S11. The rules accept both shapes. | minor          |
 | C2   | _(Merged 2026-12-13 as #187, v2.97.0.)_ The deletion paths (section 8: assignment delete, institution delete, the orphan prune), the conversion script (S32), and removing the inline write path from the rules once old web tabs are gone.                                                                                                                                                                         | patch or minor |
-| D    | Several files (S7), photo compression (S5), Take photo, student downloads, Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33).                                                                                                                                                                                              | minor          |
+| D1   | _(Built 2026-12-13, v2.98.0; PR D split by the owner.)_ Several files (S7) built as a list with Remove and one Submit, photo compression (S5) before Submit, the HEIC message, Take photo, the drop zone, student downloads, and the `upload/` folder as its own chunk. No rules change.                                                                                                | minor          |
+| D2   | Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33) and its `sessionPurge` exception.                                                                                                                                                                                                                                        | minor          |
 | E    | Removal: `filesDeleteAt` (S9, S12, S18), clean-up when the page opens, Free space now with its index, the extended trim script, the rebuild and sweep scripts (with record deletion, S41), the admin and super_admin meters, the pause switch UI, and the ungraded-work reminder (S28, section 8.1) with its index.                                                           | minor          |
 | F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |
 
@@ -659,7 +668,7 @@ Ask the owner for a version bump before each pull request.
   - PR C's rules must accept both submission shapes until the old build is gone;
   - after B2, an old build doesn't know the `returned` status and shows it as unknown until it updates.
 - **Backfill and conversion:** the B1 backfill (S22) ran on 2026-12-11, after B1's rules and build were live (dry run first). The C conversion (S32) ran on 2026-12-13, after C2's rules and build were live (dry run first): 3 submissions converted, none left.
-- **sessionPurge:** D leaves the encrypted file cache out of the sign-out purge (S33). Today's `sessionPurge.test.ts` pins only storage, filters and the query cache, so D adds a test that the file cache survives sign-out while `sms_note_files` and `sms_offline` are still deleted.
+- **sessionPurge:** D2 leaves the encrypted file cache out of the sign-out purge (S33). Today's `sessionPurge.test.ts` pins only storage, filters and the query cache, so D2 adds a test that the file cache survives sign-out while `sms_note_files` and `sms_offline` are still deleted.
 - Ask the owner before each deploy.
 
 ## 16. Open items

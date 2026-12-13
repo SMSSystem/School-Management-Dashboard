@@ -768,6 +768,8 @@ Teachers and institution admins can attach files up to 5 MB (500 KB for everyone
 
 _(2026-12-12, v2.96.0: student submissions are no longer limited to 500 KB. A submission file may be up to 5 MB and is stored in Firestore chunks, not here; its space is counted per school (75 MB) and in total (300 MB). See `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md`.)_
 
+_(2026-12-13, PR D1: a submission may now hold up to 12 files, 5 MB each and 15 MB in total, still in Firestore chunks. Large photos are made smaller in the browser first.)_
+
 **Limits:**
 
 - **No per-role access control on the file.** The database rules cannot read Firestore or check roles. Anyone signed in who learns a file's key (an unguessable UUID that only the protected Firestore records contain) can read it until it is deleted, and any signed-in account can write files within the budgets. Upload by role is a UI rule only.
