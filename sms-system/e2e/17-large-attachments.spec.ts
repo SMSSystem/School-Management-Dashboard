@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import process from 'node:process';
-import { forceLiveData, login, logout, dismissTourIfPresent } from './helpers';
+import { forceLiveData, handIn, login, logout, dismissTourIfPresent } from './helpers';
 import { TERM_NAME, qaEmail } from './qa-names';
 import {
   NOTE_PREFIX,
@@ -411,17 +411,22 @@ test('assignment: a 1 MB teacher attachment is stored by key; the student downlo
     expect(statSync((await download.path())!).size).toBe(MB);
   });
 
-  await test.step('a 1 MB student submission goes to Firestore chunks, never the Realtime Database (SUBMISSION_FILES_SPEC.md PR C1)', async () => {
-    await expect(page.getByText('up to 5 MB.')).toBeVisible();
-    await page.locator('input[type="file"]').setInputFiles({ name: 'work-1mb.pdf', mimeType: 'application/pdf', buffer: pdfBuffer(MB) });
+  await test.step('a two-file student submission (1 MB and 100 KB) goes to Firestore chunks, never the Realtime Database (SUBMISSION_FILES_SPEC.md PRs C1 and D1)', async () => {
+    await expect(page.getByText('MB each and 15 MB in total.', { exact: false })).toBeVisible();
+    await handIn(page, [
+      { name: 'work-1mb.pdf', mimeType: 'application/pdf', buffer: pdfBuffer(MB) },
+      { name: 'notes-100kb.pdf', mimeType: 'application/pdf', buffer: pdfBuffer(100 * 1024) },
+    ]);
     await expect(page.getByText('Your work was submitted.').last()).toBeVisible({ timeout: 120_000 });
+    const sizes = [MB, 100 * 1024];
+    const total = MB + 100 * 1024;
     const submissions = db().collection('institutions').doc(iid).collection('assignments').doc(createdAssignmentIds[0]).collection('submissions');
     const sub = (await submissions.get()).docs[0];
-    expect(sub.data()).toMatchObject({ fileNames: ['work-1mb.pdf'], fileSizes: [MB], totalBytes: MB, large: true, filesRemoved: false });
-    expect(sub.data().fileDataUrl, 'the file must not be inline').toBeUndefined();
+    expect(sub.data()).toMatchObject({ fileNames: ['work-1mb.pdf', 'notes-100kb.pdf'], fileSizes: sizes, totalBytes: total, large: true, filesRemoved: false });
+    expect(sub.data().fileDataUrl, 'the files must not be inline').toBeUndefined();
     const upload = sub.ref.collection('uploads').doc(sub.data().uploadId);
-    expect((await upload.get()).data()).toMatchObject({ status: 'committed', fileSizes: [MB], totalBytes: MB });
-    expect((await upload.collection('chunks').get()).size, '1 MB is two chunks of up to 900 KiB').toBe(2);
+    expect((await upload.get()).data()).toMatchObject({ status: 'committed', fileSizes: sizes, totalBytes: total });
+    expect((await upload.collection('chunks').get()).size, '1 MB is two chunks of up to 900 KiB, 100 KB is one').toBe(3);
     expect(await newKeys(), 'a student upload must never reach the Realtime Database').toHaveLength(1);
   });
 

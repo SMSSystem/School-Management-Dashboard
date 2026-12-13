@@ -1,4 +1,4 @@
-import type { Page, BrowserContext } from '@playwright/test';
+import { expect, type Page, type BrowserContext } from '@playwright/test';
 
 // AcademicCalendarPage (and others) render a "not available in demo mode"
 // stub whenever data.ts's USE_MOCK is true — which is the dev server's own
@@ -134,4 +134,15 @@ export async function logout(page: Page): Promise<void> {
 
 export function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * A student hands in work on an assignment page (SUBMISSION_FILES_SPEC.md PR D1): the files go into the list through
+ * Choose files, then one Submit (or Resubmit) sends them all. Waits until every file is checked and Submit is on.
+ */
+export async function handIn(page: Page, files: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0]): Promise<void> {
+  await page.locator('input[type="file"][multiple]').setInputFiles(files);
+  const submit = page.getByRole('button', { name: /^(Submit|Resubmit) \d+ files?$/ });
+  await expect(submit).toBeEnabled({ timeout: 30_000 });
+  await submit.click();
 }
