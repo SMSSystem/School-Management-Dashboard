@@ -1445,7 +1445,7 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 - **Fixed (2026-12-13, SMS-101):**
   - **The rule** is in `@layer base`, so a transition class on an element wins over it. Elements with no transition class still fade colours in 0.5 s.
   - **Colour speed:** `--default-transition-duration` is 500 ms, so a `transition-colors` or `transition` class with no duration keeps today's 0.5 s and the theme switch fades at one pace.
-  - **Movement** that named no speed (hover lifts, chevrons, the delegate toggle, opacity fades) now says `duration-150`. Classes that already named one keep it: the phone sidebar slides in 300 ms and the desktop sidebar collapses in 300 ms.
+  - **Movement** that named no speed (hover lifts, chevrons, the delegate toggle, opacity fades) now says `duration-150`, and so do the sign-in and password inputs, whose `transition-all` would otherwise fade their focus ring in over 0.5 s. Classes that already named one keep it: the phone sidebar slides in 300 ms and the desktop sidebar collapses in 300 ms.
   - **The D1 workaround** is gone: the submission file list and progress bars use plain classes again.
 
 ---
