@@ -117,7 +117,7 @@ Design: `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` (sections 4, 5 and 9
 
 **Index.** `firestore.indexes.json` exempts `chunks.data` from single-field indexing, so the bytes are not stored twice.
 
-**Since C2 (v2.97.0)** the chunked shape is the only one: a submission or attempt create with the old inline fields (`fileDataUrl`, `fileName`, `mimeType`, `fileSize`) is refused, so web tabs from before v2.96.0 and a mobile app without the chunked flow can no longer submit. A resubmission may still delete those fields from a document `scripts/convert-legacy-submission-files.mjs` hasn't reached. An admin may delete an upload gate, so deleting an assignment removes its uploads, chunks, gates and counted bytes (`docs/ISSUES_AND_GAPS.md` item 92).
+**Since C2 (v2.97.0)** the chunked shape is the only one: a submission or attempt create with the old inline fields (`fileDataUrl`, `fileName`, `mimeType`, `fileSize`) is refused, so web tabs from before v2.96.0 and a mobile app without the chunked flow can no longer submit. A resubmission may still delete those fields from a document the one-time conversion missed (it ran on 2026-12-13 and left none). An admin may delete an upload gate, so deleting an assignment removes its uploads, chunks, gates and counted bytes (`docs/ISSUES_AND_GAPS.md` item 92).
 
 ## Realtime Database rules (`database.rules.json`)
 

@@ -36,11 +36,10 @@ These read and write only the repository's own files and git; the rules are in [
 
 ## One-time scripts (run once at deploy, then delete from the repository)
 
-| Script                                   | When                                                                                                                                                                                            | Default |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --- | ------- |
-| `rotate-spectator-default-passwords.mjs` | Right after deploy (or with `--created-before=<deploy time>`), for spectators who never signed in and still have the old public password.                                                       | dry run |
-| `rename-institution.mjs`                 | Once, when an institution changes its name.                                                                                                                                                     |
-| `convert-legacy-submission-files.mjs`    | Once, after the v2.97.0 rules and build are live: moves each old inline submission file into chunks, counts it, and strips the files from the attempts. `--limit` splits a large run over days. | dry run |     | dry run |
+| Script                                   | When                                                                                                                                      | Default |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `rotate-spectator-default-passwords.mjs` | Right after deploy (or with `--created-before=<deploy time>`), for spectators who never signed in and still have the old public password. | dry run |
+| `rename-institution.mjs`                 | Once, when an institution changes its name.                                                                                               |
 
 ## Bulk-seed institution (stress test) and its teardown
 
