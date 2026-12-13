@@ -25,10 +25,16 @@ export function parseOrphanArgs(argv) {
 }
 
 /**
- * One orphaned assignment's totals: what is left under an assignment id whose document is gone. Sizes are each file's
- * stored `fileSize` (raw bytes), read without downloading the file.
+ * One orphaned assignment's totals: what is left under an assignment id whose document is gone. Inline sizes are each
+ * file's stored `fileSize` (raw bytes); upload sizes are each upload's `totalBytes`, the bytes on the space counters
+ * (PR C2). Read without downloading any file.
  */
-export function summariseOrphan({ submissionSizes, attemptSizes, tombstones }) {
+export function summariseOrphan({
+  submissionSizes,
+  attemptSizes,
+  uploadSizes = [],
+  tombstones,
+}) {
   const sum = (sizes) =>
     sizes.reduce(
       (total, n) => total + (Number.isFinite(n) && n > 0 ? n : 0),
@@ -39,6 +45,8 @@ export function summariseOrphan({ submissionSizes, attemptSizes, tombstones }) {
     attempts: attemptSizes.length,
     tombstones,
     bytes: sum(submissionSizes) + sum(attemptSizes),
+    uploads: uploadSizes.length,
+    uploadBytes: sum(uploadSizes),
   };
 }
 
@@ -51,7 +59,17 @@ export function totalOrphans(summaries) {
       attempts: t.attempts + s.attempts,
       tombstones: t.tombstones + s.tombstones,
       bytes: t.bytes + s.bytes,
+      uploads: t.uploads + s.uploads,
+      uploadBytes: t.uploadBytes + s.uploadBytes,
     }),
-    { assignments: 0, submissions: 0, attempts: 0, tombstones: 0, bytes: 0 },
+    {
+      assignments: 0,
+      submissions: 0,
+      attempts: 0,
+      tombstones: 0,
+      bytes: 0,
+      uploads: 0,
+      uploadBytes: 0,
+    },
   );
 }

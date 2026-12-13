@@ -46,6 +46,7 @@ import {
   isComplete,
   newCheckpoint,
   parseDeleteArgs,
+  submissionCounterRelease,
   phaseOrder,
   resumeCheckpoint,
   roleCounts,
@@ -240,6 +241,20 @@ async function runPhases(env) {
       stats.rtdbFiles += await deleteRealtimeData({ ...env, uids: cp.uids });
       return true;
     },
+    // The school's submission-file bytes off the all-schools counter, in one transaction (PR C2).
+    submissionCounters: async () => {
+      const schoolRef = institutionCollection(db, institutionId, 'usage').doc('submissionFiles');
+      const totalRef = db.collection('usage').doc('submissionFiles');
+      await db.runTransaction(async (t) => {
+        const [school, total] = await t.getAll(schoolRef, totalRef);
+        if (!school.exists) return;
+        const next = submissionCounterRelease({ school: school.get('bytes'), total: total.get('bytes') });
+        const at = new Date();
+        t.set(totalRef, { bytes: next.total, updatedAt: at }, { merge: true });
+        t.set(schoolRef, { bytes: next.school, updatedAt: at }, { merge: true });
+      });
+      return true;
+    },
     userSubcollections: async () => {
       cp.progress.userSub = cp.progress.userSub ?? { deleted: 0, next: 0 };
       while (cp.progress.userSub.next < cp.uids.length) {
@@ -262,7 +277,7 @@ async function runPhases(env) {
 
   for (const phase of phaseOrder()) {
     if (cp.phases[phase].status === 'complete') continue;
-    const fixed = ['directory', 'auth', 'rtdb', 'institution'].includes(phase);
+    const fixed = ['directory', 'auth', 'rtdb', 'submissionCounters', 'institution'].includes(phase);
     if (!fixed && budget.exhausted()) break;
     cp.phases[phase].status = 'in_progress';
     save();

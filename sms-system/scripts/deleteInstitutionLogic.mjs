@@ -57,8 +57,8 @@ export const INSTITUTION_TREE = {
     rubric: {},
   },
   submissionUploadGates: {},
-  // The school's space counter for submission files. The all-schools counter (top-level usage) keeps this school's
-  // bytes until it is rebuilt (SUBMISSION_FILES_SPEC.md section 8, PR E).
+  // The school's space counter for submission files. Its bytes come off the all-schools counter (top-level usage)
+  // first, in the submissionCounters phase (SUBMISSION_FILES_SPEC.md section 8, PR C2).
   usage: {},
   rubrics: { file: {} },
   results: {},
@@ -153,6 +153,8 @@ export function phaseOrder() {
     "directory",
     "auth",
     "rtdb",
+    // Before nested:usage deletes the school's counter, whose bytes it takes off the all-schools counter.
+    "submissionCounters",
     ...Object.keys(INSTITUTION_TREE).map((n) => `nested:${n}`),
     "userSubcollections",
     "student_parents",
@@ -160,6 +162,15 @@ export function phaseOrder() {
     ...Object.keys(LEGACY_TREE).map((n) => `legacy:${n}`),
     "institution",
   ];
+}
+
+/**
+ * The submission-file counters once the school's bytes are released: the school's goes to 0 and the all-schools
+ * counter drops by what it held, never below 0. Run again, it changes nothing (the school's is already 0).
+ */
+export function submissionCounterRelease({ school, total }) {
+  const held = Math.max(0, Number(school) || 0);
+  return { school: 0, total: Math.max(0, (Number(total) || 0) - held) };
 }
 
 /** Can this id and name be deleted? Returns the reasons it cannot (empty when it can). */

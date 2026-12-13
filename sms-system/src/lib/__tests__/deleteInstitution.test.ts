@@ -20,6 +20,7 @@ import {
   roleCounts,
   rosterProblems,
   rulesCollectionPaths,
+  submissionCounterRelease,
 } from "../../../scripts/deleteInstitutionLogic.mjs";
 import {
   ReadCapError,
@@ -199,6 +200,24 @@ describe("the tree of collections", () => {
     ]);
   });
 
+  it("releases a school's submission bytes from the all-schools counter once, never below 0", () => {
+    expect(submissionCounterRelease({ school: 4_000, total: 10_000 })).toEqual({
+      school: 0,
+      total: 6_000,
+    });
+    expect(submissionCounterRelease({ school: 0, total: 6_000 })).toEqual({
+      school: 0,
+      total: 6_000,
+    });
+    expect(submissionCounterRelease({ school: 9_000, total: 5_000 })).toEqual({
+      school: 0,
+      total: 0,
+    });
+    expect(
+      submissionCounterRelease({ school: undefined, total: undefined }),
+    ).toEqual({ school: 0, total: 0 });
+  });
+
   it("keeps the phases in order: the directory entry first so the school leaves the login list, the institution last", () => {
     const order = phaseOrder();
     expect(order[0]).toBe("directory");
@@ -208,6 +227,10 @@ describe("the tree of collections", () => {
       order.indexOf("userSubcollections"),
     );
     expect(new Set(order).size).toBe(order.length);
+    // The school's submission bytes leave the all-schools counter before its own counter is deleted (PR C2).
+    expect(order.indexOf("submissionCounters")).toBeLessThan(
+      order.indexOf("nested:usage"),
+    );
     expect(USER_SUBCOLLECTIONS).toEqual(["photo", "activity_log"]);
     expect(Object.keys(LEGACY_TREE)).toContain("gradebooks");
   });
@@ -540,7 +563,7 @@ describe("the script (source checks)", () => {
   it("removes the directory entry and the Auth accounts first and the institution document last", () => {
     expect(phaseOrder().slice(0, 3)).toEqual(["directory", "auth", "rtdb"]);
     expect(script).toContain(
-      "['directory', 'auth', 'rtdb', 'institution'].includes(phase)",
+      "['directory', 'auth', 'rtdb', 'submissionCounters', 'institution'].includes(phase)",
     );
     expect(script).toContain(
       "db.collection('registration_directory').doc(institutionId).delete()",
