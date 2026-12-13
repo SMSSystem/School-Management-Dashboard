@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeFiles,
   compressedNote,
   fileMilestone,
   filesSent,
@@ -11,6 +12,7 @@ import {
   roomFor,
   rowLabel,
   rowStateText,
+  sameFiles,
   WAIT_FOR_FILES_MESSAGE,
   type PickedFile,
 } from "../submissionUpload/pickedFiles";
@@ -93,6 +95,35 @@ describe("the list's limits (S7)", () => {
     expect(listProblem([picked(1), picked(1, { problem: HEIC_MESSAGE })])).toBe(
       REMOVE_PROBLEM_FILES_MESSAGE,
     );
+  });
+});
+
+describe("a row fading out after Remove (section 11.4)", () => {
+  it("no longer counts toward the list or its problems", () => {
+    const kept = picked(1);
+    const leaving = picked(16 * MB, { leaving: true, problem: HEIC_MESSAGE });
+    expect(activeFiles([kept, leaving])).toEqual([kept]);
+    expect(listProblem([kept, leaving])).toBeNull();
+  });
+});
+
+describe("Retry resends the failed files only while the list still holds them", () => {
+  it("matches the same files in the same order, ignoring a row fading out", () => {
+    const a = picked(1);
+    const b = picked(2);
+    expect(sameFiles([a, b], [a.file, b.file])).toBe(true);
+    expect(
+      sameFiles([a, b, picked(3, { leaving: true })], [a.file, b.file]),
+    ).toBe(true);
+  });
+
+  it("does not match once a file is removed, added or reordered, or with nothing to retry", () => {
+    const a = picked(1);
+    const b = picked(2);
+    expect(sameFiles([a], [a.file, b.file])).toBe(false);
+    expect(sameFiles([a, b, picked(3)], [a.file, b.file])).toBe(false);
+    expect(sameFiles([b, a], [a.file, b.file])).toBe(false);
+    expect(sameFiles([a], null)).toBe(false);
   });
 });
 

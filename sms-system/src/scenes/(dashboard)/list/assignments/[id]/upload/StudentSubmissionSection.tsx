@@ -13,8 +13,11 @@ import {
 import { useOffline } from "@/hooks/useOffline";
 import { usePickedSubmissionFiles } from "@/hooks/usePickedSubmissionFiles";
 import {
+  activeFiles,
   fileSendStates,
   listProblem,
+  sameFiles,
+  type SendState,
 } from "@/lib/submissionUpload/pickedFiles";
 import { submissionFileList } from "@/lib/submissionUpload/uploadPlan";
 import type { SubmissionUploadState } from "@/hooks/useSubmissionUpload";
@@ -56,11 +59,18 @@ export default function StudentSubmissionSection({
   });
   const closeLabel =
     closeAtMs !== undefined ? closingDayLabel(closeAtMs) : null;
-  const sizes = picked.list.map((f) => f.file.size);
+  // A row fading out after Remove is still shown but no longer counts.
+  const active = activeFiles(picked.list);
+  const sizes = active.map((f) => f.file.size);
   const problem = listProblem(picked.list);
-  const count = picked.list.length;
+  const count = active.length;
   const sendStates = upload.sending
-    ? fileSendStates(sizes, upload.progress?.sentBytes ?? 0)
+    ? new Map<string, SendState>(
+        fileSendStates(sizes, upload.progress?.sentBytes ?? 0).map((s, i) => [
+          active[i].id,
+          s,
+        ]),
+      )
     : null;
 
   const focus = useFocusAfterUpload(upload.sending);
@@ -70,7 +80,7 @@ export default function StudentSubmissionSection({
   };
   const submit = () => {
     if (count === 0 || problem) return;
-    void upload.start(picked.list.map((f) => f.file)).then(handedIn);
+    void upload.start(active.map((f) => f.file)).then(handedIn);
   };
 
   return (
@@ -122,7 +132,11 @@ export default function StudentSubmissionSection({
         upload={upload}
         sizes={sizes}
         offline={offline}
-        onRetry={() => void upload.retry().then(handedIn)}
+        onRetry={
+          sameFiles(picked.list, upload.retryFiles)
+            ? () => void upload.retry().then(handedIn)
+            : null
+        }
       />
     </div>
   );

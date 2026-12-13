@@ -26,7 +26,26 @@ export type PickedFile = {
   preparing: boolean;
   /** Why this file can't be handed in (its type or its size). It must be removed before Submit. */
   problem?: string;
+  /** True for the moment a removed row fades out (section 11.4); it no longer counts as part of the list. */
+  leaving?: boolean;
 };
+
+/** The files that count: every row but those fading out after Remove. */
+export const activeFiles = (list: readonly PickedFile[]): PickedFile[] =>
+  list.filter((f) => !f.leaving);
+
+/** Whether the list holds exactly these files, in this order: Retry may resend them only then. */
+export function sameFiles(
+  list: readonly PickedFile[],
+  files: readonly File[] | null,
+): boolean {
+  const active = activeFiles(list);
+  return (
+    files !== null &&
+    active.length === files.length &&
+    active.every((f, i) => f.file === files[i])
+  );
+}
 
 export const WAIT_FOR_FILES_MESSAGE =
   "Wait a moment while the files are checked and the photos made smaller.";
@@ -49,7 +68,8 @@ export const fileSizeProblem = (size: number): string | null =>
   size > SUBMISSION_FILE_BYTES ? FILE_TOO_BIG_MESSAGE : null;
 
 /** Why the list can't be submitted yet, or null. An empty list is not a problem: Submit is simply off. */
-export function listProblem(list: readonly PickedFile[]): string | null {
+export function listProblem(all: readonly PickedFile[]): string | null {
+  const list = activeFiles(all);
   if (list.some((f) => f.preparing)) return WAIT_FOR_FILES_MESSAGE;
   if (list.some((f) => f.problem)) return REMOVE_PROBLEM_FILES_MESSAGE;
   if (list.length > RECORD_FILES_MAX) return TOO_MANY_FILES_MESSAGE;

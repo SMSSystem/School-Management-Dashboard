@@ -45,6 +45,8 @@ export type SubmissionUploadState = {
   notice: string | null;
   /** The upload failed on the way and the same files can be sent again. */
   canRetry: boolean;
+  /** The files Retry would send, while it can (the page offers Retry only while its list still holds them). */
+  retryFiles: File[] | null;
   /** Sends the files; true once they are handed in (PR D1: the page then empties its list). */
   start: (files: File[]) => Promise<boolean>;
   cancel: () => void;
@@ -127,6 +129,7 @@ export function useSubmissionUpload(
     error,
     notice,
     canRetry: error === UPLOAD_FAILED_MESSAGE && lastFiles !== null,
+    retryFiles: lastFiles,
     start,
     cancel: () => controller.current?.abort(),
     retry: async () => (lastFiles ? start(lastFiles) : false),

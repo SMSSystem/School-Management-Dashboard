@@ -67,7 +67,7 @@ describe("the student's upload controls", () => {
   it("send the whole list with one Submit", () => {
     has(
       sectionRaw,
-      "void upload.start(picked.list.map((f) => f.file)).then(handedIn);",
+      "void upload.start(active.map((f) => f.file)).then(handedIn);",
     );
     has(
       sectionRaw,
@@ -97,7 +97,39 @@ describe("the student's upload controls", () => {
 
   it("keep motion short and still it under reduced motion", () => {
     for (const src of [listRaw, statusRaw])
-      has(src, "duration-150 motion-reduce:transition-none");
+      has(src, "duration-150! motion-reduce:transition-none!");
+  });
+});
+
+describe("review fixes before the PR (2026-12-13)", () => {
+  it("makes photos smaller one at a time, skipping one removed before its turn", () => {
+    has(pickedHookRaw, "queue.current = queue.current.then(() =>");
+    has(pickedHookRaw, "if (!live.current.has(picked.id)) return;");
+  });
+
+  it("fades a removed row out, at once under reduced motion", () => {
+    has(pickedHookRaw, '"(prefers-reduced-motion: reduce)"');
+    has(pickedHookRaw, "update(id, { leaving: true });");
+    has(
+      listRaw,
+      "data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 motion-reduce:transition-none!",
+    );
+    has(
+      listRaw,
+      "transition-[grid-template-rows,opacity]! duration-150! starting:grid-rows-[0fr] starting:opacity-0",
+    );
+  });
+
+  it("draws the tick, at once under reduced motion", () => {
+    has(
+      listRaw,
+      "duration-150! starting:[stroke-dashoffset:1] motion-reduce:transition-none!",
+    );
+  });
+
+  it("offers Retry only while the list still holds the files that failed", () => {
+    has(sectionRaw, "sameFiles(picked.list, upload.retryFiles)");
+    has(statusRaw, "upload.canRetry && !offline && onRetry");
   });
 });
 

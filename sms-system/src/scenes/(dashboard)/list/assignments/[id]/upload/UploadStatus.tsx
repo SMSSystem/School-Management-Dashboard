@@ -36,7 +36,7 @@ export function UploadProgress({
         className="h-2 w-full max-w-md overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
       >
         <div
-          className="h-full w-full origin-left bg-blue-600 transition-transform duration-150 motion-reduce:transition-none dark:bg-blue-400"
+          className="h-full w-full origin-left bg-blue-600 transition-transform! duration-150! motion-reduce:transition-none! dark:bg-blue-400"
           style={{ transform: `scaleX(${percent / 100})` }}
         />
       </div>
@@ -60,7 +60,8 @@ export function UploadMessages({
   upload: SubmissionUploadState;
   sizes: readonly number[];
   offline: boolean;
-  onRetry: () => void;
+  /** Null hides Retry: the student has changed the list since the failure, so Submit sends the new one. */
+  onRetry: (() => void) | null;
 }) {
   const sent =
     upload.sending && upload.progress
@@ -90,7 +91,7 @@ export function UploadMessages({
           <p role="alert" className="text-xs text-red-700 dark:text-red-300">
             {upload.error}
           </p>
-          {upload.canRetry && !offline && (
+          {upload.canRetry && !offline && onRetry && (
             <button type="button" onClick={onRetry} className={BUTTON}>
               Retry
             </button>
