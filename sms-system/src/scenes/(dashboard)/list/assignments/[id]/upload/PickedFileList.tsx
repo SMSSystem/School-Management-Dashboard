@@ -148,7 +148,7 @@ function RowSummary({
           aria-hidden="true"
         >
           <div
-            className="h-full w-full origin-left bg-blue-600 transition-transform! duration-150! motion-reduce:transition-none! dark:bg-blue-400"
+            className="h-full w-full origin-left bg-blue-600 transition-transform duration-150 motion-reduce:transition-none dark:bg-blue-400"
             style={{ transform: `scaleX(${send.percent / 100})` }}
           />
         </div>
@@ -157,10 +157,8 @@ function RowSummary({
   );
 }
 
-// The "!" marks are needed: index.css gives every element transition-colors duration-500 outside Tailwind's layers,
-// which would otherwise replace these transitions and leave the rows, the tick and the bar without motion.
 const ROW_MOTION =
-  "grid grid-rows-[1fr] opacity-100 transition-[grid-template-rows,opacity]! duration-150! starting:grid-rows-[0fr] starting:opacity-0 data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 motion-reduce:transition-none!";
+  "grid grid-rows-[1fr] opacity-100 transition-[grid-template-rows,opacity] duration-150 starting:grid-rows-[0fr] starting:opacity-0 data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 motion-reduce:transition-none";
 
 // A tick whose line draws itself when the file is sent (section 11.4), at once under reduced motion.
 function DrawnTick() {
@@ -178,7 +176,7 @@ function DrawnTick() {
         strokeLinecap="round"
         strokeLinejoin="round"
         pathLength={1}
-        className="[stroke-dasharray:1] [stroke-dashoffset:0] transition-[stroke-dashoffset]! duration-150! starting:[stroke-dashoffset:1] motion-reduce:transition-none!"
+        className="[stroke-dasharray:1] [stroke-dashoffset:0] transition-[stroke-dashoffset] duration-150 starting:[stroke-dashoffset:1] motion-reduce:transition-none"
       />
     </svg>
   );
