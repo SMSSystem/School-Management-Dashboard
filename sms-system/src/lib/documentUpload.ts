@@ -112,6 +112,20 @@ export function sniffDocumentType(
   return null;
 }
 
+// HEIC and HEIF photos (iPhones) start with a box whose type, "ftyp", sits at bytes 4-7 and whose brand sits at
+// 8-11. Safari on iOS hands them to the page as JPEG, but Chrome and Firefox on a computer pass them through as they
+// are, and nothing here can read them, so they are refused with a message that says how to fix it
+// (SUBMISSION_FILES_SPEC.md section 5.1, PR D1).
+const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"]);
+export const HEIC_MESSAGE = "This photo is in HEIC format. Save it as JPEG and try again.";
+
+/** True for the first bytes of a HEIC or HEIF photo. */
+export function isHeicPhoto(bytes: Uint8Array): boolean {
+  if (bytes.length < 12) return false;
+  const text = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+  return text(4, 8) === "ftyp" && HEIC_BRANDS.has(text(8, 12));
+}
+
 export function bytesToBase64(bytes: Uint8Array): string {
   let binary = "";
   const CHUNK_SIZE = 0x8000; // avoid a call-stack blowout on String.fromCharCode(...bigArray)

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { forceLiveData, login, logout, dismissTourIfPresent } from './helpers';
+import { forceLiveData, handIn, login, logout, dismissTourIfPresent } from './helpers';
 import {
   submissionExists,
   waitForSavedSubmission,
@@ -375,6 +375,9 @@ test('submission + standalone grading: student submits, regular_teacher grades, 
   page,
   context,
 }) => {
+  // Seven sign-ins (student, teacher, student, parent, student, teacher, student) at up to 30 s each against the live
+  // project ran past the config's 3 minutes on 2026-12-13, with the last step still passing at about 186 s.
+  test.setTimeout(360_000);
   test.skip(
     !INSTITUTION_NAME || !TEACHER_EMAIL || !process.env.QA_ASSIGNMENTS_STUDENT_EMAIL || !process.env.QA_ASSIGNMENTS_PARENT_EMAIL,
     'Required QA_* credentials missing from .env.qa — run the fixtures + golden-path tests first',
@@ -396,7 +399,7 @@ test('submission + standalone grading: student submits, regular_teacher grades, 
     // that race entirely instead of trying to out-wait it.
     const alreadySubmitted = await submissionExists(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
     if (!alreadySubmitted) {
-      await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
+      await handIn(page, TEST_PDF_PATH);
       await expect(page.getByText('Submitted', { exact: true })).toBeVisible({ timeout: 15_000 });
       await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
     }
@@ -497,7 +500,7 @@ test('submission + standalone grading: student submits, regular_teacher grades, 
     const attemptText = page.getByText(/^Attempt \d+ ·/);
     await expect(attemptText).toBeVisible({ timeout: 10_000 });
     const currentAttempt = Number((await attemptText.textContent())?.match(/Attempt (\d+)/)?.[1] ?? '1');
-    await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
+    await handIn(page, TEST_PDF_PATH);
     await expect(page.getByText(`Attempt ${currentAttempt + 1}`, { exact: false })).toBeVisible({ timeout: 15_000 });
     await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
   });
@@ -574,7 +577,7 @@ test('late submission: a submission made after an assignment\'s due date is corr
     await expect(page.getByRole('heading', { name: 'QA Late Submission Assignment' })).toBeVisible({ timeout: 10_000 });
 
     if (!(await submissionExists(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!))) {
-      await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
+      await handIn(page, TEST_PDF_PATH);
       await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
     }
     await expect(page.getByText('Late', { exact: true })).toBeVisible({ timeout: 15_000 });
@@ -625,7 +628,7 @@ test('gradebook-mode grading: max score is locked to the linked column, and the 
     await openAssignment(page, CLASS_A_NAME, GRADEBOOK_MODE_DUE_OFFSET);
     await expect(page.getByRole('heading', { name: 'QA Gradebook Mode Assignment' })).toBeVisible({ timeout: 10_000 });
     if (!(await submissionExists(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!))) {
-      await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
+      await handIn(page, TEST_PDF_PATH);
       await expect(page.getByText('Submitted', { exact: true })).toBeVisible({ timeout: 15_000 });
       await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);
     }
@@ -721,7 +724,7 @@ test('gradebook conversion: a standalone-graded assignment is retroactively resc
       .then(() => true)
       .catch(() => false);
     if (!gradedEarlier) {
-      await page.locator('input[type="file"]').setInputFiles(TEST_PDF_PATH);
+      await handIn(page, TEST_PDF_PATH);
       await expect(page.getByText(/^(Submitted|Late)$/)).toBeVisible({ timeout: 15_000 });
       // "Submitted" comes from the local copy; logging out at once cancelled the write (2026-12-11).
       await waitForSavedSubmission(page, process.env.QA_ASSIGNMENTS_STUDENT_EMAIL!);

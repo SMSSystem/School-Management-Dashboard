@@ -768,6 +768,8 @@ Teachers and institution admins can attach files up to 5 MB (500 KB for everyone
 
 _(2026-12-12, v2.96.0: student submissions are no longer limited to 500 KB. A submission file may be up to 5 MB and is stored in Firestore chunks, not here; its space is counted per school (75 MB) and in total (300 MB). See `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md`.)_
 
+_(2026-12-13, PR D1: a submission may now hold up to 12 files, 5 MB each and 15 MB in total, still in Firestore chunks. Large photos are made smaller in the browser first.)_
+
 **Limits:**
 
 - **No per-role access control on the file.** The database rules cannot read Firestore or check roles. Anyone signed in who learns a file's key (an unguessable UUID that only the protected Firestore records contain) can read it until it is deleted, and any signed-in account can write files within the budgets. Upload by role is a UI rule only.
@@ -1427,6 +1429,19 @@ Since v2.96.0 a submission's files are kept under `submissions/{studentId}/uploa
   - **Deleting an assignment** removes each student's uploads first: the chunks, then each upload record with its bytes off both counters, then the upload gate (`src/lib/submissionUpload/uploadCleanup.ts`). The rules let an admin delete the gate. A first upload that was never finished has no submission document, so the class's students without one are checked too. A student who left the class after starting an upload, or a second press once the assignment is gone, is left to the orphan prune.
   - **Deleting an institution** (`scripts/delete-real-institution.mjs`) takes the school's bytes off the all-schools counter before deleting its own counter.
   - **The orphan prune** (`scripts/prune-orphan-submissions.mjs`) finds uploads under submission documents already gone, and removes them with their counter bytes. Run it once after C2 to clear what the app left between v2.96.0 and v2.97.0: its dry run on 2026-12-12 found nothing to remove.
+
+### 93. A global rule stops Tailwind transitions from running
+
+**Files:** `src/index.css` (the `* { @apply transition-colors duration-500; }` rule under `prefers-reduced-motion: no-preference`), pinned by `src/lib/__tests__/dialogsTopLayer.test.ts`. Found 2026-12-13 in the browser check for SUBMISSION_FILES_SPEC.md PR D1.
+
+The rule eases colour changes (the theme switch, hovers) on every element. It is written outside Tailwind's layers, and CSS outside a layer always wins over Tailwind's `@layer utilities`, whatever the selector. So where the device allows motion, any `transition-*` or `duration-*` class is replaced by a colour-only transition of 0.5 s.
+
+- **Effects:**
+  - Motion that isn't a colour change (opacity, transform, height, a drawn line) jumps instead of animating. About 19 `.tsx` files use such transitions and are probably affected; they have not been checked one by one.
+  - Colour transitions run for 0.5 s even where a class asks for less.
+  - Tests and the build can't catch it: the classes are present, they just lose. Check with `getComputedStyle(el).transitionProperty` in a browser.
+- **Workaround:** mark the transition classes important with Tailwind v4's `!` suffix, for example `transition-[opacity]! duration-150! motion-reduce:transition-none!`. The submission file list and progress bars do this since v2.98.0.
+- **Fix:** a later PR moves the rule into a layer (for example `@layer base`) so utilities win, or limits it to colour properties on the elements that need it. Then check the animated screens, drop the `!` workarounds, and keep the intent of the `dialogsTopLayer.test.ts` pin (colours ease, and nothing moves under reduced motion).
 
 ---
 
