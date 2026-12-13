@@ -1,5 +1,7 @@
 # Assignments Feature — Buildout Spec
 
+> **Update 2026-12-13 (PR D1, v2.98.0):** a student may hand in up to 12 files, 5 MB each and 15 MB in total, chosen together, taken with the camera on a phone or dropped on the page; each can be removed before one Submit sends them all. Large photos are made smaller in the browser first, which removes their location data, and students can download their own files. Details in `SUBMISSION_FILES_SPEC.md` (the D1 status note and sections 5.1 and 11).
+
 > **Update 2026-12-12 (PR C1, v2.96.0):** a student's submission may now be up to 5 MB. Its file is kept in Firestore chunks under an upload record, not in the submission, and its attempt keeps only the file's name, type and size; decision 13's 500 KB cap no longer applies to new submissions. The upload shows its progress and can be cancelled. Work handed in before v2.96.0 keeps its inline file. Details in `SUBMISSION_FILES_SPEC.md` (status note and sections 4 and 5).
 
 > **Update 2026-12-11 (PR B2, v2.95.0):** an assignment may have a teacher's closing date (`submissionsCloseOn`); without one it closes 3 days before its term ends, never before the due day. No student may submit after `submissionsCloseAt` (page and rules). Graded work can't be resubmitted; the teacher's **Return for resubmission** removes the grade and its `results` document and sets the new status `returned`. The assignment date rules are now strict. Details in `SUBMISSION_FILES_SPEC.md` sections 6 and 9.
