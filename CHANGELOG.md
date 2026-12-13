@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.97.1 · **Last updated:** 2026-12-13
+**Current version:** v2.98.0 · **Last updated:** 2026-12-13
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.97.1"></a>
+<a id="v2.98.0"></a>
 <details open>
+<summary><strong>v2.98.0</strong> · 2026-12-13 · Several Files, Photo Compression and Take Photo for Submissions</summary>
+
+- **Added:** students can hand in up to 12 files at once (5 MB each, 15 MB in total). Files go into a list, each with its size and a Remove button, and one Submit sends them all, with each file's progress shown.
+- **Added:** on a phone or tablet, Take photo opens the camera; on a computer, files can be dropped on the page.
+- **Added:** large photos are made smaller on the student's device before they are sent, which also removes their location details. HEIC photos get a message saying to save them as JPEG.
+- **Added:** students can download the files they handed in.
+- **Deploy notes:** none. No rules, index or script changes.
+
+</details>
+
+<a id="v2.97.1"></a>
+<details>
 <summary><strong>v2.97.1</strong> · 2026-12-13 · Remove the Finished Submission Files Conversion</summary>
 
 - **Removed:** the one-time script that moved old submission files into chunks. It ran on 2026-12-13 and nothing is left for it to convert.
