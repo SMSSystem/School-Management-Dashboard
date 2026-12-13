@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { gradeSubmission } from "@/lib/grading";
@@ -21,10 +21,13 @@ import { uploadTarget, useSubmissionUpload } from "@/hooks/useSubmissionUpload";
 import { AssignmentInfoCard } from "./AssignmentInfoCard";
 import { RubricSection } from "./RubricSection";
 import { RosterTable } from "./RosterTable";
-import { StudentSubmissionSection } from "./StudentSubmissionSection";
 import { ParentSubmissionSection } from "./ParentSubmissionSection";
 import { GradeDialog } from "./GradeDialog";
 import { ConversionDialog } from "./ConversionDialog";
+
+// The student's upload controls and the photo compression behind them are their own chunk, loaded for students only
+// (SUBMISSION_FILES_SPEC.md section 13, PR D1).
+const StudentSubmissionSection = lazy(() => import("./upload/StudentSubmissionSection"));
 
 // list/assignments/[id]/index.tsx — ASSIGNMENTS_FEATURE_SPEC.md §13
 // Implementation Order steps 4-6, 8. Description/attachment/rubric render
@@ -280,11 +283,13 @@ const AssignmentDetailPage = () => {
           />
         </div>
       ) : role === "student" ? (
-        <StudentSubmissionSection
-          mySubmission={mySubmission}
-          closeAtMs={assignment.submissionsCloseAt?.toMillis()}
-          upload={upload}
-        />
+        <Suspense fallback={null}>
+          <StudentSubmissionSection
+            mySubmission={mySubmission}
+            closeAtMs={assignment.submissionsCloseAt?.toMillis()}
+            upload={upload}
+          />
+        </Suspense>
       ) : role === "parent" ? (
         <ParentSubmissionSection
           childId={childId}

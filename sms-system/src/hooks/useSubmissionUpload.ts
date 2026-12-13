@@ -45,9 +45,11 @@ export type SubmissionUploadState = {
   notice: string | null;
   /** The upload failed on the way and the same files can be sent again. */
   canRetry: boolean;
-  start: (files: File[]) => Promise<void>;
+  /** Sends the files; true once they are handed in (PR D1: the page then empties its list). */
+  start: (files: File[]) => Promise<boolean>;
   cancel: () => void;
-  retry: () => void;
+  /** Sends the last files again; true once they are handed in. */
+  retry: () => Promise<boolean>;
 };
 
 /**
@@ -64,14 +66,14 @@ export function useSubmissionUpload(
   const [lastFiles, setLastFiles] = useState<File[] | null>(null);
   const controller = useRef<AbortController | null>(null);
 
-  const start = async (files: File[]) => {
-    if (!target || files.length === 0 || sending) return;
+  const start = async (files: File[]): Promise<boolean> => {
+    if (!target || files.length === 0 || sending) return false;
     const { assignment } = target;
     if (!assignment.dueDateTimestamp) {
       setError(
         "This assignment is missing setup data required for submission — contact your teacher.",
       );
-      return;
+      return false;
     }
     const abort = new AbortController();
     controller.current = abort;
@@ -98,6 +100,7 @@ export function useSubmissionUpload(
       });
       setLastFiles(null);
       setNotice(SUBMITTED_NOTICE);
+      return true;
     } catch (err) {
       if (err instanceof UploadCancelledError) {
         setNotice(err.message);
@@ -115,6 +118,7 @@ export function useSubmissionUpload(
       setSending(false);
       setProgress(null);
     }
+    return false;
   };
 
   return {
@@ -125,8 +129,6 @@ export function useSubmissionUpload(
     canRetry: error === UPLOAD_FAILED_MESSAGE && lastFiles !== null,
     start,
     cancel: () => controller.current?.abort(),
-    retry: () => {
-      if (lastFiles) void start(lastFiles);
-    },
+    retry: async () => (lastFiles ? start(lastFiles) : false),
   };
 }

@@ -5,6 +5,7 @@
 const files = import.meta.glob(
   [
     '../../scenes/\\(dashboard\\)/list/assignments/*/*.tsx',
+    '../../scenes/\\(dashboard\\)/list/assignments/*/upload/*.{ts,tsx}',
     '../../hooks/useAssignmentRecord.ts',
     '../../hooks/useAssignmentParticipants.ts',
     '../assignmentDetailLogic.ts',
