@@ -1430,6 +1430,19 @@ Since v2.96.0 a submission's files are kept under `submissions/{studentId}/uploa
   - **Deleting an institution** (`scripts/delete-real-institution.mjs`) takes the school's bytes off the all-schools counter before deleting its own counter.
   - **The orphan prune** (`scripts/prune-orphan-submissions.mjs`) finds uploads under submission documents already gone, and removes them with their counter bytes. Run it once after C2 to clear what the app left between v2.96.0 and v2.97.0: its dry run on 2026-12-12 found nothing to remove.
 
+### 93. A global rule stops Tailwind transitions from running
+
+**Files:** `src/index.css` (the `* { @apply transition-colors duration-500; }` rule under `prefers-reduced-motion: no-preference`), pinned by `src/lib/__tests__/dialogsTopLayer.test.ts`. Found 2026-12-13 in the browser check for SUBMISSION_FILES_SPEC.md PR D1.
+
+The rule eases colour changes (the theme switch, hovers) on every element. It is written outside Tailwind's layers, and CSS outside a layer always wins over Tailwind's `@layer utilities`, whatever the selector. So where the device allows motion, any `transition-*` or `duration-*` class is replaced by a colour-only transition of 0.5 s.
+
+- **Effects:**
+  - Motion that isn't a colour change (opacity, transform, height, a drawn line) jumps instead of animating. About 19 `.tsx` files use such transitions and are probably affected; they have not been checked one by one.
+  - Colour transitions run for 0.5 s even where a class asks for less.
+  - Tests and the build can't catch it: the classes are present, they just lose. Check with `getComputedStyle(el).transitionProperty` in a browser.
+- **Workaround:** mark the transition classes important with Tailwind v4's `!` suffix, for example `transition-[opacity]! duration-150! motion-reduce:transition-none!`. The submission file list and progress bars do this since v2.98.0.
+- **Fix:** a later PR moves the rule into a layer (for example `@layer base`) so utilities win, or limits it to colour properties on the elements that need it. Then check the animated screens, drop the `!` workarounds, and keep the intent of the `dialogsTopLayer.test.ts` pin (colours ease, and nothing moves under reduced motion).
+
 ---
 
 ## 🟡 Open Questions Blocking Implementation
