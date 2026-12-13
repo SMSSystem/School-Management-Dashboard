@@ -5,7 +5,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   Timestamp,
+  where,
 } from "firebase/firestore";
 import { removeSubmissionUploads } from "../src/lib/submissionUpload/uploadCleanup";
 import {
@@ -108,6 +110,50 @@ describe("deleting an assignment's submission files", () => {
     const db = as("admin");
     await assertSucceeds(removeSubmissionUploads(db, base));
     await assertSucceeds(removeSubmissionUploads(db, base));
+  });
+
+  it("finds the class's students and removes an unfinished first upload that has no submission yet", async () => {
+    // studentBplusA has class A as an additional class, started an upload of 500 bytes and never committed it.
+    const unsent = `${assignment}/submissions/studentBplusA`;
+    await seedDoc(`${unsent}/uploads/u9`, {
+      status: "pending",
+      fileSizes: [500],
+      totalBytes: 500,
+      large: false,
+      createdAt: Timestamp.now(),
+    });
+    await seedDoc(`${unsent}/uploadGate/state`, { pendingUploadId: "u9" });
+    const counter = (bytes: number) => ({
+      bytes,
+      lastUploadPath: `${unsent}/uploads/u9`,
+      updatedAt: Timestamp.now(),
+    });
+    await seedDoc(schoolCounter, counter(1_001_734));
+    await seedDoc(totalCounter, counter(1_001_734 + OTHER_SCHOOL));
+
+    const db = as("admin");
+    // The roster query of src/lib/assignmentDelete.ts, which an administrator may run.
+    const roster = await assertSucceeds(
+      getDocs(
+        query(
+          collection(db, "users"),
+          where("institutionId", "==", INST),
+          where("role", "==", "student"),
+          where("classIds", "array-contains", "classA"),
+        ),
+      ),
+    );
+    expect(roster.docs.map((d) => d.id)).toContain("studentBplusA");
+
+    await assertSucceeds(removeSubmissionUploads(db, base));
+    await assertSucceeds(
+      removeSubmissionUploads(db, { ...base, studentId: "studentBplusA" }),
+    );
+    expect((await getDocs(collection(db, `${unsent}/uploads`))).size).toBe(0);
+    expect((await getDoc(doc(db, schoolCounter))).data()?.bytes).toBe(0);
+    expect((await getDoc(doc(db, totalCounter))).data()?.bytes).toBe(
+      OTHER_SCHOOL,
+    );
   });
 
   it("refuses the assignment's teacher, the student and another school's administrator", async () => {

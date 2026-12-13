@@ -32,7 +32,27 @@ import type { ExamActor } from "./examContent";
 // again; with the assignment already gone, the leftovers are still cleared. The grades the assignment produced
 // (`results`) are the academic record, and in gradebook mode the gradebook's own cells, so they are never touched
 // here. A large teacher file in the Realtime Database is removed once the assignment is gone; if that fails,
-// scripts/sweep-orphan-blobs.mjs finds it.
+// scripts/sweep-orphan-blobs.mjs finds it. A student's first upload has no submission document until it commits, so
+// the class's other students are checked for an unfinished one too. A student who left the class, or a re-press once
+// the assignment is gone, is left to scripts/prune-orphan-submissions.mjs.
+
+/** The students of the assignment's class who have no submission: one of them may have an unfinished first upload. */
+async function studentsWithoutSubmission(
+  institutionId: string,
+  classId: unknown,
+  submitted: ReadonlySet<string>,
+): Promise<string[]> {
+  if (typeof classId !== "string" || classId === "") return [];
+  const students = await getDocs(
+    query(
+      collection(db, "users"),
+      where("institutionId", "==", institutionId),
+      where("role", "==", "student"),
+      where("classIds", "array-contains", classId),
+    ),
+  );
+  return students.docs.map((d) => d.id).filter((id) => !submitted.has(id));
+}
 
 const submissionsOf = (institutionId: string, assignmentId: string) =>
   institutionSubcollection(
@@ -89,12 +109,16 @@ export async function deleteAssignmentCascade(p: {
   const attemptDocs = await Promise.all(
     submissionDocs.docs.map((s) => getDocs(collection(s.ref, "attempts"))),
   );
+  const submitted = new Set(submissionDocs.docs.map((s) => s.id));
+  const unsubmitted = snap.exists()
+    ? await studentsWithoutSubmission(p.institutionId, snap.get("classId"), submitted)
+    : [];
   // One student at a time: each upload's counter batch writes the two shared counters.
-  for (const s of submissionDocs.docs) {
+  for (const studentId of [...submitted, ...unsubmitted]) {
     await removeSubmissionUploads(db, {
       institutionId: p.institutionId,
       assignmentId: p.assignmentId,
-      studentId: s.id,
+      studentId,
     });
   }
 
