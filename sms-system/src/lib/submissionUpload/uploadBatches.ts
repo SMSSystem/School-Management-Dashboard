@@ -225,6 +225,9 @@ export function addCommit(
   }
 }
 
+/** Chunks removed per batch: each delete reads the upload record, so a batch stays within 20 rule calls. */
+export const DELETES_PER_BATCH = 5;
+
 /** Some of an upload's chunks removed, before its record (section 5, steps 5 and 6). */
 export function addChunkDeletes(
   batch: WriteBatch,

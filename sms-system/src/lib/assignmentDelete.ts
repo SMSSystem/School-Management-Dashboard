@@ -19,17 +19,20 @@ import {
 } from "./paths";
 import { chunkOperations } from "./deleteUserData";
 import { deleteBlob } from "./blobStore";
+import { removeSubmissionUploads } from "./submissionUpload/uploadCleanup";
 import { assignmentDeleteDetail } from "./teacherAudit";
 import type { AssignmentDeleteCounts } from "./assignmentDeleteLogic";
 import type { ExamActor } from "./examContent";
 
 // The reads and writes behind the Delete button of an assignment (the confirmation's wording is in
-// assignmentDeleteLogic.ts). Firestore does not cascade, so every student's submission, its attempts and the
-// submission tombstones are deleted first, in batches, and the assignment goes LAST in one batch with its audit
-// entry. A failure part-way leaves the assignment in the list, so Delete can be pressed again; with the assignment
-// already gone, the leftovers are still cleared. The grades the assignment produced (`results`) are the academic
-// record, and in gradebook mode the gradebook's own cells, so they are never touched here. A large teacher file in the
-// Realtime Database is removed once the assignment is gone; if that fails, scripts/sweep-orphan-blobs.mjs finds it.
+// assignmentDeleteLogic.ts). Firestore does not cascade, so every student's submission files (their uploads and
+// chunks, with the bytes off the space counters, and the upload gate: submissionUpload/uploadCleanup.ts, PR C2) go
+// first, then the submissions, their attempts and the submission tombstones, in batches, and the assignment goes LAST
+// in one batch with its audit entry. A failure part-way leaves the assignment in the list, so Delete can be pressed
+// again; with the assignment already gone, the leftovers are still cleared. The grades the assignment produced
+// (`results`) are the academic record, and in gradebook mode the gradebook's own cells, so they are never touched
+// here. A large teacher file in the Realtime Database is removed once the assignment is gone; if that fails,
+// scripts/sweep-orphan-blobs.mjs finds it.
 
 const submissionsOf = (institutionId: string, assignmentId: string) =>
   institutionSubcollection(
@@ -86,6 +89,14 @@ export async function deleteAssignmentCascade(p: {
   const attemptDocs = await Promise.all(
     submissionDocs.docs.map((s) => getDocs(collection(s.ref, "attempts"))),
   );
+  // One student at a time: each upload's counter batch writes the two shared counters.
+  for (const s of submissionDocs.docs) {
+    await removeSubmissionUploads(db, {
+      institutionId: p.institutionId,
+      assignmentId: p.assignmentId,
+      studentId: s.id,
+    });
+  }
 
   const refs: DocumentReference[] = [
     ...attemptDocs.flatMap((a) => a.docs.map((d) => d.ref)),
