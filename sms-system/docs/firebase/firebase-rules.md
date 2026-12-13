@@ -1,6 +1,6 @@
 # Firebase Rules
 
-> **Status (2026-12-12):** the notes below are current as of v2.96.0. The rules themselves are `firestore.rules`; this file only explains decisions.
+> **Status (2026-12-12):** the notes below are current as of v2.97.0. The rules themselves are `firestore.rules`; this file only explains decisions.
 
 > **Convention change (see `docs/overhaul/FIRESTORE_INSTITUTION_NESTING_SPEC.md` §7.2):** the authoritative copy of the security rules is now the tracked **`firestore.rules`** file at the repo root, deployed via `npm run firebase:deploy:rules` (or `npm run firebase:deploy` for rules + indexes together) — not the Firebase Console. **Confirmed in effect** — the first confirming deploy (§11 step 1 of that spec) succeeded via `npm run firebase:deploy`: rules compiled and released cleanly (already matching the Console, so nothing to upload), and indexes deployed successfully from `firestore.indexes.json`. This file no longer carries a full copy of the rules text — duplicating 700+ lines across two files is exactly the stale-mirror pattern this repo's own overhaul spec flagged as a bug elsewhere (§13.1) — it now exists only for context that plain rules code can't hold: the rationale behind specific decisions and the composite-index notes below, which supplement (not replace) the full, current index list in `firestore.indexes.json`.
 >
@@ -113,7 +113,7 @@ Design: `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` (sections 4, 5 and 9
 
 **Index.** `firestore.indexes.json` exempts `chunks.data` from single-field indexing, so the bytes are not stored twice.
 
-**Until C2** the rules still accept the old inline submission write, for web tabs opened before v2.96.0. Deleting an assignment does not yet remove its uploads (`docs/ISSUES_AND_GAPS.md` item 92).
+**Since C2 (v2.97.0)** the chunked shape is the only one: a submission or attempt create with the old inline fields (`fileDataUrl`, `fileName`, `mimeType`, `fileSize`) is refused, so web tabs from before v2.96.0 and a mobile app without the chunked flow can no longer submit. A resubmission may still delete those fields from a document `scripts/convert-legacy-submission-files.mjs` hasn't reached. An admin may delete an upload gate, so deleting an assignment removes its uploads, chunks, gates and counted bytes (`docs/ISSUES_AND_GAPS.md` item 92).
 
 ## Realtime Database rules (`database.rules.json`)
 

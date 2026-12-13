@@ -1,5 +1,12 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-12, PR C2 built, v2.97.0):**
+>
+> - **Inline write removed (rules):** a submission or attempt can no longer be created with the old inline fields; a resubmission may only delete them. Web tabs from before v2.96.0, and the mobile app until it builds the chunked flow, can no longer submit.
+> - **Deletion paths (section 8):** deleting an assignment removes each student's uploads, chunks and upload gate, with the bytes off both counters (`src/lib/submissionUpload/uploadCleanup.ts`; the rules let an admin delete the gate). Deleting an institution takes its bytes off the all-schools counter. The orphan prune finds uploads under submission documents already gone and removes them with their bytes. ISSUES_AND_GAPS item 92 is resolved.
+> - **Conversion (S32), changed by the owner (2026-12-12):** `scripts/convert-legacy-submission-files.mjs` converts *every* submission's latest inline file, whatever its age, instead of only those within retention; `filesDeleteAt` is set as S9 says, so PR E removes old files on the same schedule as new ones. Attempts lose `fileDataUrl` and keep their name, type and size. The upload is `legacy-{attempt}`, so a stopped run can be started again. Dry run by default, with each school's counter after conversion against 75 MB, and `--limit` to split it over days. It runs after the C2 rules and build are live.
+> - **Kept until E:** the app still reads and downloads inline files, for documents the conversion hasn't reached.
+
 > **Status (2026-12-12, PR C1 built, v2.96.0):** PR C is split into C1 (this) and C2 (owner, 2026-12-12; section 15).
 >
 > - **Upload:** one file up to 5 MB goes into Firestore chunks through the two-phase flow (section 5) in `src/lib/submissionUpload/`, with a progress bar, Cancel at any point before the commit (the reserve included), three tries per chunk, a 30-second limit on the reads before the reserve, and Retry. A download gives up after 2 minutes (`BLOB_DOWNLOAD_TIMEOUT_MS`), so offline the button comes back with an error. A cancelled or failed upload is removed in the background; the next upload waits for that removal. The previous upload is removed after the commit. The rules still accept the old inline write until old web tabs are gone; C2 removes it.
@@ -402,7 +409,7 @@ Without Cloud Functions or TTL, files are removed in two ways:
 
 2. **Scripts, run by hand:**
    - `convert-legacy-submission-files.mjs` (S32), once, after PR C is live. It is a dry run unless `--live`:
-     - for each old submission, it converts the latest file into chunks if it is still within retention, otherwise removes it;
+     - for each old submission, it converts the latest file into chunks if it is still within retention, otherwise removes it; _(changed by the owner, 2026-12-12: every latest file is converted, whatever its age; see the C2 status note)_;
      - it removes `fileDataUrl` from the submission and from every attempt;
      - it sets `filesDeleteAt` and the counters.
    - `trim-old-submission-attachments.mjs` is extended to the new format (chunks plus counters). Its legacy part stays until the conversion has run.
@@ -622,7 +629,7 @@ The Flutter app (students and parents, v1) may read `fileDataUrl`. When it takes
 - to show the closing date and the graded and returned states;
 - to submit with the two-phase flow (section 5), both gate documents (S34, S39) and the same rules.
 
-_(2026-12-12, C1: the files are in `fileNames`, `fileTypes` and `fileSizes`, chunks ordered by the two numbers in the id. The rules accept the app's inline submit only until C2; after C2 the mobile app can't submit until it implements the chunked flow. The hand-over notes must say so.)_
+_(2026-12-12, C1: the files are in `fileNames`, `fileTypes` and `fileSizes`, chunks ordered by the two numbers in the id. The rules accept the app's inline submit only until C2; after C2 the mobile app can't submit until it implements the chunked flow. The hand-over notes must say so. C2 (v2.97.0) removed the inline submit from the rules.)_
 
 Until then, new submissions show in the mobile app without their files. **Once the conversion (S32) runs, old submissions lose `fileDataUrl` too**, so the mobile app shows no submission files at all. The handoff docs must say this when PR C ships. _(2026-12-11: since PR A, a mobile submit must also set `submittedAt` from the server-time offset a few seconds early, and write each attempt in the same batch as its submission; the hand-over docs were updated.)_
 
@@ -637,7 +644,7 @@ Ask the owner for a version bump before each pull request.
 | B1   | Terms and due dates: S13 (shared check and rules), S20 (picker, `min`/`max`), S21 (UTC-5 and the due time), the due-date display audit (7.5), S22 (backfill script), S24 and S25 (term-edit flow), `termEndAt`. _(Built 2026-12-11, v2.94.0; also stores the S29 default `submissionsCloseAt`.)_                                                                                | minor          |
 | B2   | _(Built 2026-12-11, v2.95.0.)_ Closing and resubmission (also: make B1's lenient date checks strict, see the status note): S23, S29 and S37 (closing date, `submissionsCloseAt` and the late-close warning), S14 (cutoff in the page and rules), S19 (blocked once graded, Return for resubmission with its result removal and rule change (S36) and its close-time limit (S40), the new `returned` status), S27 (attempt cap applies to Returns).                             | minor          |
 | C1   | _(Built 2026-12-12, v2.96.0; PR C split by the owner.)_ Upload records with `superseded`, chunks, the gate documents (S34, S39), counters for every new submission (S31, S35), `appConfig` (read only), the two-phase upload with progress, Cancel and retry, 5 MB for one file, reading and downloading both shapes, the chunk index exemption, S11. The rules accept both shapes. | minor          |
-| C2   | The deletion paths (section 8: assignment delete, institution delete, the orphan prune), the conversion script (S32), and removing the inline write path from the rules once old web tabs are gone.                                                                                                                                                                         | patch or minor |
+| C2   | _(Built 2026-12-12, v2.97.0.)_ The deletion paths (section 8: assignment delete, institution delete, the orphan prune), the conversion script (S32), and removing the inline write path from the rules once old web tabs are gone.                                                                                                                                                                         | patch or minor |
 | D    | Several files (S7), photo compression (S5), Take photo, student downloads, Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33).                                                                                                                                                                                              | minor          |
 | E    | Removal: `filesDeleteAt` (S9, S12, S18), clean-up when the page opens, Free space now with its index, the extended trim script, the rebuild and sweep scripts (with record deletion, S41), the admin and super_admin meters, the pause switch UI, and the ungraded-work reminder (S28, section 8.1) with its index.                                                           | minor          |
 | F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |
