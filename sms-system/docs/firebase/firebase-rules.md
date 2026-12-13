@@ -6,6 +6,10 @@
 >
 > For the actual rules, read `firestore.rules`. For the actual indexes, read `firestore.indexes.json`.
 
+## Deploying
+
+`firebase deploy --only firestore:rules` sometimes fails with "Ruleset is too complex to compile. Reduce the number of functions declared in the same scope". On 2026-12-12 the error came and went on Firebase's side: the same file compiled on one try and failed on the next, and even a ruleset with one function failed once in three tries. Retry the deploy (a `--dry-run` compiles without releasing) before restructuring the rules. A failed deploy releases nothing, so the live rules stay as they were.
+
 ## Composite index notes
 
 Rationale for indexes that aren't self-explanatory from their field list alone. This is not a complete index inventory — see `firestore.indexes.json` for that; entries below are being kept for their "why," not as a duplicate "what."

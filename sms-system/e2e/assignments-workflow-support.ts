@@ -437,12 +437,12 @@ async function assignmentInFirestore(title: string, dueDate: string): Promise<bo
 /**
  * Deletes an assignment with everything under it, first taking its students' upload bytes off the space counters
  * (SUBMISSION_FILES_SPEC.md 4.5), so a QA run leaves the production counters as it found them. The app's own delete
- * learns this in PR C2.
+ * does the same since PR C2 (src/lib/assignmentDelete.ts); this one runs as the Admin SDK, for the QA fixtures.
  */
 export async function deleteAssignmentWithUploads(ref: DocumentReference): Promise<void> {
   let bytes = 0;
-  // listDocuments, not get: the app's delete (until PR C2) removes the submission documents but leaves their uploads,
-  // and get() skips a missing document even when it still has subcollections.
+  // listDocuments, not get: a student's unfinished first upload has no submission document, and the app's delete before
+  // PR C2 left uploads under deleted ones; get() skips a missing document even when it still has subcollections.
   for (const submission of await ref.collection('submissions').listDocuments()) {
     for (const upload of (await submission.collection('uploads').get()).docs) bytes += Number(upload.data().totalBytes ?? 0);
   }
