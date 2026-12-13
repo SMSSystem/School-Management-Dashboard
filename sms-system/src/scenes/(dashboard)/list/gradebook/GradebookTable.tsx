@@ -91,7 +91,7 @@ export function GradebookTable({
                         {showEditControls && !isCompletedTerm && (
                           <button
                             onClick={() => setEditingColumn(col)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer"
                             title={`Edit column: ${col.label}`}
                             aria-label={`Edit column: ${col.label}`}
                           >

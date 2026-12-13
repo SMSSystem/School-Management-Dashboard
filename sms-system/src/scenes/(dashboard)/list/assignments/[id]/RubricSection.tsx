@@ -68,7 +68,7 @@ export function RubricSection({
               )}
             </span>
             <ChevronDown
-              className={`h-5 w-5 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
+              className={`h-5 w-5 shrink-0 text-gray-400 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
               aria-hidden="true"
             />
           </button>

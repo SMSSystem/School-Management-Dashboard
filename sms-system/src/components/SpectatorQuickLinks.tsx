@@ -70,7 +70,7 @@ const SpectatorQuickLinks = () => (
         <Link
           key={l.label}
           to={l.href}
-          className={`flex flex-col gap-2 p-4 rounded-xl transition-all hover:scale-[1.02] hover:shadow-sm ${l.colorClasses}`}
+          className={`flex flex-col gap-2 p-4 rounded-xl transition-all duration-150 hover:scale-[1.02] hover:shadow-sm ${l.colorClasses}`}
         >
           <l.Icon className="w-5 h-5 shrink-0" />
           <span className="font-semibold text-sm">{l.label}</span>

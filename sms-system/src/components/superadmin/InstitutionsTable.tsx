@@ -204,13 +204,13 @@ const InstitutionsTable = () => {
                     <div className="flex items-center gap-1">
                       <button
                         aria-label={`View ${inst.name}`}
-                        className="text-xs px-2 py-1 rounded-md bg-lamaSkyLight dark:bg-gray-700 text-sky-700 dark:text-sky-400 hover:opacity-80 transition-opacity font-medium"
+                        className="text-xs px-2 py-1 rounded-md bg-lamaSkyLight dark:bg-gray-700 text-sky-700 dark:text-sky-400 hover:opacity-80 transition-opacity duration-150 font-medium"
                       >
                         View
                       </button>
                       <button
                         aria-label={`${inst.status === "active" ? "Suspend" : "Activate"} ${inst.name}`}
-                        className={`text-xs px-2 py-1 rounded-md font-medium transition-opacity hover:opacity-80 ${
+                        className={`text-xs px-2 py-1 rounded-md font-medium transition-opacity duration-150 hover:opacity-80 ${
                           inst.status === "active"
                             ? "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400"
                             : "bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400"

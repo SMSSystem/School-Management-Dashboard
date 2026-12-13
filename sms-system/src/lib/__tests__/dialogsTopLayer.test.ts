@@ -394,12 +394,15 @@ describe("scaling and motion", () => {
 
   it("animates only when the device allows motion, and stops everything else when it doesn't", () => {
     const text = flat(css);
-    // the old rule gave every element a colour transition regardless of the setting
+    // the old rule gave every element a colour transition regardless of the setting; it sits in the base layer, so a
+    // transition class on an element wins over it (ISSUES_AND_GAPS item 93)
     expect(text).toContain(
       flat(
-        "@media (prefers-reduced-motion: no-preference) { * { @apply transition-colors duration-500; } }",
+        "@layer base { @media (prefers-reduced-motion: no-preference) { * { @apply transition-colors duration-500; } } }",
       ),
     );
+    // a transition class with no duration fades at the same 0.5 s as that rule
+    expect(text).toContain(flat("--default-transition-duration: 500ms;"));
     expect(text).toContain(flat("@starting-style"));
     const backstop = text.slice(
       text.indexOf(flat("/* ─── Reduced motion backstop")),

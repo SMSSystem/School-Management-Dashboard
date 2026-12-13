@@ -86,7 +86,7 @@ const TourCard = ({
             )}
             <button
               onClick={handleNext}
-              className="px-4 py-1.5 text-sm text-white rounded-lg font-medium hover:opacity-90 transition-opacity"
+              className="px-4 py-1.5 text-sm text-white rounded-lg font-medium hover:opacity-90 transition-opacity duration-150"
               style={{ backgroundColor: "var(--brand-button-bg, #0284c7)" }}
             >
               {isLast ? "Finish Tour" : "Next →"}

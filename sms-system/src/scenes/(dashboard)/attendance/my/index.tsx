@@ -139,7 +139,7 @@ export default function MyAttendancePage() {
                     Present {totals.P} of {totals.effectiveExpectedSessions}
                   </div>
                 </div>
-                <ChevronDown className={`w-5 h-5 shrink-0 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                <ChevronDown className={`w-5 h-5 shrink-0 text-gray-400 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
               {isOpen && (
                 <div className="border-t border-gray-100 dark:border-gray-800 p-4">
