@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.98.0 · **Last updated:** 2026-12-13
+**Current version:** v2.98.1 · **Last updated:** 2026-12-13
 
 ## Unreleased
 
@@ -10,8 +10,17 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.98.0"></a>
+<a id="v2.98.1"></a>
 <details open>
+<summary><strong>v2.98.1</strong> · 2026-12-13 · Animations That Now Play</summary>
+
+- **Fixed:** animations that never played now do. The phone menu slides in, the sidebar collapses smoothly, arrows turn, quick-action cards lift on hover and buttons fade. Colour changes and the light/dark switch fade at the same speed as before.
+- **Deploy notes:** none. No rules, index or script changes.
+
+</details>
+
+<a id="v2.98.0"></a>
+<details>
 <summary><strong>v2.98.0</strong> · 2026-12-13 · Several Files, Photo Compression and Take Photo for Submissions</summary>
 
 - **Added:** students can hand in up to 12 files at once (5 MB each, 15 MB in total). Files go into a list, each with its size and a Remove button, and one Submit sends them all, with each file's progress shown.
