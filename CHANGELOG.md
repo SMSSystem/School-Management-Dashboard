@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.101.0 · **Last updated:** 2026-12-14
+**Current version:** v2.101.1 · **Last updated:** 2026-12-14
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.101.0"></a>
+<a id="v2.101.1"></a>
 <details open>
+<summary><strong>v2.101.1</strong> · 2026-12-14 · Submission files sweep and counter rebuild scripts</summary>
+
+- **Added** A monthly clean-up script for the super administrator removes submission files past their removal date in every school, uploads that were replaced or abandoned, and submission records past their 182 days, so records are kept no longer than the Privacy Notice says.
+- **Added** A script recalculates the submission space counters from the stored files, for when a meter looks wrong.
+- **Removed** The old attachment trim script: since the conversion to the new file format there is nothing left for it to trim.
+- **Deploy notes** Deploy the Firestore indexes (`firebase deploy --only firestore:indexes`) for the new single-field index on `uploads.status`, before running the sweep.
+- **Deploy notes** Run `node scripts/sweep-submission-files.mjs --key=<path>` (a dry run), then with `--live`; after that, monthly. Run `node scripts/rebuild-submission-file-usage.mjs --key=<path>` as a dry run to confirm the counters.
+
+</details>
+
+<a id="v2.101.0"></a>
+<details>
 <summary><strong>v2.101.0</strong> · 2026-12-14 · Submission Space Meters, Free Space Now and the Pause Switch</summary>
 
 - **Added:** administrators see their school's submission space on Home: how much of the 75 MB is used, a warning from 80%, and how far over it is.
