@@ -3,7 +3,8 @@
 // the type found from the file's first bytes, and a cleaned name. Work handed in before v2.96.0 is saved from its
 // inline data.
 //
-// A file read once is kept on this device, encrypted (submissionFileCache.ts, S33), so opening it again costs no reads.
+// A file read once is kept on this device, encrypted (submissionFileCache.ts, S33), so opening it again costs no reads,
+// and never past the school's own removal date for it (PR E1).
 // The cache is loaded on first use, so the assignment page doesn't carry it.
 
 import { Bytes, doc, getDoc } from "firebase/firestore";
@@ -29,6 +30,8 @@ export type SubmissionOwner = {
   assignmentId: string;
   studentId: string;
   uploadId?: string;
+  // When the school removes the files (S9): the device's copy goes no later.
+  filesDeleteAt?: { toMillis(): number };
 };
 
 const loadCache = () => import("./submissionFileCache");
@@ -81,7 +84,12 @@ export async function loadSubmissionFile(
   let bytes = await cache.getCachedFile(uid, ref);
   if (!bytes) {
     bytes = await readChunks(r, file);
-    await cache.putCachedFile(uid, ref, bytes);
+    await cache.putCachedFile(
+      uid,
+      ref,
+      bytes,
+      owner.filesDeleteAt?.toMillis() ?? null,
+    );
   }
   const type =
     sniffDocumentType(bytes.subarray(0, 16), file.mimeType, file.name) ??

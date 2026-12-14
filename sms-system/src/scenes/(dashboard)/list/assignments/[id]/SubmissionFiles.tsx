@@ -10,11 +10,14 @@ import {
   downloadSubmissionFile,
   FILE_UNAVAILABLE_MESSAGE,
 } from "@/lib/submissionUpload/submissionDownload";
+import { filesStatus } from "@/lib/submissionUpload/fileRemoval";
+import { closingDayLabel } from "@/lib/submissionChecks";
 import { SubmissionDownloadAll } from "./SubmissionDownloadAll";
 
 // A submission's files, each with its size and, where the viewer may download it, a Download button
-// (SUBMISSION_FILES_SPEC.md sections 11.3 and 12). Works for both shapes: files in chunks and the older inline file.
-// With `downloadAllName` (teachers and parents, section 3), several files also get Download all, saved under that name.
+// (SUBMISSION_FILES_SPEC.md sections 11.3 and 12). With `downloadAllName` (teachers and parents, section 3), several
+// files also get Download all, saved under that name. Below them, the day the files go (S9, PR E1); once that day has
+// passed the names and sizes stay and nobody can download them.
 export function SubmissionFiles({
   submission,
   canDownload,
@@ -26,6 +29,8 @@ export function SubmissionFiles({
 }) {
   const { user } = useAuth();
   const files = useMemo(() => submissionFileList(submission), [submission]);
+  const status = filesStatus(submission, Date.now());
+  const mayDownload = canDownload && status?.kind !== "removed";
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +64,7 @@ export function SubmissionFiles({
                 · {formatBytes(file.size)}
               </span>
             </span>
-            {canDownload && (
+            {mayDownload && (
               <button
                 type="button"
                 onClick={() => void download(file)}
@@ -73,7 +78,7 @@ export function SubmissionFiles({
           </li>
         ))}
       </ul>
-      {canDownload &&
+      {mayDownload &&
         downloadAllName !== undefined &&
         submission.uploadId &&
         files.length > 1 && (
@@ -84,6 +89,13 @@ export function SubmissionFiles({
             zipName={downloadAllName}
           />
         )}
+      {status && (
+        <p className="text-xs text-gray-600 dark:text-gray-300">
+          {status.kind === "kept"
+            ? `Files kept until ${closingDayLabel(status.untilMs)}.`
+            : `Files were removed on ${closingDayLabel(status.onMs)} to save space. ${submission.status === "graded" ? "The grade and the file names are kept." : "The file names are kept."}`}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-xs text-red-700 dark:text-red-300">
           {error}

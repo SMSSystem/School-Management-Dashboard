@@ -215,6 +215,20 @@ describe("loadSubmissionFile", () => {
     expect(getDoc).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps no copy of files whose removal date has passed (PR E1)", async () => {
+    const gone = {
+      ...owner,
+      uploadId: "up-gone",
+      filesDeleteAt: { toMillis: () => Date.now() - 1000 },
+    };
+    const [id] = fileChunkIds(file.index, file.size);
+    chunkDocs.set(chunkPath(gone, id), pdf);
+    getDoc.mockClear();
+    await loadSubmissionFile("a", gone, file);
+    await loadSubmissionFile("a", gone, file);
+    expect(getDoc).toHaveBeenCalledTimes(2);
+  });
+
   it("classes a removed file as skip, so Download all moves on", async () => {
     chunkDocs.clear();
     const failure = await loadSubmissionFile("a", owner, file).catch(

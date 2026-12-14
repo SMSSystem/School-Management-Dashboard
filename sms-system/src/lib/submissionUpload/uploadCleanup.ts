@@ -1,7 +1,8 @@
-// Removing a student's submission files when their assignment is deleted (SUBMISSION_FILES_SPEC.md section 8, PR C2):
-// every upload under the submission, pending, committed or superseded, then the assignment's upload gate. Run by an
-// administrator before the submission itself goes (src/lib/assignmentDelete.ts). The database is passed in, so the
-// rules tests run exactly these batches.
+// Removing a student's submission files (SUBMISSION_FILES_SPEC.md section 8). When their assignment is deleted (PR C2):
+// every upload under the submission, pending, committed or superseded, then the assignment's upload gate, run by an
+// administrator before the submission itself goes (src/lib/assignmentDelete.ts). When their removal date has passed
+// (PR E1): the current upload, with the submission marked filesRemoved, run by staff as the assignment page opens.
+// The database is passed in, so the rules tests run exactly these batches.
 
 import {
   collection,
@@ -9,6 +10,7 @@ import {
   getDocs,
   writeBatch,
   type Firestore,
+  type WriteBatch,
 } from "firebase/firestore";
 import {
   addChunkDeletes,
@@ -19,6 +21,7 @@ import {
   type UploadRef,
 } from "./uploadBatches";
 import { planChunks } from "./uploadPlan";
+import type { DueRemoval } from "./fileRemoval";
 
 type SubmissionRef = Omit<UploadRef, "uploadId">;
 
@@ -32,6 +35,7 @@ async function removeOneUpload(
   r: UploadRef,
   fileSizes: readonly number[],
   totalBytes: number,
+  alsoInLastBatch?: (batch: WriteBatch) => void,
 ): Promise<void> {
   const ids = planChunks(fileSizes.map((size) => ({ size }))).map(
     (chunk) => chunk.id,
@@ -42,9 +46,35 @@ async function removeOneUpload(
     await batch.commit();
   }
   const batch = writeBatch(db);
-  // The gate is deleted below rather than freed.
+  // The gate is deleted below, or left alone for files past their date, rather than freed.
   addUploadRemoval(batch, db, r, totalBytes, false);
+  alsoInLastBatch?.(batch);
   await batch.commit();
+}
+
+/**
+ * Removes the files of each submission past its removal date (PR E1), one at a time: the chunks, then the upload record
+ * with its bytes off both counters and the submission marked filesRemoved, in one batch. Never throws: a removal that
+ * fails is left for the next time the page opens, or for the sweep script. Returns how many were removed.
+ */
+export async function removeDueFiles(
+  db: Firestore,
+  base: Omit<SubmissionRef, "studentId">,
+  due: readonly DueRemoval[],
+): Promise<number> {
+  let removed = 0;
+  for (const d of due) {
+    const r = { ...base, studentId: d.studentId, uploadId: d.uploadId };
+    try {
+      await removeOneUpload(db, r, d.fileSizes, d.totalBytes, (batch) =>
+        batch.update(doc(db, submissionPath(r)), { filesRemoved: true }),
+      );
+      removed += 1;
+    } catch {
+      // Left for the next page open or the sweep.
+    }
+  }
+  return removed;
 }
 
 /** Every upload of one student's submission, then the assignment's upload gate for that student. */
