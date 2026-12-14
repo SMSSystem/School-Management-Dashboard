@@ -1,6 +1,6 @@
 # Larger Assignment Submissions: Spec
 
-> **Status (2026-12-14, built):** PRs A to E4b are merged (v2.93.1 to v2.103.0). PR F was split by the owner: **F1** (docs: USER_GUIDE, Privacy Notice, compliance, this close-out) and **F2** (the Assignments tours, still to come). Deferred items are in `docs/BACKLOG.md` (Submission files).
+> **Status (2026-12-14, built):** PRs A to E4b are merged (v2.93.1 to v2.103.0). PR F was split by the owner: **F1** (docs: USER_GUIDE, Privacy Notice, compliance, this close-out) and **F2** (the Assignments tours, built 2026-12-14, v2.104.0). Everything in this spec is built. Deferred items are in `docs/BACKLOG.md` (Submission files).
 
 > **Status (2026-12-14, PR E4b built, v2.103.0):** the ungraded-work reminder on Home (S28, section 8.1), the rest of PR E4.
 >
@@ -726,7 +726,7 @@ Ask the owner for a version bump before each pull request.
 | E4a  | _(Built 2026-12-14, v2.102.0; PR E4 split by the owner, 2026-12-14.)_ The ungraded-work reminder on the assignment page (banner, ungraded first) and the Assignments list (badges, "Has ungraded work" filter). No index. | minor |
 | E4b  | _(Built 2026-12-14, v2.103.0.)_ The Home banners for teachers, senior teachers and admins, with the admins' collection-group count and its index (section 4.7). | minor |
 | F1   | _(Built 2026-12-14; PR F split by the owner.)_ USER_GUIDE (the reminder, the monthly clean-up, safe opening of files), the Privacy Notice and compliance wording, the Assignments spec note, BACKLOG and this close-out. Docs only. | none |
-| F2   | Tours for the Assignments list and the assignment page, worded per role.                                                                                                                                                                                                                                                                                                                                     | minor          |
+| F2   | _(Built 2026-12-14, v2.104.0.)_ Tours for the Assignments list and the assignment page, worded per role (none for a super_admin), started only by "Take a tour".                                                                                                                                                                                                                                                                                                                                     | minor          |
 
 **Deploy notes:**
 

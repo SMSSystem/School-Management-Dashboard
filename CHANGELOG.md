@@ -6,6 +6,7 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
+- **Added** "Take a tour" on the Assignments list and on each assignment's page, with steps for teachers, administrators, students, parents and spectators.
 - **Changed** The user guide and privacy notice now describe the ungraded-work reminder, the monthly clean-up of submitted files, how long submission records are kept, and how to open students' files safely.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)

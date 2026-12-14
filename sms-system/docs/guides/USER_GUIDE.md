@@ -507,7 +507,7 @@ Assignments are coursework tasks due by a specific date, visible to students and
 
 > **Closing date.** Students can hand in work, late if need be, until **Submissions close on**, at 11:59 pm Jamaica time. Left blank, it is 3 days before the term ends (never before the due date), and the form shows that date. A later date, up to the term's last day, shows a warning that work handed in after the default may be removed at term end before it can be graded. When you shorten a term, the save lists any closing date that moves to the new end.
 
-> Only admins can delete assignments. Teachers can create and edit their own.
+> Only admins can delete assignments. Teachers can create and edit their own. The Assignments list and each assignment's page have **Take a tour** for a short guide to the page.
 
 > **Submission space.** Students' submitted files share 75 MB per school. The **Submission space** card on your Home shows how much is used, warns from 80%, and says by how much the school is over once it passes 75 MB; from then on only small submissions (500 KB or less) go through until space is freed. Files are removed on their own when a teacher or admin opens the assignment after their removal date, and in the monthly clean-up that the platform's operator runs. A submission's record (the grade and the file names) is deleted about six months (182 days) after it was handed in. **Free space now** removes, at once, the files of up to 50 submissions in the school already past that date, and says if more remain; click it again for the rest. Grades and file names stay, and removed files can't be brought back. The platform's super administrator sees the space used by all schools (300 MB in total) and each school's share, and can pause large submissions in every school.
 
@@ -878,7 +878,7 @@ You can create and manage exams and assignments for your classes. Students and p
 
 > **Opening students' files safely.** Files are checked when they are handed in, but nothing scans them for viruses. Open them with up-to-date software, and never turn on macros or editing in a student's Word or PowerPoint file if asked to.
 
-> Only admins can delete exams or assignments.
+> Only admins can delete exams or assignments. The Assignments list and each assignment's page have **Take a tour** for a short guide to the page.
 
 ---
 
@@ -1017,7 +1017,7 @@ You can view the assignments for your class.
 1. Click **Assignments** (under **ASSESSMENT**) to see all assignments and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date. On a phone each assignment is a card with a coloured due-date label (red when overdue, amber when due within three days).
 2. Click **Exams** (under **ASSESSMENT**) to see the exams of your classes: the date, the time allowed, a status (_Scheduled_, _Open now_, _In progress_, _Submitted_, _Result released_, _Missed_ or _Closed_) and, once your teacher has released it, your score.
 
-These lists are read-only. Contact your teacher if details appear incorrect.
+These lists are read-only. Contact your teacher if details appear incorrect. The Assignments list and each assignment's page have **Take a tour** for a short guide to the page.
 
 **Handing in work.** Open an assignment, add your files with **Choose files** (you can pick several at once) and press **Submit**. You can hand in up to 12 files, 5 MB each and 15 MB in total: PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG or WEBP. On a computer you can also drop files on the page; on a phone or tablet, **Take photo** opens the camera, and you can take several photos one after another. Each file shows its size; press **Remove** to take one off the list. Large photos are made smaller on your device before they are sent (the list shows the size before), and this also removes hidden details such as where the photo was taken. Smaller photos are sent as they are and keep those details, so turn off location in your camera settings if you don't want it shared. iPhone photos in HEIC format can't be handed in from a computer: save them as JPEG first (on the iPhone, Settings > Camera > Formats > Most Compatible). A bar shows how much has been sent; keep the page open until it says your work was submitted. **Cancel** stops the upload and keeps your previous submission, and if the connection drops, **Retry** sends the same files again. A resubmission replaces all your files, so add every file again. You can **Download** each file you handed in. Submitting needs a connection. You can hand in the same piece of work up to 20 times, and each time replaces the last, until the assignment closes (the page shows **Closes on** a date) or your teacher grades it. Graded work can't be resubmitted unless your teacher returns it: the status then shows _Returned_ and the page says until when you can resubmit. If the app says it could not submit your file, check that your device's date and time are right, then try again. Under your files the page says how long they are kept: until the term ends, or 14 days after your teacher grades the work if that is sooner. After that the files are removed to save space; your grade and the file names stay.
 
@@ -1118,7 +1118,7 @@ You can view upcoming exams and assignments for your child's classes.
 2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date. A child's work shows _Returned_ when the teacher has handed it back to be done again.
 3. Open an assignment to see your child's work. Each file has **Download**; with two or more, **Download all** on a computer saves them in one zip. Downloaded files are kept on this device, encrypted, for up to 14 days, and only your account can open them. The files themselves are kept until the term ends, or 14 days after the teacher grades the work if that is sooner; the page says when, and afterwards only the grade and the file names stay.
 
-These lists are read-only. A parent cannot sit the exam or see its questions.
+These lists are read-only. A parent cannot sit the exam or see its questions. The Assignments list and each assignment's page have **Take a tour** for a short guide to the page.
 
 **Opening your child's files safely.** Nothing scans handed-in files for viruses. Open them with up-to-date software, and never turn on macros or editing in a Word or PowerPoint file if asked to.
 

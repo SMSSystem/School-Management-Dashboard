@@ -386,12 +386,6 @@ Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_S
 - **Why it waits:** downloads work, and a viewer must be built with care for untrusted files.
 - **Starts when:** the owner asks for it.
 
-### Tours for Assignments
-
-- **What:** "Take a tour" on the Assignments list and the assignment page, worded per role (PR F2).
-- **Why it waits:** split from the docs (F1) by the owner, 2026-12-14.
-- **Starts when:** next, after F1.
-
 ## Security
 
 ### Close the `lessons` placeholder's reads
