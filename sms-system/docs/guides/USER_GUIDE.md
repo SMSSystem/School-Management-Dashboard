@@ -509,7 +509,9 @@ Assignments are coursework tasks due by a specific date, visible to students and
 
 > Only admins can delete assignments. Teachers can create and edit their own.
 
-> **Submission space.** Students' submitted files share 75 MB per school. The **Submission space** card on your Home shows how much is used, warns from 80%, and says by how much the school is over once it passes 75 MB; from then on only small submissions (500 KB or less) go through until space is freed. Files are removed on their own when a teacher or admin opens the assignment after their removal date. **Free space now** removes, at once, the files of up to 50 submissions in the school already past that date, and says if more remain; click it again for the rest. Grades and file names stay, and removed files can't be brought back. The platform's super administrator sees the space used by all schools (300 MB in total) and each school's share, and can pause large submissions in every school.
+> **Submission space.** Students' submitted files share 75 MB per school. The **Submission space** card on your Home shows how much is used, warns from 80%, and says by how much the school is over once it passes 75 MB; from then on only small submissions (500 KB or less) go through until space is freed. Files are removed on their own when a teacher or admin opens the assignment after their removal date, and in the monthly clean-up that the platform's operator runs. A submission's record (the grade and the file names) is deleted about six months (182 days) after it was handed in. **Free space now** removes, at once, the files of up to 50 submissions in the school already past that date, and says if more remain; click it again for the rest. Grades and file names stay, and removed files can't be brought back. The platform's super administrator sees the space used by all schools (300 MB in total) and each school's share, and can pause large submissions in every school.
+
+> **Ungraded work before the term ends.** From 14 days before a term ends, your **Home** shows how many pieces of work in the school are still ungraded in that term, with **See assignments with ungraded work**, which opens the Assignments list showing only those. The list's badges, the **Has ungraded work** box and the assignment page's banner work as for teachers (Section 3.5). From 3 days before the end it becomes a warning. It can't be dismissed.
 
 > **Deleting an assignment** also deletes every student's submission for it, with each attempt and file. The dialog says how many. Grades already given stay in Results, the gradebook and report cards.
 
@@ -776,6 +778,7 @@ Your home dashboard shows:
 
 - A **weekly schedule** of your lessons: the same week grid as the **Schedule** page, read-only, for this week (or the next school week during a break). Public holidays and school closures show in their day's column header, and **Open Schedule** opens the full page. On a phone it shows one day at a time; tap a day to switch.
 - An **Announcements** card, which says announcements are coming soon (the feature is not built yet).
+- In a term's last 14 days, a **Work still to grade** banner at the top when some of your students' work isn't graded yet (see _Ungraded work before the term ends_ in Section 3.5).
 
 Senior Teachers additionally see departmental overview widgets (check back as these continue to be expanded), and a month calendar that marks public holidays and school closures, with the next three days off listed under it (Section 1.2).
 
@@ -863,7 +866,17 @@ You can create and manage exams and assignments for your classes. Students and p
 
 > **Downloading a student's files.** The Grade dialog lists each file with **Download**. When there are two or more, **Download all** on a computer saves them in one zip named after the student and the assignment. A file you download is kept on this device, encrypted, for up to 14 days, so opening it again is quicker and uses no data allowance; after you sign out, only your account can open it again.
 
-> **When students' files are removed.** To save space, a student's files are kept until the term ends, or 14 days after you grade the work if that is sooner; grading again starts the 14 days again, and **Return for resubmission** keeps them until the term ends. The page shows **Files kept until** a date under the files, and afterwards that the files were removed; the grade and the file names stay. Grade work before the term ends: ungraded files are removed then too. Removal happens when a teacher or admin next opens the assignment.
+> **When students' files are removed.** To save space, a student's files are kept until the term ends, or 14 days after you grade the work if that is sooner; grading again starts the 14 days again, and **Return for resubmission** keeps them until the term ends. The page shows **Files kept until** a date under the files, and afterwards that the files were removed; the grade and the file names stay. Grade work before the term ends: ungraded files are removed then too. Removal happens when a teacher or admin next opens the assignment, or in the monthly clean-up. The submission's record (the grade and the file names) is deleted about six months (182 days) after the work was handed in.
+
+> **Ungraded work before the term ends.** From 14 days before a term ends, the app reminds you of work still to grade in that term:
+>
+> - **Home** shows a **Work still to grade** banner with how many pieces of work in how many assignments, and links to up to five of them (the most ungraded first); **and N more** opens the Assignments list showing only those with ungraded work.
+> - The **Assignments** list shows an _N ungraded_ badge on each affected assignment, and a **Has ungraded work** box that shows only those.
+> - On the **assignment** page, a banner gives the count, and the roster lists students with ungraded work first.
+>
+> From 3 days before the end, the banner turns into a warning that also says when the files will be removed. It can't be dismissed, and it goes away once the work is graded or the term has ended. Senior teachers see a summary for their own assignments and their department's.
+
+> **Opening students' files safely.** Files are checked when they are handed in, but nothing scans them for viruses. Open them with up-to-date software, and never turn on macros or editing in a student's Word or PowerPoint file if asked to.
 
 > Only admins can delete exams or assignments.
 
@@ -1106,6 +1119,8 @@ You can view upcoming exams and assignments for your child's classes.
 3. Open an assignment to see your child's work. Each file has **Download**; with two or more, **Download all** on a computer saves them in one zip. Downloaded files are kept on this device, encrypted, for up to 14 days, and only your account can open them. The files themselves are kept until the term ends, or 14 days after the teacher grades the work if that is sooner; the page says when, and afterwards only the grade and the file names stay.
 
 These lists are read-only. A parent cannot sit the exam or see its questions.
+
+**Opening your child's files safely.** Nothing scans handed-in files for viruses. Open them with up-to-date software, and never turn on macros or editing in a Word or PowerPoint file if asked to.
 
 If an assignment has a rubric, its **Rubric** section starts closed: tap or click it to open it (the app remembers this for each assignment until you sign out). It shows one criterion at a time. A short note above it explains how to use it. Use the arrows or the list between them, or swipe left or right on a phone or tablet. Click **Download rubric** to keep a copy. Once the work is graded with the rubric, the section also shows the rubric score, and each criterion marks the level awarded.
 

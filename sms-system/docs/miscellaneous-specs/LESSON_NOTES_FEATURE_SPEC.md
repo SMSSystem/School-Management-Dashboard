@@ -265,7 +265,7 @@ Review before building found defects in the §5 pseudocode and left several prod
 
 ### 10.3 Free-tier (Spark) budget
 
-- Firestore storage is 1 GiB per project, **shared** with assignment attachments, submissions (multiple attempts each) and photos. At the 500KB cap that is roughly 1,400 files in total across all of them. Deleting a note (which removes its file) is the cleanup path.
+- Firestore storage is 1 GiB per project, **shared** with assignment attachments, submissions (multiple attempts each) and photos. At the 500KB cap that is roughly 1,400 files in total across all of them. Deleting a note (which removes its file) is the cleanup path. _(2026-12-14: student submissions are no longer inline or limited to 500 KB: up to 12 files, 5 MB each and 15 MB in total, in Firestore chunks, with a 75 MB space per school and removal on schedule. See `SUBMISSION_FILES_SPEC.md`.)_
 - Opening a file costs one document read plus about 2-3 rule `get()` reads; a list load is one query. Far inside 50k reads/day.
 - (Superseded: see §12.4 and §14.) Every query is equality filters plus `orderBy` and `limit(100)`, so each needs a composite index in `firestore.indexes.json`. Teachers run two merged queries (own, plus same-department regular-teacher notes for senior teachers).
 - File payloads are fetched with a bare `getDoc()` (`src/lib/lessonNoteAttachment.ts`), never through React Query, because `queryClient.ts` persists to `sessionStorage` (~5MB).

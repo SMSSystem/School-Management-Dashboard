@@ -1,5 +1,7 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-14, built):** PRs A to E4b are merged (v2.93.1 to v2.103.0). PR F was split by the owner: **F1** (docs: USER_GUIDE, Privacy Notice, compliance, this close-out) and **F2** (the Assignments tours, still to come). Deferred items are in `docs/BACKLOG.md` (Submission files).
+
 > **Status (2026-12-14, PR E4b built, v2.103.0):** the ungraded-work reminder on Home (S28, section 8.1), the rest of PR E4.
 >
 > - **Where:** at the top of the regular teacher's, senior teacher's and institution admin's Home, one banner per term in its last 14 days with ungraded work (owner, 2026-12-14). The information and warning styles, the words and the "announced once" behaviour are E4a's (`UngradedWorkBanner`).
@@ -723,7 +725,8 @@ Ask the owner for a version bump before each pull request.
 | E3   | The extended trim script, and the rebuild and sweep scripts (with record deletion, S41). The sweep also finishes superseded and expired uploads, which E1's page-open clean-up leaves. _(Built 2026-12-14: the trim is folded into `sweep-submission-files.mjs`.)_ | patch |
 | E4a  | _(Built 2026-12-14, v2.102.0; PR E4 split by the owner, 2026-12-14.)_ The ungraded-work reminder on the assignment page (banner, ungraded first) and the Assignments list (badges, "Has ungraded work" filter). No index. | minor |
 | E4b  | _(Built 2026-12-14, v2.103.0.)_ The Home banners for teachers, senior teachers and admins, with the admins' collection-group count and its index (section 4.7). | minor |
-| F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |
+| F1   | _(Built 2026-12-14; PR F split by the owner.)_ USER_GUIDE (the reminder, the monthly clean-up, safe opening of files), the Privacy Notice and compliance wording, the Assignments spec note, BACKLOG and this close-out. Docs only. | none |
+| F2   | Tours for the Assignments list and the assignment page, worded per role.                                                                                                                                                                                                                                                                                                                                     | minor          |
 
 **Deploy notes:**
 
@@ -749,7 +752,7 @@ Ask the owner for a version bump before each pull request.
 4. ~~Spectator downloads~~: settled as S26 (no downloads), 2026-12-09.
 5. ~~Term-end warning for teachers~~: settled as S28 (reminder from 14 days, warning from 3, no dismiss), 2026-12-09.
 6. ~~Return for resubmission and the attempt cap~~: settled as S27 (no extra attempts), 2026-12-09.
-7. **Running the sweep.** S41 holds only if someone runs the sweep script. Until there is a scheduler (none on Spark), the owner runs it by hand, monthly.
+7. **Running the sweep.** S41 holds only if someone runs the sweep script. Until there is a scheduler (none on Spark), the owner runs it by hand, monthly. _(2026-12-14: a workflow opens a reminder issue on the 1st; see `docs/maintenance/RECURRING_TASKS.md`.)_
 
 ## 17. Tests
 
@@ -809,6 +812,8 @@ Ask the owner for a version bump before each pull request.
   - phone, tablet and very wide screen layouts.
 
 ## 18. Docs to update when the code ships
+
+_(2026-12-14, PR F1: all done. The README, the RTDB, offline and Assignments specs, ISSUES_AND_GAPS item 46, the compliance docs and the USER_GUIDE were updated along the way and finished in F1; the deferred items are in `docs/BACKLOG.md`. The code comments were written with each PR.)_
 
 - `docs/miscellaneous-specs/ASSIGNMENTS_FEATURE_SPEC.md`: line 5, decision 13 (line 54), §9 retention, and line 758.
 - `docs/miscellaneous-specs/LARGE_ATTACHMENTS_RTDB_SPEC.md`: mark owner decision 4 and line 286 as replaced by this spec.

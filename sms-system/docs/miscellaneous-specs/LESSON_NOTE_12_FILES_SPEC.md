@@ -8,7 +8,7 @@
 > **Feature:** a lesson note can hold up to 12 files instead of 5. Anyone who can view a note can download all its files at once, within a shared monthly limit that protects the Firebase free tier. A student or parent can read only the files of their own or their child's classes.
 > **Hard constraint:** Firebase Spark only (no Blaze, no Cloud Functions, no Cloud Storage).
 > **Primary roles:** `institution_admin`, `senior_teacher`, `regular_teacher` (attach files); `student`, `parent`, `spectator` (view and download).
-> **Out of scope:** assignments keep one attachment; student submissions keep the 500 KB inline limit; custom claims and everything else that needs the backend (section 12).
+> **Out of scope:** assignments keep one attachment; student submissions keep the 500 KB inline limit; custom claims and everything else that needs the backend (section 12). _(2026-12-14: student submissions are no longer inline or limited to 500 KB: up to 12 files, 5 MB each and 15 MB in total, in Firestore chunks, with a 75 MB space per school and removal on schedule. See `SUBMISSION_FILES_SPEC.md`.)_
 > **Extends:** `LESSON_NOTES_FEATURE_SPEC.md` (section 11) and `LARGE_ATTACHMENTS_RTDB_SPEC.md`.
 
 ---
