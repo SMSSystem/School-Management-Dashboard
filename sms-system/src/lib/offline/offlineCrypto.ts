@@ -1,6 +1,7 @@
-// Encryption for what the app keeps on the device (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md). AES-GCM with
-// a fresh random IV for every record, and the record's id bound in as additional data, so a record can't be moved to
-// another id. The key itself never goes into IndexedDB: see sessionKey.ts.
+// Encryption for what the app keeps on the device (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md), and for the
+// copies of downloaded submission files (SUBMISSION_FILES_SPEC.md section 5.2). AES-GCM with a fresh random IV for every
+// record, and the record's id bound in as additional data, so a record can't be moved to another id. The key itself
+// never goes into IndexedDB: see sessionKey.ts.
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -67,6 +68,41 @@ export async function unseal<T>(
       fromBase64(sealed.data),
     );
     return JSON.parse(decoder.decode(data)) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Raw bytes sealed as they are: a file of several megabytes would double in size as JSON and base64. */
+export type SealedBytes = { iv: Uint8Array<ArrayBuffer>; data: ArrayBuffer };
+
+export async function sealBytes(
+  key: CryptoKey,
+  id: string,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<SealedBytes> {
+  const iv = crypto.getRandomValues(new Uint8Array(new ArrayBuffer(IV_BYTES)));
+  const data = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: encoder.encode(id) },
+    key,
+    bytes,
+  );
+  return { iv, data };
+}
+
+/** The bytes, or undefined when the key, the id or the record doesn't match. */
+export async function unsealBytes(
+  key: CryptoKey,
+  id: string,
+  sealed: SealedBytes,
+): Promise<Uint8Array<ArrayBuffer> | undefined> {
+  try {
+    const data = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: sealed.iv, additionalData: encoder.encode(id) },
+      key,
+      sealed.data,
+    );
+    return new Uint8Array(data);
   } catch {
     return undefined;
   }
