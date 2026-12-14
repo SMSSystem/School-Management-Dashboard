@@ -16,24 +16,30 @@ export function useAssignmentUngraded<T extends Row>({
   role,
   rows,
   pageRows,
+  initialFilterOn = false,
 }: {
   role: string | null;
   /** The rows after the subject filter, before this filter and paging. */
   rows: T[];
   /** Which of rows a given page shows, so admins count only those. */
   pageRows: (list: T[]) => T[];
+  /** On when the list is opened from Home's reminder (?ungraded=1, PR E4b). */
+  initialFilterOn?: boolean;
 }) {
   const [nowMs] = useState(() => Date.now());
-  const [filterOn, setFilterOn] = useState(false);
-  const scope = ungradedCountScope(role, filterOn);
-  const inWindow =
-    scope === "none" ? [] : rows.filter((a) => inReminderWindow(a, nowMs));
+  const [filterOn, setFilterOn] = useState(initialFilterOn);
+  const grades = ungradedCountScope(role, false) !== "none";
+  const inWindow = grades ? rows.filter((a) => inReminderWindow(a, nowMs)) : [];
+  // The filter applies only while its box is shown, so a link with ?ungraded=1 opened when no assignment is in its
+  // last 14 days shows the whole list instead of an empty one with no box to untick.
+  const active = filterOn && inWindow.length > 0;
+  const scope = ungradedCountScope(role, active);
   const counted =
     scope === "page"
       ? pageRows(rows).filter((a) => inReminderWindow(a, nowMs))
       : inWindow;
   const counts = useUngradedCounts(counted.map((a) => a.id));
-  const shown = filterOn ? rows.filter((a) => (counts[a.id] ?? 0) > 0) : rows;
+  const shown = active ? rows.filter((a) => (counts[a.id] ?? 0) > 0) : rows;
   return {
     /** Each counted assignment's ungraded count. */
     counts,
@@ -42,8 +48,8 @@ export function useAssignmentUngraded<T extends Row>({
     /** Show the filter only to people who grade, while some assignment's term is in its last 14 days. */
     canFilter: inWindow.length > 0,
     /** With the filter on, the list waits for every count instead of looking empty. */
-    countsLoading: filterOn && counted.some((a) => counts[a.id] === undefined),
-    filterOn,
+    countsLoading: active && counted.some((a) => counts[a.id] === undefined),
+    filterOn: active,
     setFilterOn,
   };
 }

@@ -8,6 +8,7 @@ import NoDepartmentNotice from "@/components/NoDepartmentNotice";
 import SeniorTeacherKPIs from "@/components/SeniorTeacherKPIs";
 import SeniorTeacherQuickActions from "@/components/SeniorTeacherQuickActions";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
+import { HomeUngradedReminder } from "@/components/HomeUngradedReminder";
 import { useAuth } from "@/lib/AuthContext";
 import { USE_MOCK } from "@/lib/data";
 import { institutionCollection } from "@/lib/paths";
@@ -78,6 +79,11 @@ const SeniorTeacherPage = () => {
       {/* NO-DEPARTMENT NOTICE — renders nothing unless this teacher has none */}
       <CardErrorBoundary>
         <NoDepartmentNotice className="col-span-12" />
+      </CardErrorBoundary>
+
+      {/* UNGRADED-WORK REMINDER — a term's last 14 days only (S28) */}
+      <CardErrorBoundary>
+        <HomeUngradedReminder />
       </CardErrorBoundary>
 
       {/* OVERDUE REGISTER ALERT */}

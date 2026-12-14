@@ -134,8 +134,9 @@ describe("the reminder in the pages", () => {
     expect(flat(listHookRaw)).toContain(
       flat("rows.filter((a) => inReminderWindow(a, nowMs))"),
     );
-    expect(listHookRaw).toContain("ungradedCountScope(role, filterOn)");
-    expect(listHookRaw).toContain('scope === "none" ? []');
+    expect(listHookRaw).toContain("ungradedCountScope(role, active)");
+    expect(listHookRaw).toContain('ungradedCountScope(role, false) !== "none"');
+    expect(flat(listHookRaw)).toContain(flat("const active = filterOn && inWindow.length > 0;"));
   });
 
   it("refreshes the counts after a grade and after a Return", () => {

@@ -5,7 +5,7 @@ import {
   type ClassMembership,
 } from "@/lib/studentClasses";
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   doc,
   getDoc,
@@ -81,6 +81,8 @@ const AssignmentListPage = () => {
   const { role, institutionId, user, classId, classIds, classSubjects } =
     useAuth();
   const [page, setPage] = useState(1);
+  // Home's ungraded-work reminder links here with ?ungraded=1 to open the list filtered (S28, PR E4b).
+  const [searchParams] = useSearchParams();
   const [liveAssignments, setLiveAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(!USE_MOCK);
   const { linkedStudentIds, loading: linkedLoading } = useLinkedStudentIds();
@@ -378,6 +380,7 @@ const AssignmentListPage = () => {
     role,
     rows: filteredData,
     pageRows: pageOf,
+    initialFilterOn: searchParams.get("ungraded") === "1",
   });
   const setUngradedFilter = (on: boolean) => {
     ungraded.setFilterOn(on);

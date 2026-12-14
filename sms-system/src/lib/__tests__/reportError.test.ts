@@ -231,6 +231,7 @@ describe('whatForQuery', () => {
     expect(whatForQuery(['terms', 'inst1'])).toBe('terms');
     expect(whatForQuery(['users', 'inst1'])).toBe('people');
     expect(whatForQuery(['classStudents', 'inst1'])).toBe("the class's students");
+    expect(whatForQuery(['ungradedSchoolCount', 'inst1', 't1'])).toBe('the ungraded work');
     expect(whatForQuery(['auditLog', 'super_admin', '__all__', 'all'])).toBe('the audit log');
     expect(whatForQuery(['profileActivity', 'uid1', 0])).toBe('your activity');
     expect(whatForQuery(['somethingNew'])).toBe('data');

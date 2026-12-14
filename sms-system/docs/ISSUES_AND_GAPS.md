@@ -780,6 +780,8 @@ _(2026-12-14, PR E3: `scripts/sweep-submission-files.mjs`, run monthly, removes 
 
 _(2026-12-14, PR E4a: teachers, senior teachers and admins see ungraded work before the term ends, as a banner on the assignment page and "{n} ungraded" badges with a "Has ungraded work" filter on the Assignments list. The Home banners are E4b.)_
 
+_(2026-12-14, PR E4b: the reminder also shows at the top of the teacher, senior teacher and admin Home, one banner per ending term, with links to the work; admins' count comes from one school-wide query per term.)_
+
 _(2026-12-14: the Maintenance reminders workflow opens a `maintenance` issue on the 1st of each month to run the sweep; see `docs/maintenance/RECURRING_TASKS.md`.)_
 
 **Limits:**

@@ -2,6 +2,7 @@ import Announcements from "@/components/Announcements";
 import { MyWeekCard } from "@/scenes/(dashboard)/schedule/DashboardWeek";
 import NoDepartmentNotice from "@/components/NoDepartmentNotice";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
+import { HomeUngradedReminder } from "@/components/HomeUngradedReminder";
 
 const RegularTeacherPage = () => {
   return (
@@ -9,6 +10,11 @@ const RegularTeacherPage = () => {
       {/* NO-DEPARTMENT NOTICE — renders nothing unless this teacher has none */}
       <CardErrorBoundary>
         <NoDepartmentNotice className="col-span-12" />
+      </CardErrorBoundary>
+
+      {/* UNGRADED-WORK REMINDER — a term's last 14 days only (S28) */}
+      <CardErrorBoundary>
+        <HomeUngradedReminder />
       </CardErrorBoundary>
 
       {/* SCHEDULE — full width */}

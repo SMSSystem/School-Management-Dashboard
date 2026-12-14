@@ -172,6 +172,9 @@ const QUERY_WORDS: Record<string, string> = {
   nextClassSlots: 'the timetable',
   gradeEntryTracking: 'grade entry tracking',
   dashboardCounts: 'the dashboard numbers',
+  ungradedCount: 'the ungraded work',
+  ungradedSchoolCount: 'the ungraded work',
+  ungradedHomeAssignments: 'the ungraded work',
   classPopulation: 'class sizes',
 };
 

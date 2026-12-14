@@ -1,5 +1,13 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-14, PR E4b built, v2.103.0):** the ungraded-work reminder on Home (S28, section 8.1), the rest of PR E4.
+>
+> - **Where:** at the top of the regular teacher's, senior teacher's and institution admin's Home, one banner per term in its last 14 days with ungraded work (owner, 2026-12-14). The information and warning styles, the words and the "announced once" behaviour are E4a's (`UngradedWorkBanner`).
+> - **Teachers:** "{n} pieces of work in {m} assignments are not graded. {Term} ends on {date}.", with up to 5 assignments as links (the most ungraded first), then "and N more" to the Assignments list opened with "Has ungraded work" ticked (`?ungraded=1`). Senior teachers see the same count over the assignments they oversee, with that link.
+> - **Admins:** "{n} pieces of work are not graded.", from one collection-group `count()` per ending term on the new index (`institutionId`, `termId`, `status`), with the link.
+> - **Reads:** none unless a term is in its last 14 days (the terms come from the cached terms query). Teachers then list the term's assignments with equality filters only (no new index) and count each, sharing the list's cache; admins make one count per ending term. Everything is kept 5 minutes and refreshed after a grade or a Return.
+> - **super_admin:** their account's school is `*`, so their platform Home never shows the reminder; spectators, students and parents never see it.
+
 > **Status (2026-12-14, PR E4a built, v2.102.0):** PR E4 is split into E4a (this) and E4b (owner, 2026-12-14; section 15). E4a is the ungraded-work reminder (S28, section 8.1) on the assignment pages.
 >
 > - **Assignment page:** above the roster, for the people who grade, a banner from 14 days before the term's end while anything is ungraded ("{n} pieces of work are not graded. Term ends on {date}."), and from 3 days before a warning that adds "Files will be removed on {date}." It is worked out from the submissions the page already listens to, so it reads nothing. During those 14 days the roster lists ungraded students first.
@@ -507,6 +515,8 @@ The "Has ungraded work" filter is new: the Assignments list has only a subject f
 
 _(As built in E4a, 2026-12-14: the assignment page banner counts from the loaded roster, with no reads; the list counts one assignment at a time. The Home banners and the admins' school-wide count are E4b.)_
 
+_(As built in E4b, 2026-12-14: one Home banner per ending term; a teacher's lists up to 5 assignments, then "and N more"; a super_admin, whose school is `*`, never sees it on their platform Home.)_
+
 **Accessibility:** the banner is a landmark region with a heading. The warning style uses an icon and words as well as colour. It is announced once per page load (`aria-live="polite"`), not on every refresh. Badges carry text, not colour alone.
 
 ## 9. Firestore rules (sketch)
@@ -712,7 +722,7 @@ Ask the owner for a version bump before each pull request.
 | E2   | _(Built 2026-12-14.)_ The admin and super_admin meters (with each school's share in the Institutions table), Free space now with its index (50 submissions per click), and the pause switch UI. | minor |
 | E3   | The extended trim script, and the rebuild and sweep scripts (with record deletion, S41). The sweep also finishes superseded and expired uploads, which E1's page-open clean-up leaves. _(Built 2026-12-14: the trim is folded into `sweep-submission-files.mjs`.)_ | patch |
 | E4a  | _(Built 2026-12-14, v2.102.0; PR E4 split by the owner, 2026-12-14.)_ The ungraded-work reminder on the assignment page (banner, ungraded first) and the Assignments list (badges, "Has ungraded work" filter). No index. | minor |
-| E4b  | The Home banners for teachers, senior teachers and admins, with the admins' collection-group count and its index (section 4.7). | minor |
+| E4b  | _(Built 2026-12-14, v2.103.0.)_ The Home banners for teachers, senior teachers and admins, with the admins' collection-group count and its index (section 4.7). | minor |
 | F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |
 
 **Deploy notes:**

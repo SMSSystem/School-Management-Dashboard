@@ -2,6 +2,8 @@
 // end (S18), so from 14 days before it the people who grade are told what is still ungraded, and from 3 days before
 // they are warned. It cannot be dismissed, and nothing is read for it outside a term's last 14 days.
 
+import { termEndMoment } from "@/lib/assignmentDates";
+import { isIsoDateString } from "@/lib/isoDate";
 import { canEditAssignment } from "@/lib/assignmentDetailLogic";
 import { hasAdminView } from "@/lib/roleCapabilities";
 import { closingDayLabel } from "@/lib/submissionChecks";
@@ -105,3 +107,78 @@ export function ungradedBannerText(
 export function ungradedBadgeText(count: number): string {
   return `${count} ungraded`;
 }
+
+// ── Home (PR E4b) ──
+
+export type EndingTerm = {
+  id: string;
+  name: string;
+  endMs: number;
+  stage: ReminderStage;
+};
+
+/** The terms in their last 14 days, soonest first: only these are read for on Home. */
+export function endingTerms(
+  terms: { id: string; name?: string; endDate?: unknown }[] | undefined,
+  nowMs: number,
+): EndingTerm[] {
+  const out: EndingTerm[] = [];
+  for (const t of terms ?? []) {
+    if (!isIsoDateString(t.endDate)) continue;
+    const endMs = termEndMoment(t.endDate).getTime();
+    const stage = reminderStage(endMs, nowMs);
+    if (stage) out.push({ id: t.id, name: t.name?.trim() ?? "", endMs, stage });
+  }
+  return out.sort((a, b) => a.endMs - b.endMs);
+}
+
+/** "1 assignment" / "{n} assignments". */
+function assignmentsWord(n: number): string {
+  return n === 1 ? "1 assignment" : `${n} assignments`;
+}
+
+/**
+ * A Home banner's words for one ending term: with the number of assignments for teachers, without it for admins
+ * (their count covers the whole school in one query).
+ */
+export function homeBannerText(
+  count: number,
+  assignmentCount: number | null,
+  term: EndingTerm,
+): { heading: string; body: string } {
+  const date = closingDayLabel(term.endMs);
+  const what =
+    assignmentCount === null
+      ? `${count === 1 ? "1 piece of work is" : `${count} pieces of work are`} not graded.`
+      : `${count === 1 ? "1 piece of work" : `${count} pieces of work`} in ${assignmentsWord(assignmentCount)} ${count === 1 ? "is" : "are"} not graded.`;
+  // A term without a name reads "this term" / "The term" rather than a blank.
+  const named = term.name !== "";
+  return {
+    heading:
+      term.stage === "warning"
+        ? `Grade before ${named ? term.name : "this term"} ends`
+        : `Work still to grade ${named ? `in ${term.name}` : "this term"}`,
+    body:
+      `${what} ${named ? term.name : "The term"} ends on ${date}.` +
+      (term.stage === "warning" ? ` Files will be removed on ${date}.` : ""),
+  };
+}
+
+/** The assignments with the most ungraded work first (then by title), at most `max` of them. */
+export function topAssignments<T extends { id: string; title?: string }>(
+  list: T[],
+  counts: Record<string, number | undefined>,
+  max: number,
+): T[] {
+  return list
+    .filter((a) => (counts[a.id] ?? 0) > 0)
+    .sort(
+      (a, b) =>
+        (counts[b.id] ?? 0) - (counts[a.id] ?? 0) ||
+        (a.title ?? "").localeCompare(b.title ?? ""),
+    )
+    .slice(0, max);
+}
+
+/** The Assignments list opened with "Has ungraded work" ticked. */
+export const UNGRADED_LIST_URL = "/dashboard/list/assignments?ungraded=1";
