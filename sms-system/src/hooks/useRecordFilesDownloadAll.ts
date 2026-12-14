@@ -16,18 +16,41 @@ import {
   type DownloadRun,
   type RunState,
 } from "@/lib/recordFiles/recordFileBulkDownload";
-import { hasStoredFiles, markClicked, markDownloaded, readLedger } from "@/lib/noteFileStore";
+import { hasStoredFiles, markClicked, markDownloaded, readLedger, type NoteLedger } from "@/lib/noteFileStore";
 
 // Runs Download all for one record's files, such as a lesson note's: desktop builds one zip, phones and tablets save one
 // file at a time (recordFiles/recordFileBulkDownload.ts). Fetched files go into this device's store first, so a Stop, a
 // skip or a blocked save never spends quota twice. A run ends if the dialog closes. The caller passes how one file is
 // loaded and how a failure is classed, so the hook knows nothing of the record's collection.
+//
+// Lesson notes and plans use the defaults: the monthly RTDB download limit (`gate`) and the plain copies and ledger in
+// noteFileStore.ts (`store`). Submissions pass their own (SUBMISSION_FILES_SPEC.md section 5.2): no RTDB limit, and
+// their copies are encrypted, so minors' files never go into noteFileStore.
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const GATE_UNAVAILABLE_MESSAGE = "Could not check the download limit. Check your connection and try again.";
 
 type ZipDecision = { count: number; save: () => void; discard: () => void };
+
+/** Where a record's ledger lives and how to tell whether every file already has a copy on this device. */
+export type RecordFileLedger = {
+  readLedger: (uid: string, recordId: string) => Promise<Pick<NoteLedger, "clickedAt" | "downloaded">>;
+  hasStoredFiles: (uid: string, recordId: string, files: readonly BulkFile[]) => Promise<boolean>;
+  markClicked: (uid: string, recordId: string) => Promise<void>;
+  markDownloaded: (uid: string, recordId: string, fileIds: readonly string[]) => Promise<void>;
+};
+
+const NOTE_FILE_LEDGER: RecordFileLedger = { readLedger, hasStoredFiles, markClicked, markDownloaded };
+
+/** The monthly RTDB download limit: a message when Download all must not start, or null. */
+async function rtdbGateRefusal(institutionId: string): Promise<string | null> {
+  const gate = await readDownloadGate(institutionId);
+  if (!gate) return GATE_UNAVAILABLE_MESSAGE;
+  if (gate.readsPaused) return LARGE_FILE_READS_PAUSED_MESSAGE;
+  if (gate.level === "hard") return DOWNLOADS_STOPPED_MESSAGE;
+  return gate.level === "soft" ? DOWNLOAD_ALL_OFF_MESSAGE : null;
+}
 
 export function useRecordFilesDownloadAll(input: {
   uid: string | null;
@@ -43,8 +66,14 @@ export function useRecordFilesDownloadAll(input: {
   classify: (error: unknown) => "retry" | "skip" | "halt";
   open: boolean;
   mode: "zip" | "sequential";
+  /** Checked before files are fetched: a refusal message, or null. Defaults to the RTDB download limit. */
+  gate?: (institutionId: string) => Promise<string | null>;
+  /** Defaults to noteFileStore.ts. */
+  store?: RecordFileLedger;
 }) {
   const { uid, institutionId, recordId, recordName, zipFallbackName, files, loadFile, classify, open, mode } = input;
+  const gate = input.gate ?? rtdbGateRefusal;
+  const store = input.store ?? NOTE_FILE_LEDGER;
   const [downloaded, setDownloaded] = useState<Record<string, true>>({});
   const [clicked, setClicked] = useState(false);
   const [allStored, setAllStored] = useState(false);
@@ -64,13 +93,13 @@ export function useRecordFilesDownloadAll(input: {
 
   const refresh = useCallback(async () => {
     if (!uid) return;
-    const [ledger, stored] = await Promise.all([readLedger(uid, recordId), hasStoredFiles(uid, recordId, files)]);
+    const [ledger, stored] = await Promise.all([store.readLedger(uid, recordId), store.hasStoredFiles(uid, recordId, files)]);
     if (closedRef.current) return;
     setDownloaded(ledger.downloaded);
     setClicked(ledger.clickedAt !== undefined);
     setAllStored(stored);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, recordId, filesKey]);
+  }, [uid, recordId, filesKey, store]);
 
   useEffect(() => {
     if (!open) return;
@@ -92,9 +121,9 @@ export function useRecordFilesDownloadAll(input: {
         await buildFilesZip(collected.map(({ file, blob }) => ({ fileName: file.fileName, blob }))),
         zipFileName(recordName, zipFallbackName),
       );
-      await markDownloaded(uid, recordId, collected.map(({ file }) => file.id));
+      await store.markDownloaded(uid, recordId, collected.map(({ file }) => file.id));
     },
-    [uid, recordId, recordName, zipFallbackName],
+    [uid, recordId, recordName, zipFallbackName, store],
   );
 
   /** Works through these files. `fromDevice` means every one is already here, so the limits and the ledger are left out. */
@@ -104,24 +133,15 @@ export function useRecordFilesDownloadAll(input: {
       setMessage(null);
       setSkipped([]);
       if (!fromDevice) {
-        const stored = await hasStoredFiles(uid, recordId, queue);
+        const stored = await store.hasStoredFiles(uid, recordId, queue);
         if (!stored) {
-          const gate = await readDownloadGate(institutionId);
-          const refusal = !gate
-            ? GATE_UNAVAILABLE_MESSAGE
-            : gate.readsPaused
-              ? LARGE_FILE_READS_PAUSED_MESSAGE
-              : gate.level === "hard"
-                ? DOWNLOADS_STOPPED_MESSAGE
-                : gate.level === "soft"
-                  ? DOWNLOAD_ALL_OFF_MESSAGE
-                  : null;
+          const refusal = await gate(institutionId);
           if (refusal) {
             setMessage(refusal);
             return;
           }
         }
-        await markClicked(uid, recordId);
+        await store.markClicked(uid, recordId);
       }
       const collected: { file: BulkFile; blob: Blob }[] = [];
       const started = startDownloadRun(queue, {
@@ -131,7 +151,7 @@ export function useRecordFilesDownloadAll(input: {
           mode === "sequential"
             ? async (file, blob) => {
                 saveBlob(blob, file.fileName);
-                await markDownloaded(uid, recordId, [file.id]);
+                await store.markDownloaded(uid, recordId, [file.id]);
               }
             : undefined,
         onFileDone: mode === "zip" ? (file, blob) => collected.push({ file, blob }) : undefined,
@@ -169,7 +189,7 @@ export function useRecordFilesDownloadAll(input: {
       }
       await refresh();
     },
-    [uid, institutionId, recordId, classify, mode, finishZip, refresh],
+    [uid, institutionId, recordId, classify, mode, finishZip, refresh, gate, store],
   );
 
   const remaining = remainingFiles(files, downloaded);
