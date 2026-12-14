@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added:** students' submitted files are now removed to save space: at the end of the term, or 14 days after the work is graded if that is sooner. Grading again starts the 14 days again, and a Return keeps the files until the term ends. The grade and the file names stay.
+- **Added:** under a submission's files, the page says "Files kept until" a date, and afterwards that the files were removed. Download is no longer offered once that date has passed.
+- **Changed:** a downloaded copy on the device is removed by the school's removal date at the latest.
+- **Removed:** the code that read files handed in before v2.96.0. Every such file was converted on 2026-12-13.
+- **Deploy notes:** deploy `firestore.rules` before the build goes live (`firebase deploy --only firestore:rules`). After the build is live, run `node scripts/fix-graded-files-delete-at.mjs --key=<path>` as a dry run, then with `--live`, to bring forward the removal date of work graded before this release. No index changes and no new environment variables.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
