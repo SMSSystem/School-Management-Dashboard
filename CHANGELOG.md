@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.100.0 · **Last updated:** 2026-12-13
+**Current version:** v2.100.1 · **Last updated:** 2026-12-13
 
 ## Unreleased
 
@@ -10,8 +10,16 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.100.0"></a>
+<a id="v2.100.1"></a>
 <details open>
+<summary><strong>v2.100.1</strong> · 2026-12-13 · Remove the Finished Removal-Date Fix</summary>
+
+- **Removed:** the one-time script that brought forward the file-removal date of work graded before v2.100.0. It ran on 2026-12-14 and changed 1 submission; a second dry run found none left.
+
+</details>
+
+<a id="v2.100.0"></a>
+<details>
 <summary><strong>v2.100.0</strong> · 2026-12-13 · Submission Files Removed on Schedule</summary>
 
 - **Added:** students' submitted files are now removed to save space: at the end of the term, or 14 days after the work is graded if that is sooner. Grading again starts the 14 days again, and a Return keeps the files until the term ends. The grade and the file names stay.

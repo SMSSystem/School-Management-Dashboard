@@ -1,6 +1,6 @@
 # Larger Assignment Submissions: Spec
 
-> **Status (2026-12-14, PR E1 built):** PR E is split into E1 (this), E2, E3 and E4 (owner, 2026-12-13; section 15).
+> **Status (2026-12-14, PR E1 merged, #192, v2.100.0):** PR E is split into E1 (this), E2, E3 and E4 (owner, 2026-12-13; section 15).
 >
 > - **Removal date (S9, S12, S13a):** grading writes `filesDeleteAt` as 14 days after the server's time, or the term's end when that comes first (`submissionUpload/fileRemoval.ts`); a re-grade starts the 14 days again. The time is the device's clock corrected by the Realtime Database offset, less the 5-second margin, and the rules accept 14 days less up to 2 minutes. If the rules refuse it (a device clock far out with no offset), the grade is saved again without the date, which then stays as it was: never past the term's end. A Return puts the date back to the term's end. Neither moves the date of files already removed.
 > - **Clean-up when the page opens (section 8), due files only (owner, 2026-12-13):** when the assignment's teacher, a senior teacher or an admin opens an assignment, each submission past `filesDeleteAt` loses its chunks, then its upload record, with its bytes off both counters and `filesRemoved: true`, in one batch (`useDueFileRemoval`, `removeDueFiles` in `uploadCleanup.ts`). It works from the submissions the page already listens to, so it reads nothing more. Superseded uploads and unfinished ones past 24 hours are left to the student's own tidy-up after each upload and to the sweep script (E3), since finding them would cost a read of every submission's uploads on each page open.
@@ -9,7 +9,7 @@
 > - **Rules:** a teacher's update may change `filesDeleteAt` as above, or set only `filesRemoved` once the date has passed. The assignment's teacher, or a senior teacher who may act on it, may delete an upload and its chunks once its submission's date has passed and it holds the current files (`staffMayRemoveDueFiles`, two more calls). The comment that named the deleted conversion script now describes the rule.
 > - **Resubmission after removal (pre-PR review, 2026-12-14):** once the files are removed, a Return and resubmission commits with no previous upload to mark superseded, since it is gone; naming it would fail the commit batch.
 > - **Inline files:** the code that read files handed in before v2.96.0 is removed; the conversion left none (2026-12-13).
-> - **Work graded before E1:** `scripts/fix-graded-files-delete-at.mjs` brings its date forward to 14 days after its grade, never past the term's end (owner, 2026-12-13). Dry run unless `--live`; run once after E1's rules and build are live, then delete it.
+> - **Work graded before E1:** a one-off script brought its date forward to 14 days after its grade, never past the term's end (owner, 2026-12-13). It ran on 2026-12-14 after E1's rules and build were live (dry run first): 1 submission changed, and a second dry run found none. The script was then deleted.
 
 > **Status (2026-12-13, PR D2 built, v2.99.0):** the rest of PR D.
 >
@@ -678,7 +678,7 @@ Ask the owner for a version bump before each pull request.
 | C2   | _(Merged 2026-12-13 as #187, v2.97.0.)_ The deletion paths (section 8: assignment delete, institution delete, the orphan prune), the conversion script (S32), and removing the inline write path from the rules once old web tabs are gone.                                                                                                                                                                         | patch or minor |
 | D1   | _(Built 2026-12-13, v2.98.0; PR D split by the owner.)_ Several files (S7) built as a list with Remove and one Submit, photo compression (S5) before Submit, the HEIC message, Take photo, the drop zone, student downloads, and the `upload/` folder as its own chunk. No rules change.                                                                                                | minor          |
 | D2   | _(Built 2026-12-13, v2.99.0.)_ Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33) and its `sessionPurge` exception.                                                                                                                                                                                                                                        | minor          |
-| E1   | _(Built 2026-12-14; PR E split by the owner, 2026-12-13.)_ Removal: `filesDeleteAt` on grading and Return (S9, S12, S18), clean-up of due files when the page opens, "Files kept until" and "Files removed on", the cache's removal date, removing the inline read code, and the one-off date script for earlier grades. | minor |
+| E1   | _(Merged 2026-12-14, #192, v2.100.0; PR E split by the owner, 2026-12-13.)_ Removal: `filesDeleteAt` on grading and Return (S9, S12, S18), clean-up of due files when the page opens, "Files kept until" and "Files removed on", the cache's removal date, removing the inline read code, and the one-off date script for earlier grades. | minor |
 | E2   | The admin and super_admin meters, Free space now with its index, and the pause switch UI. | minor |
 | E3   | The extended trim script, and the rebuild and sweep scripts (with record deletion, S41). The sweep also finishes superseded and expired uploads, which E1's page-open clean-up leaves. | patch |
 | E4   | The ungraded-work reminder (S28, section 8.1) with its index. | minor |
@@ -693,7 +693,7 @@ Ask the owner for a version bump before each pull request.
   - PR A's class and published checks refuse submissions that an old build would have let through; that is the intent;
   - PR C's rules must accept both submission shapes until the old build is gone;
   - after B2, an old build doesn't know the `returned` status and shows it as unknown until it updates.
-- **Backfill and conversion:** the B1 backfill (S22) ran on 2026-12-11, after B1's rules and build were live (dry run first). The C conversion (S32) ran on 2026-12-13, after C2's rules and build were live (dry run first): 3 submissions converted, none left.
+- **Backfill and conversion:** the B1 backfill (S22) ran on 2026-12-11, after B1's rules and build were live (dry run first). The C conversion (S32) ran on 2026-12-13, after C2's rules and build were live (dry run first): 3 submissions converted, none left. The E1 date fix ran on 2026-12-14, after E1's rules and build were live (dry run first): 1 submission changed, none left.
 - **sessionPurge:** D2 leaves the encrypted file cache out of the sign-out purge (S33). Today's `sessionPurge.test.ts` pins only storage, filters and the query cache, so D2 adds a test that the file cache survives sign-out while `sms_note_files` and `sms_offline` are still deleted.
 - Ask the owner before each deploy.
 
