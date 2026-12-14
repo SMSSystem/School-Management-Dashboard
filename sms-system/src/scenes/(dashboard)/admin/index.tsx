@@ -24,7 +24,8 @@ const AdminPage = () => {
   // The password requests card appears only while the school's switch is open (one cached read of its directory entry).
   const passwordRequestsOpen = isForgotPasswordOpen(useForgotPasswordEntry(institutionId).data);
   // The bottom row holds three cards, or four while password requests are open (the submission space card, PR E2).
-  const bottomSpan = passwordRequestsOpen ? "lg:col-span-3" : "lg:col-span-4";
+  // Four go two to a row until the screen is wide: at a quarter width on a 1024 px laptop each card is about 170 px.
+  const bottomSpan = passwordRequestsOpen ? "lg:col-span-6 xl:col-span-3" : "lg:col-span-4";
 
   return (
     <div className="p-4 grid grid-cols-12 gap-4">

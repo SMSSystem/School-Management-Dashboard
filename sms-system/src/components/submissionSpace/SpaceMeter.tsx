@@ -33,7 +33,7 @@ export default function SpaceMeter({
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={budget}
-        aria-valuenow={bytes}
+        aria-valuenow={Math.min(bytes, budget)}
         aria-valuetext={`${formatSpace(bytes)} of ${formatSpace(budget)}`}
         className="h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden"
       >

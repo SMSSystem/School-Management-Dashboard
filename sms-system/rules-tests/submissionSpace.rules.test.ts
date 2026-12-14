@@ -114,6 +114,25 @@ describe("Free space now and the pause switch (PR E2)", () => {
     });
   });
 
+  it("marks a due submission with no upload, so it stops coming back to the query", async () => {
+    const bare = `${assignmentPath}/submissions/studentA2`;
+    await seedDoc(bare, {
+      institutionId: INST,
+      assignmentId: "assignChunks",
+      studentId: "studentA2",
+      status: "graded",
+      filesRemoved: false,
+      filesDeleteAt: Timestamp.fromMillis(Date.now() - 60_000),
+    });
+    expect(await freeSpaceNow(as("admin"), INST)).toEqual({
+      removed: 2,
+      failed: 0,
+      more: false,
+    });
+    expect((await read(bare))?.filesRemoved).toBe(true);
+    expect((await assertSucceeds(dueQuery("admin"))).size).toBe(0);
+  });
+
   it("lets only the super_admin turn the pause switch on and off", async () => {
     const write = (uid: string, largePaused: boolean) =>
       setDoc(doc(as(uid), APP_CONFIG_PATH), {

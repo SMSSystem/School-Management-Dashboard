@@ -7,6 +7,7 @@ import {
 } from "../submissionUpload/spaceUsage";
 import spaceRaw from "../submissionUpload/spaceUsage.ts?raw";
 import hookRaw from "../../hooks/useSubmissionSpace.ts?raw";
+import meterRaw from "../../components/submissionSpace/SpaceMeter.tsx?raw";
 import adminHomeRaw from "../../scenes/(dashboard)/admin/index.tsx?raw";
 import superHomeRaw from "../../scenes/(dashboard)/super-admin/index.tsx?raw";
 import tableRaw from "../../components/superadmin/InstitutionsTable.tsx?raw";
@@ -93,6 +94,18 @@ describe("groupDue", () => {
     expect(r.due.a2.map((d) => d.studentId)).toEqual(["s3"]);
   });
 
+  it("lists due submissions with no upload apart, so they can be marked and stop taking a slot", () => {
+    const noUpload = fakeDoc("a1", "s7", { ...due("u7"), uploadId: undefined });
+    const notYet = fakeDoc("a1", "s8", {
+      ...due("u8"),
+      uploadId: undefined,
+      filesDeleteAt: at(NOW + 1),
+    });
+    const r = groupDue([noUpload, notYet], NOW);
+    expect(r.count).toBe(0);
+    expect(r.noFiles).toEqual([noUpload.ref]);
+  });
+
   it("takes at most one batch, and says when more remain", () => {
     const docs = Array.from({ length: FREE_SPACE_BATCH + 1 }, (_, i) =>
       fakeDoc("a1", `s${i}`, due(`u${i}`)),
@@ -132,6 +145,12 @@ describe("wiring", () => {
     );
   });
 
+  it("the meter never tells screen readers a value past its maximum", () => {
+    expect(flat(meterRaw)).toContain(
+      flat("aria-valuenow={Math.min(bytes, budget)}"),
+    );
+  });
+
   it("the switch writes only largePaused with the server's time", () => {
     expect(flat(hookRaw)).toContain(
       flat(
@@ -142,6 +161,11 @@ describe("wiring", () => {
 
   it("the meters sit on the admin and super_admin Homes, and the table shows each school", () => {
     expect(adminHomeRaw).toContain("<SubmissionSpaceCard />");
+    expect(flat(adminHomeRaw)).toContain(
+      flat(
+        'passwordRequestsOpen ? "lg:col-span-6 xl:col-span-3" : "lg:col-span-4"',
+      ),
+    );
     expect(superHomeRaw).toContain("<SubmissionSpaceAdminCard />");
     expect(tableRaw).toContain("<SchoolSpaceCell institutionId={inst.id} />");
   });
