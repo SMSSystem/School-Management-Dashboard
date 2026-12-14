@@ -1,6 +1,16 @@
 # Larger Assignment Submissions: Spec
 
-> **Status (2026-12-14, PR E2 built):** the space meters, Free space now and the pause switch (section 15).
+> **Status (2026-12-14, PR E3 built):** the sweep and rebuild scripts (section 8, S41). Owner, 2026-12-14: the trim is folded into the sweep, and `trim-old-submission-attachments.mjs` is deleted, since the conversion left no inline file to trim.
+>
+> - **`scripts/sweep-submission-files.mjs`**, monthly, dry run unless `--live`:
+>   1. files past `filesDeleteAt` in every school, with the E2 query and no cap;
+>   2. superseded uploads and pending ones past 24 hours (a collection-group query on `uploads.status`, a new single-field index), freeing the assignment's gate when it names one;
+>   3. records past their 182-day `deleteAt` (S41), found through the existing `attempts.deleteAt` index: a submission past it goes whole (uploads and their bytes first, then the submission with its attempts and gate, and its tombstone); a submission handed in again later loses only its old attempts;
+>   4. students' hourly gates (`submissionUploadGates`) unused for 182 days.
+> - **`scripts/rebuild-submission-file-usage.mjs`**, when a meter looks wrong: each counter against the sum of its upload records; `--live` sets those that are off, in a transaction that stops if any counter moved while counting.
+> - **Shared:** `scripts/submissionUploadAdmin.mjs` (`removeUpload`), also used by `prune-orphan-submissions.mjs`. Grades in `results` are never touched. Firestore TTL stays off: it would leave uploads, chunks and counted bytes behind.
+
+> **Status (2026-12-14, PR E2 merged, #194, v2.101.0):** the space meters, Free space now and the pause switch (section 15).
 >
 > - **Admin meter:** a **Submission space** card on the institution_admin Home: used of 75 MB (decimal, as the budgets), a warning from 80%, and "over by" past it (S11, S31). One cached read of the school's counter.
 > - **Free space now (owner, 2026-12-14: at most 50 submissions per click):** one collection-group query for the school's submissions with `filesRemoved == false` and `filesDeleteAt <= now` (the 4.7 index, `limit(51)`), then E1's `removeDueFiles` per assignment. It says how many were removed and whether more remain. A due submission with no `uploadId` is marked `filesRemoved`, one write each, so it stops taking a slot in the query (pre-PR review, 2026-12-14).
@@ -450,9 +460,9 @@ Without Cloud Functions or TTL, files are removed in two ways:
      - for each old submission, it converts the latest file into chunks if it is still within retention, otherwise removes it; _(changed by the owner, 2026-12-12: every latest file is converted, whatever its age; see the C2 status note)_;
      - it removes `fileDataUrl` from the submission and from every attempt;
      - it sets `filesDeleteAt` and the counters.
-   - `trim-old-submission-attachments.mjs` is extended to the new format (chunks plus counters). Its legacy part stays until the conversion has run.
+   - `trim-old-submission-attachments.mjs` is extended to the new format (chunks plus counters). Its legacy part stays until the conversion has run. _(As built in E3, owner 2026-12-14: the conversion left nothing to trim, so the script is deleted and the sweep removes due files in every school.)_
    - A new `rebuild-submission-file-usage.mjs` recalculates both counters from the upload records. It is a dry run unless `--live`.
-   - `sweep-stale-submission-uploads.mjs` finishes off `superseded` uploads and removes `pending` ones past their expiry. It also deletes whole records past their `deleteAt` (S41): the submission, its attempts, tombstone, uploads, chunks and gate, releasing any counter bytes. It is a dry run unless `--live`, and the owner runs it regularly (monthly is enough).
+   - `sweep-stale-submission-uploads.mjs` _(built as `sweep-submission-files.mjs`, E3)_ finishes off `superseded` uploads and removes `pending` ones past their expiry. It also deletes whole records past their `deleteAt` (S41): the submission, its attempts, tombstone, uploads, chunks and gate, releasing any counter bytes. It is a dry run unless `--live`, and the owner runs it regularly (monthly is enough).
 
 When a submission is written, `filesDeleteAt` is `termEndAt`. After each grading or re-grading it becomes `min(gradedAt + 14 days, termEndAt)`, or `gradedAt + 14 days` if the term has no end date (S13a).
 
@@ -688,7 +698,7 @@ Ask the owner for a version bump before each pull request.
 | D2   | _(Built 2026-12-13, v2.99.0.)_ Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33) and its `sessionPurge` exception.                                                                                                                                                                                                                                        | minor          |
 | E1   | _(Merged 2026-12-14, #192, v2.100.0; PR E split by the owner, 2026-12-13.)_ Removal: `filesDeleteAt` on grading and Return (S9, S12, S18), clean-up of due files when the page opens, "Files kept until" and "Files removed on", the cache's removal date, removing the inline read code, and the one-off date script for earlier grades. | minor |
 | E2   | _(Built 2026-12-14.)_ The admin and super_admin meters (with each school's share in the Institutions table), Free space now with its index (50 submissions per click), and the pause switch UI. | minor |
-| E3   | The extended trim script, and the rebuild and sweep scripts (with record deletion, S41). The sweep also finishes superseded and expired uploads, which E1's page-open clean-up leaves. | patch |
+| E3   | The extended trim script, and the rebuild and sweep scripts (with record deletion, S41). The sweep also finishes superseded and expired uploads, which E1's page-open clean-up leaves. _(Built 2026-12-14: the trim is folded into `sweep-submission-files.mjs`.)_ | patch |
 | E4   | The ungraded-work reminder (S28, section 8.1) with its index. | minor |
 | F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |
 
