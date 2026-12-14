@@ -6,6 +6,7 @@ import PendingInstitutionProfileCard from "@/components/PendingInstitutionProfil
 import AwaitingSignInCard from "@/components/AwaitingSignInCard";
 import PendingRegistrationsCard from "@/components/PendingRegistrationsCard";
 import PasswordRequestsCard from "@/components/PasswordRequestsCard";
+import SubmissionSpaceCard from "@/components/submissionSpace/SubmissionSpaceCard";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
 import { ChartsRow, HomeCell, MetricCardsRow, OverdueRegisterAlert } from "@/components/StaffHomeSections";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
@@ -22,7 +23,8 @@ const AdminPage = () => {
   const overdueCount = useOverdueRegisterCount(institutionId, calendar);
   // The password requests card appears only while the school's switch is open (one cached read of its directory entry).
   const passwordRequestsOpen = isForgotPasswordOpen(useForgotPasswordEntry(institutionId).data);
-  const bottomSpan = passwordRequestsOpen ? "lg:col-span-4" : "lg:col-span-6";
+  // The bottom row holds three cards, or four while password requests are open (the submission space card, PR E2).
+  const bottomSpan = passwordRequestsOpen ? "lg:col-span-3" : "lg:col-span-4";
 
   return (
     <div className="p-4 grid grid-cols-12 gap-4">
@@ -59,15 +61,18 @@ const AdminPage = () => {
         <MonthCalendar id="tour-home-calendar-card" daysOff={daysOff} />
       </HomeCell>
 
-      {/* AWAITING FIRST SIGN-IN + PENDING REGISTRATIONS (+ PASSWORD REQUESTS while open) */}
+      {/* AWAITING FIRST SIGN-IN + PENDING REGISTRATIONS + SUBMISSION SPACE (+ PASSWORD REQUESTS while open) */}
       <HomeCell className={`col-span-12 ${bottomSpan} h-full`}>
         <AwaitingSignInCard />
       </HomeCell>
       <HomeCell className={`col-span-12 ${bottomSpan} h-full`}>
         <PendingRegistrationsCard />
       </HomeCell>
+      <HomeCell className={`col-span-12 ${bottomSpan} h-full`}>
+        <SubmissionSpaceCard />
+      </HomeCell>
       {passwordRequestsOpen && (
-        <HomeCell className="col-span-12 lg:col-span-4 h-full">
+        <HomeCell className={`col-span-12 ${bottomSpan} h-full`}>
           <PasswordRequestsCard />
         </HomeCell>
       )}
