@@ -3510,6 +3510,14 @@ service cloud.firestore {
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
     }
 
+    // ── Collection Group: submissions (SUBMISSION_FILES_SPEC.md section 4.7, PR E2) ─────────────────────────────
+    // The admins' Free space now finds the school's submissions past their removal date in one query. Admins only:
+    // submissions hold no departmentId, so a senior teacher could not be kept to their department. A query must filter
+    // on institutionId so the rules can check it. No get() calls: the field is on the document.
+    match /{path=**}/submissions/{studentId} {
+      allow read: if isAdminOrAbove() && inMyInstitution(resource.data.institutionId);
+    }
+
     // ── Collection Group: activity_log ─────────────────────────────────────────
     // Allows institution_admin and super_admin to query collectionGroup("activity_log").
     // super_admin: platform-wide. institution_admin: scoped to their institutionId.

@@ -4,6 +4,7 @@ import { db } from "@/lib/firebase";
 import { DATA_MODE } from "@/lib/data";
 import GrowthChart from "@/components/superadmin/GrowthChart";
 import InstitutionsTable from "@/components/superadmin/InstitutionsTable";
+import SubmissionSpaceAdminCard from "@/components/submissionSpace/SubmissionSpaceAdminCard";
 import RecentSignups from "@/components/superadmin/RecentSignups";
 import AlertsFeed from "@/components/superadmin/AlertsFeed";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
@@ -174,6 +175,13 @@ const SuperAdminPage = () => {
             <span>{action.label}</span>
           </Link>
         ))}
+      </div>
+
+      {/* SUBMISSION SPACE, ALL SCHOOLS, AND THE PAUSE SWITCH (PR E2) */}
+      <div className="col-span-12">
+        <CardErrorBoundary>
+          <SubmissionSpaceAdminCard />
+        </CardErrorBoundary>
       </div>
 
       {/* INSTITUTIONS TABLE (full width) */}

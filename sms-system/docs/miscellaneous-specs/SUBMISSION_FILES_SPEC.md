@@ -1,5 +1,13 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-14, PR E2 built):** the space meters, Free space now and the pause switch (section 15).
+>
+> - **Admin meter:** a **Submission space** card on the institution_admin Home: used of 75 MB (decimal, as the budgets), a warning from 80%, and "over by" past it (S11, S31). One cached read of the school's counter.
+> - **Free space now (owner, 2026-12-14: at most 50 submissions per click):** one collection-group query for the school's submissions with `filesRemoved == false` and `filesDeleteAt <= now` (the 4.7 index, `limit(51)`), then E1's `removeDueFiles` per assignment. It says how many were removed and whether more remain. A due submission with no `uploadId` is marked `filesRemoved`, one write each, so it stops taking a slot in the query (pre-PR review, 2026-12-14).
+> - **super_admin (owner, 2026-12-14):** a card on the super_admin Home with the global meter (300 MB) and the pause switch, which asks before pausing; and a **Submission space** column in the Institutions table, one cached counter read per school shown.
+> - **Rules and index:** `match /{path=**}/submissions/{studentId}` lets admins of the school, and the super_admin, read through a collection-group query that filters on `institutionId`; senior teachers are left out (4.7). The index is `institutionId`, `filesRemoved`, `filesDeleteAt`.
+> - **Code:** `submissionUpload/spaceUsage.ts`, `hooks/useSubmissionSpace.ts`, `components/submissionSpace/`.
+
 > **Status (2026-12-14, PR E1 merged, #192, v2.100.0):** PR E is split into E1 (this), E2, E3 and E4 (owner, 2026-12-13; section 15).
 >
 > - **Removal date (S9, S12, S13a):** grading writes `filesDeleteAt` as 14 days after the server's time, or the term's end when that comes first (`submissionUpload/fileRemoval.ts`); a re-grade starts the 14 days again. The time is the device's clock corrected by the Realtime Database offset, less the 5-second margin, and the rules accept 14 days less up to 2 minutes. If the rules refuse it (a device clock far out with no offset), the grade is saved again without the date, which then stays as it was: never past the term's end. A Return puts the date back to the term's end. Neither moves the date of files already removed.
@@ -435,7 +443,7 @@ Without Cloud Functions or TTL, files are removed in two ways:
 
    _(As built in E1, owner 2026-12-13: the page removes due files only, from the submissions it already has. Superseded uploads and pending ones past their expiry are left to the student's own tidy-up and to the sweep script, because finding them costs a read of every submission's uploads.)_
 
-   There are at most 30 submissions per class, so this is cheap. The admin's **Free space now** button does the same for the whole school, using the index in 4.7.
+   There are at most 30 submissions per class, so this is cheap. The admin's **Free space now** button does the same for the whole school, using the index in 4.7. _(As built in E2, owner 2026-12-14: due files only, at most 50 submissions per click.)_
 
 2. **Scripts, run by hand:**
    - `convert-legacy-submission-files.mjs` (S32), once, after PR C is live. It is a dry run unless `--live` _(it ran live on 2026-12-13, then was deleted from the repository)_:
@@ -679,7 +687,7 @@ Ask the owner for a version bump before each pull request.
 | D1   | _(Built 2026-12-13, v2.98.0; PR D split by the owner.)_ Several files (S7) built as a list with Remove and one Submit, photo compression (S5) before Submit, the HEIC message, Take photo, the drop zone, student downloads, and the `upload/` folder as its own chunk. No rules change.                                                                                                | minor          |
 | D2   | _(Built 2026-12-13, v2.99.0.)_ Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33) and its `sessionPurge` exception.                                                                                                                                                                                                                                        | minor          |
 | E1   | _(Merged 2026-12-14, #192, v2.100.0; PR E split by the owner, 2026-12-13.)_ Removal: `filesDeleteAt` on grading and Return (S9, S12, S18), clean-up of due files when the page opens, "Files kept until" and "Files removed on", the cache's removal date, removing the inline read code, and the one-off date script for earlier grades. | minor |
-| E2   | The admin and super_admin meters, Free space now with its index, and the pause switch UI. | minor |
+| E2   | _(Built 2026-12-14.)_ The admin and super_admin meters (with each school's share in the Institutions table), Free space now with its index (50 submissions per click), and the pause switch UI. | minor |
 | E3   | The extended trim script, and the rebuild and sweep scripts (with record deletion, S41). The sweep also finishes superseded and expired uploads, which E1's page-open clean-up leaves. | patch |
 | E4   | The ungraded-work reminder (S28, section 8.1) with its index. | minor |
 | F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |

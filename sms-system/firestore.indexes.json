@@ -592,6 +592,15 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "requestedAt", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "submissions",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "institutionId", "order": "ASCENDING" },
+        { "fieldPath": "filesRemoved", "order": "ASCENDING" },
+        { "fieldPath": "filesDeleteAt", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

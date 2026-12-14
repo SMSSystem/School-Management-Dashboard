@@ -9,6 +9,7 @@ import { db, type InstitutionDocument } from "@/lib/firebase";
 import { queryClient } from "@/lib/queryClient";
 import { REFERENCE_STALE_MS } from "@/lib/queryPolicies";
 import { INSTITUTIONS_ROOT } from "@/hooks/useAllInstitutions";
+import SchoolSpaceCell from "@/components/submissionSpace/SchoolSpaceCell";
 
 type TableRow = {
   id: string;
@@ -147,6 +148,7 @@ const InstitutionsTable = () => {
               <th className="pb-2 pr-3 font-medium whitespace-nowrap hidden md:table-cell">Students</th>
               <th className="pb-2 pr-3 font-medium whitespace-nowrap hidden lg:table-cell">Teachers</th>
               <th className="pb-2 pr-3 font-medium whitespace-nowrap hidden md:table-cell">Last Active</th>
+              <th className="pb-2 pr-3 font-medium whitespace-nowrap hidden md:table-cell">Submission space</th>
               <th className="pb-2 pr-3 font-medium whitespace-nowrap">Status</th>
               <th className="pb-2 font-medium whitespace-nowrap">Actions</th>
             </tr>
@@ -154,13 +156,13 @@ const InstitutionsTable = () => {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+                <td colSpan={8} className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">
                   Loading…
                 </td>
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+                <td colSpan={8} className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">
                   {rows.length === 0
                     ? DATA_MODE === "blank"
                       ? "No data — switch to Mock Data or Live Data mode to preview."
@@ -189,6 +191,9 @@ const InstitutionsTable = () => {
                   <td className="py-3 pr-3 text-gray-600 dark:text-gray-300 hidden md:table-cell">{inst.students}</td>
                   <td className="py-3 pr-3 text-gray-600 dark:text-gray-300 hidden lg:table-cell">{inst.teachers}</td>
                   <td className="py-3 pr-3 text-gray-400 dark:text-gray-500 hidden md:table-cell text-xs">{inst.lastActivity}</td>
+                  <td className="py-3 pr-3 hidden md:table-cell text-xs">
+                    <SchoolSpaceCell institutionId={inst.id} />
+                  </td>
                   <td className="py-3 pr-3">
                     <span
                       className={`text-xs px-2 py-0.5 rounded-full font-medium ${
