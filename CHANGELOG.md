@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.98.1 · **Last updated:** 2026-12-13
+**Current version:** v2.99.0 · **Last updated:** 2026-12-13
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.98.1"></a>
+<a id="v2.99.0"></a>
 <details open>
+<summary><strong>v2.99.0</strong> · 2026-12-13 · Download All and Encrypted Copies of Submission Files</summary>
+
+- **Added:** Download all for a student's files. Teachers and admins get it in the Grade dialog, and parents on their child's work; on a computer it saves one zip named after the student and the assignment. Phones and tablets follow the same switch as lesson notes.
+- **Changed:** a submission file you download is kept on the device, encrypted with your own key, so opening it again is quicker and costs no reads. Copies stay after sign-out for up to 14 days, only the same account can open them, and the device keeps at most 50 MB of them.
+- **Changed:** the Privacy Notice and the user guide describe the kept copies.
+- **Deploy notes:** none. No rules, index or script changes, and no new environment variables.
+
+</details>
+
+<a id="v2.98.1"></a>
+<details>
 <summary><strong>v2.98.1</strong> · 2026-12-13 · Animations That Now Play</summary>
 
 - **Fixed:** animations that never played now do. The phone menu slides in, the sidebar collapses smoothly, arrows turn, quick-action cards lift on hover and buttons fade. Colour changes and the light/dark switch fade at the same speed as before.

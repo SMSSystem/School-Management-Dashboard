@@ -41,7 +41,7 @@ A school using the app has slow internet all day and loses it for a couple of ho
 - **Where:** `src/lib/offline/`, on IndexedDB, with a memory fallback.
 - **Key:**
   - A random AES-GCM key per user, in an owner-only document, `users/{uid}/deviceKeys/outbox`.
-  - Created at the first sign-in of a staff role.
+  - Created at the first sign-in of a staff role, or, for any role, the first time a downloaded submission file is kept on the device: the same key encrypts that cache (`sms_submission_files`, SUBMISSION_FILES_SPEC.md section 5.2, S33).
   - Kept as raw bytes in `sessionStorage`, so it survives a reload and goes when the tab closes.
 - **Records:** each one is encrypted with a fresh IV, and bound to its id.
 - **Two kinds:**

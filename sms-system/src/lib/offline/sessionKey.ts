@@ -2,6 +2,8 @@
 // One random key per person, in an owner-only document (firestore.rules, users/{uid}/deviceKeys/outbox), read at
 // sign-in and kept for the tab in sessionStorage: it survives a reload, so the tab works offline, and it goes when the
 // tab closes or the person signs out. What's left on the device after that can't be read without signing in again.
+// The same key protects the copies of downloaded submission files (SUBMISSION_FILES_SPEC.md section 5.2, S33), so any
+// role that downloads them may have one: the cache fetches it, or creates it, the first time it keeps a file.
 
 import {
   doc,

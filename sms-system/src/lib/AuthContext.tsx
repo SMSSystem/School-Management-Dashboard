@@ -176,6 +176,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         dropForeignDrafts(firebaseUser.uid);
         dropForeignExamDrafts(firebaseUser.uid);
         void setNoteFileOwner(firebaseUser.uid);
+        // Downloaded submission files outlive sign-out (S33) but not their 14 days: expired copies go at each sign-in,
+        // loaded on demand so the cache stays out of the main bundle.
+        void import('./submissionUpload/submissionFileCache').then((m) => m.dropExpiredCopies());
         startQueryPersistence(firebaseUser.uid);
         // This tab's working copies, if it has its key already (a reload): needs no network.
         await setOfflineSession(firebaseUser.uid, await storedSessionKey(firebaseUser.uid));

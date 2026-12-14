@@ -6,9 +6,11 @@ import { SubmissionFiles } from "./SubmissionFiles";
 export function ParentSubmissionSection({
   childId,
   childSubmission,
+  assignmentTitle,
 }: {
   childId: string | null;
   childSubmission: Submission | null;
+  assignmentTitle: string;
 }) {
   return (
       <div className="bg-white dark:bg-gray-800 p-4 rounded-md flex flex-col gap-3">
@@ -22,7 +24,11 @@ export function ParentSubmissionSection({
             <div className="flex justify-end">
               <StatusBadge status={childSubmission.status} />
             </div>
-            <SubmissionFiles submission={childSubmission} canDownload />
+            <SubmissionFiles
+              submission={childSubmission}
+              canDownload
+              downloadAllName={`${childSubmission.studentName} - ${assignmentTitle}`}
+            />
             {childSubmission.status === "graded" && (
               <div className="text-sm rounded-md bg-gray-50 dark:bg-gray-900 p-3">
                 <p className="font-medium">

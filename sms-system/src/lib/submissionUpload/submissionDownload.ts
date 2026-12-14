@@ -2,11 +2,14 @@
 // are read only when asked, one read per chunk (no listener), joined, and saved, never shown in the page: a Blob with
 // the type found from the file's first bytes, and a cleaned name. Work handed in before v2.96.0 is saved from its
 // inline data.
+//
+// A file read once is kept on this device, encrypted (submissionFileCache.ts, S33), so opening it again costs no reads.
+// The cache is loaded on first use, so the assignment page doesn't carry it.
 
 import { Bytes, doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { BLOB_DOWNLOAD_TIMEOUT_MS, withTimeout } from "../blobStoreLogic";
-import { saveBlob, saveDataUrl } from "../downloadFile";
+import { dataUrlToBlob, saveBlob } from "../downloadFile";
 import { sniffDocumentType } from "../documentUpload";
 import { chunkPath } from "./uploadBatches";
 import { cleanFileName, fileChunkIds, type SubmissionFile } from "./uploadPlan";
@@ -14,23 +17,26 @@ import { cleanFileName, fileChunkIds, type SubmissionFile } from "./uploadPlan";
 export const FILE_UNAVAILABLE_MESSAGE =
   "This file couldn't be downloaded. It may have been removed. Try again later.";
 
-type Owner = {
+/** The file's chunks are gone or don't add up: trying again won't help. */
+export class SubmissionFileMissingError extends Error {
+  constructor() {
+    super(FILE_UNAVAILABLE_MESSAGE);
+  }
+}
+
+export type SubmissionOwner = {
   institutionId: string;
   assignmentId: string;
   studentId: string;
   uploadId?: string;
 };
 
-export async function downloadSubmissionFile(
-  owner: Owner,
+const loadCache = () => import("./submissionFileCache");
+
+async function readChunks(
+  r: SubmissionOwner & { uploadId: string },
   file: SubmissionFile,
-): Promise<void> {
-  if (file.dataUrl) {
-    await saveDataUrl(file.dataUrl, cleanFileName(file.name, file.mimeType));
-    return;
-  }
-  if (!owner.uploadId) throw new Error(FILE_UNAVAILABLE_MESSAGE);
-  const r = { ...owner, uploadId: owner.uploadId };
+): Promise<Uint8Array<ArrayBuffer>> {
   // Offline, get() waits for a connection and never fails, so the button would stay on "Downloading…" for good.
   const snaps = await withTimeout(
     Promise.all(
@@ -44,19 +50,61 @@ export async function downloadSubmissionFile(
   });
   const parts = snaps.map((snap) => snap.data()?.data);
   if (!parts.every((part): part is Bytes => part instanceof Bytes))
-    throw new Error(FILE_UNAVAILABLE_MESSAGE);
-  const bytes = new Uint8Array(file.size);
+    throw new SubmissionFileMissingError();
+  const bytes = new Uint8Array(new ArrayBuffer(file.size));
   let offset = 0;
   for (const part of parts) {
     const chunk = part.toUint8Array();
     if (offset + chunk.length > file.size)
-      throw new Error(FILE_UNAVAILABLE_MESSAGE);
+      throw new SubmissionFileMissingError();
     bytes.set(chunk, offset);
     offset += chunk.length;
   }
-  if (offset !== file.size) throw new Error(FILE_UNAVAILABLE_MESSAGE);
+  if (offset !== file.size) throw new SubmissionFileMissingError();
+  return bytes;
+}
+
+/**
+ * One file as a Blob: this device's copy if it has one, otherwise read from Firestore and kept for next time.
+ * `uid` is the signed-in person, whose key encrypts the copy.
+ */
+export async function loadSubmissionFile(
+  uid: string,
+  owner: SubmissionOwner,
+  file: SubmissionFile,
+): Promise<Blob> {
+  if (file.dataUrl) return dataUrlToBlob(file.dataUrl);
+  if (!owner.uploadId) throw new SubmissionFileMissingError();
+  const r = { ...owner, uploadId: owner.uploadId };
+  const ref = { uploadId: r.uploadId, index: file.index, size: file.size };
+  const cache = await loadCache();
+  let bytes = await cache.getCachedFile(uid, ref);
+  if (!bytes) {
+    bytes = await readChunks(r, file);
+    await cache.putCachedFile(uid, ref, bytes);
+  }
   const type =
     sniffDocumentType(bytes.subarray(0, 16), file.mimeType, file.name) ??
     "application/octet-stream";
-  saveBlob(new Blob([bytes], { type }), cleanFileName(file.name, type));
+  return new Blob([bytes], { type });
+}
+
+/** The name to save a file under: cleaned, with the extension of its detected type. */
+const submissionFileName = (file: SubmissionFile, blob: Blob): string =>
+  cleanFileName(file.name, blob.type || file.mimeType);
+
+export async function downloadSubmissionFile(
+  uid: string,
+  owner: SubmissionOwner,
+  file: SubmissionFile,
+): Promise<void> {
+  const blob = await loadSubmissionFile(uid, owner, file);
+  saveBlob(blob, submissionFileName(file, blob));
+}
+
+/** How Download all treats a failed file: a removed file is skipped, anything else (a timeout) is tried again. */
+export function classifySubmissionFileFailure(
+  error: unknown,
+): "retry" | "skip" | "halt" {
+  return error instanceof SubmissionFileMissingError ? "skip" : "retry";
 }

@@ -294,6 +294,7 @@ const AssignmentDetailPage = () => {
         <ParentSubmissionSection
           childId={childId}
           childSubmission={childSubmission}
+          assignmentTitle={assignment.title}
         />
       ) : null}
 
