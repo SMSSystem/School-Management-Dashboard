@@ -119,6 +119,8 @@ await updateDoc(doc(db, 'users', user.uid), {
 | Report Builder | `report_builder` | `reportBuilderSteps` in `useTourSteps.ts` |
 | Rubrics | `rubrics` | `rubricTourSteps(role)` in `rubricTourSteps.ts`, by role (RUBRICS_UPLOAD_SPEC.md section 15.2) |
 | Password requests | `passwordRequests` | `passwordRequestsTourSteps(role)` in `passwordRequestsTourSteps.ts`, by role (v2.87.0); the admin home tour adds a Password requests card step, and the people-list tours a badge step, while the school's switch is open |
+| Assignments list | `assignments` | `assignmentListTourSteps(role)` in `assignmentTourSteps.ts`, by role; none for a super_admin (SUBMISSION_FILES_SPEC.md PR F2, v2.104.0) |
+| Assignment page | `assignmentPage` | `assignmentPageTourSteps(role)` in `assignmentTourSteps.ts`, by role; none for a super_admin (PR F2, v2.104.0) |
 
 ---
 

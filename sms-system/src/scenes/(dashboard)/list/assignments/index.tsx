@@ -17,6 +17,7 @@ import {
 import { subscribeSnapshot } from "@/lib/sharedSnapshot";
 import { db } from "@/lib/firebase";
 import FormModal from "@/components/FormModal";
+import TourButton from "@/components/TourButton";
 import { useAuth } from "@/lib/AuthContext";
 import { onLoadError } from "@/lib/reportError";
 import Pagination from "@/components/Pagination";
@@ -492,11 +493,17 @@ const AssignmentListPage = () => {
             : "All Assignments"}
         </h1>
         <div className="flex items-center gap-4">
+          {/* "Take a tour" (PR F2): never for a super_admin, and only once the list has loaded. */}
+          {role !== "super_admin" && !loading && (
+            <TourButton tour="assignments" />
+          )}
           {(role === "institution_admin" ||
             role === "super_admin" ||
             role === "regular_teacher" ||
             role === "senior_teacher") && (
-            <FormModal table="assignment" type="create" />
+            <div id="tour-assignments-add">
+              <FormModal table="assignment" type="create" />
+            </div>
           )}
         </div>
       </div>

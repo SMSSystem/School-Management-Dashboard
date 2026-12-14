@@ -26,6 +26,7 @@ import { AssignmentUngradedBanner } from "./AssignmentUngradedBanner";
 import { useRefreshUngradedCounts } from "@/hooks/useUngradedCounts";
 import { inReminderWindow, ungradedFirst } from "@/lib/ungradedReminder";
 import { ParentSubmissionSection } from "./ParentSubmissionSection";
+import TourButton from "@/components/TourButton";
 import { GradeDialog } from "./GradeDialog";
 import { ConversionDialog } from "./ConversionDialog";
 
@@ -257,12 +258,16 @@ const AssignmentDetailPage = () => {
 
   return (
     <div className="p-4 flex flex-col gap-4">
-      <Link
-        to="/dashboard/list/assignments"
-        className="text-sm text-sky-600 hover:underline self-start"
-      >
-        ← Back to Assignments
-      </Link>
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          to="/dashboard/list/assignments"
+          className="text-sm text-sky-600 hover:underline"
+        >
+          ← Back to Assignments
+        </Link>
+        {/* "Take a tour" (PR F2): never for a super_admin. */}
+        {role !== "super_admin" && <TourButton tour="assignmentPage" />}
+      </div>
 
       {/* Assignment info card */}
       <AssignmentInfoCard
@@ -292,7 +297,7 @@ const AssignmentDetailPage = () => {
       {/* Role-dependent area */}
       {canViewRoster(role) ? (
         <div className="bg-white dark:bg-gray-800 p-4 rounded-md flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">
+          <h2 id="tour-assignment-roster" className="text-lg font-semibold">
             Class Roster ({roster.length})
           </h2>
           <AssignmentUngradedBanner
@@ -310,19 +315,23 @@ const AssignmentDetailPage = () => {
           />
         </div>
       ) : role === "student" ? (
-        <Suspense fallback={null}>
-          <StudentSubmissionSection
-            mySubmission={mySubmission}
-            closeAtMs={assignment.submissionsCloseAt?.toMillis()}
-            upload={upload}
-          />
-        </Suspense>
+        <div id="tour-assignment-work">
+          <Suspense fallback={null}>
+            <StudentSubmissionSection
+              mySubmission={mySubmission}
+              closeAtMs={assignment.submissionsCloseAt?.toMillis()}
+              upload={upload}
+            />
+          </Suspense>
+        </div>
       ) : role === "parent" ? (
-        <ParentSubmissionSection
-          childId={childId}
-          childSubmission={childSubmission}
-          assignmentTitle={assignment.title}
-        />
+        <div id="tour-assignment-work">
+          <ParentSubmissionSection
+            childId={childId}
+            childSubmission={childSubmission}
+            assignmentTitle={assignment.title}
+          />
+        </div>
       ) : null}
 
       {gradingTarget && (
