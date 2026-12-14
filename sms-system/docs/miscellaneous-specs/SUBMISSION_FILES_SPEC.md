@@ -3,7 +3,7 @@
 > **Status (2026-12-14, PR E2 built):** the space meters, Free space now and the pause switch (section 15).
 >
 > - **Admin meter:** a **Submission space** card on the institution_admin Home: used of 75 MB (decimal, as the budgets), a warning from 80%, and "over by" past it (S11, S31). One cached read of the school's counter.
-> - **Free space now (owner, 2026-12-14: at most 50 submissions per click):** one collection-group query for the school's submissions with `filesRemoved == false` and `filesDeleteAt <= now` (the 4.7 index, `limit(51)`), then E1's `removeDueFiles` per assignment. It says how many were removed and whether more remain.
+> - **Free space now (owner, 2026-12-14: at most 50 submissions per click):** one collection-group query for the school's submissions with `filesRemoved == false` and `filesDeleteAt <= now` (the 4.7 index, `limit(51)`), then E1's `removeDueFiles` per assignment. It says how many were removed and whether more remain. A due submission with no `uploadId` is marked `filesRemoved`, one write each, so it stops taking a slot in the query (pre-PR review, 2026-12-14).
 > - **super_admin (owner, 2026-12-14):** a card on the super_admin Home with the global meter (300 MB) and the pause switch, which asks before pausing; and a **Submission space** column in the Institutions table, one cached counter read per school shown.
 > - **Rules and index:** `match /{path=**}/submissions/{studentId}` lets admins of the school, and the super_admin, read through a collection-group query that filters on `institutionId`; senior teachers are left out (4.7). The index is `institutionId`, `filesRemoved`, `filesDeleteAt`.
 > - **Code:** `submissionUpload/spaceUsage.ts`, `hooks/useSubmissionSpace.ts`, `components/submissionSpace/`.
