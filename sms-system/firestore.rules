@@ -2673,8 +2673,8 @@ service cloud.firestore {
     }
 
     // A student's submission always has its files in chunks. Builds before v2.96.0 wrote one inline file; PR C2
-    // (v2.97.0) stopped accepting that shape. A resubmission may still delete the old inline fields from a document
-    // the conversion script (scripts/convert-legacy-submission-files.mjs) hasn't reached. Up to two calls (see
+    // (v2.97.0) stopped accepting that shape, and every such file was converted to chunks on 2026-12-13. A
+    // resubmission may still delete the old inline fields, which no document holds any more. Up to two calls (see
     // chunkedSubmissionValid).
     function submissionFilesValid(institutionId, assignmentId, studentId, d) {
       return 'uploadId' in d && chunkedSubmissionValid(institutionId, assignmentId, studentId, d);
