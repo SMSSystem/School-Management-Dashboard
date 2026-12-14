@@ -3,6 +3,7 @@
 // they are warned. It cannot be dismissed, and nothing is read for it outside a term's last 14 days.
 
 import { termEndMoment } from "@/lib/assignmentDates";
+import { isIsoDateString } from "@/lib/isoDate";
 import { canEditAssignment } from "@/lib/assignmentDetailLogic";
 import { hasAdminView } from "@/lib/roleCapabilities";
 import { closingDayLabel } from "@/lib/submissionChecks";
@@ -123,11 +124,10 @@ export function endingTerms(
 ): EndingTerm[] {
   const out: EndingTerm[] = [];
   for (const t of terms ?? []) {
-    if (typeof t.endDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(t.endDate))
-      continue;
+    if (!isIsoDateString(t.endDate)) continue;
     const endMs = termEndMoment(t.endDate).getTime();
     const stage = reminderStage(endMs, nowMs);
-    if (stage) out.push({ id: t.id, name: t.name || "The term", endMs, stage });
+    if (stage) out.push({ id: t.id, name: t.name?.trim() ?? "", endMs, stage });
   }
   return out.sort((a, b) => a.endMs - b.endMs);
 }
@@ -151,13 +151,15 @@ export function homeBannerText(
     assignmentCount === null
       ? `${count === 1 ? "1 piece of work is" : `${count} pieces of work are`} not graded.`
       : `${count === 1 ? "1 piece of work" : `${count} pieces of work`} in ${assignmentsWord(assignmentCount)} ${count === 1 ? "is" : "are"} not graded.`;
+  // A term without a name reads "this term" / "The term" rather than a blank.
+  const named = term.name !== "";
   return {
     heading:
       term.stage === "warning"
-        ? `Grade before ${term.name} ends`
-        : `Work still to grade in ${term.name}`,
+        ? `Grade before ${named ? term.name : "this term"} ends`
+        : `Work still to grade ${named ? `in ${term.name}` : "this term"}`,
     body:
-      `${what} ${term.name} ends on ${date}.` +
+      `${what} ${named ? term.name : "The term"} ends on ${date}.` +
       (term.stage === "warning" ? ` Files will be removed on ${date}.` : ""),
   };
 }

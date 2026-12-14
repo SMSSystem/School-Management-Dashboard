@@ -75,6 +75,21 @@ describe("the Home banner's words", () => {
     );
   });
 
+  it("says 'this term' when the term has no name", () => {
+    const unnamed = endingTerms(
+      [{ id: "u", endDate: "2027-03-31" }],
+      END - 2 * DAY,
+    )[0];
+    expect(unnamed.name).toBe("");
+    expect(homeBannerText(2, null, unnamed).heading).toBe(
+      "Grade before this term ends",
+    );
+    expect(homeBannerText(2, null, { ...unnamed, stage: "info" })).toEqual({
+      heading: "Work still to grade this term",
+      body: "2 pieces of work are not graded. The term ends on March 31, 2027.",
+    });
+  });
+
   it("counts only work for admins, and warns of the removal date", () => {
     expect(homeBannerText(12, null, warning)).toEqual({
       heading: "Grade before Term 2 ends",
@@ -110,6 +125,12 @@ describe("the Home reminder's reads", () => {
     );
     expect(homeHookRaw).not.toContain('spectator"');
     expect(homeHookRaw).toContain("staleTime: COUNT_STALE_MS");
+  });
+
+  it("leaves drafts out, since they have no submissions to count", () => {
+    expect(flat(homeHookRaw)).toContain(
+      flat('if (d.data().status === "published")'),
+    );
   });
 
   it("lists a teacher's assignments with equality filters only", () => {

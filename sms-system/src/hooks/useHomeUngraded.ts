@@ -81,10 +81,12 @@ async function fetchTermAssignments(
   const byId = new Map<string, HomeAssignment>();
   for (const snap of snaps)
     for (const d of snap.docs)
-      byId.set(d.id, {
-        id: d.id,
-        title: String(d.data().title ?? "Assignment"),
-      });
+      // A draft has no submissions, so it is not counted.
+      if (d.data().status === "published")
+        byId.set(d.id, {
+          id: d.id,
+          title: String(d.data().title ?? "Assignment"),
+        });
   return [...byId.values()];
 }
 
