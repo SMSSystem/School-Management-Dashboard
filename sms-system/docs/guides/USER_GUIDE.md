@@ -509,6 +509,8 @@ Assignments are coursework tasks due by a specific date, visible to students and
 
 > Only admins can delete assignments. Teachers can create and edit their own.
 
+> **Submission space.** Students' submitted files share 75 MB per school. The **Submission space** card on your Home shows how much is used, warns from 80%, and says by how much the school is over once it passes 75 MB; from then on only small submissions (500 KB or less) go through until space is freed. Files are removed on their own when a teacher or admin opens the assignment after their removal date. **Free space now** removes, at once, the files of up to 50 submissions in the school already past that date, and says if more remain; click it again for the rest. Grades and file names stay, and removed files can't be brought back. The platform's super administrator sees the space used by all schools (300 MB in total) and each school's share, and can pause large submissions in every school.
+
 > **Deleting an assignment** also deletes every student's submission for it, with each attempt and file. The dialog says how many. Grades already given stay in Results, the gradebook and report cards.
 
 **Rubrics.** Click **Rubrics** (under **ASSESSMENT**) to see your school's shared rubrics. Any teacher can type a rubric with **+** or edit one's criteria. A rubric is shared, so editing its criteria changes every assignment using it that hasn't been graded yet; graded ones keep the criteria they were graded with. The Edit form says so when you change them. Click **Take a tour** for a short guide to the page.

@@ -774,6 +774,8 @@ _(2026-12-13, PR D2, v2.99.0: teachers and parents get Download all for a submis
 
 _(2026-12-14, PR E1: submission files are removed at the term's end, or 14 days after grading if sooner, when staff next open the assignment, so the 75 MB per school turns over. The school meters and Free space now (E2), the sweep scripts (E3) and the ungraded-work reminder (E4) are still to come.)_
 
+_(2026-12-14, PR E2: admins see the school's submission space on their Home and can **Free space now**, removing the files of up to 50 submissions past their removal date per click; the super administrator sees every school's space and can pause large submissions.)_
+
 **Limits:**
 
 - **No per-role access control on the file.** The database rules cannot read Firestore or check roles. Anyone signed in who learns a file's key (an unguessable UUID that only the protected Firestore records contain) can read it until it is deleted, and any signed-in account can write files within the budgets. Upload by role is a UI rule only.

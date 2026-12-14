@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added:** administrators see their school's submission space on Home: how much of the 75 MB is used, a warning from 80%, and how far over it is.
+- **Added:** **Free space now** removes, at once, the files of up to 50 submissions already past their removal date, and says if more remain. Grades and file names stay.
+- **Added:** the super administrator sees the space used by every school together and by each school, and can pause large submissions everywhere, without a deploy.
+- **Deploy notes:** deploy `firestore.rules` and `firestore.indexes.json` before the build goes live (`firebase deploy --only firestore:rules,firestore:indexes`), and wait for the new `submissions` index to finish building. No scripts to run and no new environment variables.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
