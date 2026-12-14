@@ -414,7 +414,7 @@ Net effect: neutral to slightly better than every student submitting alone.
 | `useAssignmentParticipants`, `buildRoster`, `RosterTable`                                                    | Rows grouped by group, the group-submission query.                                             |
 | `StudentSubmissionSection`, `ParentSubmissionSection`                                                        | The group views.                                                                               |
 | `assignmentFormLogic.ts`, `AssignmentGradingFields.tsx`                                                      | The Group assignment option and locked Gradebook mode.                                         |
-| `assignmentDelete.ts`, `deleteInstitutionLogic.mjs`, `deleteUserData.ts`, the SMS-084 sweep and trim scripts | Group submissions, views, assignment-only sets and member removal.                             |
+| `assignmentDelete.ts`, `deleteInstitutionLogic.mjs`, `deleteUserData.ts`, the SMS-084 sweep and rebuild scripts | Group submissions, views, assignment-only sets and member removal.                             |
 | SMS-084's ungraded-work reminder                                                                             | Counts each group submission once (GW22).                                                      |
 | `sidebarNav.ts`, `lazyPages.ts`, `academicRoutes.tsx`                                                        | The Student Groups item, lazy page and role gate.                                              |
 | **Unchanged**                                                                                                | The Gradebook, report cards and progress reports, because each member gets exactly one result. |

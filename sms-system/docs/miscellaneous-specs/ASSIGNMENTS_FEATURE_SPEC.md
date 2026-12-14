@@ -670,6 +670,8 @@ Per §3 decision 15, this applies **only** to `submissions`/`attempts` — an as
 
 ### 9.2 4-month metadata-only trim — a periodically-run script, not native automation
 
+> **Superseded (2026-12-14, SUBMISSION_FILES_SPEC.md PR E3):** files are now stored in chunks and removed 14 days after grading or at term end; the conversion removed every inline file, and `trim-old-submission-attachments.mjs` is deleted. `scripts/sweep-submission-files.mjs` removes files past their date and records past their 182 days. This section is kept as a record.
+
 Firestore's TTL feature can only delete a _whole document_ — it cannot strip a single field on a schedule. Per §3 decision 16, this is a new maintenance script, `scripts/trim-old-submission-attachments.mjs`, following this repo's existing `scripts/*.mjs` convention (Admin SDK, `--dry-run`/`--key=` flags, matching `backfill-department-ids.mjs`'s shape):
 
 ```js

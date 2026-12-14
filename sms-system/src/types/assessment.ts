@@ -244,7 +244,7 @@ export type SubmissionAttemptDocument = {
   fileTypes?: string[];
   fileSizes?: number[];
   totalBytes?: number;
-  // Legacy, inline; cleared by the trim script (§9.2).
+  // Legacy, inline; the conversion (2026-12-13) removed every one, so none is left.
   fileDataUrl?: string;
   fileName?: string;
   mimeType?: string;

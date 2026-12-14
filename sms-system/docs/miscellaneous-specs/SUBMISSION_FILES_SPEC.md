@@ -8,7 +8,9 @@
 >   3. records past their 182-day `deleteAt` (S41), found through the existing `attempts.deleteAt` index: a submission past it goes whole (uploads and their bytes first, then the submission with its attempts and gate, and its tombstone); a submission handed in again later loses only its old attempts;
 >   4. students' hourly gates (`submissionUploadGates`) unused for 182 days.
 > - **`scripts/rebuild-submission-file-usage.mjs`**, when a meter looks wrong: each counter against the sum of its upload records; `--live` sets those that are off, in a transaction that stops if any counter moved while counting.
-> - **Shared:** `scripts/submissionUploadAdmin.mjs` (`removeUpload`), also used by `prune-orphan-submissions.mjs`. Grades in `results` are never touched. Firestore TTL stays off: it would leave uploads, chunks and counted bytes behind.
+> - **Shared:** `scripts/submissionUploadAdmin.mjs` (`removeUpload`), also used by `prune-orphan-submissions.mjs`. It deletes an upload record only if it still exists, so an upload another clean-up removed first never comes off the counters twice (pre-PR review).
+> - **Guards and tests (pre-PR review, 2026-12-14):** the collection-group queries keep only documents directly under a submission, so an exam's `attempts` is never touched. The steps live in `sweepSubmissionFilesRun.mjs` and `rebuildSubmissionUsageRun.mjs`, which `rules-tests/submissionSweep.rules.test.ts` runs live against the emulator.
+> - **Never touched:** grades in `results`. Firestore TTL stays off: it would leave uploads, chunks and counted bytes behind.
 
 > **Status (2026-12-14, PR E2 merged, #194, v2.101.0):** the space meters, Free space now and the pause switch (section 15).
 >
