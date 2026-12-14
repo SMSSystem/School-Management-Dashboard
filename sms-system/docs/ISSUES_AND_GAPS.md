@@ -778,6 +778,8 @@ _(2026-12-14, PR E2: admins see the school's submission space on their Home and 
 
 _(2026-12-14, PR E3: `scripts/sweep-submission-files.mjs`, run monthly, removes files past their date in every school, abandoned and superseded uploads, records past their 182 days and unused upload gates, so the Privacy Notice's 182 days holds once it runs; `scripts/rebuild-submission-file-usage.mjs` corrects the space counters. The trim script is deleted.)_
 
+_(2026-12-14, PR E4a: teachers, senior teachers and admins see ungraded work before the term ends, as a banner on the assignment page and "{n} ungraded" badges with a "Has ungraded work" filter on the Assignments list. The Home banners are E4b.)_
+
 _(2026-12-14: the Maintenance reminders workflow opens a `maintenance` issue on the 1st of each month to run the sweep; see `docs/maintenance/RECURRING_TASKS.md`.)_
 
 **Limits:**

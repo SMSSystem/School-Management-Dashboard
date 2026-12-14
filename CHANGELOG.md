@@ -6,7 +6,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** In a term's last 14 days, the assignment page shows the people who grade how much work is still ungraded, and from 3 days before the term ends it warns that the files will be removed at the term's end. Ungraded students are listed first.
+- **Added** The Assignments list shows an "{n} ungraded" badge on those assignments, with a "Has ungraded work" filter.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
