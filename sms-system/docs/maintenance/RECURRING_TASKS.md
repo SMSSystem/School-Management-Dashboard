@@ -24,6 +24,7 @@ The app runs on the Firebase Spark plan, so it has no scheduled functions: a few
 
 The **Maintenance reminders** workflow (`.github/workflows/maintenance-reminders.yml`) opens an issue, "Monthly: run the submission files sweep", labelled `maintenance`, on the 1st of each month at 13:17 UTC. Its checklist is [`.github/maintenance/submission-sweep-reminder.md`](../../../.github/maintenance/submission-sweep-reminder.md). Close the issue once the sweep is done; if it is still open next month, the workflow comments on it instead of opening another.
 
+- The issue has no assignee, so GitHub notifies only people who watch the repository's issues. To be notified, set that once on the repository page: Watch → Custom → Issues.
 - It only reminds. It has no secrets, runs no project code and never touches Firebase, so the sweep itself stays a person's job: someone must read the dry run before `--live`.
 - Run it by hand from Actions → "Maintenance reminders" → "Run workflow", or `gh workflow run maintenance-reminders.yml`.
 - GitHub pauses scheduled workflows after 60 days with no activity in the repository. If the 1st passes with no issue, open that workflow in Actions and choose "Enable workflow".

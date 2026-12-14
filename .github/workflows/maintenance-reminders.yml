@@ -3,7 +3,8 @@
 # On the 1st of each month it opens an issue, "Monthly: run the submission files sweep", labelled `maintenance`, whose
 # checklist walks through scripts/sweep-submission-files.mjs (a dry run, then --live). If last month's issue is still
 # open it adds a comment instead, so there is never more than one open sweep reminder. Close the issue once the sweep
-# is done. Run it by hand from Actions → "Maintenance reminders" → "Run workflow".
+# is done. Run it by hand from Actions → "Maintenance reminders" → "Run workflow". The issue has no assignee: to be
+# notified, watch the repository's issues (Watch → Custom → Issues).
 #
 # It only reminds: it has no secrets, never runs project code or npm, and never touches Firebase. The sweep needs a
 # service-account key and someone to read its dry run before --live, so a person runs it (owner, 2026-12-14). The

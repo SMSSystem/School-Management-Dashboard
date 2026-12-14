@@ -8,6 +8,6 @@ Run it from `sms-system/` with the service-account key (never commit the key):
 - [ ] **Optional:** `node scripts/rebuild-submission-file-usage.mjs --key=<path>` (a dry run) should say "Every counter matches its uploads."
 - [ ] Close this issue.
 
-Each run writes a log to `sms-system/scripts/logs/` (git-ignored). What a normal result looks like, and what to do when one isn't normal: [`sms-system/docs/maintenance/RECURRING_TASKS.md`](../blob/main/sms-system/docs/maintenance/RECURRING_TASKS.md).
+Each run writes a log to `sms-system/scripts/logs/` (git-ignored). What a normal result looks like, and what to do when one isn't normal: `sms-system/docs/maintenance/RECURRING_TASKS.md`.
 
 _Opened by the Maintenance reminders workflow (`.github/workflows/maintenance-reminders.yml`)._
