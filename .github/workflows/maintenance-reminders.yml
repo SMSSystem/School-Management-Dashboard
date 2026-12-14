@@ -1,0 +1,62 @@
+# Monthly maintenance reminders (sms-system/docs/maintenance/RECURRING_TASKS.md).
+#
+# On the 1st of each month it opens an issue, "Monthly: run the submission files sweep", labelled `maintenance`, whose
+# checklist walks through scripts/sweep-submission-files.mjs (a dry run, then --live). If last month's issue is still
+# open it adds a comment instead, so there is never more than one open sweep reminder. Close the issue once the sweep
+# is done. Run it by hand from Actions → "Maintenance reminders" → "Run workflow". The issue has no assignee: to be
+# notified, watch the repository's issues (Watch → Custom → Issues).
+#
+# It only reminds: it has no secrets, never runs project code or npm, and never touches Firebase. The sweep needs a
+# service-account key and someone to read its dry run before --live, so a person runs it (owner, 2026-12-14). The
+# built-in token, with issues: write only, is enough to open an issue or comment.
+#
+# GitHub pauses scheduled workflows in a public repository after 60 days with no activity; if a month passes with no
+# issue, check Actions → "Maintenance reminders" and choose "Enable workflow".
+name: Maintenance reminders
+
+on:
+  workflow_dispatch:
+  schedule:
+    # The 1st of the month, 13:17 UTC (08:17 in Jamaica), off the hour like the other scheduled workflow.
+    - cron: "17 13 1 * *"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: maintenance-reminders
+  cancel-in-progress: false
+
+jobs:
+  sweep-reminder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # Only the issue body is needed, so only .github/maintenance is checked out.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/maintenance
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Open the sweep reminder, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Monthly: run the submission files sweep"
+        run: |
+          set -euo pipefail
+          gh label create maintenance --repo "$GITHUB_REPOSITORY" --color "0E8A16" \
+            --description "Recurring admin jobs (docs/maintenance/RECURRING_TASKS.md)" --force
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --label maintenance --state open --limit 50 \
+            --json number,title --jq "map(select(.title == env.TITLE)) | .[0].number // empty")
+          month=$(date -u +%Y-%m)
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" \
+              --body "Another month ($month): the submission files sweep is still due. Run the dry run, then --live if it found anything, and close this issue."
+            echo "Commented on the open reminder, issue $open." >> "$GITHUB_STEP_SUMMARY"
+          else
+            url=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label maintenance \
+              --body-file .github/maintenance/submission-sweep-reminder.md)
+            echo "Opened the reminder for $month: $url" >> "$GITHUB_STEP_SUMMARY"
+          fi
