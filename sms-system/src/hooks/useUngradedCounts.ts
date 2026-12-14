@@ -13,6 +13,8 @@ import { UNGRADED_STATUSES } from "@/lib/ungradedReminder";
 // keeps only its listed roots).
 
 const UNGRADED_COUNT_ROOT = "ungradedCount";
+/** The admins' school-wide count per term on Home (useHomeUngraded, PR E4b). */
+export const UNGRADED_SCHOOL_COUNT_ROOT = "ungradedSchoolCount";
 
 async function countUngraded(
   institutionId: string,
@@ -52,9 +54,11 @@ export function useUngradedCounts(
   return counts;
 }
 
-/** Refreshes the counts after a grade or a Return changes them. */
+/** Refreshes the counts, the list's and Home's, after a grade or a Return changes them. */
 export function useRefreshUngradedCounts(): () => void {
   const client = useQueryClient();
-  return () =>
+  return () => {
     void client.invalidateQueries({ queryKey: [UNGRADED_COUNT_ROOT] });
+    void client.invalidateQueries({ queryKey: [UNGRADED_SCHOOL_COUNT_ROOT] });
+  };
 }

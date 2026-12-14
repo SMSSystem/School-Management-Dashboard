@@ -8,6 +8,7 @@ import PendingRegistrationsCard from "@/components/PendingRegistrationsCard";
 import PasswordRequestsCard from "@/components/PasswordRequestsCard";
 import SubmissionSpaceCard from "@/components/submissionSpace/SubmissionSpaceCard";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
+import { HomeUngradedReminder } from "@/components/HomeUngradedReminder";
 import { ChartsRow, HomeCell, MetricCardsRow, OverdueRegisterAlert } from "@/components/StaffHomeSections";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { useOverdueRegisterCount } from "@/hooks/useOverdueRegisterCount";
@@ -44,6 +45,11 @@ const AdminPage = () => {
           </CardErrorBoundary>
         </div>
       )}
+
+      {/* UNGRADED-WORK REMINDER — a term's last 14 days only (S28) */}
+      <CardErrorBoundary>
+        <HomeUngradedReminder />
+      </CardErrorBoundary>
 
       {/* OVERDUE REGISTER ALERT */}
       <OverdueRegisterAlert count={overdueCount} tour />
