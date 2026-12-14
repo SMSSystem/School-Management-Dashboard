@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useAuth } from "@/lib/AuthContext";
 import { formatBytes } from "@/lib/fileLimits";
 import type { Submission } from "@/lib/assignmentDetailLogic";
 import {
@@ -9,17 +10,22 @@ import {
   downloadSubmissionFile,
   FILE_UNAVAILABLE_MESSAGE,
 } from "@/lib/submissionUpload/submissionDownload";
+import { SubmissionDownloadAll } from "./SubmissionDownloadAll";
 
 // A submission's files, each with its size and, where the viewer may download it, a Download button
 // (SUBMISSION_FILES_SPEC.md sections 11.3 and 12). Works for both shapes: files in chunks and the older inline file.
+// With `downloadAllName` (teachers and parents, section 3), several files also get Download all, saved under that name.
 export function SubmissionFiles({
   submission,
   canDownload,
+  downloadAllName,
 }: {
   submission: Submission;
   canDownload: boolean;
+  downloadAllName?: string;
 }) {
-  const files = submissionFileList(submission);
+  const { user } = useAuth();
+  const files = useMemo(() => submissionFileList(submission), [submission]);
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +33,8 @@ export function SubmissionFiles({
     setBusy(file.index);
     setError(null);
     try {
-      await downloadSubmissionFile(submission, file);
+      if (!user) throw new Error(FILE_UNAVAILABLE_MESSAGE);
+      await downloadSubmissionFile(user.uid, submission, file);
     } catch {
       setError(FILE_UNAVAILABLE_MESSAGE);
     } finally {
@@ -66,6 +73,17 @@ export function SubmissionFiles({
           </li>
         ))}
       </ul>
+      {canDownload &&
+        downloadAllName !== undefined &&
+        submission.uploadId &&
+        files.length > 1 && (
+          <SubmissionDownloadAll
+            submission={submission}
+            uploadId={submission.uploadId}
+            files={files}
+            zipName={downloadAllName}
+          />
+        )}
       {error && (
         <p role="alert" className="text-xs text-red-700 dark:text-red-300">
           {error}

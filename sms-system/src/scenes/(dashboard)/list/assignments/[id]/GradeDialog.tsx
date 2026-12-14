@@ -227,7 +227,13 @@ export function GradeDialog(props: GradeDialogProps) {
       busy={props.gradingLoading}
     >
 
-        {submission && <SubmissionFiles submission={submission} canDownload />}
+        {submission && (
+          <SubmissionFiles
+            submission={submission}
+            canDownload
+            downloadAllName={`${gradingTarget.name} - ${props.assignment.title}`}
+          />
+        )}
 
         <RubricAndScore {...props} />
 
