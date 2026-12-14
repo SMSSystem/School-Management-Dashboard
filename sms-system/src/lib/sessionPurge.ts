@@ -15,6 +15,11 @@
 //   - sessionStorage: the key for those working copies (offline/sessionKeyStorage.ts), and the offline idle lock's
 //     password verifier and lock state (offline/unlockVerifier.ts, offline/idleLock.ts).
 //
+// One deliberate exception (SUBMISSION_FILES_SPEC.md section 5.2, S33): the encrypted copies of downloaded submission
+// files in the `sms_submission_files` database (submissionUpload/submissionFileCache.ts) are NOT deleted here. Their key
+// goes with sessionStorage above, so they can't be read until the same account signs in again; they expire within
+// 14 days. Do not add that database to the purge.
+//
 // AuthContext calls purgeSession() whenever an authenticated user is lost — the
 // sign-out button, the inactivity timer, a displaced session, a deactivated
 // account, an expired or revoked token — and then reloads to /login. The reload is

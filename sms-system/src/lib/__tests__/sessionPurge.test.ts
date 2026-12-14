@@ -49,6 +49,17 @@ describe('purgeSession', () => {
     expect(queryClient.getQueryData(['users', 'inst'])).toBeUndefined();
   });
 
+  it('deletes the lesson-note and offline databases but keeps the encrypted submission-file copies (S33)', () => {
+    const deleteDatabase = vi.fn();
+    vi.stubGlobal('indexedDB', { deleteDatabase });
+
+    purgeSession();
+
+    const deleted = deleteDatabase.mock.calls.map(([name]) => name);
+    expect(deleted).toEqual(expect.arrayContaining(['sms_note_files', 'sms_offline']));
+    expect(deleted).not.toContain('sms_submission_files');
+  });
+
   it('never throws when storage is unavailable', () => {
     vi.stubGlobal('sessionStorage', {
       get length(): number { throw new Error('denied'); },
