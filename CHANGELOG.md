@@ -6,7 +6,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** In a term's last 14 days, teachers, senior teachers and admins see on Home how much work is still ungraded, with links to it. From 3 days before the term ends it warns that the files will be removed.
+- **Deploy notes** Deploy the new Firestore index before this build: `firebase deploy --only firestore:indexes` (submissions, across the school: institutionId, termId, status).
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
