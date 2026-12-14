@@ -1,21 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   dueForRemoval,
-  FILES_KEPT_AFTER_GRADING_MS,
   filesStatus,
   gradeFilesDeleteAtMs,
 } from "../submissionUpload/fileRemoval";
-import {
-  FILES_KEPT_AFTER_GRADING_MS as SCRIPT_KEPT_MS,
-  fixedFilesDeleteAt,
-  parseFixArgs,
-} from "../../../scripts/fixGradedFilesDeleteAtLogic.mjs";
 import gradingRaw from "../grading.ts?raw";
 import returnRaw from "../returnSubmission.ts?raw";
 import hookRaw from "../../hooks/useDueFileRemoval.ts?raw";
 import pageRaw from "../../scenes/(dashboard)/list/assignments/[id]/index.tsx?raw";
 import filesRaw from "../../scenes/(dashboard)/list/assignments/[id]/SubmissionFiles.tsx?raw";
-import scriptRaw from "../../../scripts/fix-graded-files-delete-at.mjs?raw";
 import uploadWritesRaw from "../submissionUpload/uploadWrites.ts?raw";
 import { flat } from "./sourceText";
 
@@ -93,56 +86,6 @@ describe("dueForRemoval", () => {
     ).toEqual([
       { studentId: "due", uploadId: "u1", fileSizes: [10, 20], totalBytes: 30 },
     ]);
-  });
-});
-
-describe("fix-graded-files-delete-at (one-off script)", () => {
-  const graded = {
-    gradedAtMs: NOW - 20 * DAY,
-    filesDeleteAtMs: NOW + 60 * DAY,
-    termEndAtMs: NOW + 60 * DAY,
-    filesRemoved: false,
-  };
-
-  it("keeps the same 14 days as the app", () => {
-    expect(SCRIPT_KEPT_MS).toBe(FILES_KEPT_AFTER_GRADING_MS);
-  });
-
-  it("brings the date forward to 14 days after the grade, or the term's end if sooner", () => {
-    expect(fixedFilesDeleteAt(graded)).toBe(NOW - 6 * DAY);
-    expect(fixedFilesDeleteAt({ ...graded, termEndAtMs: NOW - 10 * DAY })).toBe(
-      NOW - 10 * DAY,
-    );
-    expect(fixedFilesDeleteAt({ ...graded, termEndAtMs: undefined })).toBe(
-      NOW - 6 * DAY,
-    );
-  });
-
-  it("changes nothing already as early, removed, or missing a date, so a second run is a no-op", () => {
-    expect(
-      fixedFilesDeleteAt({ ...graded, filesDeleteAtMs: NOW - 6 * DAY }),
-    ).toBeNull();
-    expect(fixedFilesDeleteAt({ ...graded, filesRemoved: true })).toBeNull();
-    expect(
-      fixedFilesDeleteAt({ ...graded, filesRemoved: undefined }),
-    ).toBeNull();
-    expect(fixedFilesDeleteAt({ ...graded, gradedAtMs: undefined })).toBeNull();
-    expect(
-      fixedFilesDeleteAt({ ...graded, filesDeleteAtMs: undefined }),
-    ).toBeNull();
-  });
-
-  it("is a dry run unless --live, and writes only filesDeleteAt", () => {
-    expect(parseFixArgs([])).toEqual({
-      opts: { keyPath: null, institution: null, live: false },
-    });
-    expect(parseFixArgs(["--live"]).opts?.live).toBe(true);
-    expect(flat(scriptRaw)).toContain(
-      flat(
-        "batch.update(c.ref, { filesDeleteAt: Timestamp.fromMillis(c.next) });",
-      ),
-    );
-    expect(scriptRaw).toContain('writeRunLog("fix-graded-files-delete-at"');
   });
 });
 
