@@ -48,7 +48,7 @@ The platform has grown well beyond the original MVP. Every school's data lives u
 - **Spreadsheet import and export** — CSV, XLSX and JSON import of students and other records, and CSV/XLSX export from the list pages and the attendance gridsheet; see [`docs/miscellaneous-specs/SPREADSHEET_IMPORT_STUDENTS_SPEC.md`](docs/miscellaneous-specs/SPREADSHEET_IMPORT_STUDENTS_SPEC.md)
 - **Institution branding** — logo/signature/brand settings, applied to generated PDFs
 - **Admin utilities** — audit log viewer, grade-entry tracking, and one-off data-repair tools (backfill student classes, rebuild attendance summaries)
-- **In-app product tour** — role-aware guided walkthrough (`nextstepjs`), including feature-specific mini-tours for the gradebook and report builder, and page tours on Rubrics and Schedule
+- **In-app product tour** — role-aware guided walkthrough (`nextstepjs`), including feature-specific mini-tours for the gradebook and report builder, and page tours on Rubrics, Schedule and Assignments
 - **Public landing page** — built but **off until launch** (`VITE_LANDING_ENABLED`); see [`docs/miscellaneous-specs/LANDING_PAGE_SPEC.md`](docs/miscellaneous-specs/LANDING_PAGE_SPEC.md)
 - **Firebase CLI-managed Firestore rules/indexes** — `firestore.rules` and `firestore.indexes.json` are the deployed source of truth (see [Firebase](#firebase) below)
 
