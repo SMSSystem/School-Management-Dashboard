@@ -139,7 +139,12 @@ describe("the wiring", () => {
   });
 
   it("saves the grade through the retry", () => {
-    expect(flat(gradingRaw)).toContain(flat("await saveWithFreezeRetry("));
+    expect(flat(gradingRaw)).toContain(
+      flat("const save = (withDate: boolean) => saveWithFreezeRetry("),
+    );
+    expect(flat(gradingRaw)).toContain(
+      flat("await (filesRemoved ? save(false) : saveGradeKeepingDate(save));"),
+    );
   });
 
   it("reads the frozen grid, not the shared rubric, once frozen", () => {

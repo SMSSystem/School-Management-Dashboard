@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.99.0 · **Last updated:** 2026-12-13
+**Current version:** v2.100.0 · **Last updated:** 2026-12-13
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.99.0"></a>
+<a id="v2.100.0"></a>
 <details open>
+<summary><strong>v2.100.0</strong> · 2026-12-13 · Submission Files Removed on Schedule</summary>
+
+- **Added:** students' submitted files are now removed to save space: at the end of the term, or 14 days after the work is graded if that is sooner. Grading again starts the 14 days again, and a Return keeps the files until the term ends. The grade and the file names stay.
+- **Added:** under a submission's files, the page says "Files kept until" a date, and afterwards that the files were removed. Download is no longer offered once that date has passed.
+- **Changed:** a downloaded copy on the device is removed by the school's removal date at the latest.
+- **Removed:** the code that read files handed in before v2.96.0. Every such file was converted on 2026-12-13.
+- **Deploy notes:** deploy `firestore.rules` before the build goes live (`firebase deploy --only firestore:rules`). After the build is live, run `node scripts/fix-graded-files-delete-at.mjs --key=<path>` as a dry run, then with `--live`, to bring forward the removal date of work graded before this release. No index changes and no new environment variables.
+
+</details>
+
+<a id="v2.99.0"></a>
+<details>
 <summary><strong>v2.99.0</strong> · 2026-12-13 · Download All and Encrypted Copies of Submission Files</summary>
 
 - **Added:** Download all for a student's files. Teachers and admins get it in the Grade dialog, and parents on their child's work; on a computer it saves one zip named after the student and the assignment. Phones and tablets follow the same switch as lesson notes.

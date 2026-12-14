@@ -1,15 +1,15 @@
 // Downloads one file of a student's submission (SUBMISSION_FILES_SPEC.md sections 5 and 12, PR C1). Files in chunks
 // are read only when asked, one read per chunk (no listener), joined, and saved, never shown in the page: a Blob with
-// the type found from the file's first bytes, and a cleaned name. Work handed in before v2.96.0 is saved from its
-// inline data.
+// the type found from the file's first bytes, and a cleaned name.
 //
-// A file read once is kept on this device, encrypted (submissionFileCache.ts, S33), so opening it again costs no reads.
+// A file read once is kept on this device, encrypted (submissionFileCache.ts, S33), so opening it again costs no reads,
+// and never past the school's own removal date for it (PR E1).
 // The cache is loaded on first use, so the assignment page doesn't carry it.
 
 import { Bytes, doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { BLOB_DOWNLOAD_TIMEOUT_MS, withTimeout } from "../blobStoreLogic";
-import { dataUrlToBlob, saveBlob } from "../downloadFile";
+import { saveBlob } from "../downloadFile";
 import { sniffDocumentType } from "../documentUpload";
 import { chunkPath } from "./uploadBatches";
 import { cleanFileName, fileChunkIds, type SubmissionFile } from "./uploadPlan";
@@ -29,6 +29,8 @@ export type SubmissionOwner = {
   assignmentId: string;
   studentId: string;
   uploadId?: string;
+  // When the school removes the files (S9): the device's copy goes no later.
+  filesDeleteAt?: { toMillis(): number };
 };
 
 const loadCache = () => import("./submissionFileCache");
@@ -73,7 +75,6 @@ export async function loadSubmissionFile(
   owner: SubmissionOwner,
   file: SubmissionFile,
 ): Promise<Blob> {
-  if (file.dataUrl) return dataUrlToBlob(file.dataUrl);
   if (!owner.uploadId) throw new SubmissionFileMissingError();
   const r = { ...owner, uploadId: owner.uploadId };
   const ref = { uploadId: r.uploadId, index: file.index, size: file.size };
@@ -81,7 +82,12 @@ export async function loadSubmissionFile(
   let bytes = await cache.getCachedFile(uid, ref);
   if (!bytes) {
     bytes = await readChunks(r, file);
-    await cache.putCachedFile(uid, ref, bytes);
+    await cache.putCachedFile(
+      uid,
+      ref,
+      bytes,
+      owner.filesDeleteAt?.toMillis() ?? null,
+    );
   }
   const type =
     sniffDocumentType(bytes.subarray(0, 16), file.mimeType, file.name) ??

@@ -2591,6 +2591,45 @@ service cloud.firestore {
             && assignmentOpen(institutionId, assignmentId));
     }
 
+    // PR E1 (S9, S12, S13a): a grade brings the files' removal date forward to 14 days after the server's time, or to
+    // the term's end when that comes first; a Return puts it back to the term's end. gradedAt is the server's time, so
+    // the client works the date out from its corrected clock and it may lie up to 2 minutes before request.time + 14
+    // days (the S30 pattern). Builds before E1 leave it alone, and so does everyone once the files are removed. Up to
+    // one call (the assignment, already read by the rule that calls this).
+    function filesDeleteAtValid(institutionId, assignmentId) {
+      let d = request.resource.data;
+      let termEnd = assignmentData(institutionId, assignmentId).get('termEndAt', null);
+      let fortnight = request.time + duration.value(14, 'd');
+      return !d.diff(resource.data).affectedKeys().hasAny(['filesDeleteAt'])
+        || (resource.data.get('filesRemoved', false) == false && d.filesDeleteAt is timestamp
+            && ((d.status == 'graded'
+                 && ((termEnd != null && termEnd <= fortnight && d.filesDeleteAt == termEnd)
+                     || (d.filesDeleteAt <= fortnight && d.filesDeleteAt >= fortnight - duration.value(2, 'm')
+                         && (termEnd == null || d.filesDeleteAt <= termEnd))))
+                || (d.status == 'returned' && d.filesDeleteAt == termEnd)));
+    }
+
+    // PR E1 (section 8): once the removal date has passed, the clean-up marks the files removed, in the batch that
+    // deletes their upload record. Only that flag changes, and only from false. No call.
+    function filesRemovedNow() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filesRemoved'])
+        && resource.data.get('filesRemoved', true) == false && request.resource.data.filesRemoved == true
+        && resource.data.get('filesDeleteAt', null) is timestamp
+        && resource.data.filesDeleteAt <= request.time;
+    }
+
+    // PR E1 (section 8): this upload holds the submission's current files and their removal date has passed, so the
+    // assignment's teacher, or a senior teacher who may act on it, may remove it and its chunks when the page opens.
+    // The submission is read before the batch, which sets filesRemoved. Two calls: the assignment and the submission,
+    // plus me() for a senior teacher.
+    function staffMayRemoveDueFiles(institutionId, assignmentId, studentId, uploadId) {
+      let sub = get(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data;
+      return (assignmentData(institutionId, assignmentId).teacherId == request.auth.uid
+              || seniorTeacherMayActOnAssignment(institutionId, assignmentId))
+        && sub.get('uploadId', '') == uploadId
+        && sub.get('filesDeleteAt', null) is timestamp && sub.filesDeleteAt <= request.time;
+    }
+
     // S36: a result may be deleted by the assignment's teacher, or a senior teacher who may act on it, only in the
     // batch that returns that student's submission: before it, the submission is graded; after it, returned. Four
     // calls: the assignment, me() (via the role checks), and get and getAfter on the submission.
@@ -2673,8 +2712,8 @@ service cloud.firestore {
     }
 
     // A student's submission always has its files in chunks. Builds before v2.96.0 wrote one inline file; PR C2
-    // (v2.97.0) stopped accepting that shape. A resubmission may still delete the old inline fields from a document
-    // the conversion script (scripts/convert-legacy-submission-files.mjs) hasn't reached. Up to two calls (see
+    // (v2.97.0) stopped accepting that shape, and every such file was converted to chunks on 2026-12-13. A
+    // resubmission may still delete the old inline fields, which no document holds any more. Up to two calls (see
     // chunkedSubmissionValid).
     function submissionFilesValid(institutionId, assignmentId, studentId, d) {
       return 'uploadId' in d && chunkedSubmissionValid(institutionId, assignmentId, studentId, d);
@@ -2828,17 +2867,20 @@ service cloud.firestore {
         && request.resource.data.deleteAt == expectedDeleteAt(institutionId, assignmentId, request.resource.data.submittedAt)
         && request.resource.data.status == expectedSubmissionStatus(institutionId, assignmentId, request.resource.data.submittedAt);
 
-      // Teacher/admin: grade fields only, never the submitted file itself; or a Return for resubmission (PR B2).
+      // Teacher/admin: grade fields only, never the submitted file itself; or a Return for resubmission (PR B2); each
+      // with the files' removal date (PR E1). Or, once that date has passed, marking the files removed (PR E1).
       allow update: if inMyInstitution(institutionId)
         && (isAdminOrAbove()
             || seniorTeacherMayActOnAssignment(institutionId, assignmentId)
             || assignmentData(institutionId, assignmentId).teacherId == request.auth.uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-             'grade','maxGrade','feedback','gradedBy','gradedByName','gradedAt','status',
-             'rubricScores','rubricTotal','rubricMax','returnedAt','returnedBy'
-           ])
-        && validRubricScores(request.resource.data)
-        && validGradeOrReturn(institutionId, assignmentId);
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'grade','maxGrade','feedback','gradedBy','gradedByName','gradedAt','status',
+               'rubricScores','rubricTotal','rubricMax','returnedAt','returnedBy','filesDeleteAt'
+             ])
+             && validRubricScores(request.resource.data)
+             && validGradeOrReturn(institutionId, assignmentId)
+             && filesDeleteAtValid(institutionId, assignmentId))
+            || filesRemovedNow());
 
       // Admin only, when the assignment is deleted (src/lib/assignmentDelete.ts). No check that the assignment
       // still exists, so a delete that stopped part-way can be finished. Grades in results are never touched.
@@ -2943,11 +2985,13 @@ service cloud.firestore {
              && getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/submissions/$(studentId)).data.get('uploadId', '') != uploadId));
 
       // Removal (steps 5 and 6), after its chunks: the student's own pending or superseded upload, or any upload by an
-      // admin; never the student's current files. Both counters come down by its bytes in the same batch. Two calls,
-      // plus me() for an admin.
+      // admin; never the student's current files. Or files past their removal date, by the assignment's teacher or a
+      // senior teacher who may act on it (PR E1). Both counters come down by its bytes in the same batch. Two calls,
+      // plus me() for an admin, and two more for a teacher (staffMayRemoveDueFiles).
       allow delete: if isSignedIn() && inMyInstitution(institutionId)
         && ((request.auth.uid == studentId && resource.data.status in ['pending', 'superseded'])
-            || isAdminOrAbove())
+            || isAdminOrAbove()
+            || staffMayRemoveDueFiles(institutionId, assignmentId, studentId, uploadId))
         && countersChangedFor(institutionId, uploadPathText(institutionId, assignmentId, studentId, uploadId), false);
     }
 
@@ -2968,12 +3012,14 @@ service cloud.firestore {
         && validChunk(get(uploadDoc(institutionId, assignmentId, studentId, uploadId)).data, chunkId);
 
       // The same people as the upload record. A chunk whose record is already gone can be removed by its student.
-      // One call, plus me() for an admin.
+      // One call, plus me() for an admin, and two more for a teacher (staffMayRemoveDueFiles).
       allow delete: if isSignedIn()
         && ((request.auth.uid == studentId
              && (get(uploadDoc(institutionId, assignmentId, studentId, uploadId)) == null
                  || get(uploadDoc(institutionId, assignmentId, studentId, uploadId)).data.status in ['pending', 'superseded']))
-            || (isAdminOrAbove() && inMyInstitution(institutionId)));
+            || (isAdminOrAbove() && inMyInstitution(institutionId))
+            || (inMyInstitution(institutionId)
+                && staffMayRemoveDueFiles(institutionId, assignmentId, studentId, uploadId)));
     }
 
     // The assignment's upload gate (S34): pendingUploadId names the student's one unfinished upload. It is taken by

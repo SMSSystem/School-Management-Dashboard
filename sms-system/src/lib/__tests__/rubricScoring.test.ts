@@ -212,14 +212,14 @@ describe("the wiring", () => {
       ),
     );
     expect(rules).toContain(
-      flat("&& validRubricScores(request.resource.data) && validGradeOrReturn(institutionId, assignmentId);"),
+      flat("&& validRubricScores(request.resource.data) && validGradeOrReturn(institutionId, assignmentId) && filesDeleteAtValid(institutionId, assignmentId))"),
     );
   });
 
   it("checks the picks on save and sends them to gradeSubmission", () => {
     const page = flat(pageRaw);
     expect(page).toContain(flat("const checked = gradeToSave("));
-    expect(page).toContain(flat("rubricScoring,\n      });"));
+    expect(page).toContain(flat("rubricScoring,\n        filesRemoved: submissionsByStudent[gradingTarget.uid]?.filesRemoved,\n      });"));
     expect(page).toContain(flat("setRubricPicks(null);"));
     expect(page).toContain(
       flat(

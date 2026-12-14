@@ -17,6 +17,7 @@ import type { RubricPicks } from "@/lib/rubricScoring";
 import { fetchConversionColumns } from "@/lib/assignmentDetailFetch";
 import { useAssignmentRecord } from "@/hooks/useAssignmentRecord";
 import { useAssignmentParticipants } from "@/hooks/useAssignmentParticipants";
+import { useDueFileRemoval } from "@/hooks/useDueFileRemoval";
 import { uploadTarget, useSubmissionUpload } from "@/hooks/useSubmissionUpload";
 import { AssignmentInfoCard } from "./AssignmentInfoCard";
 import { RubricSection } from "./RubricSection";
@@ -63,6 +64,7 @@ const AssignmentDetailPage = () => {
     childId,
     childSubmission,
   } = useAssignmentParticipants(id, assignment);
+  useDueFileRemoval(id, assignment, submissionsByStudent);
 
   const upload = useSubmissionUpload(uploadTarget(institutionId, assignment, user, displayName));
 
@@ -147,6 +149,7 @@ const AssignmentDetailPage = () => {
         graderName: displayName || user.uid,
         rubric,
         rubricScoring,
+        filesRemoved: submissionsByStudent[gradingTarget.uid]?.filesRemoved,
       });
       setGradingTarget(null);
     } catch (err) {
@@ -163,7 +166,13 @@ const AssignmentDetailPage = () => {
   // Return for resubmission (S19): the dialog asks first and shows any failure; on success it closes.
   const handleReturn = async () => {
     if (!gradingTarget || !assignment || !id || !institutionId || institutionId === "*" || !user) return;
-    await returnSubmission({ institutionId, assignment: { ...assignment, id }, studentId: gradingTarget.uid, returnedBy: user.uid });
+    await returnSubmission({
+      institutionId,
+      assignment: { ...assignment, id },
+      studentId: gradingTarget.uid,
+      returnedBy: user.uid,
+      filesRemoved: submissionsByStudent[gradingTarget.uid]?.filesRemoved,
+    });
     setGradingTarget(null);
   };
 

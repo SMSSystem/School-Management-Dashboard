@@ -6,11 +6,14 @@
 // coursework result (picked up automatically by generateReportCard.ts's
 // computeCWGrade() path) when 'standalone'.
 
-import { deleteField, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
+import { deleteField, doc, getDoc, getDocs, query, serverTimestamp, Timestamp, where, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import type { AssignmentDocument } from './firebase';
 import { institutionCollection, institutionDoc, institutionSubdoc } from './paths';
 import { rubricToFreeze, saveWithFreezeRetry } from './rubricFreeze';
+import { errorCode } from './reportError';
+import { submittedAtMs } from './submissionChecks';
+import { gradeFilesDeleteAtMs } from './submissionUpload/fileRemoval';
 import type { RubricScoring } from './rubricScoring';
 import type { FrozenRubric, RubricCriterion } from '@/types/assessment';
 
@@ -29,6 +32,8 @@ export type GradeSubmissionParams = {
   // The rubric scores: written when set, removed when null (a grid was shown and not used), and left as they are when
   // undefined (no grid was shown, for instance because it hadn't loaded).
   rubricScoring?: RubricScoring | null;
+  // True when the submission's files are already removed: their removal date then stays as the day they went.
+  filesRemoved?: boolean;
 };
 
 export async function gradeSubmission(params: GradeSubmissionParams): Promise<void> {
@@ -44,6 +49,7 @@ export async function gradeSubmission(params: GradeSubmissionParams): Promise<vo
     graderName,
     rubric,
     rubricScoring,
+    filesRemoved,
   } = params;
 
   const baseResultFields = {
@@ -110,12 +116,39 @@ export async function gradeSubmission(params: GradeSubmissionParams): Promise<vo
   // allows it once). Another grader may have frozen it first: then the grade is saved again without the freeze.
   const freeze = rubricToFreeze(assignment, rubric);
   const assignmentRef = institutionDoc(institutionId, 'assignments', assignment.id);
-  await saveWithFreezeRetry(
-    freeze,
-    (frozen) =>
-      commitGrade({ institutionId, assignmentId: assignment.id, studentId, score, maxScore, feedback, rubricScoring, graderId, graderName, frozen, existingResultId, resultFields }),
-    async () => Boolean((await getDoc(assignmentRef)).data()?.rubricFrozenAt),
-  );
+  // The files go 14 days after this grade, or at the term's end if sooner (S9, S12). The rules check the date against
+  // the server's time, so it comes from the device's clock corrected by the server's offset, worked out at the commit.
+  const { fetchServerOffset } = await import('./examAttemptSession');
+  const offset = await fetchServerOffset();
+  const termEndAtMs = assignment.termEndAt ? assignment.termEndAt.toMillis() : null;
+  const save = (withDate: boolean) =>
+    saveWithFreezeRetry(
+      freeze,
+      (frozen) =>
+        commitGrade({
+          institutionId, assignmentId: assignment.id, studentId, score, maxScore, feedback, rubricScoring, graderId,
+          graderName, frozen, existingResultId, resultFields,
+          filesDeleteAt: withDate
+            ? Timestamp.fromMillis(gradeFilesDeleteAtMs(submittedAtMs(Date.now(), offset), termEndAtMs))
+            : null,
+        }),
+      async () => Boolean((await getDoc(assignmentRef)).data()?.rubricFrozenAt),
+    );
+  await (filesRemoved ? save(false) : saveGradeKeepingDate(save));
+}
+
+/**
+ * Saves with the files' removal date, and once more without it if the rules refuse: a device clock too far from the
+ * server's, with no offset to correct it, must not stop a teacher grading. The files then keep their earlier date,
+ * which is never past the term's end. Any other refusal fails again and is thrown.
+ */
+async function saveGradeKeepingDate(save: (withDate: boolean) => Promise<void>): Promise<void> {
+  try {
+    await save(true);
+  } catch (err) {
+    if (errorCode(err) !== 'permission-denied') throw err;
+    await save(false);
+  }
 }
 
 /**
@@ -147,6 +180,7 @@ async function commitGrade(p: {
   frozen: Omit<FrozenRubric, 'frozenAt'> | null;
   existingResultId: string | null;
   resultFields: Record<string, unknown>;
+  filesDeleteAt: Timestamp | null;
 }): Promise<void> {
   const { institutionId, studentId, score, maxScore, feedback, rubricScoring, graderId, graderName, frozen, existingResultId, resultFields } = p;
   const assignment = { id: p.assignmentId };
@@ -161,6 +195,7 @@ async function commitGrade(p: {
     gradedByName: graderName,
     gradedAt: serverTimestamp(),
     status: 'graded',
+    ...(p.filesDeleteAt && { filesDeleteAt: p.filesDeleteAt }),
   });
 
   batch.update(
