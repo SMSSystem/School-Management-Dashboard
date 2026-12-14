@@ -69,47 +69,29 @@ export const isLargeSubmission = (totalBytes: number): boolean =>
 
 // ── Reading a submission's files, either shape ──
 
-/** One file of a submission: in chunks (index) or, for work handed in before v2.96.0, inline (dataUrl). */
+/** One file of a submission, in chunks. Inline files (before v2.96.0) were all converted on 2026-12-13. */
 export type SubmissionFile = {
   name: string;
   mimeType: string;
   size: number;
   index: number;
-  dataUrl?: string;
 };
 
 type FileFields = {
   fileNames?: string[];
   fileTypes?: string[];
   fileSizes?: number[];
-  fileDataUrl?: string;
-  fileName?: string;
-  mimeType?: string;
-  fileSize?: number;
 };
 
-/** The submission's files in order, from its lists or from its one inline file. */
+/** The submission's files in order, from its lists. */
 export function submissionFileList(sub: FileFields): SubmissionFile[] {
-  if (sub.fileNames && sub.fileSizes) {
-    return sub.fileNames.map((name, index) => ({
-      name,
-      mimeType: sub.fileTypes?.[index] ?? "",
-      size: sub.fileSizes?.[index] ?? 0,
-      index,
-    }));
-  }
-  if (sub.fileDataUrl && sub.fileName) {
-    return [
-      {
-        name: sub.fileName,
-        mimeType: sub.mimeType ?? "",
-        size: sub.fileSize ?? 0,
-        index: 0,
-        dataUrl: sub.fileDataUrl,
-      },
-    ];
-  }
-  return [];
+  if (!sub.fileNames || !sub.fileSizes) return [];
+  return sub.fileNames.map((name, index) => ({
+    name,
+    mimeType: sub.fileTypes?.[index] ?? "",
+    size: sub.fileSizes?.[index] ?? 0,
+    index,
+  }));
 }
 
 // ── Checks before an upload starts (section 5, step 1). Hints only: the rules decide. ──

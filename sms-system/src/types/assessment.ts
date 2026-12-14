@@ -189,7 +189,8 @@ export type SubmissionDocument = {
   // The files, in Firestore chunks since PR C1 (SUBMISSION_FILES_SPEC.md section 4.2): uploadId names the upload
   // record under this submission (uploads/{uploadId}/chunks/{fileIndex}_{chunkIndex}), and three lists hold each
   // file's name, type and size in order. termId, filesDeleteAt (when the files go, S9) and filesRemoved come with them.
-  // Read both shapes through submissionFileList() (src/lib/submissionUpload/uploadPlan.ts).
+  // Read through submissionFileList() (src/lib/submissionUpload/uploadPlan.ts). Grading moves filesDeleteAt to 14
+  // days after the grade, never past the term's end (PR E1).
   uploadId?: string;
   fileNames?: string[];
   fileTypes?: string[];
@@ -199,11 +200,6 @@ export type SubmissionDocument = {
   termId?: string;
   filesDeleteAt?: Timestamp;
   filesRemoved?: boolean;
-  // Legacy: one file inline, as builds before v2.96.0 wrote it. Read only; PR C2 converts it to chunks.
-  fileDataUrl?: string;
-  fileName?: string;
-  mimeType?: string;
-  fileSize?: number;
   submittedAt: Timestamp;
   // "returned": the teacher handed graded work back for resubmission (SUBMISSION_FILES_SPEC.md S19, section 6); the
   // grade fields are removed and the student may resubmit until the assignment closes.

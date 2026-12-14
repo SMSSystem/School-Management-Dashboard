@@ -181,24 +181,9 @@ describe("reading a submission's files", () => {
     ]);
   });
 
-  it("reads work handed in before v2.96.0 from its inline file", () => {
-    expect(
-      submissionFileList({
-        fileDataUrl: "data:x",
-        fileName: "a.pdf",
-        mimeType: "application/pdf",
-        fileSize: 5,
-      }),
-    ).toEqual([
-      {
-        name: "a.pdf",
-        mimeType: "application/pdf",
-        size: 5,
-        index: 0,
-        dataUrl: "data:x",
-      },
-    ]);
+  it("lists nothing for a submission without the lists (inline files were all converted)", () => {
     expect(submissionFileList({})).toEqual([]);
+    expect(submissionFileList({ fileNames: ["a.pdf"] })).toEqual([]);
   });
 });
 

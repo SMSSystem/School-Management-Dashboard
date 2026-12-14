@@ -1,7 +1,6 @@
 // Downloads one file of a student's submission (SUBMISSION_FILES_SPEC.md sections 5 and 12, PR C1). Files in chunks
 // are read only when asked, one read per chunk (no listener), joined, and saved, never shown in the page: a Blob with
-// the type found from the file's first bytes, and a cleaned name. Work handed in before v2.96.0 is saved from its
-// inline data.
+// the type found from the file's first bytes, and a cleaned name.
 //
 // A file read once is kept on this device, encrypted (submissionFileCache.ts, S33), so opening it again costs no reads,
 // and never past the school's own removal date for it (PR E1).
@@ -10,7 +9,7 @@
 import { Bytes, doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { BLOB_DOWNLOAD_TIMEOUT_MS, withTimeout } from "../blobStoreLogic";
-import { dataUrlToBlob, saveBlob } from "../downloadFile";
+import { saveBlob } from "../downloadFile";
 import { sniffDocumentType } from "../documentUpload";
 import { chunkPath } from "./uploadBatches";
 import { cleanFileName, fileChunkIds, type SubmissionFile } from "./uploadPlan";
@@ -76,7 +75,6 @@ export async function loadSubmissionFile(
   owner: SubmissionOwner,
   file: SubmissionFile,
 ): Promise<Blob> {
-  if (file.dataUrl) return dataUrlToBlob(file.dataUrl);
   if (!owner.uploadId) throw new SubmissionFileMissingError();
   const r = { ...owner, uploadId: owner.uploadId };
   const ref = { uploadId: r.uploadId, index: file.index, size: file.size };
