@@ -770,6 +770,8 @@ _(2026-12-12, v2.96.0: student submissions are no longer limited to 500 KB. A su
 
 _(2026-12-13, PR D1: a submission may now hold up to 12 files, 5 MB each and 15 MB in total, still in Firestore chunks. Large photos are made smaller in the browser first.)_
 
+_(2026-12-13, PR D2, v2.99.0: teachers and parents get Download all for a submission, and a downloaded submission file is kept on the device, encrypted, for up to 14 days, so opening it again costs no reads. Submission downloads read Firestore, not the Realtime Database, so the monthly download limits below don't apply to them.)_
+
 **Limits:**
 
 - **No per-role access control on the file.** The database rules cannot read Firestore or check roles. Anyone signed in who learns a file's key (an unguessable UUID that only the protected Firestore records contain) can read it until it is deleted, and any signed-in account can write files within the budgets. Upload by role is a UI rule only.
@@ -778,7 +780,7 @@ _(2026-12-13, PR D1: a submission may now hold up to 12 files, 5 MB each and 15 
 - **Upload shares the connection with the session lock.** A slow network can make a 5 MB upload fail with "taking too long"; the user retries.
 - **Dev and e2e use the production database** (the local `.env` points there), so test files count against the same 1 GB.
 - **Downloads are limited by month.** Every large read raises monthly counters first (`downloadGate.ts`), Download all stops at 6 GB in total or 3 GB per school, and large downloads stop at 8.5 GB in total. It counts honest clients only: a modified client can skip the counter, and a hostile signed-in user could raise it, which the owner can correct with the Admin SDK. `scripts/set-large-files-paused.mjs` has read and write kill switches that the rules enforce for everyone, but they are manual, since Spark has no scheduler.
-- **Download all is off on phones and tablets in production** (`VITE_SEQUENTIAL_DOWNLOADS`), until saving several files has been tested on real devices. Chromium is covered by `e2e/31-lesson-note-download-all.spec.ts`; iOS Safari is unknown.
+- **Download all is off on phones and tablets in production** (`VITE_SEQUENTIAL_DOWNLOADS`; submissions follow the same switch since v2.99.0), until saving several files has been tested on real devices. Chromium is covered by `e2e/31-lesson-note-download-all.spec.ts`; iOS Safari is unknown.
 - **The repeat block and file copies are per device** (`noteFileStore.ts`). Clearing browser data or using a second device starts fresh, and the monthly counter is what protects the allowance. Copies stay until sign-out, or until someone else signs in.
 - **File deletes run one at a time** (`deleteBlobs`). Overlapping deletes refuse each other under the counter rules and can leave orphans.
 - **Exercised against the live database.** On 2026-11-03 a script uploaded six 600 KB files, saved a note and deleted it all, following the app's steps against the live rules; the counters returned to their start and the sweep found no new orphans. The same day `e2e/17-large-attachments.spec.ts` passed against the QA institution, which uploads, replaces and deletes large files through the form. A note with 12 files has not been saved through the form yet.
