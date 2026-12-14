@@ -18,10 +18,20 @@ import {
   assertFails,
   assertSucceeds,
   resetAndSeedUsers,
+  seed as seedWith,
   seedDoc,
   startEnv,
   stopEnv,
 } from "./helpers";
+import {
+  assignmentPath,
+  commit,
+  pdf,
+  reserve,
+  sendChunks,
+  seedAssignment,
+  submitFiles,
+} from "./submissionUploadFixtures";
 
 // Files removed on schedule (SUBMISSION_FILES_SPEC.md S9, S12, S13a, section 8, PR E1). A grade brings the removal
 // date forward to 14 days after the server's time, or the term's end if sooner; a Return puts it back to the term's
@@ -222,5 +232,87 @@ describe("removing files past their date when the page opens (PR E1)", () => {
     await assertSucceeds(
       updateDoc(doc(as("teacherA"), submission), { filesRemoved: true }),
     );
+  });
+});
+
+// A whole 5 MB file (6 chunks) graded, past its date and removed by the teacher, so a full batch of 5 chunk deletes
+// runs against the 20-call limit; then the teacher returns the work and the student resubmits. The removed upload is
+// gone, so the page commits with no previous upload (uploadWrites.ts); naming it would fail the batch.
+describe("removing a whole file, then a Return and a resubmission (PR E1)", () => {
+  const FIVE_MB = 5_242_880;
+  const sub = `${assignmentPath}/submissions/studentA`;
+  const counters = async () => [
+    (await read(`institutions/${INST}/usage/submissionFiles`))?.bytes,
+    (await read("usage/submissionFiles"))?.bytes,
+  ];
+
+  beforeAll(startEnv);
+  afterAll(stopEnv);
+  beforeEach(async () => {
+    await resetAndSeedUsers();
+    await seedAssignment();
+    await submitFiles("studentA", "u1", [pdf(FIVE_MB)]);
+    await seedWith((db) =>
+      updateDoc(doc(db, sub), {
+        ...gradeFields(),
+        gradedAt: Timestamp.fromMillis(Date.now() - 20 * DAY),
+        filesDeleteAt: Timestamp.fromMillis(Date.now() - 60_000),
+      }),
+    );
+  });
+
+  it("lets the teacher remove all 6 chunks, 5 in one batch, within the rule-call limit", async () => {
+    const removed = await removeDueFiles(
+      as("teacherA"),
+      { institutionId: INST, assignmentId: "assignChunks" },
+      [
+        {
+          studentId: "studentA",
+          uploadId: "u1",
+          fileSizes: [FIVE_MB],
+          totalBytes: FIVE_MB,
+        },
+      ],
+    );
+    expect(removed).toBe(1);
+    expect(await read(`${sub}/uploads/u1/chunks/0_5`)).toBeUndefined();
+    expect(await counters()).toEqual([0, 0]);
+  });
+
+  it("lets the student resubmit after a Return, with no previous upload to supersede", async () => {
+    await removeDueFiles(
+      as("teacherA"),
+      { institutionId: INST, assignmentId: "assignChunks" },
+      [
+        {
+          studentId: "studentA",
+          uploadId: "u1",
+          fileSizes: [FIVE_MB],
+          totalBytes: FIVE_MB,
+        },
+      ],
+    );
+    await assertSucceeds(
+      updateDoc(doc(as("teacherA"), sub), {
+        ...Object.fromEntries(GRADE_FIELDS.map((key) => [key, deleteField()])),
+        status: "returned",
+        returnedAt: serverTimestamp(),
+        returnedBy: "teacherA",
+      }),
+    );
+    const files = [pdf(1_000)];
+    await reserve("studentA", "u2", files, "increment");
+    await sendChunks("studentA", "u2", files);
+    await assertFails(
+      commit("studentA", "u2", files, {
+        attemptNumber: 2,
+        previousUploadId: "u1",
+      }),
+    );
+    await assertSucceeds(commit("studentA", "u2", files, { attemptNumber: 2 }));
+    const after = await read(sub);
+    expect(after?.filesRemoved).toBe(false);
+    expect(after?.uploadId).toBe("u2");
+    expect(await counters()).toEqual([1_000, 1_000]);
   });
 });
