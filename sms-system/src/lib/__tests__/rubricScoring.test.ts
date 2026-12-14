@@ -212,7 +212,7 @@ describe("the wiring", () => {
       ),
     );
     expect(rules).toContain(
-      flat("&& validRubricScores(request.resource.data) && validGradeOrReturn(institutionId, assignmentId);"),
+      flat("&& validRubricScores(request.resource.data) && validGradeOrReturn(institutionId, assignmentId) && filesDeleteAtValid(institutionId, assignmentId))"),
     );
   });
 
