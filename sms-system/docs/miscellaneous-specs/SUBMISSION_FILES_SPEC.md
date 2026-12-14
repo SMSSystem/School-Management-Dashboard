@@ -1,5 +1,13 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-14, PR E4a built, v2.102.0):** PR E4 is split into E4a (this) and E4b (owner, 2026-12-14; section 15). E4a is the ungraded-work reminder (S28, section 8.1) on the assignment pages.
+>
+> - **Assignment page:** above the roster, for the people who grade, a banner from 14 days before the term's end while anything is ungraded ("{n} pieces of work are not graded. Term ends on {date}."), and from 3 days before a warning that adds "Files will be removed on {date}." It is worked out from the submissions the page already listens to, so it reads nothing. During those 14 days the roster lists ungraded students first.
+> - **Assignments list:** a "{n} ungraded" badge on each affected row (table and phone cards) and a "Has ungraded work" filter, shown only while some assignment's term is in its last 14 days. One `count()` per assignment (`useUngradedCounts`), kept 5 minutes and refreshed after a grade or a Return: teachers and senior teachers count every assignment in the window they see; admins only the rows on the page shown, and every assignment in the window while the filter is on.
+> - **No index and no rules change:** each count queries one assignment's `submissions` on `status`, and the existing read rules already admit the people who grade it (emulator test).
+> - **Who:** regular and senior teachers, institution admins, and a super_admin inside a school; not spectators (owner, 2026-12-14). Spectators see no badges and cause no counts (pre-PR review).
+> - **E4b (next):** the Home banners for each of those roles, with the admins' school-wide collection-group `count()` per ending term and its index (section 4.7).
+
 > **Status (2026-12-14, PR E3 built):** the sweep and rebuild scripts (section 8, S41). Owner, 2026-12-14: the trim is folded into the sweep, and `trim-old-submission-attachments.mjs` is deleted, since the conversion left no inline file to trim.
 >
 > - **`scripts/sweep-submission-files.mjs`**, monthly, dry run unless `--live`:
@@ -497,6 +505,8 @@ The "Has ungraded work" filter is new: the Assignments list has only a subject f
 - Admins: one collection-group `count()` for the school (index in 4.7), plus per-assignment counts only for the rows the Assignments list is showing.
 - A teacher with 20 assignments in the term spends about 20 reads every 5 minutes while the banner shows, which is a very small share of the 50,000 a day.
 
+_(As built in E4a, 2026-12-14: the assignment page banner counts from the loaded roster, with no reads; the list counts one assignment at a time. The Home banners and the admins' school-wide count are E4b.)_
+
 **Accessibility:** the banner is a landmark region with a heading. The warning style uses an icon and words as well as colour. It is announced once per page load (`aria-live="polite"`), not on every refresh. Badges carry text, not colour alone.
 
 ## 9. Firestore rules (sketch)
@@ -701,7 +711,8 @@ Ask the owner for a version bump before each pull request.
 | E1   | _(Merged 2026-12-14, #192, v2.100.0; PR E split by the owner, 2026-12-13.)_ Removal: `filesDeleteAt` on grading and Return (S9, S12, S18), clean-up of due files when the page opens, "Files kept until" and "Files removed on", the cache's removal date, removing the inline read code, and the one-off date script for earlier grades. | minor |
 | E2   | _(Built 2026-12-14.)_ The admin and super_admin meters (with each school's share in the Institutions table), Free space now with its index (50 submissions per click), and the pause switch UI. | minor |
 | E3   | The extended trim script, and the rebuild and sweep scripts (with record deletion, S41). The sweep also finishes superseded and expired uploads, which E1's page-open clean-up leaves. _(Built 2026-12-14: the trim is folded into `sweep-submission-files.mjs`.)_ | patch |
-| E4   | The ungraded-work reminder (S28, section 8.1) with its index. | minor |
+| E4a  | _(Built 2026-12-14, v2.102.0; PR E4 split by the owner, 2026-12-14.)_ The ungraded-work reminder on the assignment page (banner, ungraded first) and the Assignments list (badges, "Has ungraded work" filter). No index. | minor |
+| E4b  | The Home banners for teachers, senior teachers and admins, with the admins' collection-group count and its index (section 4.7). | minor |
 | F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |
 
 **Deploy notes:**

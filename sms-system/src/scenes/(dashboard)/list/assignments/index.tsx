@@ -30,6 +30,8 @@ import SubjectFilterBar from "@/components/SubjectFilterBar";
 import { useSubjectFilter } from "@/hooks/useSubjectFilter";
 import { formatDueDate } from "@/lib/assignmentDetailLogic";
 import { daysUntilIso } from "@/lib/assignmentDates";
+import { useAssignmentUngraded } from "@/hooks/useAssignmentUngraded";
+import { UngradedBadge, UngradedFilterToggle } from "./UngradedListParts";
 import { todayIso } from "@/lib/isoDate";
 
 type Assignment = {
@@ -369,10 +371,19 @@ const AssignmentListPage = () => {
   const filteredData = activeSubject
     ? institutionAssignments.filter((a) => a.subjectName === activeSubject)
     : institutionAssignments;
-  const paginatedData = filteredData.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
-  );
+  const pageOf = (list: Assignment[]) =>
+    list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // The ungraded-work reminder (S28): "{n} ungraded" badges and the "Has ungraded work" filter, in a term's last 14 days.
+  const ungraded = useAssignmentUngraded({
+    role,
+    rows: filteredData,
+    pageRows: pageOf,
+  });
+  const setUngradedFilter = (on: boolean) => {
+    ungraded.setFilterOn(on);
+    setPage(1);
+  };
+  const paginatedData = pageOf(ungraded.shown);
 
   const renderRow = (item: Assignment) => (
     <tr
@@ -386,6 +397,7 @@ const AssignmentListPage = () => {
         >
           {item.subjectName}
         </Link>
+        <UngradedBadge count={ungraded.counts[item.id]} />
       </td>
       <td>{item.className}</td>
       <td className="hidden md:table-cell">{item.teacherName}</td>
@@ -452,6 +464,7 @@ const AssignmentListPage = () => {
           {item.className}
           {item.teacherName ? ` · ${item.teacherName}` : ""}
         </div>
+        <UngradedBadge count={ungraded.counts[item.id]} />
         {(canEdit || canDelete) && (
           <div className="flex items-center gap-2">
             {canEdit && (
@@ -498,17 +511,23 @@ const AssignmentListPage = () => {
           loading={loading}
         />
       )}
+      {ungraded.canFilter && (
+        <UngradedFilterToggle
+          checked={ungraded.filterOn}
+          onChange={setUngradedFilter}
+        />
+      )}
       {/* LIST */}
       <Table
         columns={columns}
         renderRow={renderRow}
         renderCard={renderCard}
         data={paginatedData}
-        loading={loading}
+        loading={loading || ungraded.countsLoading}
       />
       {/* PAGINATION */}
       <Pagination
-        total={filteredData.length}
+        total={ungraded.shown.length}
         page={page}
         pageSize={PAGE_SIZE}
         onPageChange={setPage}
