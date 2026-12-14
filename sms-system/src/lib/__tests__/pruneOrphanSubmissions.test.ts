@@ -5,11 +5,13 @@ import {
   totalOrphans,
 } from "../../../scripts/pruneOrphanSubmissionsLogic.mjs";
 import scriptRaw from "../../../scripts/prune-orphan-submissions.mjs?raw";
+import helperRaw from "../../../scripts/submissionUploadAdmin.mjs?raw";
 
 // scripts/prune-orphan-submissions.mjs: removes the submissions, attempts and tombstones left under assignments that
 // were deleted before the app's delete cascade. Dry run by default; grades are never touched.
 
 const script = scriptRaw.split("\r\n").join("\n");
+const helper = helperRaw.split("\r\n").join("\n");
 
 describe("parseOrphanArgs", () => {
   it("is a dry run for every institution by default", () => {
@@ -91,17 +93,18 @@ describe("the script", () => {
     expect(script).toContain(
       "return snaps.filter((s) => !s.exists).map((s) => s.ref);",
     );
-    // The recursive delete, and an upload's chunks and record (PR C2), all under --live.
-    expect(script.match(/recursiveDelete|\.delete\(/g)).toHaveLength(3);
+    // The recursive delete, and each upload through the shared helper (PR C2, E3), all under --live.
+    expect(script.match(/recursiveDelete|\.delete\(/g)).toHaveLength(1);
+    expect(script).toContain("await removeUpload(db, institutionId, upload);");
   });
 
   it("finds uploads under submission documents already gone, and takes their bytes off both counters", () => {
     expect(script).toContain('ref.collection("submissions").listDocuments()');
-    expect(script).toContain("bytes: FieldValue.increment(-upload.totalBytes)");
-    expect(script).toContain(
+    expect(helper).toContain("bytes: FieldValue.increment(-upload.totalBytes)");
+    expect(helper).toContain(
       "institutions/${institutionId}/usage/submissionFiles",
     );
-    expect(script).toContain('db.doc("usage/submissionFiles")');
+    expect(helper).toContain('db.doc("usage/submissionFiles")');
   });
 
   it("never touches the grades, and reads only file sizes, never the files", () => {

@@ -55,9 +55,9 @@ import {
 //     through the real client) IS covered below.
 //   - TTL/retention deletion: moot per the documented decision not to
 //     enable Firestore TTL for this feature (ASSIGNMENTS_FEATURE_SPEC.md
-//     §9.1) — nothing to observe. The 4-month trim script is a Node/Admin
-//     SDK tool, not a browser flow; verify it with
-//     `node scripts/trim-old-submission-attachments.mjs --dry-run`
+//     §9.1) — nothing to observe. Old records are removed by the sweep
+//     (PR E3), a Node/Admin SDK tool, not a browser flow; verify it with
+//     `node scripts/sweep-submission-files.mjs --key=<path>` (a dry run)
 //     directly, not through this spec.
 
 test.describe.configure({ mode: 'serial' });

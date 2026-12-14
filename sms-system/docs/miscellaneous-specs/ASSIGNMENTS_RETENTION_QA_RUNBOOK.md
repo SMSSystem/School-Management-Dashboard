@@ -1,5 +1,7 @@
 # Assignments Retention — Deploy & QA Runbook
 
+> **Update (2026-12-14, PR E3): `trim-old-submission-attachments.mjs` is deleted.** The conversion (2026-12-13) left no inline file to trim. Records past their 182-day `deleteAt`, and submission files past their removal date, are now removed by `scripts/sweep-submission-files.mjs` (dry run unless `--live`; see `SUBMISSION_FILES_SPEC.md` section 8). **Keep TTL off:** it would delete submissions but leave their uploads, chunks and counted bytes behind. Sections 3 and on below are a record of the old trim.
+
 > Companion to `ASSIGNMENTS_FEATURE_SPEC.md` §9 / §12, for Implementation
 > Order step 7 (TTL policies + `scripts/trim-old-submission-attachments.mjs`).
 > Follow this project's standing rule: **never against a real institution

@@ -776,6 +776,8 @@ _(2026-12-14, PR E1: submission files are removed at the term's end, or 14 days 
 
 _(2026-12-14, PR E2: admins see the school's submission space on their Home and can **Free space now**, removing the files of up to 50 submissions past their removal date per click; the super administrator sees every school's space and can pause large submissions.)_
 
+_(2026-12-14, PR E3: `scripts/sweep-submission-files.mjs`, run monthly, removes files past their date in every school, abandoned and superseded uploads, records past their 182 days and unused upload gates, so the Privacy Notice's 182 days holds once it runs; `scripts/rebuild-submission-file-usage.mjs` corrects the space counters. The trim script is deleted.)_
+
 **Limits:**
 
 - **No per-role access control on the file.** The database rules cannot read Firestore or check roles. Anyone signed in who learns a file's key (an unguessable UUID that only the protected Firestore records contain) can read it until it is deleted, and any signed-in account can write files within the budgets. Upload by role is a UI rule only.

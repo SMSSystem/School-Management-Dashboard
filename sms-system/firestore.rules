@@ -2911,9 +2911,9 @@ service cloud.firestore {
         // Since PR C2 only the chunked copy (the inline attempt of builds before v2.96.0 is refused).
         && 'fileSizes' in request.resource.data
         && attemptCopiesSubmission(institutionId, assignmentId, studentId, request.resource.data);
-      allow update: if false; // immutable log — the trim script
-        // (scripts/trim-old-submission-attachments.mjs) runs as the Admin SDK, which
-        // bypasses rules entirely, same as every other scripts/*.mjs tool here.
+      allow update: if false; // immutable log — the sweep
+        // (scripts/sweep-submission-files.mjs, which deletes attempts past their deleteAt) runs as the Admin SDK,
+        // which bypasses rules entirely, same as every other scripts/*.mjs tool here.
       // Admin only, with the rest of the assignment (src/lib/assignmentDelete.ts).
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
     }
