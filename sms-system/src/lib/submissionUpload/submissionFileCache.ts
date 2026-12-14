@@ -36,7 +36,11 @@ export type CacheEntry = {
   lastUsedAt: number;
   expiresAt: number;
   iv: Uint8Array<ArrayBuffer>;
-  data: ArrayBuffer;
+  /**
+   * The sealed bytes. A Blob, which IndexedDB keeps on disk and reads only when asked, so listing the entries to choose
+   * what to drop reads the small fields, not up to 50 MB of files.
+   */
+  data: Blob;
 };
 
 export type CacheBackend = {
@@ -160,7 +164,10 @@ export async function getCachedFile(
     }
     const cryptoKey = await keyFor(uid);
     if (!cryptoKey) return null;
-    const bytes = await unsealBytes(cryptoKey, key, entry);
+    const bytes = await unsealBytes(cryptoKey, key, {
+      iv: entry.iv,
+      data: await entry.data.arrayBuffer(),
+    });
     if (!bytes || bytes.length !== ref.size) return null;
     await store.put({ ...entry, lastUsedAt: now });
     return bytes;
@@ -237,10 +244,28 @@ export async function putCachedFile(
       savedAt: now,
       lastUsedAt: now,
       expiresAt,
-      ...sealed,
+      iv: sealed.iv,
+      data: new Blob([sealed.data]),
     });
   } catch {
     // Quota, a closed database or no key: keep it for this page instead.
     memoryPut(uid, ref, bytes, expiresAt, now);
+  }
+}
+
+/**
+ * Removes every expired copy on this device, whatever account it belongs to. Only the plain `expiresAt` is read: no
+ * seal is opened. Called at each sign-in (AuthContext.tsx), so a copy is gone within 14 days of being kept even on a
+ * device where nothing is downloaded again, as the Privacy Notice says. Never throws.
+ */
+export async function dropExpiredCopies(now = Date.now()): Promise<void> {
+  try {
+    const store = await backend();
+    if (!store) return;
+    for (const entry of await store.all()) {
+      if (isExpired(entry, now)) await store.delete(entry.key);
+    }
+  } catch {
+    // The next copy kept prunes them.
   }
 }

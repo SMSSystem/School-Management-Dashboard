@@ -4,6 +4,7 @@ import hookRaw from "../../hooks/useRecordFilesDownloadAll.ts?raw";
 import downloadAllRaw from "../../scenes/(dashboard)/list/assignments/[id]/SubmissionDownloadAll.tsx?raw";
 import ledgerRaw from "../submissionUpload/submissionDownloadLedger.ts?raw";
 import cacheRaw from "../submissionUpload/submissionFileCache.ts?raw";
+import authRaw from "../AuthContext.tsx?raw";
 import downloadRaw from "../submissionUpload/submissionDownload.ts?raw";
 import { flat } from "./sourceText";
 
@@ -122,7 +123,11 @@ describe("submissionFileCache", () => {
   it("keeps an encrypted copy that the same account reads back, even after its key was forgotten and fetched again", async () => {
     await cache.putCachedFile("a", ref, bytesOf(7, 8, 9));
     const [entry] = backend.entries.values();
-    expect(new Uint8Array(entry.data)).not.toEqual(bytesOf(7, 8, 9));
+    // A Blob, so listing entries doesn't read every file into memory.
+    expect(entry.data).toBeInstanceOf(Blob);
+    expect(new Uint8Array(await entry.data.arrayBuffer())).not.toEqual(
+      bytesOf(7, 8, 9),
+    );
     expect(JSON.stringify(entry)).not.toContain("up1");
     // A sign-out forgets the key in sessionStorage and leaves the database: the same key comes back from Firestore.
     expect(await cache.getCachedFile("a", ref)).toEqual(bytesOf(7, 8, 9));
@@ -148,6 +153,20 @@ describe("submissionFileCache", () => {
     vi.setSystemTime(14 * DAY);
     expect(await cache.getCachedFile("a", ref)).toBeNull();
     expect(backend.entries.size).toBe(0);
+  });
+
+  it("drops expired copies of every account at sign-in, and keeps live ones", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] });
+    await cache.putCachedFile("a", ref, bytesOf(7, 8, 9));
+    await cache.putCachedFile("b", ref, bytesOf(7, 8, 9));
+    vi.setSystemTime(DAY);
+    await cache.putCachedFile(
+      "a",
+      { ...ref, uploadId: "up2" },
+      bytesOf(1, 2, 3),
+    );
+    await cache.dropExpiredCopies(14 * DAY + 1);
+    expect([...backend.entries.values()].map((e) => e.savedAt)).toEqual([DAY]);
   });
 
   it("falls back to memory when IndexedDB can't be used", async () => {
@@ -253,6 +272,14 @@ describe("Download all for submissions", () => {
     );
     for (const raw of [downloadAllRaw, ledgerRaw, cacheRaw, downloadRaw])
       expect(raw).not.toContain('noteFileStore"');
+  });
+
+  it("drops expired copies at every sign-in, loaded on demand", () => {
+    expect(flat(authRaw)).toContain(
+      flat(
+        "void import('./submissionUpload/submissionFileCache').then((m) => m.dropExpiredCopies());",
+      ),
+    );
   });
 
   it("follows the lesson notes' switch for phones and tablets", () => {
