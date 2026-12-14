@@ -4,7 +4,8 @@
  * submission, attempt and submission tombstone under an assignment id whose assignment document no longer exists, and
  * anything else under that path (such as a frozen rubric grid, rubric/frozen), since --live deletes the path recursively.
  * Submission files in chunks (v2.96.0) go first: each upload's chunks, then its record with its bytes off both space
- * counters in the same batch, as the app removes one (SUBMISSION_FILES_SPEC.md section 8).
+ * counters in the same batch, as the app removes one (SUBMISSION_FILES_SPEC.md section 8; removeUpload in
+ * submissionUploadAdmin.mjs, shared with the sweep).
  *
  * Why: until the assignment delete cascade (src/lib/assignmentDelete.ts), deleting an assignment removed only the
  * assignment document. Its submissions stayed, each with a file of up to 500 KB, and nothing ever removed them. From
@@ -26,7 +27,8 @@
 
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { initializeApp, cert } from "firebase-admin/app";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
+import { removeUpload, schoolsInScope } from "./submissionUploadAdmin.mjs";
 import {
   parseOrphanArgs,
   summariseOrphan,
@@ -105,30 +107,6 @@ async function summarise(db, ref) {
   return { summary, uploads };
 }
 
-/** One upload: its chunks, then its record with its bytes off both counters in one batch, as the app removes one. */
-async function removeUpload(db, institutionId, upload) {
-  const chunks = await upload.ref.collection("chunks").listDocuments();
-  for (let i = 0; i < chunks.length; i += 400) {
-    const batch = db.batch();
-    for (const chunk of chunks.slice(i, i + 400)) batch.delete(chunk);
-    await batch.commit();
-  }
-  const change = {
-    bytes: FieldValue.increment(-upload.totalBytes),
-    lastUploadPath: upload.ref.path,
-    updatedAt: FieldValue.serverTimestamp(),
-  };
-  const batch = db.batch();
-  batch.delete(upload.ref);
-  batch.set(
-    db.doc(`institutions/${institutionId}/usage/submissionFiles`),
-    change,
-    { merge: true },
-  );
-  batch.set(db.doc("usage/submissionFiles"), change, { merge: true });
-  await batch.commit();
-}
-
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const keyPath = requireKeyPath(opts.keyPath);
@@ -141,13 +119,7 @@ async function main() {
   console.log(
     `Mode: ${opts.live ? "LIVE: orphaned submissions will be deleted" : "dry run (nothing is deleted)"}. Grades in results are never touched.`,
   );
-  console.log(
-    `Scope: ${opts.institution ? `institution ${opts.institution} only` : "all institutions"}`,
-  );
-
-  const institutionIds = opts.institution
-    ? [opts.institution]
-    : (await db.collection("institutions").listDocuments()).map((d) => d.id);
+  const institutionIds = await schoolsInScope(db, opts.institution);
 
   const found = [];
   for (const institutionId of institutionIds) {
