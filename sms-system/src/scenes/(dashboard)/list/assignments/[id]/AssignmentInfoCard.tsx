@@ -15,7 +15,10 @@ export function AssignmentInfoCard({
   openConversionModal: () => Promise<void>;
 }) {
   return (
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-md flex flex-col gap-3">
+    <div
+      id="tour-assignment-info"
+      className="bg-white dark:bg-gray-800 p-6 rounded-md flex flex-col gap-3"
+    >
       <div className="flex items-start gap-4">
         <div className="flex-1 flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">

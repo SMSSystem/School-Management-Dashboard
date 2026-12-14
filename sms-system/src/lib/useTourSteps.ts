@@ -12,6 +12,7 @@ import { PEOPLE_TOURS, peopleTourSteps } from '@/lib/peopleTourSteps';
 import { examResultsTourSteps } from '@/lib/examResultsTourSteps';
 import { examReviewTourSteps } from '@/lib/examReviewTourSteps';
 import { passwordRequestsTourSteps } from '@/lib/passwordRequestsTourSteps';
+import { assignmentListTourSteps, assignmentPageTourSteps } from '@/lib/assignmentTourSteps';
 import { useForgotPasswordEntry } from '@/hooks/useForgotPasswordSwitch';
 import { isForgotPasswordOpen } from '@/lib/forgotPasswordSwitch';
 
@@ -433,6 +434,9 @@ export function useTourSteps(institutionId: string | null | undefined): {
       { tour: 'examReview', steps: examReviewTourSteps(role) },
       // The Password requests page (internal/regarding-forgot-password-feat/FORGOT_PASSWORD_SPEC.md §15).
       { tour: 'passwordRequests', steps: passwordRequestsTourSteps(role) },
+      // The Assignments list and an assignment's page (SUBMISSION_FILES_SPEC.md PR F2); none for a super_admin.
+      { tour: 'assignments', steps: assignmentListTourSteps(role) },
+      { tour: 'assignmentPage', steps: assignmentPageTourSteps(role) },
       { tour: 'super_admin', steps: stub },
       { tour: 'senior_teacher', steps: stub },
       { tour: 'regular_teacher', steps: stub },
