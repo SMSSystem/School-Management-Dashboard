@@ -1,5 +1,13 @@
 # Larger Assignment Submissions: Spec
 
+> **Status (2026-12-13, PR D2 built):** the rest of PR D.
+>
+> - **Encrypted device cache (S33, section 5.2):** `submissionUpload/submissionFileCache.ts` keeps each downloaded file in the `sms_submission_files` IndexedDB database, sealed with the person's `deviceKeys/outbox` key (fetched or created on first use, for any role), with the account, upload and file stored as one-way tags. 50 MB shared, least recently used first, 14 days. Every download goes through it, students' included. It is left out of the sign-out purge on purpose, and `sessionPurge.test.ts` pins that.
+> - **Memory fallback:** a module-level map for the open page, not TanStack Query, so files never reach the query cache that is persisted to sessionStorage (owner-approved plan, 2026-12-13). The reload after sign-out clears it.
+> - **Download all** for teachers and admins (Grade dialog) and parents, through `useRecordFilesDownloadAll` with two new options: `gate` (submissions pass none: they are not RTDB downloads) and `store` (an in-memory ledger plus the encrypted cache, so nothing about a minor's files goes into `noteFileStore`). Phones and tablets follow `VITE_SEQUENTIAL_DOWNLOADS`, like lesson notes (owner, 2026-12-13). The zip is named "{student} - {assignment}".
+> - **Removal date:** the cache accepts `filesDeleteAt` for PR E; until then a copy lasts 14 days.
+> - **Docs:** the Privacy Notice and the compliance storage table describe the cache (owner: in D2, 2026-12-13).
+
 > **Status (2026-12-13, PR D1 built, v2.98.0):** PR D is split into D1 (this) and D2 (owner, 2026-12-13; section 15).
 >
 > - **Several files (S7):** Choose files (several at once), Take photo and the drop zone add to a list; each row shows the name, the size and Remove, and one Submit sends the whole list (owner, 2026-12-13). Up to 12 files, 5 MB each and 15 MB in total; the pipeline and rules already took 12 files from C1, so D1 changes no rules. A resubmission still replaces every file.
@@ -359,11 +367,11 @@ The submission time comes from the device clock corrected by the RTDB server-tim
   - This is a deliberate exception to `sessionPurge.ts`, which today deletes the `sms_note_files` and `sms_offline` databases at sign-out. The new database is left off that list on purpose, and the file's header says so.
   - Unlike `noteFileStore.ts`, which wipes its whole store when a different account signs in (`setNoteFileOwner`), this cache keeps other accounts' copies.
 - **Fallback:**
-  - if IndexedDB is missing or full, or the key can't be read, files are kept in memory with TanStack Query for the open session;
+  - if IndexedDB is missing or full, or the key can't be read, files are kept in memory for the open page (a 50 MB map in the cache module; not TanStack Query, whose cache is persisted to sessionStorage, D2);
   - chunks never change, so they never go stale; they are keyed by `uploadId`;
   - the memory copy goes at sign-out, as it does today.
 - **Who:** every role that may download (students, parents, teachers, senior teachers, admins). Never the spectator (S26).
-- **Downloads are not counted** by the RTDB `downloadGate.ts` counters, which exist for teachers' RTDB files. `useRecordFilesDownloadAll` calls `readDownloadGate` today; it takes the gate as an option instead, and submissions pass none. `DownloadAllPanel` itself needs no change.
+- **Downloads are not counted** by the RTDB `downloadGate.ts` counters, which exist for teachers' RTDB files. `useRecordFilesDownloadAll` takes the gate as an option (`gate`, defaulting to the RTDB limit), and submissions pass none; its ledger and device check are an option too (`store`, defaulting to `noteFileStore`), and submissions pass their own (D2). `DownloadAllPanel` itself needs no change.
 
 ## 6. Closing time and resubmission
 
@@ -656,7 +664,7 @@ Ask the owner for a version bump before each pull request.
 | C1   | _(Built 2026-12-12, v2.96.0; PR C split by the owner.)_ Upload records with `superseded`, chunks, the gate documents (S34, S39), counters for every new submission (S31, S35), `appConfig` (read only), the two-phase upload with progress, Cancel and retry, 5 MB for one file, reading and downloading both shapes, the chunk index exemption, S11. The rules accept both shapes. | minor          |
 | C2   | _(Merged 2026-12-13 as #187, v2.97.0.)_ The deletion paths (section 8: assignment delete, institution delete, the orphan prune), the conversion script (S32), and removing the inline write path from the rules once old web tabs are gone.                                                                                                                                                                         | patch or minor |
 | D1   | _(Built 2026-12-13, v2.98.0; PR D split by the owner.)_ Several files (S7) built as a list with Remove and one Submit, photo compression (S5) before Submit, the HEIC message, Take photo, the drop zone, student downloads, and the `upload/` folder as its own chunk. No rules change.                                                                                                | minor          |
-| D2   | Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33) and its `sessionPurge` exception.                                                                                                                                                                                                                                        | minor          |
+| D2   | _(Built 2026-12-13.)_ Download all for teachers and parents, and the encrypted device cache with its memory fallback (S33) and its `sessionPurge` exception.                                                                                                                                                                                                                                        | minor          |
 | E    | Removal: `filesDeleteAt` (S9, S12, S18), clean-up when the page opens, Free space now with its index, the extended trim script, the rebuild and sweep scripts (with record deletion, S41), the admin and super_admin meters, the pause switch UI, and the ungraded-work reminder (S28, section 8.1) with its index.                                                           | minor          |
 | F    | Tours, USER_GUIDE and compliance wording.                                                                                                                                                                                                                                                                                                                                     | minor          |
 

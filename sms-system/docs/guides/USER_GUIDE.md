@@ -859,6 +859,8 @@ You can create and manage exams and assignments for your classes. Students and p
 
 > **Return for resubmission.** Once you grade work, the student can't resubmit it. To let them, open **Re-grade** and press **Return for resubmission**, then **Confirm return**. The grade, feedback and rubric scores are removed (from the gradebook and report cards too), the status becomes _Returned_, and the student can resubmit until the closing date. Return isn't offered once the assignment has closed, or when the student has used all 20 attempts; the dialog says why.
 
+> **Downloading a student's files.** The Grade dialog lists each file with **Download**. When there are two or more, **Download all** on a computer saves them in one zip named after the student and the assignment. A file you download is kept on this device, encrypted, for up to 14 days, so opening it again is quicker and uses no data allowance; after you sign out, only your account can open it again.
+
 > Only admins can delete exams or assignments.
 
 ---
@@ -1097,6 +1099,7 @@ You can view upcoming exams and assignments for your child's classes.
 
 1. Click **Exams** (under **ASSESSMENT**) to see the exams of your children's classes. Each row names the child, the date and time allowed, and a status (_Scheduled_, _Open_ or _Closed_). Once the teacher has released a child's score it appears in the **Result** column.
 2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date. A child's work shows _Returned_ when the teacher has handed it back to be done again.
+3. Open an assignment to see your child's work. Each file has **Download**; with two or more, **Download all** on a computer saves them in one zip. Downloaded files are kept on this device, encrypted, for up to 14 days, and only your account can open them.
 
 These lists are read-only. A parent cannot sit the exam or see its questions.
 
