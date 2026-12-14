@@ -311,7 +311,10 @@ async function commitAndTidy(
   p: SubmitAssignmentWorkParams,
   { submission, tombstone, offset }: Prepared,
 ): Promise<void> {
-  const previousUploadId = submission?.uploadId as string | undefined;
+  // Files past their removal date have no upload left (PR E1): there is nothing to mark superseded or remove.
+  const previousUploadId = submission?.filesRemoved
+    ? undefined
+    : (submission?.uploadId as string | undefined);
   await send((batch) =>
     addCommit(batch, db, r, {
       files: meta,

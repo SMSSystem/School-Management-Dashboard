@@ -16,6 +16,7 @@ import hookRaw from "../../hooks/useDueFileRemoval.ts?raw";
 import pageRaw from "../../scenes/(dashboard)/list/assignments/[id]/index.tsx?raw";
 import filesRaw from "../../scenes/(dashboard)/list/assignments/[id]/SubmissionFiles.tsx?raw";
 import scriptRaw from "../../../scripts/fix-graded-files-delete-at.mjs?raw";
+import uploadWritesRaw from "../submissionUpload/uploadWrites.ts?raw";
 import { flat } from "./sourceText";
 
 // Files removed on schedule (SUBMISSION_FILES_SPEC.md S9, S12, S13a, S18, section 8, PR E1).
@@ -176,6 +177,14 @@ describe("wiring", () => {
       flat("void removeDueFiles(db, { institutionId, assignmentId }, due);"),
     );
     expect(hookRaw).not.toMatch(/getDocs?\(|onSnapshot\(/);
+  });
+
+  it("a resubmission after removal names no previous upload, since it is gone", () => {
+    expect(flat(uploadWritesRaw)).toContain(
+      flat(
+        "const previousUploadId = submission?.filesRemoved ? undefined : (submission?.uploadId as string | undefined);",
+      ),
+    );
   });
 
   it("the file list hides Download once the files are due, and says when they go", () => {
