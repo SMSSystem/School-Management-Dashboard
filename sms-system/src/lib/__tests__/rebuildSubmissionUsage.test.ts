@@ -4,7 +4,7 @@ import {
   parseRebuildArgs,
   sumUploads,
 } from "../../../scripts/rebuildSubmissionUsageLogic.mjs";
-import scriptRaw from "../../../scripts/rebuild-submission-file-usage.mjs?raw";
+import scriptRaw from "../../../scripts/rebuildSubmissionUsageRun.mjs?raw";
 import { flat } from "./sourceText";
 
 // scripts/rebuild-submission-file-usage.mjs (SUBMISSION_FILES_SPEC.md sections 4.5 and 8; PR E3): sets each space
@@ -39,6 +39,7 @@ describe("sumUploads", () => {
       up("i2", 40),
       up("i2", Number.NaN),
       { path: "elsewhere/uploads/u", totalBytes: 9 },
+      { path: "institutions/i1/exams/e/uploads/u", totalBytes: 9 },
     ]);
     expect([...sums]).toEqual([
       ["i1", 350],
@@ -71,7 +72,7 @@ describe("counterChanges", () => {
 
 describe("the script", () => {
   it("writes only with --live, in a transaction that stops if a counter moved while counting", () => {
-    expect(script).toContain(flat("if (opts.live && off.length > 0)"));
+    expect(script).toContain(flat("if (live && off.length > 0)"));
     expect(script).toContain("await db.runTransaction(");
     expect(script).toContain("Uploads changed while counting");
     expect(script).toContain(flat('lastUploadPath: "rebuild"'));

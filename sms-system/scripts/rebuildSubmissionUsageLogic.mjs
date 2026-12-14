@@ -1,6 +1,9 @@
 // The pure part of rebuild-submission-file-usage.mjs: its flags, each school's sum from the upload records, and how
 // far each counter is off. Kept apart from the Firestore calls so the tests can run it.
-import { institutionOfPath } from "./sweepSubmissionFilesLogic.mjs";
+import {
+  institutionOfPath,
+  isSubmissionChild,
+} from "./sweepSubmissionFilesLogic.mjs";
 
 /** The script's flags, as { opts }, { help: true } or { error }. Never exits, so it can be tested. */
 export function parseRebuildArgs(argv) {
@@ -19,8 +22,9 @@ export function parseRebuildArgs(argv) {
 export function sumUploads(uploads) {
   const sums = new Map();
   for (const { path, totalBytes } of uploads) {
+    // Only submission uploads count; another collection named "uploads" is not on these counters.
+    if (!isSubmissionChild(path, "uploads")) continue;
     const id = institutionOfPath(path);
-    if (!id) continue;
     const n = Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes : 0;
     sums.set(id, (sums.get(id) ?? 0) + n);
   }

@@ -27,6 +27,22 @@ export function institutionOfPath(path) {
 }
 
 /**
+ * True only for a document directly in a submission's `kind` subcollection:
+ * institutions/{i}/assignments/{a}/submissions/{s}/{kind}/{id}. The collection-group queries on "attempts" and
+ * "uploads" would also find other collections with those names, such as an exam's attempts.
+ */
+export function isSubmissionChild(path, kind) {
+  const p = path.split("/");
+  return (
+    p.length === 8 &&
+    p[0] === "institutions" &&
+    p[2] === "assignments" &&
+    p[4] === "submissions" &&
+    p[6] === kind
+  );
+}
+
+/**
  * Old records (S41). `attempts` are the attempts past their deleteAt, each { path, submissionPath }; `submissions`
  * maps each submission path to { exists, deleteAtMs }. A submission past its own deleteAt goes whole, with everything
  * under it. Otherwise (it was handed in again later, or is already gone) only those attempts go.
@@ -58,6 +74,7 @@ export function emptySweepTotals() {
     oldSubmissionBytes: 0,
     oldAttempts: 0,
     unusedGates: 0,
+    skipped: 0,
   };
 }
 
@@ -68,6 +85,7 @@ export function describeSweep(t, live) {
     `${t.dueSubmissions} submission(s) with files past their removal date, ${t.staleUploads} superseded or ` +
     `abandoned upload(s), ${t.oldSubmissions} submission record(s) and ${t.oldAttempts} other attempt(s) past ` +
     `their 182 days, ${t.unusedGates} unused upload gate(s); ${bytes} byte(s) ` +
+    (t.skipped > 0 ? `(${t.skipped} item(s) skipped, listed above) ` : "") +
     (live
       ? "taken off the counters. Done."
       : "would come off the counters. Add --live to remove them.")

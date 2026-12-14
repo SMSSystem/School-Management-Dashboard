@@ -32,7 +32,9 @@ export async function schoolsInScope(db, institution) {
 /**
  * Deletes `upload` ({ ref, totalBytes }) and its chunks, with its bytes off the school's and the global counter.
  * `alsoInBatch(batch)` may add writes to the record's batch, such as marking the submission's files removed or
- * freeing its upload gate, so they land together.
+ * freeing its upload gate, so they land together. Returns false, changing no counter, when the record was already
+ * gone: a student's tidy-up or a teacher's page-open clean-up removed it first. The Admin SDK would otherwise delete
+ * the missing record without complaint and take its bytes off a second time.
  */
 export async function removeUpload(db, institutionId, upload, alsoInBatch) {
   const chunks = await upload.ref.collection("chunks").listDocuments();
@@ -48,7 +50,7 @@ export async function removeUpload(db, institutionId, upload, alsoInBatch) {
     updatedAt: FieldValue.serverTimestamp(),
   };
   const batch = db.batch();
-  batch.delete(upload.ref);
+  batch.delete(upload.ref, { exists: true });
   batch.set(
     db.doc(`institutions/${institutionId}/usage/submissionFiles`),
     change,
@@ -56,5 +58,12 @@ export async function removeUpload(db, institutionId, upload, alsoInBatch) {
   );
   batch.set(db.doc("usage/submissionFiles"), change, { merge: true });
   alsoInBatch?.(batch);
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (err) {
+    // NOT_FOUND (5) or FAILED_PRECONDITION (9): the record went before this batch, so nothing was written.
+    if (err?.code === 5 || err?.code === 9) return false;
+    throw err;
+  }
+  return true;
 }

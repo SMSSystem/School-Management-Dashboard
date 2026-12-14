@@ -6,9 +6,11 @@ import {
   emptySweepTotals,
   institutionOfPath,
   isStaleUpload,
+  isSubmissionChild,
   planOldRecords,
 } from "../../../scripts/sweepSubmissionFilesLogic.mjs";
-import scriptRaw from "../../../scripts/sweep-submission-files.mjs?raw";
+import cliRaw from "../../../scripts/sweep-submission-files.mjs?raw";
+import scriptRaw from "../../../scripts/sweepSubmissionFilesRun.mjs?raw";
 import helperRaw from "../../../scripts/submissionUploadAdmin.mjs?raw";
 import indexesRaw from "../../../firestore.indexes.json?raw";
 import { flat } from "./sourceText";
@@ -16,6 +18,7 @@ import { flat } from "./sourceText";
 // scripts/sweep-submission-files.mjs (SUBMISSION_FILES_SPEC.md section 8, S9, S41; PR E3): the monthly sweep of due
 // files, stale uploads, records past 182 days and unused hourly gates. Dry run by default; grades never touched.
 
+const cli = flat(cliRaw);
 const script = flat(scriptRaw);
 const helper = flat(helperRaw);
 const NOW = Date.UTC(2026, 11, 14, 12);
@@ -49,6 +52,20 @@ describe("institutionOfPath", () => {
   it("reads the school from a path under institutions", () => {
     expect(institutionOfPath(`${SUB}/uploads/u1`)).toBe("i1");
     expect(institutionOfPath("usage/submissionFiles")).toBeNull();
+  });
+});
+
+describe("isSubmissionChild", () => {
+  it("accepts only documents directly under a submission, never an exam's attempts", () => {
+    expect(isSubmissionChild(`${SUB}/attempts/1`, "attempts")).toBe(true);
+    expect(isSubmissionChild(`${SUB}/uploads/u1`, "uploads")).toBe(true);
+    expect(isSubmissionChild(`${SUB}/uploads/u1`, "attempts")).toBe(false);
+    expect(
+      isSubmissionChild("institutions/i1/exams/e1/attempts/s1", "attempts"),
+    ).toBe(false);
+    expect(isSubmissionChild(`${SUB}/uploads/u1/chunks/0_0`, "uploads")).toBe(
+      false,
+    );
   });
 });
 
@@ -105,7 +122,7 @@ describe("describeSweep", () => {
 
 describe("the script", () => {
   it("is a dry run unless --live, and gates every write behind it", () => {
-    expect(script).toContain(
+    expect(cli).toContain(
       flat(
         "const opts = optsOrExit(parseOrphanArgs(process.argv.slice(2)), printUsageAndExit);",
       ),
@@ -155,11 +172,32 @@ describe("the script", () => {
 
   it("removes chunks before the record, with the bytes off both counters in the record's batch", () => {
     expect(helper.indexOf('collection("chunks")')).toBeLessThan(
-      helper.indexOf("batch.delete(upload.ref)"),
+      helper.indexOf("batch.delete(upload.ref,"),
     );
     expect(helper).toContain("bytes: FieldValue.increment(-upload.totalBytes)");
     expect(helper).toContain(flat('db.doc("usage/submissionFiles")'));
     expect(helper).toContain("alsoInBatch?.(batch);");
+  });
+
+  it("never takes bytes off twice: the record is deleted only if it still exists, or nothing is written", () => {
+    expect(helper).toContain(
+      flat("batch.delete(upload.ref, { exists: true });"),
+    );
+    expect(helper).toContain(
+      "if (err?.code === 5 || err?.code === 9) return false;",
+    );
+    expect(script).toContain(
+      flat('skip(t, log, doc.ref.path, "already removed")'),
+    );
+  });
+
+  it("skips anything outside a submission that the collection-group queries find", () => {
+    expect(script).toContain(
+      flat('isSubmissionChild(doc.ref.path, "uploads")'),
+    );
+    expect(script).toContain(
+      flat('.filter((d) => isSubmissionChild(d.ref.path, "attempts"))'),
+    );
   });
 
   it("deletes hourly gates unused for 182 days, and never touches grades or file data", () => {
