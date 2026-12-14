@@ -523,7 +523,7 @@ const AssignmentListPage = () => {
         renderRow={renderRow}
         renderCard={renderCard}
         data={paginatedData}
-        loading={loading}
+        loading={loading || ungraded.countsLoading}
       />
       {/* PAGINATION */}
       <Pagination

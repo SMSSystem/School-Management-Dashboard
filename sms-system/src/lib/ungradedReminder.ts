@@ -2,7 +2,10 @@
 // end (S18), so from 14 days before it the people who grade are told what is still ungraded, and from 3 days before
 // they are warned. It cannot be dismissed, and nothing is read for it outside a term's last 14 days.
 
+import { canEditAssignment } from "@/lib/assignmentDetailLogic";
+import { hasAdminView } from "@/lib/roleCapabilities";
 import { closingDayLabel } from "@/lib/submissionChecks";
+import type { Role } from "@/types/people";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -50,6 +53,19 @@ export function inReminderWindow(
   nowMs: number,
 ): boolean {
   return reminderStage(termEndMs(assignment), nowMs) !== null;
+}
+
+/**
+ * Which Assignments list rows are counted for this person: none for anyone who doesn't grade (spectators, students,
+ * parents: owner, 2026-12-14), only the page shown for admins (their list can hold the whole school) unless the
+ * "Has ungraded work" filter is on, and every row in the window for teachers and senior teachers.
+ */
+export function ungradedCountScope(
+  role: string | null,
+  filterOn: boolean,
+): "none" | "page" | "all" {
+  if (!canEditAssignment(role)) return "none";
+  return hasAdminView(role as Role | null) && !filterOn ? "page" : "all";
 }
 
 /** The roster with the students whose work is ungraded first, keeping the order within each group. */

@@ -1,8 +1,5 @@
 import { useState } from "react";
-import { canEditAssignment } from "@/lib/assignmentDetailLogic";
-import { hasAdminView } from "@/lib/roleCapabilities";
-import type { Role } from "@/types/people";
-import { inReminderWindow } from "@/lib/ungradedReminder";
+import { inReminderWindow, ungradedCountScope } from "@/lib/ungradedReminder";
 import { useUngradedCounts } from "@/hooks/useUngradedCounts";
 
 // Rows are assignment documents; their termEndAt is read by ungradedReminder.ts.
@@ -28,10 +25,11 @@ export function useAssignmentUngraded<T extends Row>({
 }) {
   const [nowMs] = useState(() => Date.now());
   const [filterOn, setFilterOn] = useState(false);
-  const grades = canEditAssignment(role);
-  const inWindow = grades ? rows.filter((a) => inReminderWindow(a, nowMs)) : [];
+  const scope = ungradedCountScope(role, filterOn);
+  const inWindow =
+    scope === "none" ? [] : rows.filter((a) => inReminderWindow(a, nowMs));
   const counted =
-    hasAdminView(role as Role | null) && !filterOn
+    scope === "page"
       ? pageRows(rows).filter((a) => inReminderWindow(a, nowMs))
       : inWindow;
   const counts = useUngradedCounts(counted.map((a) => a.id));
@@ -43,6 +41,8 @@ export function useAssignmentUngraded<T extends Row>({
     shown,
     /** Show the filter only to people who grade, while some assignment's term is in its last 14 days. */
     canFilter: inWindow.length > 0,
+    /** With the filter on, the list waits for every count instead of looking empty. */
+    countsLoading: filterOn && counted.some((a) => counts[a.id] === undefined),
     filterOn,
     setFilterOn,
   };

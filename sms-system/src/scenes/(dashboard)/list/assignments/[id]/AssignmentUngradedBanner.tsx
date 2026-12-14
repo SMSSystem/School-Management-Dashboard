@@ -33,5 +33,12 @@ export function AssignmentUngradedBanner({
   ).length;
   if (count === 0) return null;
   const { heading, body } = ungradedBannerText(count, endMs, stage);
-  return <UngradedWorkBanner stage={stage} heading={heading} body={body} />;
+  return (
+    <UngradedWorkBanner
+      stage={stage}
+      heading={heading}
+      body={body}
+      headingLevel={3}
+    />
+  );
 }

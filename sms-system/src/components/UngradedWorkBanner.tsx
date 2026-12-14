@@ -13,12 +13,15 @@ export function UngradedWorkBanner({
   body,
   children,
   className = "",
+  headingLevel = 2,
 }: {
   stage: ReminderStage;
   heading: string;
   body: string;
   children?: ReactNode;
   className?: string;
+  /** 2 on its own (Home), 3 inside a card that already has an h2 (the assignment page's roster). */
+  headingLevel?: 2 | 3;
 }) {
   const headingId = useId();
   const [announced, setAnnounced] = useState("");
@@ -28,6 +31,7 @@ export function UngradedWorkBanner({
   }, [first]);
   const warning = stage === "warning";
   const Icon = warning ? TriangleAlert : Info;
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
     <section
       aria-labelledby={headingId}
@@ -39,10 +43,10 @@ export function UngradedWorkBanner({
     >
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div className="flex flex-col gap-1">
-        <h2 id={headingId} className="font-semibold">
+        <Heading id={headingId} className="font-semibold">
           {warning ? "Warning: " : ""}
           {heading}
-        </h2>
+        </Heading>
         <p>{body}</p>
         {children}
       </div>

@@ -8,6 +8,7 @@ import {
   termEndMs,
   ungradedBadgeText,
   ungradedBannerText,
+  ungradedCountScope,
   ungradedFirst,
 } from "@/lib/ungradedReminder";
 import bannerRaw from "@/components/UngradedWorkBanner.tsx?raw";
@@ -77,6 +78,23 @@ describe("what counts as ungraded", () => {
   });
 });
 
+describe("who counts on the Assignments list", () => {
+  it("counts nothing for people who don't grade, spectators included", () => {
+    for (const role of ["spectator", "student", "parent", null]) {
+      expect(ungradedCountScope(role, false)).toBe("none");
+      expect(ungradedCountScope(role, true)).toBe("none");
+    }
+  });
+
+  it("counts every assignment in the window for teachers, and only the page for admins until they filter", () => {
+    expect(ungradedCountScope("regular_teacher", false)).toBe("all");
+    expect(ungradedCountScope("senior_teacher", false)).toBe("all");
+    expect(ungradedCountScope("institution_admin", false)).toBe("page");
+    expect(ungradedCountScope("super_admin", false)).toBe("page");
+    expect(ungradedCountScope("institution_admin", true)).toBe("all");
+  });
+});
+
 describe("the words", () => {
   it("names the count and the term's end, and the removal date in the warning", () => {
     expect(ungradedBannerText(1, END, "info")).toEqual({
@@ -104,6 +122,7 @@ describe("the reminder in the pages", () => {
   it("reads nothing on the assignment page: the banner works from the submissions already loaded", () => {
     expect(pageBannerRaw).not.toMatch(/firebase\/firestore|useUngradedCounts/);
     expect(pageBannerRaw).toContain("canEditAssignment(role)");
+    expect(pageBannerRaw).toContain("headingLevel={3}");
   });
 
   it("counts with one cached count() per assignment, only inside the window", () => {
@@ -115,7 +134,8 @@ describe("the reminder in the pages", () => {
     expect(flat(listHookRaw)).toContain(
       flat("rows.filter((a) => inReminderWindow(a, nowMs))"),
     );
-    expect(listHookRaw).toContain("canEditAssignment(role)");
+    expect(listHookRaw).toContain("ungradedCountScope(role, filterOn)");
+    expect(listHookRaw).toContain('scope === "none" ? []');
   });
 
   it("refreshes the counts after a grade and after a Return", () => {
@@ -133,5 +153,6 @@ describe("the reminder in the pages", () => {
     ).toHaveLength(2);
     expect(listRaw).toContain("const paginatedData = pageOf(ungraded.shown);");
     expect(listRaw).toContain("total={ungraded.shown.length}");
+    expect(listRaw).toContain("loading={loading || ungraded.countsLoading}");
   });
 });
