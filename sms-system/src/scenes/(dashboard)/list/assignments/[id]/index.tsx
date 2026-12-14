@@ -22,6 +22,9 @@ import { uploadTarget, useSubmissionUpload } from "@/hooks/useSubmissionUpload";
 import { AssignmentInfoCard } from "./AssignmentInfoCard";
 import { RubricSection } from "./RubricSection";
 import { RosterTable } from "./RosterTable";
+import { AssignmentUngradedBanner } from "./AssignmentUngradedBanner";
+import { useRefreshUngradedCounts } from "@/hooks/useUngradedCounts";
+import { inReminderWindow, ungradedFirst } from "@/lib/ungradedReminder";
 import { ParentSubmissionSection } from "./ParentSubmissionSection";
 import { GradeDialog } from "./GradeDialog";
 import { ConversionDialog } from "./ConversionDialog";
@@ -65,6 +68,13 @@ const AssignmentDetailPage = () => {
     childSubmission,
   } = useAssignmentParticipants(id, assignment);
   useDueFileRemoval(id, assignment, submissionsByStudent);
+  // The ungraded-work reminder (S28): its time is fixed when the page opens, and the list's counts refresh after a
+  // grade or a Return.
+  const [nowMs] = useState(() => Date.now());
+  const refreshUngradedCounts = useRefreshUngradedCounts();
+  const rosterInOrder = inReminderWindow(assignment, nowMs)
+    ? ungradedFirst(roster, (uid) => submissionsByStudent[uid]?.status)
+    : roster;
 
   const upload = useSubmissionUpload(uploadTarget(institutionId, assignment, user, displayName));
 
@@ -151,6 +161,7 @@ const AssignmentDetailPage = () => {
         rubricScoring,
         filesRemoved: submissionsByStudent[gradingTarget.uid]?.filesRemoved,
       });
+      refreshUngradedCounts();
       setGradingTarget(null);
     } catch (err) {
       setGradingError(
@@ -173,6 +184,7 @@ const AssignmentDetailPage = () => {
       returnedBy: user.uid,
       filesRemoved: submissionsByStudent[gradingTarget.uid]?.filesRemoved,
     });
+    refreshUngradedCounts();
     setGradingTarget(null);
   };
 
@@ -283,8 +295,14 @@ const AssignmentDetailPage = () => {
           <h2 className="text-lg font-semibold">
             Class Roster ({roster.length})
           </h2>
+          <AssignmentUngradedBanner
+            assignment={assignment}
+            submissionsByStudent={submissionsByStudent}
+            role={role}
+            nowMs={nowMs}
+          />
           <RosterTable
-            roster={roster}
+            roster={rosterInOrder}
             rosterLoading={rosterLoading}
             submissionsByStudent={submissionsByStudent}
             role={role}
