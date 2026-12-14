@@ -1,5 +1,7 @@
 # Assignments Feature — Buildout Spec
 
+> **Update 2026-12-14 (PRs D2 to E4b, v2.99.0 to v2.103.0):** teachers and parents can **Download all** of a student's files, and downloaded files are kept on the device, encrypted, for up to 14 days. A student's files are now removed at the term's end, or 14 days after grading if sooner (`filesDeleteAt`, `filesRemoved`), when staff open the assignment or in the owner's monthly sweep, which also deletes whole records past their 182-day `deleteAt`. Admins see the school's submission space (75 MB) and can free it at once; the super administrator sees every school's and can pause large submissions. In a term's last 14 days, the people who grade are reminded of ungraded work on Home, the Assignments list and the assignment page. Section 9 below predates this: retention now follows `SUBMISSION_FILES_SPEC.md` (sections 8 and 8.1, S9 and S41).
+
 > **Update 2026-12-13 (PR D1, v2.98.0):** a student may hand in up to 12 files, 5 MB each and 15 MB in total, chosen together, taken with the camera on a phone or dropped on the page; each can be removed before one Submit sends them all. Large photos are made smaller in the browser first, which removes their location data, and students can download their own files. Details in `SUBMISSION_FILES_SPEC.md` (the D1 status note and sections 5.1 and 11).
 
 > **Update 2026-12-12 (PR C1, v2.96.0):** a student's submission may now be up to 5 MB. Its file is kept in Firestore chunks under an upload record, not in the submission, and its attempt keeps only the file's name, type and size; decision 13's 500 KB cap no longer applies to new submissions. The upload shows its progress and can be cancelled. Work handed in before v2.96.0 keeps its inline file. Details in `SUBMISSION_FILES_SPEC.md` (status note and sections 4 and 5).
@@ -646,6 +648,8 @@ Note: a `senior_teacher` never sees, downloads, or grades **another senior_teach
 ---
 
 ## 9. Retention & Cleanup
+
+> _(2026-12-14: superseded in part by `SUBMISSION_FILES_SPEC.md`. TTL stays off; files are removed on schedule (section 8 there) and the monthly sweep, `scripts/sweep-submission-files.mjs`, deletes records past `deleteAt` (S41).)_
 
 Resolves the "no deletion/archival mechanism" gap the previous drafts of this spec flagged as its single most consequential open item.
 

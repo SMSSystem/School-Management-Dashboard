@@ -784,6 +784,8 @@ _(2026-12-14, PR E4b: the reminder also shows at the top of the teacher, senior 
 
 _(2026-12-14: the Maintenance reminders workflow opens a `maintenance` issue on the 1st of each month to run the sweep; see `docs/maintenance/RECURRING_TASKS.md`.)_
 
+_(2026-12-14, PR F1: **the submission part of this item is resolved** (SUBMISSION_FILES_SPEC PRs A to E4b, v2.93.1 to v2.103.0; the user guide and Privacy Notice describe it). What stays open is the rest of this item: teacher and admin files over 500 KB in the Realtime Database have no automatic expiry, and leftovers go only through `scripts/sweep-orphan-blobs.mjs`.)_
+
 **Limits:**
 
 - **No per-role access control on the file.** The database rules cannot read Firestore or check roles. Anyone signed in who learns a file's key (an unguessable UUID that only the protected Firestore records contain) can read it until it is deleted, and any signed-in account can write files within the budgets. Upload by role is a UI rule only.

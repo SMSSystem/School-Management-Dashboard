@@ -330,7 +330,7 @@ Found while planning Group Work ([GROUP_WORK_SPEC.md](miscellaneous-specs/GROUP_
 
 ### A `useAssignmentList` hook for the Assignments list
 
-- **What:** `list/assignments/index.tsx` is 525 of its 600 allowed lines, with four role-specific listeners. Move them into a hook, like `useAssignmentParticipants` on the detail page.
+- **What:** `list/assignments/index.tsx` is 542 of its 600 allowed lines, with four role-specific listeners. Move them into a hook, like `useAssignmentParticipants` on the detail page.
 - **Why it waits:** no change needs the room yet.
 - **Starts when:** before Group Work adds group columns to the list, or any change that would take the page past 600 lines.
 
@@ -369,6 +369,28 @@ Found while planning Group Work ([GROUP_WORK_SPEC.md](miscellaneous-specs/GROUP_
 - **What:** once any result for a subject came from the Gradebook, `generateReportCard.ts` uses only Gradebook results for that subject and silently ignores the rest. Add a comment, and a line in the user guide.
 - **Why it waits:** documentation only.
 - **Starts when:** the next change to report-card generation, or with Exams in the Gradebook.
+
+## Submission files
+
+Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_SPEC.md), which is otherwise built.
+
+### Submissions in the mobile app
+
+- **What:** the Flutter app (students and parents) reads and submits work the new way: files from `uploads/{uploadId}/chunks`, the two-phase upload with both gates, and the removal dates (spec section 14).
+- **Why it waits:** the app's developer takes it on with the app's next release; until then the app shows submissions without their files.
+- **Starts when:** the mobile developer starts submissions; the hand-over notes are in the git-ignored `internal/regarding-mobile-app/`.
+
+### A Document Viewer
+
+- **What:** open a submitted PDF or picture in the page (pdf.js and `<img>`) instead of downloading it. Never Office files or HTML (spec section 12).
+- **Why it waits:** downloads work, and a viewer must be built with care for untrusted files.
+- **Starts when:** the owner asks for it.
+
+### Tours for Assignments
+
+- **What:** "Take a tour" on the Assignments list and the assignment page, worded per role (PR F2).
+- **Why it waits:** split from the docs (F1) by the owner, 2026-12-14.
+- **Starts when:** next, after F1.
 
 ## Security
 
