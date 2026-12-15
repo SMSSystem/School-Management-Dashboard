@@ -270,6 +270,8 @@ export type ExamDocument = {
    */
   gradebookMode?: ExamGradebookMode;
   gradebookColumnId?: string;
+  /** Its own column's weight, kept until Publish makes the column (EG3, EG20). */
+  gradebookWeight?: number;
 };
 
 export type ExamGradebookMode = 'none' | 'column' | 'own_column' | 'exams_average';
