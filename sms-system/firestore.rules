@@ -3217,7 +3217,7 @@ service cloud.firestore {
       return ('examId' in resource.data || resultId.matches('examsavg_.*'))
         && request.resource.data.get('teacherId', null) == resource.data.get('teacherId', null)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['score','maxScore','studentName','gradebookColumnId','columnWeight','source']);
+             .hasOnly(['score','maxScore','studentName','gradebookColumnId','columnWeight','weight','source']);
     }
 
     match /institutions/{institutionId}/results/{resultId} {
@@ -3248,9 +3248,11 @@ service cloud.firestore {
                    /databases/$(database)/documents/institutions/$(institutionId)/subjects/$(request.resource.data.subjectId)
                  ).data.teacherIds));
 
-      // A teacher may also delete an assignment's result in the batch that returns the work (S36, PR B2).
+      // A teacher may also delete an assignment's result in the batch that returns the work (S36, PR B2). An online
+      // exam's entry is never deleted by a teacher, even in a Gradebook column (EXAMS_IN_GRADEBOOK_SPEC.md EG15).
       allow delete: if (isAdminOrAbove() && inMyInstitution(institutionId))
-        || (isTeacher() && inMyInstitution(institutionId) && resource.data.source == 'gradebook')
+        || (isTeacher() && inMyInstitution(institutionId) && resource.data.source == 'gradebook'
+            && !('examId' in resource.data))
         || (isTeacher() && inMyInstitution(institutionId) && resultReturnedInThisBatch(institutionId));
     }
 

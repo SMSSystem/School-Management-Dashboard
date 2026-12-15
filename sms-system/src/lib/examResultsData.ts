@@ -161,7 +161,10 @@ export async function loadResultsData(
   };
 }
 
-/** The exam's Gradebook column (one read), null when the exam is in none, or 'missing' when the named column is gone. */
+/**
+ * The exam's Gradebook column (one read), null when the exam is in none, or 'missing' when the named column is gone or
+ * has no max score to rescale into (a score of 0 out of 0 would mean nothing).
+ */
 async function loadGradebookColumn(institutionId: string, exam: ResultsExam): Promise<ExamGradebookColumn | null | 'missing'> {
   const columnId = exam.gradebookColumnId;
   if (!columnId || (exam.gradebookMode ?? 'none') === 'none') return null;
@@ -169,7 +172,9 @@ async function loadGradebookColumn(institutionId: string, exam: ResultsExam): Pr
   const snap = await getDoc(institutionSubdoc(institutionId, 'gradebooks', gradebookId, 'columns', columnId));
   if (!snap.exists()) return 'missing';
   const d = snap.data();
-  return { id: snap.id, maxScore: Number(d.maxScore) || 0, columnWeight: Number(d.columnWeight) || 0 };
+  const maxScore = Number(d.maxScore);
+  if (!(maxScore > 0)) return 'missing';
+  return { id: snap.id, maxScore, columnWeight: Number(d.columnWeight) || 0 };
 }
 
 /** The students of the exam's class who take its subject (an additional-class student may take only some subjects). */

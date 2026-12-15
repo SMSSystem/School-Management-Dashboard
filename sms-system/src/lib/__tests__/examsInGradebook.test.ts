@@ -52,6 +52,7 @@ describe("an exam score in a Gradebook column", () => {
       maxScore: 50,
       gradebookColumnId: "col1",
       columnWeight: 20,
+      weight: 20,
       source: "gradebook",
     });
     expect(examScoreFields(7, 9, { ...column, maxScore: 10 }).score).toBe(7.8);
@@ -82,6 +83,7 @@ describe("an exam score in a Gradebook column", () => {
       "score",
       "source",
       "studentName",
+      "weight",
     ]);
   });
 
@@ -169,6 +171,10 @@ describe("the screens use them", () => {
   it("the results screen reads the exam's column and the writes use it", () => {
     expect(flat(resultsDataSrc)).toContain(
       flat("loadGradebookColumn(institutionId, exam)"),
+    );
+    // A column with no max score is treated as missing, so no score of 0 out of 0 is written.
+    expect(flat(resultsDataSrc)).toContain(
+      flat("if (!(maxScore > 0)) return 'missing';"),
     );
     expect(flat(gradingSrc)).toContain(flat("column: c.gradebookColumn"));
   });

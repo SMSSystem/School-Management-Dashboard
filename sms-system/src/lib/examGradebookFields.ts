@@ -34,6 +34,8 @@ export function examScoreFields(
     maxScore: column.maxScore,
     gradebookColumnId: column.id,
     columnWeight: column.columnWeight,
+    // The Gradebook's own results carry both weights, and its weight change updates both.
+    weight: column.columnWeight,
     source: "gradebook",
   };
 }

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
   Timestamp,
+  deleteDoc,
   doc,
   serverTimestamp,
   setDoc,
@@ -203,5 +204,42 @@ describe("an exam results entry in a column (EG17)", () => {
       source: "gradebook",
     });
     await assertFails(updateDoc(doc(as("teacherB"), typed), { score: 6 }));
+  });
+
+  it("lets a co-teacher change the column's weight on it, as the Gradebook's save does", async () => {
+    const ref = doc(as("teacherB"), resultPath("studentA"));
+    await assertSucceeds(updateDoc(ref, examResult("teacherB", true, true)));
+    await assertSucceeds(updateDoc(ref, { columnWeight: 30, weight: 30 }));
+  });
+});
+
+describe("deleting an exam's results entry", () => {
+  const typed = `institutions/${INST}/results/typed1`;
+  beforeEach(async () => {
+    await seedExam();
+    await seedDoc(resultPath("studentA"), examResult("teacherA", false, true));
+    await seedDoc(typed, {
+      studentId: "studentA",
+      teacherId: "teacherA",
+      institutionId: INST,
+      subjectId: "subj1",
+      score: 5,
+      maxScore: 10,
+      gradebookColumnId: "col2",
+      source: "gradebook",
+    });
+  });
+
+  it("is refused to a teacher, even its writer, though it is in a Gradebook column", async () => {
+    await assertFails(deleteDoc(doc(as("teacherA"), resultPath("studentA"))));
+    await assertFails(deleteDoc(doc(as("teacherB"), resultPath("studentA"))));
+  });
+
+  it("is still allowed to an administrator", async () => {
+    await assertSucceeds(deleteDoc(doc(as("admin"), resultPath("studentA"))));
+  });
+
+  it("leaves a typed Gradebook result deletable by a teacher, as before", async () => {
+    await assertSucceeds(deleteDoc(doc(as("teacherB"), typed)));
   });
 });
