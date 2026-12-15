@@ -123,6 +123,18 @@ Design: `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` (sections 4, 5 and 9
 
 **Since C2 (v2.97.0)** the chunked shape is the only one: a submission or attempt create with the old inline fields (`fileDataUrl`, `fileName`, `mimeType`, `fileSize`) is refused, so web tabs from before v2.96.0 and a mobile app without the chunked flow can no longer submit. A resubmission may still delete those fields from a document the one-time conversion missed (it ran on 2026-12-13 and left none). An admin may delete an upload gate, so deleting an assignment removes its uploads, chunks, gates and counted bytes (`docs/ISSUES_AND_GAPS.md` item 92).
 
+## Student group sets (`groupSets/{setId}`, `groupViews/{groupId}`, `memberViews/{uid}`, Group Work W1a)
+
+Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4 and 9). A set splits one class's students, for one subject and term, into groups; its `memberGroup` map (`uid → groupId`) is the only record of who is in which group.
+
+- **Who manages a set** (`mayManageGroupSet`): admins and the super_admin, a regular teacher listed in the subject's `teacherIds`, and a senior teacher of the subject's department (or who teaches it), found with one `get()` of the subject. The spectator reads every set and writes none. Students and parents never read a set.
+- **Shape** (`groupSetShapeOk`): only the listed fields; `kind == 'reusable'` (the per-assignment kind opens in W2); a name of 1 to 80 characters; at most 60 groups and 100 members; `updatedBy` is the writer and `updatedAt` is `request.time`. Rules cannot loop, so each group's name length and whether members are in the class are checked by the page.
+- **Create** also requires `departmentId` to equal the subject's, so a senior teacher's list query (filtered on `departmentId`) can be proved. **Update** keeps the class, subject, term, department, kind and creator. **Delete** goes to the same people.
+- **List queries** must filter on `subjectId` (teachers) or `departmentId` (senior teachers) so the rules can be checked against the query; a teacher's query without `subjectId` is refused.
+- **Views:** written by anyone who manages the parent set, one `get()` of it each. A group view holds `name`, `memberIds`, `memberNames` (the same size) and up to 300 `parentIds`; a member view holds `groupId` (which must equal the set's `memberGroup` entry for that uid), `groupName` and `memberCount`. Read by those who manage the set, admins and the spectator; a group view also by the students in `memberIds`, and a member view by that student and a linked parent (`student_parents/{parentUid}_{studentUid}` exists). The pages that make those reads come in W2. The page writes views in batches of 8 to stay inside the 20-lookup limit of a batch (`rules-tests/groupSets.rules.test.ts` writes 8).
+- **Audit:** `group_set_edit` is on the admins' and teachers' `audit_log` lists.
+- **Deletion:** deleting a student takes them out of every set and its views; deleting a school removes `groupSets` and both view subcollections.
+
 ## Realtime Database rules (`database.rules.json`)
 
 The tracked file `database.rules.json` is authoritative; deploy with `firebase deploy --only database --project <id>`. It is pinned by `src/lib/__tests__/databaseRules.test.ts` and explained in `docs/miscellaneous-specs/LARGE_ATTACHMENTS_RTDB_SPEC.md`. Default is deny; three branches are open:

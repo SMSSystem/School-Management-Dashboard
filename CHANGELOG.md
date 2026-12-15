@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** A Student Groups page for teachers, senior teachers and admins: make sets of groups for a class, subject and term, and move students between groups. The spectator can view them.
+- **Added** Saving warns when someone else changed the set first, and each change is recorded in the audit log.
+- **Changed** Deleting a student also takes them out of their groups.
+- **Deploy notes** Deploy the Firestore rules before this build: `firebase deploy --only firestore:rules` (new `groupSets` rules and the `group_set_edit` audit type).
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

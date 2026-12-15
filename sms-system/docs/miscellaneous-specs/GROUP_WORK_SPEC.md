@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-10): spec only, nothing built.** The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Building starts only after every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18).
+> **Status (2026-12-15): W1a built** (group sets, their views and rules, the Student Groups list and editor). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -87,7 +87,7 @@ Owner decisions, 2026-12-09 and 2026-12-10.
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GW17 | Every SMS-084 limit applies **per group**: the 20-attempt cap, Return deleting results (S36, for every member), no Return after closing (S40), the ungraded-work reminder (S28, a group counts once, GW22), the upload gates (S34 per group, S39 for the submitting student), the space counters (S31, counted once per group) and the record sweep (S41). |
 | GW18 | Build only **after every SMS-084 pull request (A–F) has merged**. Strictly, B2 (closing and Return) and C (stored files) are the hard dependencies; D and E change the same paths, so waiting for all of them avoids rewriting the rules twice.                                                                                                            |
-| GW19 | **Exams in the Gradebook** is a separate, smaller spec, shipped first. The owner wants three ways offered: a column picked per exam, a column created automatically per exam, or one "Exams" column showing each student's average.                                                                                                                        |
+| GW19 | **Exams in the Gradebook** is a separate, smaller spec, shipped before W3 (owner, 2026-12-15; W1 and W2 go first). The owner wants three ways offered: a column picked per exam, a column created automatically per exam, or one "Exams" column showing each student's average.                                                                                                                        |
 
 ### 2.6 Extras and review decisions
 
@@ -189,6 +189,8 @@ A group's tombstone sits at `assignments/{assignmentId}/groupSubmissionTombstone
 Each member's `results` document gains `groupId`, `groupSetId` and `groupSubmissionId`. The results rules have no field whitelist, so nothing changes there. A member's result is found by `gradebookColumnId` + `studentId`, as today.
 
 ### 4.6 Indexes
+
+**Built in W1a (2026-12-15):** the set queries use only equality filters (class, subject and term, with `departmentId` added for the rules), which Firestore serves from its automatic single-field indexes, so the two `groupSets` rows below needed no composite index. The `memberGroup.<uid>` query that removes a deleted student uses the automatic index on the map field.
 
 | Collection                            | Fields                               | Used by                                                   |
 | ------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
@@ -454,7 +456,8 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 | PR   | Contents                                                                                                                                                                     | Suggested bump |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | Docs | This spec, and the backlog entries.                                                                                                                                          | none           |
-| W1   | Group sets, views, the Student Groups page (list, editor, Make groups of N, Copy, Rebuild), rules, indexes, the sidebar item, the `NameCheckList` rename.                    | minor          |
+| W1a  | Group sets, views, the Student Groups page (list and editor, saving with a conflict check and an audit entry), rules, the sidebar item, the `NameCheckList` rename, and taking a deleted student or school out of their sets (section 12). | minor |
+| W1b  | Make groups of N, Copy to next term, Rebuild group details, and the move animation.                                                                                          | minor          |
 | W2   | Group assignments (form option, locked Gradebook mode), group submissions with uploads and gates, the roster, student and parent views, deletion paths, the reminder counts. | minor          |
 | W3   | Group grading (shared or individual, rubric copy), `upsertResult` and `gradebookIdOf` clean-up, Return for groups, the results delete rule.                                  | minor          |
 | W4   | Tours, USER_GUIDE, the walkthrough spec and the compliance wording.                                                                                                          | minor          |
@@ -468,8 +471,8 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 ## 17. Open items
 
 1. ~~Defaults chosen while writing the spec~~: confirmed as GW24, 2026-12-10.
-2. **Separate bug, not in scope.** On the assignment page, a parent's child is found by home class only (`useAssignmentParticipants.ts:97`), so a child in the assignment's class as an extra class doesn't see their submission. A small patch, to fix before W2.
-3. **Exams in the Gradebook** (GW19) needs its own spec.
+2. **Separate bug, not in scope.** On the assignment page, a parent's child is found by home class only (`useAssignmentParticipants.ts:97`), so a child in the assignment's class as an extra class doesn't see their submission. A small patch, in its own pull request after W1 and before W2 (owner, 2026-12-15).
+3. **Exams in the Gradebook** (GW19) needs its own spec, written and shipped before W3.
 
 ## 18. Tests
 
