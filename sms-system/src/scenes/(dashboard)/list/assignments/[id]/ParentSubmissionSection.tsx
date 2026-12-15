@@ -7,9 +7,12 @@ import { SubmissionFiles } from "./SubmissionFiles";
 // in the assignment's class (home or extra) who takes its subject is shown; with more than one, each is named.
 export function ParentSubmissionSection({
   linkedChildren,
+  loading,
   assignmentTitle,
 }: {
   linkedChildren: readonly ParentChild[];
+  /** True until the page knows which children are on the assignment. */
+  loading: boolean;
   assignmentTitle: string;
 }) {
   const several = linkedChildren.length > 1;
@@ -18,7 +21,9 @@ export function ParentSubmissionSection({
       <h2 className="text-lg font-semibold">
         {several ? "Your Children's Submissions" : "Your Child's Submission"}
       </h2>
-      {linkedChildren.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-gray-400 italic">Loading…</p>
+      ) : linkedChildren.length === 0 ? (
         <p className="text-sm text-gray-400 italic">
           No linked child found in this assignment's class.
         </p>

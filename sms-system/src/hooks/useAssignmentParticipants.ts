@@ -30,8 +30,12 @@ export function useAssignmentParticipants(id: string | undefined, assignment: As
 
   const [mySubmission, setMySubmission] = useState<Submission | null>(null);
 
-  const { linkedStudentIds } = useLinkedStudentIds();
+  const { linkedStudentIds, loading: linkedLoading } = useLinkedStudentIds();
   const [kids, setKids] = useState<RosterStudent[]>([]);
+  // Which lookup `kids` answers: until it matches the current one, the children aren't known yet, and the page says
+  // "Loading…" rather than "No linked child found".
+  const kidsKey = `${assignment?.classId ?? ""}|${assignment?.subjectId ?? ""}|${linkedStudentIds.join(",")}`;
+  const [kidsFor, setKidsFor] = useState<string | null>(null);
   const [kidSubmissions, setKidSubmissions] = useState<Record<string, Submission | null>>({});
 
   // Class roster — teacher/admin roles only, so a student/parent viewer
@@ -98,6 +102,7 @@ export function useAssignmentParticipants(id: string | undefined, assignment: As
   useEffect(() => {
     if (role !== "parent" || !assignment?.classId || linkedStudentIds.length === 0) {
       setKids([]);
+      setKidsFor(kidsKey);
       return;
     }
     let cancelled = false;
@@ -106,14 +111,17 @@ export function useAssignmentParticipants(id: string | undefined, assignment: As
         if (cancelled) return;
         const docs = snaps.filter((snap) => snap.exists()).map((snap) => ({ id: snap.id, data: snap.data() ?? {} }));
         setKids(childrenInAssignment(docs, assignment.classId, assignment.subjectId));
+        setKidsFor(kidsKey);
       })
       .catch((err) => {
-        if (!cancelled) onLoadError("your child's class", () => setKids([]))(err);
+        if (cancelled) return;
+        setKidsFor(kidsKey);
+        onLoadError("your child's class", () => setKids([]))(err);
       });
     return () => {
       cancelled = true;
     };
-  }, [role, assignment?.classId, assignment?.subjectId, linkedStudentIds]);
+  }, [role, assignment?.classId, assignment?.subjectId, linkedStudentIds, kidsKey]);
 
   // Each such child's submission: a single-document listener per child (usually one).
   const kidIdsKey = kids.map((k) => k.uid).join(",");
@@ -141,6 +149,7 @@ export function useAssignmentParticipants(id: string | undefined, assignment: As
   }));
   // The rubric's scores belong to one child, so they show only when exactly one child is on the assignment.
   const childSubmission = children.length === 1 ? children[0].submission : null;
+  const childrenLoading = role === "parent" && (linkedLoading || !assignment || kidsFor !== kidsKey);
 
-  return { roster, rosterLoading, submissionsByStudent, mySubmission, children, childSubmission };
+  return { roster, rosterLoading, submissionsByStudent, mySubmission, children, childrenLoading, childSubmission };
 }

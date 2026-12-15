@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { childrenInAssignment } from "../assignmentDetailLogic";
 import hookSource from "../../hooks/useAssignmentParticipants.ts?raw";
+import sectionSource from "../../scenes/(dashboard)/list/assignments/[id]/ParentSubmissionSection.tsx?raw";
 import { flat } from "./sourceText";
 
 // A parent's children on an assignment's page (GROUP_WORK_SPEC.md section 17, item 2): in the class at home or as an
@@ -78,6 +79,24 @@ describe("the assignment page's parent lookup", () => {
     );
     expect(src).not.toContain(
       flat("snap.data()?.classId === assignment.classId"),
+    );
+  });
+
+  it("says Loading… until the children are known, not that none was found", () => {
+    const src = flat(sectionSource);
+    const loading = src.indexOf(
+      flat(
+        '{loading ? (<p className="text-sm text-gray-400 italic">Loading…</p>',
+      ),
+    );
+    expect(loading).toBeGreaterThan(-1);
+    expect(loading).toBeLessThan(
+      src.indexOf(flat("No linked child found in this assignment's class.")),
+    );
+    expect(flat(hookSource)).toContain(
+      flat(
+        'const childrenLoading = role === "parent" && (linkedLoading || !assignment || kidsFor !== kidsKey);',
+      ),
     );
   });
 });

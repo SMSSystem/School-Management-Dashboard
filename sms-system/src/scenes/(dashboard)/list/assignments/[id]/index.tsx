@@ -66,6 +66,7 @@ const AssignmentDetailPage = () => {
     submissionsByStudent,
     mySubmission,
     children,
+    childrenLoading,
     childSubmission,
   } = useAssignmentParticipants(id, assignment);
   useDueFileRemoval(id, assignment, submissionsByStudent);
@@ -328,6 +329,7 @@ const AssignmentDetailPage = () => {
         <div id="tour-assignment-work">
           <ParentSubmissionSection
             linkedChildren={children}
+            loading={childrenLoading}
             assignmentTitle={assignment.title}
           />
         </div>
