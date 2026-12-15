@@ -50,6 +50,8 @@ const EXPECTED: Record<string, "guarded" | "open"> = {
   "/dashboard/list/assignments": "open",
   "/dashboard/list/assignments/:id": "open",
   "/dashboard/list/rubrics": "guarded",
+  "/dashboard/list/student-groups": "guarded",
+  "/dashboard/list/student-groups/:setId": "guarded",
   "/dashboard/list/lesson-notes": "guarded",
   "/dashboard/lesson-plans": "guarded",
   "/dashboard/lesson-plans/new": "guarded",

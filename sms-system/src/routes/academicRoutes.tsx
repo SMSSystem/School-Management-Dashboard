@@ -8,6 +8,7 @@ import { canAuthorPlans, canManagePlans } from "@/lib/lessonPlanStatus";
 import {
   canOpenLessonPlans,
   canOpenRubrics,
+  canOpenStudentGroups,
   hasAdminView,
   hasStaffView,
 } from "@/lib/roleCapabilities";
@@ -28,6 +29,8 @@ import {
   AssignmentListPage,
   AssignmentDetailPage,
   RubricsListPage,
+  StudentGroupsPage,
+  GroupSetEditorPage,
   LessonNotesPage,
   LessonPlansPage,
   LessonPlanDetailPage,
@@ -166,6 +169,15 @@ export function academicRoutes(role: Role | null) {
             <Navigate to="/dashboard" replace />
           )
         }
+      />
+      {/* Student Groups (GROUP_WORK_SPEC.md section 7): staff and the spectator, not super_admin (no institution picker). */}
+      <Route
+        path="/dashboard/list/student-groups"
+        element={canOpenStudentGroups(role) ? <StudentGroupsPage /> : <Navigate to="/dashboard" replace />}
+      />
+      <Route
+        path="/dashboard/list/student-groups/:setId"
+        element={canOpenStudentGroups(role) ? <GroupSetEditorPage /> : <Navigate to="/dashboard" replace />}
       />
       {/* super_admin is excluded in v1: there is no institution
           picker yet, so the page would have nothing to load. */}
