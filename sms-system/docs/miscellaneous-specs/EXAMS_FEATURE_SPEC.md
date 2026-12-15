@@ -297,7 +297,7 @@ Preconditions: every submitted attempt is graded, every grade is released, every
 
 ### 6.9 Deleting an exam
 
-Deleting an online exam also deletes its `content`, `private`, `attempts`, `grades`, `accommodations` and `papers` documents (a cascade in the delete path used by `src/lib/deleteRecord.ts`, counted in §9). `results` entries it produced are kept; they are the academic record.
+Deleting an online exam also deletes its `content`, `private`, `attempts`, `grades`, `accommodations` and `papers` documents (a cascade in the delete path used by `src/lib/deleteRecord.ts`, counted in §9). `results` entries it produced are kept; they are the academic record. Its Gradebook column, if it has one, is freed after the delete ([EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) EG11, EG12, PR EG-A2): a draft's picked column loses its mark, and any other is marked **Exam deleted**, keeping the scores and offering Delete again.
 
 **As built (step 8).** The Delete button of an online exam (administrators only) first counts the attempts, grades and extra-time entries that go with it, and is refused, in the dialog and again when it runs, while any student is still sitting the exam (an attempt in progress whose deadline plus the 60-second grace has not passed; an abandoned one does not count). The questions, key and every student's attempt, grade and extra-time entry are deleted in batches, then the exam document last, in one batch with an `exam_edit` entry (names and counts, never a score); a failure part-way leaves the exam in the list and the button finishes it. The `results` entries stay. The cascade runs in the administrator's browser and is not atomic.
 

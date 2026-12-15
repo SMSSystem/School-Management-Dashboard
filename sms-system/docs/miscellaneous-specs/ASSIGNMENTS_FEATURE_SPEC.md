@@ -146,6 +146,8 @@ export type AssignmentDocument = {
 };
 ```
 
+The column picker never offers an online exam's column (one with `examId` or `examsAverage`), except the one the assignment already uses, and the exam form never offers a column an assignment is graded into ([EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) EG14, PR EG-A2).
+
 ### 4.2 Submissions — new nested collection
 
 ```
