@@ -103,8 +103,11 @@ export function useGroupSetEditor(
         moveStudent(body, student.uid, groupId),
         `${student.name} moved to ${groupName(groupId)}.`,
       ),
+    // Back to the newest stored copy: one fetched while there were changes wasn't adopted, and saving on top of the
+    // older baseline would only meet a conflict.
     discard: () => {
-      if (baseline) setBody(bodyOf(baseline));
+      const latest = set ?? baseline;
+      if (latest) start(latest);
       setAnnounce("Changes discarded.");
       setError("");
     },

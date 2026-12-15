@@ -93,6 +93,8 @@ describe("keeping unsaved moves and deleting cleanly", () => {
       flat("queryClient.setQueryData(setKey, result.saved);"),
     );
     expect(hook).toContain(flat("refetchOnReconnect: false,"));
+    // Discard goes back to the newest stored copy, not an older baseline.
+    expect(editor).toContain(flat("const latest = set ?? baseline;"));
   });
 
   it("reads the saved set back, and asks for a reload when that read fails", () => {
