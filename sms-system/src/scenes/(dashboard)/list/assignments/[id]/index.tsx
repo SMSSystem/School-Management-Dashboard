@@ -65,7 +65,7 @@ const AssignmentDetailPage = () => {
     rosterLoading,
     submissionsByStudent,
     mySubmission,
-    childId,
+    children,
     childSubmission,
   } = useAssignmentParticipants(id, assignment);
   useDueFileRemoval(id, assignment, submissionsByStudent);
@@ -327,8 +327,7 @@ const AssignmentDetailPage = () => {
       ) : role === "parent" ? (
         <div id="tour-assignment-work">
           <ParentSubmissionSection
-            childId={childId}
-            childSubmission={childSubmission}
+            linkedChildren={children}
             assignmentTitle={assignment.title}
           />
         </div>

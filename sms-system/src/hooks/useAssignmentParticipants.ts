@@ -5,11 +5,21 @@ import { useAuth } from "@/lib/AuthContext";
 import { onLoadError } from "@/lib/reportError";
 import { useLinkedStudentIds } from "@/lib/useLinkedStudentIds";
 import { institutionSubcollection, institutionSubdoc } from "@/lib/paths";
-import { buildRoster, canViewRoster, type Assignment, type RosterStudent, type Submission } from "@/lib/assignmentDetailLogic";
+import {
+  buildRoster,
+  canViewRoster,
+  childrenInAssignment,
+  type Assignment,
+  type RosterStudent,
+  type Submission,
+} from "@/lib/assignmentDetailLogic";
+
+/** A parent's child on this assignment, and their submission (null until loaded, or when there is none). */
+export type ParentChild = { id: string; name: string; submission: Submission | null };
 
 // What the assignment detail page (scenes/(dashboard)/list/assignments/[id]) reads about the people on it, by
 // who is looking: the class roster and every student's submission for a teacher or spectator, a student's own
-// submission, and for a parent the linked child in the assignment's class and that child's submission. Moved
+// submission, and for a parent each linked child on the assignment and that child's submission. Moved
 // from the page as it was.
 export function useAssignmentParticipants(id: string | undefined, assignment: Assignment | null) {
   const { role, institutionId, user } = useAuth();
@@ -21,8 +31,8 @@ export function useAssignmentParticipants(id: string | undefined, assignment: As
   const [mySubmission, setMySubmission] = useState<Submission | null>(null);
 
   const { linkedStudentIds } = useLinkedStudentIds();
-  const [childId, setChildId] = useState<string | null>(null);
-  const [childSubmission, setChildSubmission] = useState<Submission | null>(null);
+  const [kids, setKids] = useState<RosterStudent[]>([]);
+  const [kidSubmissions, setKidSubmissions] = useState<Record<string, Submission | null>>({});
 
   // Class roster — teacher/admin roles only, so a student/parent viewer
   // never triggers a query their own read scope wouldn't need anyway.
@@ -82,43 +92,55 @@ export function useAssignmentParticipants(id: string | undefined, assignment: As
     );
   }, [institutionId, id, role, user]);
 
-  // Parent: resolve which linked child is actually in this assignment's
-  // class (assignments are classId-keyed, not studentId-keyed — same
-  // resolution list/assignments/index.tsx's own parent query already does).
+  // Parent: the linked children on this assignment, by the parents' Assignments list's own rule (in the class, at
+  // home or as an extra class, and taking the subject there), so a child whose assignment is listed is found here
+  // too. Before 2026-12-15 only the home class counted, hiding an extra-class child's work.
   useEffect(() => {
     if (role !== "parent" || !assignment?.classId || linkedStudentIds.length === 0) {
-      setChildId(null);
+      setKids([]);
       return;
     }
     let cancelled = false;
-    (async () => {
-      for (const sid of linkedStudentIds) {
-        const snap = await getDoc(doc(db, "users", sid));
-        if (snap.data()?.classId === assignment.classId) {
-          if (!cancelled) setChildId(sid);
-          return;
-        }
-      }
-      if (!cancelled) setChildId(null);
-    })().catch((err) => {
-      if (!cancelled) onLoadError("your child's class", () => setChildId(null))(err);
-    });
+    Promise.all(linkedStudentIds.map((sid) => getDoc(doc(db, "users", sid))))
+      .then((snaps) => {
+        if (cancelled) return;
+        const docs = snaps.filter((snap) => snap.exists()).map((snap) => ({ id: snap.id, data: snap.data() ?? {} }));
+        setKids(childrenInAssignment(docs, assignment.classId, assignment.subjectId));
+      })
+      .catch((err) => {
+        if (!cancelled) onLoadError("your child's class", () => setKids([]))(err);
+      });
     return () => {
       cancelled = true;
     };
-  }, [role, assignment?.classId, linkedStudentIds]);
+  }, [role, assignment?.classId, assignment?.subjectId, linkedStudentIds]);
 
+  // Each such child's submission: a single-document listener per child (usually one).
+  const kidIdsKey = kids.map((k) => k.uid).join(",");
   useEffect(() => {
-    if (!institutionId || institutionId === "*" || !id || role !== "parent" || !childId) {
-      setChildSubmission(null);
-      return;
-    }
-    return onSnapshot(
-      institutionSubdoc(institutionId, "assignments", id, "submissions", childId),
-      (snap) => setChildSubmission(snap.exists() ? ({ id: snap.id, ...snap.data() } as Submission) : null),
-      () => setChildSubmission(null),
+    setKidSubmissions({});
+    if (!institutionId || institutionId === "*" || !id || role !== "parent" || !kidIdsKey) return;
+    const unsubs = kidIdsKey.split(",").map((kid) =>
+      onSnapshot(
+        institutionSubdoc(institutionId, "assignments", id, "submissions", kid),
+        (snap) =>
+          setKidSubmissions((prev) => ({
+            ...prev,
+            [kid]: snap.exists() ? ({ id: snap.id, ...snap.data() } as Submission) : null,
+          })),
+        () => setKidSubmissions((prev) => ({ ...prev, [kid]: null })),
+      ),
     );
-  }, [institutionId, id, role, childId]);
+    return () => unsubs.forEach((u) => u());
+  }, [institutionId, id, role, kidIdsKey]);
 
-  return { roster, rosterLoading, submissionsByStudent, mySubmission, childId, childSubmission };
+  const children: ParentChild[] = kids.map((k) => ({
+    id: k.uid,
+    name: k.name,
+    submission: kidSubmissions[k.uid] ?? null,
+  }));
+  // The rubric's scores belong to one child, so they show only when exactly one child is on the assignment.
+  const childSubmission = children.length === 1 ? children[0].submission : null;
+
+  return { roster, rosterLoading, submissionsByStudent, mySubmission, children, childSubmission };
 }
