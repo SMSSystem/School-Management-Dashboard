@@ -1992,7 +1992,7 @@ service cloud.firestore {
           'title','valueType','valueTypeLabel','categoryType','answerMode','online','status','opensAt','closesAt',
           'questionCount','totalPoints','scoringMode','autoGrade','releaseMode','releaseAt','shuffle',
           'checkpointMinutes','keyRevision','finalizedAt','questionStats','imagePacks','imageBytes',
-          'integrity','forwardOnly','papersKept','review','gradebookMode','gradebookColumnId'
+          'integrity','forwardOnly','papersKept','review','gradebookMode','gradebookColumnId','gradebookWeight'
         ])
         && d.keys().hasAll([
           'title','valueType','categoryType','answerMode','status','opensAt','closesAt','duration',
@@ -2027,13 +2027,15 @@ service cloud.firestore {
     }
 
     // Where an exam's scores go in the Gradebook (EXAMS_IN_GRADEBOOK_SPEC.md EG1, 4.1): absent or 'none', or a mode
-    // that names its column.
+    // that names its column; an own column's weight is kept on the exam until Publish makes the column (EG-A2).
     function isValidExamGradebookChoice(d) {
       return (!('gradebookMode' in d) || d.gradebookMode in ['none','column','own_column','exams_average'])
         && (d.get('gradebookMode', 'none') == 'none'
             || (d.get('gradebookColumnId', null) is string
                 && d.gradebookColumnId.size() >= 1 && d.gradebookColumnId.size() <= 200))
-        && (!('gradebookColumnId' in d) || d.gradebookColumnId is string);
+        && (!('gradebookColumnId' in d) || d.gradebookColumnId is string)
+        && (!('gradebookWeight' in d)
+            || (d.gradebookWeight is int && d.gradebookWeight >= 0 && d.gradebookWeight <= 100));
     }
 
     // A new online exam starts as a draft, at key revision 1, with review on (EXAM_PAPER_REVIEW_SPEC.md R12), written by
@@ -2068,7 +2070,7 @@ service cloud.firestore {
             && (o.get('online', false) != true
                 ? (d.status == 'draft' && d.get('review', false) == true)
                 : (o.status == 'finalized'
-                    ? (changed.hasOnly(['releaseAt','review','gradebookMode','gradebookColumnId'])
+                    ? (changed.hasOnly(['releaseAt','review','gradebookMode','gradebookColumnId','gradebookWeight'])
                         && (!changed.hasAny(['review']) || o.get('papersKept', false) == true))
                     : examStatusMayChange(o.status, d.status)))
             && (o.get('review', false) != true || d.get('review', false) == true)

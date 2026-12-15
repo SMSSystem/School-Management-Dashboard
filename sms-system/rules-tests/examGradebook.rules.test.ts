@@ -6,6 +6,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import {
   EXAM,
@@ -22,6 +23,7 @@ import {
   stopEnv,
 } from "./helpers";
 import { resultFieldsFor } from "../src/lib/examGradingLogic";
+import { ownColumnAtPublish } from "../src/lib/examGradebookChoice";
 
 // Exams in the Gradebook, PR EG-A1 (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md section 7): the exam's
 // Gradebook fields, changing them after Finalize, and a co-teacher of the subject updating an exam's results entry
@@ -128,6 +130,69 @@ describe("the exam Gradebook fields", () => {
       updateDoc(ref, { gradebookMode: "column", gradebookColumnId: "col1" }),
     );
     await assertFails(updateDoc(ref, { title: "Renamed" }));
+  });
+});
+
+describe("an own column's weight, and making it at publish (EG-A2)", () => {
+  let n = 0;
+  const create = (fields: Record<string, unknown>) =>
+    setDoc(
+      doc(as("teacherA"), examPath(`weight-${++n}`)),
+      onlineExam({
+        teacherId: "teacherA",
+        review: true,
+        createdBy: "teacherA",
+        ...fields,
+      }),
+    );
+  const own = {
+    gradebookMode: "own_column",
+    gradebookColumnId: `exam_${EXAM}`,
+  };
+
+  it("allows a whole-number weight from 0 to 100, and refuses anything else", async () => {
+    await assertSucceeds(create({ ...own, gradebookWeight: 0 }));
+    await assertSucceeds(create({ ...own, gradebookWeight: 100 }));
+    await assertFails(create({ ...own, gradebookWeight: 101 }));
+    await assertFails(create({ ...own, gradebookWeight: -1 }));
+    await assertFails(create({ ...own, gradebookWeight: 12.5 }));
+    await assertFails(create({ ...own, gradebookWeight: "20" }));
+  });
+
+  it("lets the teacher publish the exam and make its column in one batch", async () => {
+    await seedExam({
+      status: "draft",
+      review: true,
+      ...own,
+      gradebookWeight: 20,
+    });
+    const plan = ownColumnAtPublish(
+      {
+        id: EXAM,
+        institutionId: INST,
+        subjectId: "subj1",
+        title: "Unit 3 Quiz",
+        totalPoints: 2,
+        gradebookMode: "own_column",
+        gradebookWeight: 20,
+      },
+      [],
+      "teacherA",
+    );
+    const db = as("teacherA");
+    const batch = writeBatch(db);
+    batch.update(doc(db, examPath()), { status: "published" });
+    batch.set(
+      doc(
+        db,
+        `institutions/${INST}/gradebooks/classA_subj1_term1/columns/${plan!.columnId}`,
+      ),
+      {
+        ...plan!.create,
+        createdAt: serverTimestamp(),
+      },
+    );
+    await assertSucceeds(batch.commit());
   });
 });
 

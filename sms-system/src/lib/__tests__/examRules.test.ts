@@ -175,7 +175,7 @@ describe('the exam document rule', () => {
     const update = block('function isValidExamUpdate()', '    match /institutions/{institutionId}/exams/{examId} {');
     expect(update).toContain("changed.hasAny(['institutionId','createdBy','createdByRole','createdAt'])");
     expect(update).toContain("isAdminOrAbove() || !changed.hasAny(['teacherId','departmentId'])");
-    expect(update).toContain("changed.hasOnly(['releaseAt','review','gradebookMode','gradebookColumnId'])");
+    expect(update).toContain("changed.hasOnly(['releaseAt','review','gradebookMode','gradebookColumnId','gradebookWeight'])");
     expect(update).toContain("(!changed.hasAny(['review']) || o.get('papersKept', false) == true)");
     expect(update).toContain("(o.get('review', false) != true || d.get('review', false) == true)");
     expect(update).toContain("(d.status == 'draft' && d.get('review', false) == true)");
