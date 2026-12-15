@@ -474,7 +474,7 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 ## 17. Open items
 
 1. ~~Defaults chosen while writing the spec~~: confirmed as GW24, 2026-12-10.
-2. **Separate bug, not in scope.** On the assignment page, a parent's child is found by home class only (`useAssignmentParticipants.ts:97`), so a child in the assignment's class as an extra class doesn't see their submission. A small patch, in its own pull request after W1 and before W2 (owner, 2026-12-15).
+2. **Separate bug, fixed in v2.106.1.** On the assignment page, a parent's child was found by home class only (`useAssignmentParticipants.ts`), so a child in the assignment's class as an extra class didn't see their submission. Its own pull request after W1 and before W2 (owner, 2026-12-15) now finds children by the parents' Assignments list's rule (`childrenInAssignment`: in the class at home or as an extra, taking the subject there) and shows each child when several are on the assignment.
 3. **Exams in the Gradebook** (GW19) needs its own spec, written and shipped before W3.
 
 ## 18. Tests
@@ -511,7 +511,6 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - `docs/miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md`: rubric scores copied to members.
 - `docs/miscellaneous-specs/WALKTHROUGH_TOUR_SPEC.md` and `docs/guides/USER_GUIDE.md`.
 - `docs/compliance/`: names shared within groups.
-- `docs/ISSUES_AND_GAPS.md`: the parent-view bug (section 17), if not fixed first.
 - `README.md`: the feature line, once the code ships.
 - Code comments: why views exist (rules can't hide fields), why grading is batched (the rule-call limit), why results must be one per member (report cards count duplicates).
 

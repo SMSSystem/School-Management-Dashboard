@@ -8,7 +8,7 @@ import type {
 import { ASSIGNMENT_VALUE_TYPE_LABELS } from "@/types/assessment";
 import type { Role } from "@/types/people";
 import { hasStaffView } from "@/lib/roleCapabilities";
-import { readClassSubjects, takesSubject } from "@/lib/studentClasses";
+import { isInClass, readClassSubjects, takesSubject } from "@/lib/studentClasses";
 import {
   partialScoreError,
   picksFromSaved,
@@ -119,6 +119,31 @@ export function buildRoster(
       name: (d.data.name as string | undefined) ?? d.id,
       institutionStudentId: d.data.institutionStudentId as string | undefined,
     }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * A parent's linked children who are on this assignment: in its class, at home or as an extra class, and taking its
+ * subject there, by name. The same rule as the parents' Assignments list, so a child whose assignment is listed is
+ * found on its page too. An assignment saved without a subject keeps every child in the class, as the list does.
+ */
+export function childrenInAssignment(
+  childDocs: { id: string; data: Record<string, unknown> }[],
+  classId: string,
+  subjectId: string | undefined,
+): RosterStudent[] {
+  if (subjectId) return buildRoster(childDocs, classId, subjectId);
+  return childDocs
+    .filter((d) =>
+      isInClass(
+        {
+          classId: d.data.classId as string | null | undefined,
+          classIds: d.data.classIds as string[] | undefined,
+        },
+        classId,
+      ),
+    )
+    .map((d) => ({ uid: d.id, name: (d.data.name as string | undefined) ?? d.id }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
