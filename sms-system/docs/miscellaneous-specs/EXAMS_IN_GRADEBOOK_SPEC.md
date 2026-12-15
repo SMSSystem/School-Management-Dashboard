@@ -203,7 +203,7 @@ Rules first, then merge, for EG-A1, EG-B and any later PR that changes them.
 
 ## 13. Docs to update when the code ships
 
-- [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) 5.1, 5.5 and 5.7: the new fields and the `excused` records.
+- [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) 5.1 and 5.7: the exam's Gradebook fields and its results entry in a column (done in EG-A1); 5.5: the `excused` records (EG-B).
 - The Gradebook reference (`internal/gradebook-rebuild/GRADEBOOK_REBUILD_REFERENCE.md`): exam columns, the Exams column, read-only cells, no Delete.
 - `docs/firebase/firebase-rules.md`: the exam fields, the `excused` records and the results clause.
 - `docs/guides/USER_GUIDE.md` and [WALKTHROUGH_TOUR_SPEC.md](WALKTHROUGH_TOUR_SPEC.md).
