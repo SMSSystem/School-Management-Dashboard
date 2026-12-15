@@ -174,6 +174,7 @@ Existing fields are unchanged. New optional fields (present when `online == true
 | `questionStats`     | map `questionId → { answered, correct }`                    | Written once at Finalize so difficulty survives the deletion of attempts.                        |
 | `papersKept`        | boolean                                                     | Written `true` by Finalize once every paper is kept (EXAM_PAPER_REVIEW_SPEC.md §4.2).            |
 | `review`            | boolean                                                     | Students may review their paper (EXAM_PAPER_REVIEW_SPEC.md R11–R16). `true` on every new online exam; staff turn it on for an older one; never turned off. |
+| `gradebookMode`, `gradebookColumnId` | `'none' \| 'column' \| 'own_column' \| 'exams_average'`, string | Where the exam's scores go in the Gradebook, and the column (required unless the mode is `'none'`); a finalized exam may still change them. See [EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) 4.1 (added in PR EG-A1). |
 
 Everything on this document is readable by any signed-in user of the institution (as today), so it holds no secrets: no questions, no key.
 
@@ -241,7 +242,7 @@ This is the only place a student or parent reads a score. It is deliberately sep
 
 ### 5.7 `results` (existing collection, one optional field)
 
-Released grades are written as `{ studentId, studentName, teacherId (the staff member writing), teacherName, classId, className, termId, institutionId, departmentId, subjectId, assessmentName: title, assessmentType: 'exam', score, maxScore, date: exam date, createdAt, examId }` with the deterministic id `exam_{examId}_{studentUid}` so syncing twice never duplicates. `ResultDocument` gets an optional `examId`. No other consumer of `results` changes.
+Released grades are written as `{ studentId, studentName, teacherId (the staff member writing), teacherName, classId, className, termId, institutionId, departmentId, subjectId, assessmentName: title, assessmentType: 'exam', score, maxScore, date: exam date, createdAt, examId }` with the deterministic id `exam_{examId}_{studentUid}` so syncing twice never duplicates. `ResultDocument` gets an optional `examId`. No other consumer of `results` changes. When the exam has a Gradebook column ([EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) 4.4, PR EG-A1), the entry also carries `gradebookColumnId`, `columnWeight`, `weight` and `source: 'gradebook'`, with the column's `maxScore` and the score rescaled to it (one decimal place), on its first write and on every update. Any teacher of the subject may update it, and only an administrator may delete it.
 
 ### 5.8 Size and shape limits
 

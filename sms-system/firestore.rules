@@ -1992,7 +1992,7 @@ service cloud.firestore {
           'title','valueType','valueTypeLabel','categoryType','answerMode','online','status','opensAt','closesAt',
           'questionCount','totalPoints','scoringMode','autoGrade','releaseMode','releaseAt','shuffle',
           'checkpointMinutes','keyRevision','finalizedAt','questionStats','imagePacks','imageBytes',
-          'integrity','forwardOnly','papersKept','review'
+          'integrity','forwardOnly','papersKept','review','gradebookMode','gradebookColumnId'
         ])
         && d.keys().hasAll([
           'title','valueType','categoryType','answerMode','status','opensAt','closesAt','duration',
@@ -2022,7 +2022,18 @@ service cloud.firestore {
         && d.checkpointMinutes is int && d.checkpointMinutes >= 5 && d.checkpointMinutes <= 15
         && d.keyRevision is int && d.keyRevision >= 1
         && (!('papersKept' in d) || d.papersKept is bool)
-        && (!('review' in d) || d.review is bool);
+        && (!('review' in d) || d.review is bool)
+        && isValidExamGradebookChoice(d);
+    }
+
+    // Where an exam's scores go in the Gradebook (EXAMS_IN_GRADEBOOK_SPEC.md EG1, 4.1): absent or 'none', or a mode
+    // that names its column.
+    function isValidExamGradebookChoice(d) {
+      return (!('gradebookMode' in d) || d.gradebookMode in ['none','column','own_column','exams_average'])
+        && (d.get('gradebookMode', 'none') == 'none'
+            || (d.get('gradebookColumnId', null) is string
+                && d.gradebookColumnId.size() >= 1 && d.gradebookColumnId.size() <= 200))
+        && (!('gradebookColumnId' in d) || d.gradebookColumnId is string);
     }
 
     // A new online exam starts as a draft, at key revision 1, with review on (EXAM_PAPER_REVIEW_SPEC.md R12), written by
@@ -2057,7 +2068,7 @@ service cloud.firestore {
             && (o.get('online', false) != true
                 ? (d.status == 'draft' && d.get('review', false) == true)
                 : (o.status == 'finalized'
-                    ? (changed.hasOnly(['releaseAt','review'])
+                    ? (changed.hasOnly(['releaseAt','review','gradebookMode','gradebookColumnId'])
                         && (!changed.hasAny(['review']) || o.get('papersKept', false) == true))
                     : examStatusMayChange(o.status, d.status)))
             && (o.get('review', false) != true || d.get('review', false) == true)
@@ -3199,6 +3210,16 @@ service cloud.firestore {
                     || 'readFrom' in resource.data)));
     }
 
+    // A score an online exam wrote, updated by any teacher of its subject (EXAMS_IN_GRADEBOOK_SPEC.md EG17): a re-grade,
+    // an override, a sync into its Gradebook column or an Exams average recompute may be run by a teacher who did not
+    // write the entry first. Only the score and Gradebook fields may change, and the entry keeps its owner.
+    function isExamResultSync(resultId) {
+      return ('examId' in resource.data || resultId.matches('examsavg_.*'))
+        && request.resource.data.get('teacherId', null) == resource.data.get('teacherId', null)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['score','maxScore','studentName','gradebookColumnId','columnWeight','weight','source']);
+    }
+
     match /institutions/{institutionId}/results/{resultId} {
       allow read: if (canReadStaffData() && inMyInstitution(institutionId))
         || resource.data.studentId == request.auth.uid
@@ -3222,14 +3243,16 @@ service cloud.firestore {
         && (isAdminOrAbove()
           || isSeniorTeacherFor(resource.data.departmentId)
           || (myRole() == 'regular_teacher'
-              && resource.data.teacherId == request.auth.uid
+              && (resource.data.teacherId == request.auth.uid || isExamResultSync(resultId))
               && request.auth.uid in get(
                    /databases/$(database)/documents/institutions/$(institutionId)/subjects/$(request.resource.data.subjectId)
                  ).data.teacherIds));
 
-      // A teacher may also delete an assignment's result in the batch that returns the work (S36, PR B2).
+      // A teacher may also delete an assignment's result in the batch that returns the work (S36, PR B2). An online
+      // exam's entry is never deleted by a teacher, even in a Gradebook column (EXAMS_IN_GRADEBOOK_SPEC.md EG15).
       allow delete: if (isAdminOrAbove() && inMyInstitution(institutionId))
-        || (isTeacher() && inMyInstitution(institutionId) && resource.data.source == 'gradebook')
+        || (isTeacher() && inMyInstitution(institutionId) && resource.data.source == 'gradebook'
+            && !('examId' in resource.data))
         || (isTeacher() && inMyInstitution(institutionId) && resultReturnedInThisBatch(institutionId));
     }
 

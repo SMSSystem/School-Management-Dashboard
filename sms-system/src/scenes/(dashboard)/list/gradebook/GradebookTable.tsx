@@ -3,6 +3,8 @@ import type { MutableRefObject } from "react";
 import { Pencil } from "lucide-react";
 import type { ColumnDoc, DirtyScores, StudentDoc, SubjectDoc } from "@/lib/gradebookLogic";
 import { CommentPickerRow } from "./CommentPickerRow";
+import { Link } from "react-router-dom";
+import { examResultsPath } from "@/lib/gradebookExamColumns";
 
 // The grid: a row per student with a score cell per column, the average, the conduct grade and the comments.
 export function GradebookTable({
@@ -32,6 +34,7 @@ export function GradebookTable({
   confirmCommentPicker,
   setOpenCommentPickerId,
   selectedSubjectDoc,
+  examColumns,
 }: {
   allSelected: boolean;
   loading: boolean;
@@ -59,6 +62,8 @@ export function GradebookTable({
   confirmCommentPicker: (studentId: string) => void;
   setOpenCommentPickerId: (studentId: string | null) => void;
   selectedSubjectDoc: SubjectDoc | undefined;
+  /** Exam columns, column id → exam id: read-only cells (EXAMS_IN_GRADEBOOK_SPEC.md EG4). */
+  examColumns: Record<string, string>;
 }) {
   return (
     <>
@@ -103,6 +108,7 @@ export function GradebookTable({
                         {col.assessmentType === "coursework" ? "CW" : "Exam"} ·{" "}
                         {col.columnWeight}%
                       </span>
+                      {col.id in examColumns && <ExamColumnBadge examId={examColumns[col.id]} />}
                     </div>
                   </th>
                 ))}
@@ -158,6 +164,7 @@ export function GradebookTable({
                         col.id,
                         col.maxScore,
                       );
+                      const examCell = col.id in examColumns;
                       return (
                         <td key={col.id} className="px-2 py-1 text-center">
                           {canEdit ? (
@@ -173,7 +180,11 @@ export function GradebookTable({
                                 min={0}
                                 max={col.maxScore}
                                 value={scoreVal}
+                                readOnly={examCell}
+                                aria-readonly={examCell || undefined}
+                                title={examCell ? EXAM_CELL_HINT : undefined}
                                 onChange={(e) => {
+                                  if (examCell) return;
                                   const val =
                                     e.target.value === ""
                                       ? ""
@@ -189,7 +200,11 @@ export function GradebookTable({
                                 onKeyDown={(e) =>
                                   handleScoreKeyDown(e, studentIdx, colIdx)
                                 }
-                                className={`w-16 text-right p-1 rounded border text-sm dark:bg-gray-900 dark:text-gray-100 ${
+                                className={`w-16 text-right p-1 rounded border text-sm dark:text-gray-100 ${
+                                  examCell
+                                    ? "bg-gray-100 dark:bg-gray-800 cursor-default"
+                                    : "dark:bg-gray-900"
+                                } ${
                                   hasError
                                     ? "border-red-400 ring-1 ring-red-400"
                                     : "border-gray-300 dark:border-gray-600"
@@ -285,5 +300,20 @@ export function GradebookTable({
         </div>
       )}
     </>
+  );
+}
+
+const EXAM_CELL_HINT = "Change this score on the exam";
+
+/** Under an exam column's heading: what fills it, linked to the exam's results when there is one exam. */
+function ExamColumnBadge({ examId }: { examId: string }) {
+  const path = examResultsPath(examId);
+  const label = path ? "Online exam" : "Exams average";
+  return path ? (
+    <Link to={path} className="text-[10px] font-normal text-sky-700 underline dark:text-sky-300">
+      {label}
+    </Link>
+  ) : (
+    <span className="text-[10px] font-normal text-sky-700 dark:text-sky-300">{label}</span>
   );
 }

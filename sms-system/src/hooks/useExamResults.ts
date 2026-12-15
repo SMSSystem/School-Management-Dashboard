@@ -80,7 +80,7 @@ export function useExamResults(examId: string | undefined) {
 
   const person = useMemo(() => ({ uid: user?.uid, role, departmentId }), [user?.uid, role, departmentId]);
   const actor = user ? { uid: user.uid, name: actorName(displayName, user.email, staffFallback(role)) } : null;
-  const ctx: GradingContext | null = data && actor && institutionId ? { institutionId, exam: data.exam, actor } : null;
+  const ctx: GradingContext | null = data && actor && institutionId ? { institutionId, exam: data.exam, actor, gradebookColumn: data.gradebookColumn ?? null } : null;
   const canManage = !!data && canManageExam(data.exam, person);
 
   const fetchData = useCallback(async (): Promise<ResultsData | null> => {
@@ -246,6 +246,9 @@ export function useExamResults(examId: string | undefined) {
     busy,
     notice,
     autoNote,
+    gradebookNote: data?.gradebookColumnMissing
+      ? "This exam's Gradebook column was not found, so its scores are saved as plain exam results."
+      : null,
     canManage,
     phase,
     rows,

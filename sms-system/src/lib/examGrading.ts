@@ -19,6 +19,7 @@ import { finalizeBlockers } from './examRelease';
 import { questionStatsFrom } from './examStats';
 import { examPhase } from './examTiming';
 import { addPaper, paperRef, syncPapers } from './examPapers';
+import type { ExamGradebookColumn } from './examGradebookFields';
 import { planPapers } from './examPaperLogic';
 import {
   examExtraTimeDetail,
@@ -37,6 +38,8 @@ export type GradingContext = {
   institutionId: string;
   exam: ResultsExam;
   actor: { uid: string; name: string };
+  /** The Gradebook column the exam's scores go to (EXAMS_IN_GRADEBOOK_SPEC.md 5), read when the screen opens; null or absent writes plain results. */
+  gradebookColumn?: ExamGradebookColumn | null;
 };
 
 // A run of students per batch: each student is a grade, a paper and possibly a results entry (three writes), plus one
@@ -110,6 +113,7 @@ function addResult(batch: Writer, c: GradingContext, student: { studentId: strin
     grader: c.actor,
     update,
     serverTime: serverTimestamp(),
+    column: c.gradebookColumn,
   });
   const ref = institutionDoc(c.institutionId, 'results', id);
   if (update) batch.update(ref, fields);
