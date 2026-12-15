@@ -12,6 +12,7 @@ import { buildAuditEntry } from "@/lib/auditEntry";
 import {
   GroupSetConflictError,
   parentLinks,
+  readSet,
   viewBatches,
   writeViewBatches,
   type Actor,
@@ -144,7 +145,8 @@ async function dropFormerMembers(
 }
 
 /**
- * Rewrites a set's views from the set: first the set itself loses any member who left the roster, then both view
+ * Rewrites a set's views from the set: first it reads the set and stops if anyone saved it since the editor loaded it
+ * (the views would be rebuilt from old membership), then the set loses any member who left the roster, then both view
  * collections are read and only what differs is written or deleted, in batches of 8. Returns the batches that failed.
  */
 export async function rebuildGroupSet(p: {
@@ -154,6 +156,12 @@ export async function rebuildGroupSet(p: {
   actor: Actor;
 }): Promise<ViewOp[][]> {
   const { institutionId, set, roster, actor } = p;
+  const fresh = await readSet(institutionId, set.id);
+  const same =
+    fresh?.updatedAt instanceof Timestamp &&
+    fresh.updatedAt.isEqual(set.updatedAt);
+  if (!fresh || !same)
+    throw new GroupSetConflictError(String(fresh?.updatedByName ?? ""));
   const clean = cleanBody(set, roster);
   const gone = formerMembers(set, roster).length;
   if (gone > 0) await dropFormerMembers(institutionId, set, clean, gone, actor);

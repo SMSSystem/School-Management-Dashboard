@@ -45,6 +45,7 @@ export default function StudentMoveRow({
           </label>
           <select
             id={id}
+            data-move-uid={student.uid}
             value={groupId ?? NOT_IN_GROUP}
             onChange={(e) =>
               onMove(e.target.value === NOT_IN_GROUP ? null : e.target.value)

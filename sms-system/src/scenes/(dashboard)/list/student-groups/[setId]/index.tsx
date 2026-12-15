@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, Plus, Shuffle } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
@@ -39,6 +39,19 @@ export default function GroupSetEditorPage() {
   const [renaming, setRenaming] = useState<GroupEntry | null>(null);
   const [making, setMaking] = useState(false);
   const { flip, root } = useFlip();
+  // A move draws the row again in its new group, so its select is a new element: give it back the focus, so keyboard
+  // and screen-reader users stay on the student they moved (GROUP_WORK_SPEC.md 11.3). Only after a move, never on load.
+  const movedUid = useRef<string | null>(null);
+  useEffect(() => {
+    const uid = movedUid.current;
+    if (!uid) return;
+    movedUid.current = null;
+    document
+      .querySelector<HTMLSelectElement>(
+        `select[data-move-uid="${CSS.escape(uid)}"]`,
+      )
+      ?.focus();
+  });
   useNavigationGuard(
     // After a save whose read-back failed the moves are stored, so leaving loses nothing.
     editor.dirty && !editor.saving && !editor.mustReload,
@@ -113,7 +126,10 @@ export default function GroupSetEditorPage() {
       groups={groups}
       moved={movedFrom(student.uid)}
       readOnly={readOnly}
-      onMove={(gid) => editor.actions.moveStudent(student, gid)}
+      onMove={(gid) => {
+        movedUid.current = student.uid;
+        editor.actions.moveStudent(student, gid);
+      }}
       rowRef={flip(student.uid)}
     />
   );

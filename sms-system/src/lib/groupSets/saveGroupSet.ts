@@ -260,7 +260,7 @@ export async function writePlannedViews(
 }
 
 /** The set as stored now, or null when it is gone. */
-async function readSet(
+export async function readSet(
   institutionId: string,
   setId: string,
 ): Promise<GroupSetRecord | null> {

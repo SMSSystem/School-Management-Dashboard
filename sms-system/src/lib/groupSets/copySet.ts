@@ -1,5 +1,6 @@
 import {
   createGroupSet,
+  readSet,
   writePlannedViews,
   type Actor,
   type GroupSetScope,
@@ -62,7 +63,13 @@ export function copyPlan(
   };
 }
 
-/** Makes the copy and its views. Returns the new set's id and any view batches that failed (Rebuild repairs them). */
+/** The copy stops with this when its source set was deleted after the list loaded. */
+export const SOURCE_GONE = "This set was deleted. Reload the list.";
+
+/**
+ * Makes the copy and its views. The source is read fresh first, so a save made since the list loaded is what gets
+ * copied. Returns the new set's id and any view batches that failed (Rebuild repairs them).
+ */
 export async function copyGroupSet(p: {
   institutionId: string;
   source: GroupSetRecord;
@@ -71,15 +78,17 @@ export async function copyGroupSet(p: {
   name: string;
   actor: Actor;
 }): Promise<{ id: string; failed: ViewOp[][] }> {
-  const plan = copyPlan(p.source, p.roster);
+  const source = await readSet(p.institutionId, p.source.id);
+  if (!source) throw new Error(SOURCE_GONE);
+  const plan = copyPlan(source, p.roster);
   const id = await createGroupSet({
     institutionId: p.institutionId,
     scope: p.scope,
     name: p.name,
     actor: p.actor,
     copy: {
-      fromId: p.source.id,
-      fromName: p.source.name,
+      fromId: source.id,
+      fromName: source.name,
       groups: plan.body.groups,
       memberGroup: plan.body.memberGroup,
       dropped: plan.dropped.length,

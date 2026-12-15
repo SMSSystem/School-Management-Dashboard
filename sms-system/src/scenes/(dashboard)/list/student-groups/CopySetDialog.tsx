@@ -7,7 +7,12 @@ import {
   DIALOG_SECONDARY_CLS,
 } from "@/components/dialogStyles";
 import { useAuth } from "@/lib/AuthContext";
-import { copyGroupSet, copyPlan, laterTerms } from "@/lib/groupSets/copySet";
+import {
+  copyGroupSet,
+  copyPlan,
+  laterTerms,
+  SOURCE_GONE,
+} from "@/lib/groupSets/copySet";
 import {
   GROUP_SET_LIMITS,
   type GroupSetRecord,
@@ -92,8 +97,12 @@ export default function CopySetDialog({
       });
       await onCopied(newId);
       onClose();
-    } catch {
-      setError("The set wasn't copied. Check your connection and try again.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message === SOURCE_GONE
+          ? SOURCE_GONE
+          : "The set wasn't copied. Check your connection and try again.",
+      );
       setBusy(false);
     }
   };
