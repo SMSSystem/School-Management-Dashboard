@@ -39,7 +39,7 @@ export default function GroupFieldset({
 }) {
   const manage = !readOnly && !!onRename;
   return (
-    <fieldset className="flex min-w-0 flex-col gap-1 rounded-lg p-3 ring-1 ring-gray-200 dark:ring-gray-700">
+    <fieldset className="group-fade-in flex min-w-0 flex-col gap-1 rounded-lg p-3 ring-1 ring-gray-200 dark:ring-gray-700">
       <legend className="px-1 text-sm font-semibold text-gray-900 dark:text-gray-50">
         {name}{" "}
         <span className="font-normal text-gray-600 dark:text-gray-400">

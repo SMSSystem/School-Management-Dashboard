@@ -13,6 +13,7 @@ export default function StudentMoveRow({
   moved,
   readOnly,
   onMove,
+  rowRef,
 }: {
   student: RosterStudent;
   groupId: string | null;
@@ -20,10 +21,15 @@ export default function StudentMoveRow({
   moved: boolean;
   readOnly: boolean;
   onMove: (groupId: string | null) => void;
+  /** For the move animation (hooks/useFlip.ts). */
+  rowRef?: (el: HTMLLIElement | null) => void;
 }) {
   const id = useId();
   return (
-    <li className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-1.5">
+    <li
+      ref={rowRef}
+      className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-1.5"
+    >
       <span className="min-w-0 break-words text-sm text-gray-900 dark:text-gray-100">
         {student.name}
         {moved && (
@@ -39,6 +45,7 @@ export default function StudentMoveRow({
           </label>
           <select
             id={id}
+            data-move-uid={student.uid}
             value={groupId ?? NOT_IN_GROUP}
             onChange={(e) =>
               onMove(e.target.value === NOT_IN_GROUP ? null : e.target.value)

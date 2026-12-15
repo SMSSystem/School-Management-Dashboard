@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-15): W1a built** (group sets, their views and rules, the Student Groups list and editor). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
+> **Status (2026-12-15): W1a merged (v2.105.0); W1b built** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -126,7 +126,7 @@ Paths start at `institutions/{institutionId}/`.
 | `name`                                             | string                         | For example "Science pairs". At most 80 characters.                                                                                                                                                                                                            |
 | `groups`                                           | array                          | `[{ id, name, order }]`: names and order only, no members. At most 60 groups. Names at most 40 characters. `id` is a short random id made in the browser.                                                                                                      |
 | `memberGroup`                                      | map                            | `{ studentUid: groupId }`, **the only record of membership**. A map key is unique, so each student is in at most one group by construction (GW5). Firestore rules have no loops, so they could never check a member list inside `groups`. At most 100 entries. |
-| `copiedFromSetId`                                  | string?                        | Set by Copy to next term.                                                                                                                                                                                                                                      |
+| `copiedFromSetId`                                  | string?                        | Set by Copy to next term, and never changed after. The rules allow it as an optional string of up to 40 characters (W1b).                                                                                                                                     |
 | `createdBy`, `createdAt`, `updatedBy`, `updatedAt` | string, Timestamp              | `updatedAt == request.time`.                                                                                                                                                                                                                                   |
 
 A class of 40 students in 20 groups is a few kilobytes, far below the 1 MiB limit. **Staff and the spectator** read this document. Students and parents never do, because it holds every member's name (GW14, GW15).
@@ -250,6 +250,7 @@ The flow is SMS-084 §5, with these differences:
 - **Filters:** class, subject and term, defaulting to the current term.
 - **One card per set:** name, reusable or for one assignment, number of groups, and students not in any group.
 - **Actions:** New set, Copy to next term, Rename, Delete.
+- **Copy to next term (built in W1b, owner 2026-12-15):** a dialog picks a later term (the next one by default) and a class of that term that takes the subject (the same class by default, when it is in that term). Across a year's end, or on a custom calendar, the class changes, so the choice matters. It shows how many students the copy keeps and names those it drops; the new set opens in the editor. The audit entry names the set it came from.
 - **Delete is refused** while an assignment uses the set: "Used by {n} assignments. Remove it from them first." An assignment-only set is deleted with its assignment.
 
 ### 7.2 Editor
@@ -258,12 +259,12 @@ The flow is SMS-084 §5, with these differences:
 - Each student row has a **Move to** select: every group, plus "Not in a group".
 - **No drag-and-drop:** the app has no library for it, it is hard to make accessible, and it is awkward on touch screens. The select works for tap, keyboard and screen readers.
 - An **Unassigned** list at the top shows the roster's students who aren't in a group, with the same select.
-- **Make groups of N:** pick N and "Random" or "By name", see a preview, then Apply or Cancel.
+- **Make groups of N:** pick N and "Random" or "By name", see a preview, then Apply or Cancel. Apply **replaces all the groups** (owner, 2026-12-15): floor(students / N) groups, with the students left over joining the first groups one each (31 in groups of 2 make 14 pairs and one group of 3). Nothing is saved until Save.
 - **Warnings** (text and an icon, never colour alone):
   - "{n} students aren't in a group";
   - "Group {name} has one member";
   - "{n} groups have already submitted for an assignment using this set".
-- **Copy to next term:** copies the groups, keeping only students who are still in the class and take the subject, and lists those dropped.
+- **Copy to next term:** copies the groups, keeping only students who are in the chosen class and take the subject, and lists those dropped (see 7.1).
 
 ### 7.3 Saving
 
@@ -274,7 +275,9 @@ The flow is SMS-084 §5, with these differences:
 
 ### 7.4 Rebuilding views
 
-If the views ever disagree with the set (a failed batch, or a student removed from the class), **Rebuild group details** rewrites them from the set. It is shown on the set card when the page detects a difference.
+If the views ever disagree with the set (a failed batch, or a student removed from the class), **Rebuild group details** rewrites them from the set.
+
+**Built in W1b (owner, 2026-12-15): detected in the editor, not on the set card**, so the list page costs nothing extra. When staff open a set with nothing unsaved, the editor counts its group and member views (two count queries, one read each) and compares them with the set, and checks for members no longer on the roster. A difference shows "Some group details don't match this set" with the button. A rebuild first takes students who left the roster out of the set (with the save's conflict check and an audit entry), then reads both view collections and writes or deletes only what differs, in batches of 8.
 
 ## 8. Assignment form and pages
 
@@ -464,7 +467,7 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 
 **Deploy notes:**
 
-- W1a, W2 and W3 change `firestore.rules`, and W2 changes `firestore.indexes.json`. Deploy them before each build goes live. W1a's rules were deployed on 2026-12-15, before its browser check, and it needed no index.
+- W1a, W1b, W2 and W3 change `firestore.rules`, and W2 changes `firestore.indexes.json`. Deploy them before each build goes live. W1a's rules were deployed on 2026-12-15, before its browser check, and it needed no index. W1b's rules add the optional `copiedFromSetId`; it needs no index.
 - No script needs a backfill: nothing existing becomes a group.
 - Ask the owner before each deploy.
 

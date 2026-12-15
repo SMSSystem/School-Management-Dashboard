@@ -21,11 +21,14 @@ import StudentGroupsFilters from "./StudentGroupsFilters";
 import SetCard from "./SetCard";
 import NameDialog from "./NameDialog";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
+import CopySetDialog from "./CopySetDialog";
+import { nextTermId } from "@/lib/groupSets/copySet";
 
 type Dialog =
   | { kind: "new" }
   | { kind: "rename"; set: GroupSetRecord }
   | { kind: "delete"; set: GroupSetRecord }
+  | { kind: "copy"; set: GroupSetRecord }
   | null;
 
 const PRIMARY_CLS =
@@ -44,6 +47,7 @@ export default function StudentGroupsPage() {
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<Dialog>(null);
   const chosen = !!(scope.termId && scope.classId && scope.subjectId);
+  const canCopy = !!nextTermId(scope.terms, scope.termId);
   const inst = institutionId ?? "";
 
   const refresh = () =>
@@ -150,6 +154,9 @@ export default function StudentGroupsPage() {
                 rosterReady={roster.isSuccess}
                 canEdit={canEdit}
                 onRename={() => setDialog({ kind: "rename", set })}
+                onCopy={
+                  canCopy ? () => setDialog({ kind: "copy", set }) : undefined
+                }
                 onDelete={() => setDialog({ kind: "delete", set })}
               />
             ))}
@@ -181,6 +188,22 @@ export default function StudentGroupsPage() {
               actor,
             });
             await refresh();
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === "copy" && (
+        <CopySetDialog
+          set={dialog.set}
+          terms={scope.terms}
+          classesFor={scope.classesForCopy}
+          departmentId={scope.subject?.departmentId ?? ""}
+          sourceRoster={roster.data ?? []}
+          onCopied={async (id) => {
+            await queryClient.invalidateQueries({
+              queryKey: ["groupSets", inst],
+            });
+            navigate(`/dashboard/list/student-groups/${id}`);
           }}
           onClose={() => setDialog(null)}
         />

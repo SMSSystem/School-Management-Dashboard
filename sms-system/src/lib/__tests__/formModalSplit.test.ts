@@ -53,6 +53,7 @@ describe("the Delete dialog wording", () => {
       paragraphs: [
         "All data related to this subject will be lost.",
         "Deleting this subject will prevent teachers assigned to it from editing any results or feedback comments that reference it.",
+        "Its student group sets are deleted too.",
       ],
       cancelLabel: "No, cancel",
       confirmLabel: "Yes, delete",
@@ -66,6 +67,12 @@ describe("the Delete dialog wording", () => {
     expect(deleteDialogFor("lesson_note").message).toBe(
       "This will permanently remove this lesson note and its attached file.",
     );
+    // A class or term takes its student group sets with it (PR W1b).
+    for (const table of ["class", "term"] as TableName[]) {
+      expect(deleteDialogFor(table).message, table).toBe(
+        `All data will be lost. Are you sure you want to delete this ${table}? Its student group sets are deleted too.`,
+      );
+    }
     expect(deleteDialogFor("rubric").message).toBe(
       "This also deletes any uploaded file. Assignments already graded keep the grid they were graded with. Others that use this rubric will show it as missing.",
     );
@@ -73,11 +80,9 @@ describe("the Delete dialog wording", () => {
 
   it('says "All data will be lost" with the raw table name for every other table, and only the subject has a heading and a cancel button', () => {
     for (const table of [
-      "class",
       "exam",
       "assignment",
       "result",
-      "term",
       "department",
       "house",
       "feedback_comment",

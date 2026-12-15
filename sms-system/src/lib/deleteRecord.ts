@@ -22,6 +22,17 @@ import {
 import { deleteExamCascade } from "@/lib/examDelete";
 import { deleteRubricAndFile } from "@/lib/rubricFileStore";
 import type { ExamActor } from "@/lib/examContent";
+import {
+  removeGroupSetsOf,
+  type ScopeField,
+} from "@/lib/groupSets/removeScope";
+
+// The group sets a class, subject or term owns (PR W1b): they go before the record, while its id still finds them.
+const GROUP_SET_FIELD: Partial<Record<TableName, ScopeField>> = {
+  class: "classId",
+  subject: "subjectId",
+  term: "termId",
+};
 
 // What the Delete button of the Add/Edit/Delete dialog does for each table. Firestore does not cascade, so a lesson
 // note, a subject, an assignment, an exam, a class and a rubric each clean up what hangs off them; every other table is one
@@ -36,6 +47,14 @@ export async function deleteRecord(
   if (table === "rubric") {
     await deleteRubricAndFile(institutionId, id, actor);
     return;
+  }
+  const groupField = GROUP_SET_FIELD[table];
+  if (groupField) {
+    if (!actor)
+      throw new Error(
+        "Deleting this needs the person deleting it, for the group sets' audit entries.",
+      );
+    await removeGroupSetsOf({ institutionId, field: groupField, id, actor });
   }
   if (table === "lesson_note") {
     // Firestore doesn't cascade: each file lives in its own

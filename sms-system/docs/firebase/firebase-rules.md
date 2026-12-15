@@ -123,7 +123,7 @@ Design: `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` (sections 4, 5 and 9
 
 **Since C2 (v2.97.0)** the chunked shape is the only one: a submission or attempt create with the old inline fields (`fileDataUrl`, `fileName`, `mimeType`, `fileSize`) is refused, so web tabs from before v2.96.0 and a mobile app without the chunked flow can no longer submit. A resubmission may still delete those fields from a document the one-time conversion missed (it ran on 2026-12-13 and left none). An admin may delete an upload gate, so deleting an assignment removes its uploads, chunks, gates and counted bytes (`docs/ISSUES_AND_GAPS.md` item 92).
 
-## Student group sets (`groupSets/{setId}`, `groupViews/{groupId}`, `memberViews/{uid}`, Group Work W1a)
+## Student group sets (`groupSets/{setId}`, `groupViews/{groupId}`, `memberViews/{uid}`, Group Work W1a and W1b)
 
 Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4 and 9). A set splits one class's students, for one subject and term, into groups; its `memberGroup` map (`uid → groupId`) is the only record of who is in which group.
 
@@ -132,8 +132,10 @@ Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4 and 9). A set 
 - **Create** also requires `departmentId` to equal the subject's, so a senior teacher's list query (filtered on `departmentId`) can be proved. **Update** keeps the class, subject, term, department, kind and creator. **Delete** goes to the same people.
 - **List queries** must filter on `subjectId` (teachers) or `departmentId` (senior teachers) so the rules can be checked against the query; a teacher's query without `subjectId` is refused.
 - **Views:** written by anyone who manages the parent set, one `get()` of it each. A group view holds `name`, `memberIds`, `memberNames` (the same size) and up to 300 `parentIds`; a member view holds `groupId` (which must equal the set's `memberGroup` entry for that uid), `groupName` and `memberCount`. Read by those who manage the set, admins and the spectator; a group view also by the students in `memberIds`, and a member view by that student and a linked parent (`student_parents/{parentUid}_{studentUid}` exists). The pages that make those reads come in W2. The page writes views in batches of 8 to stay inside the 20-lookup limit of a batch (`rules-tests/groupSets.rules.test.ts` writes 8).
+- **Copies (W1b):** a set made by Copy to next term may carry `copiedFromSetId`, a string of 1 to 40 characters. It is optional, and an update can't change it, like the scope.
+- **Lists (W1b):** those who manage a set list its views to rebuild them, and count them (one read per count) when the editor opens. An admin lists sets by `classId`, `subjectId` or `termId` to delete a class's, subject's or term's sets. All are equality filters on automatic indexes.
 - **Audit:** `group_set_edit` is on the admins' and teachers' `audit_log` lists.
-- **Deletion:** deleting a student takes them out of every set and its views; deleting a school removes `groupSets` and both view subcollections.
+- **Deletion:** deleting a student takes them out of every set and its views; deleting a class, subject or term (on its list page or, for a term, by the calendar wizard) deletes its sets and their views first (W1b); deleting a school removes `groupSets` and both view subcollections.
 
 ## Realtime Database rules (`database.rules.json`)
 

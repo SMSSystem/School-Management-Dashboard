@@ -3345,10 +3345,11 @@ service cloud.firestore {
     }
 
     // The fields every write leaves on a set. Only reusable sets until PR W2 adds sets for one assignment.
+    // copiedFromSetId (PR W1b) is optional: Copy to next term records the set it came from.
     function groupSetShapeOk(institutionId, d) {
       return d.keys().hasOnly([
                'institutionId','classId','subjectId','termId','departmentId','kind','name','groups','memberGroup',
-               'createdBy','createdAt','updatedBy','updatedByName','updatedAt'
+               'createdBy','createdAt','updatedBy','updatedByName','updatedAt','copiedFromSetId'
              ])
         && d.keys().hasAll([
              'institutionId','classId','subjectId','termId','departmentId','kind','name','groups','memberGroup',
@@ -3362,7 +3363,8 @@ service cloud.firestore {
         && d.memberGroup is map && d.memberGroup.size() <= 100
         && d.updatedBy == request.auth.uid
         && d.updatedByName is string && d.updatedByName.size() <= 200
-        && d.updatedAt == request.time;
+        && d.updatedAt == request.time
+        && (!('copiedFromSetId' in d) || (d.copiedFromSetId is string && d.copiedFromSetId.size() > 0 && d.copiedFromSetId.size() <= 40));
     }
 
     match /institutions/{institutionId}/groupSets/{setId} {
@@ -3379,10 +3381,12 @@ service cloud.firestore {
         && request.resource.data.departmentId == groupSubjectData(institutionId, request.resource.data.subjectId).get('departmentId', '');
 
       // The scope never changes, so the rights checked against the stored set still hold for the new one.
+      // Nor does the set a copy came from.
       allow update: if mayManageGroupSet(institutionId, resource.data)
         && groupSetShapeOk(institutionId, request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-             'institutionId','classId','subjectId','termId','departmentId','kind','createdBy','createdAt'
+             'institutionId','classId','subjectId','termId','departmentId','kind','createdBy','createdAt',
+             'copiedFromSetId'
            ]);
 
       allow delete: if mayManageGroupSet(institutionId, resource.data);

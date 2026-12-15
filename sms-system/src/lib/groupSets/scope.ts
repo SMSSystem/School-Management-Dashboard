@@ -64,3 +64,18 @@ export function groupSubjectsFor(
     (s) => subjectTeachesAllClasses(s) || (s.classIds ?? []).includes(classId),
   );
 }
+
+/** The classes of another term a set for this subject can be copied to (Copy to next term, PR W1b). */
+export function copyClassesFor<C extends { id: string; termId?: string }>(
+  classes: readonly C[],
+  subjects: readonly SubjectDoc[],
+  subject: SubjectDoc,
+  user: ScopeUser,
+  termScope: GradebookTermScope,
+): C[] {
+  return groupClassesFor(classes, subjects, user, termScope).filter(
+    (c) =>
+      subjectTeachesAllClasses(subject) ||
+      (subject.classIds ?? []).includes(c.id),
+  );
+}
