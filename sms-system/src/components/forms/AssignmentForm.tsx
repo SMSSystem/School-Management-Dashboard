@@ -93,6 +93,7 @@ const AssignmentForm = ({
     institutionId,
     gradebookId,
     watchedGradingMode,
+    keepColumnId: data?.gradebookColumnId as string | undefined,
   });
 
   // Locked teacher display: own name on create, whoever's already on the

@@ -2,10 +2,16 @@ import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
   Timestamp,
   deleteDoc,
+  collection,
+  deleteField,
   doc,
+  getDocs,
+  query,
+  where,
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import {
   EXAM,
@@ -22,6 +28,7 @@ import {
   stopEnv,
 } from "./helpers";
 import { resultFieldsFor } from "../src/lib/examGradingLogic";
+import { ownColumnAtPublish } from "../src/lib/examGradebookChoice";
 
 // Exams in the Gradebook, PR EG-A1 (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md section 7): the exam's
 // Gradebook fields, changing them after Finalize, and a co-teacher of the subject updating an exam's results entry
@@ -128,6 +135,139 @@ describe("the exam Gradebook fields", () => {
       updateDoc(ref, { gradebookMode: "column", gradebookColumnId: "col1" }),
     );
     await assertFails(updateDoc(ref, { title: "Renamed" }));
+  });
+});
+
+describe("an own column's weight, and making it at publish (EG-A2)", () => {
+  let n = 0;
+  const create = (fields: Record<string, unknown>) =>
+    setDoc(
+      doc(as("teacherA"), examPath(`weight-${++n}`)),
+      onlineExam({
+        teacherId: "teacherA",
+        review: true,
+        createdBy: "teacherA",
+        ...fields,
+      }),
+    );
+  const own = {
+    gradebookMode: "own_column",
+    gradebookColumnId: `exam_${EXAM}`,
+  };
+
+  it("allows a whole-number weight from 0 to 100, and refuses anything else", async () => {
+    await assertSucceeds(create({ ...own, gradebookWeight: 0 }));
+    await assertSucceeds(create({ ...own, gradebookWeight: 100 }));
+    await assertFails(create({ ...own, gradebookWeight: 101 }));
+    await assertFails(create({ ...own, gradebookWeight: -1 }));
+    await assertFails(create({ ...own, gradebookWeight: 12.5 }));
+    await assertFails(create({ ...own, gradebookWeight: "20" }));
+  });
+
+  it("lets the teacher publish the exam and make its column in one batch", async () => {
+    await seedExam({
+      status: "draft",
+      review: true,
+      ...own,
+      gradebookWeight: 20,
+    });
+    const plan = ownColumnAtPublish(
+      {
+        id: EXAM,
+        institutionId: INST,
+        subjectId: "subj1",
+        title: "Unit 3 Quiz",
+        totalPoints: 2,
+        gradebookMode: "own_column",
+        gradebookWeight: 20,
+      },
+      [],
+      "teacherA",
+    );
+    const db = as("teacherA");
+    const batch = writeBatch(db);
+    batch.update(doc(db, examPath()), { status: "published" });
+    batch.set(
+      doc(
+        db,
+        `institutions/${INST}/gradebooks/classA_subj1_term1/columns/${plan!.columnId}`,
+      ),
+      {
+        ...plan!.create,
+        createdAt: serverTimestamp(),
+      },
+    );
+    await assertSucceeds(batch.commit());
+  });
+});
+
+describe("freeing a deleted exam's column (EG11, EG12)", () => {
+  const colPath = `institutions/${INST}/gradebooks/classA_subj1_term1/columns/col1`;
+  beforeEach(async () => {
+    await seedDoc(colPath, {
+      label: "Quiz",
+      assessmentType: "exam",
+      maxScore: 10,
+      columnWeight: 10,
+      order: 1,
+      institutionId: INST,
+      subjectId: "subj1",
+      createdBy: "teacherB",
+      examId: EXAM,
+    });
+  });
+
+  it("lets a teacher unmark a picked column, or mark it exam deleted", async () => {
+    const db = as("teacherA");
+    await assertSucceeds(updateDoc(doc(db, colPath), { examDeleted: true }));
+    await assertSucceeds(
+      updateDoc(doc(db, colPath), { examId: deleteField() }),
+    );
+  });
+});
+
+describe("the exam form's assignments query (EG14)", () => {
+  // useExamGradebookOptions.ts: the class, subject and term's Gradebook-graded assignments; a teacher adds teacherId.
+  const assignmentsOf = (uid: string, owner?: string) =>
+    query(
+      collection(as(uid), `institutions/${INST}/assignments`),
+      where("classId", "==", "classA"),
+      where("subjectId", "==", "subj1"),
+      where("termId", "==", "term1"),
+      where("gradingMode", "==", "gradebook"),
+      ...(owner ? [where("teacherId", "==", owner)] : []),
+    );
+
+  beforeEach(async () => {
+    for (const [id, teacherId] of [
+      ["asgA", "teacherA"],
+      ["asgB", "teacherB"],
+    ]) {
+      await seedDoc(`institutions/${INST}/assignments/${id}`, {
+        institutionId: INST,
+        classId: "classA",
+        subjectId: "subj1",
+        termId: "term1",
+        departmentId: "dept1",
+        teacherId,
+        teacherRole: "regular_teacher",
+        gradingMode: "gradebook",
+        gradebookColumnId: `col_${id}`,
+        status: "published",
+      });
+    }
+  });
+
+  it("a teacher may list their own assignments", async () => {
+    await assertSucceeds(getDocs(assignmentsOf("teacherA", "teacherA")));
+  });
+
+  it("a teacher may not list the class's assignments without saying whose", async () => {
+    await assertFails(getDocs(assignmentsOf("teacherA")));
+  });
+
+  it("an administrator may list the class's assignments", async () => {
+    await assertSucceeds(getDocs(assignmentsOf("admin")));
   });
 });
 

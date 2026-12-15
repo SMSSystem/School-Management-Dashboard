@@ -174,7 +174,7 @@ Existing fields are unchanged. New optional fields (present when `online == true
 | `questionStats`     | map `questionId → { answered, correct }`                    | Written once at Finalize so difficulty survives the deletion of attempts.                        |
 | `papersKept`        | boolean                                                     | Written `true` by Finalize once every paper is kept (EXAM_PAPER_REVIEW_SPEC.md §4.2).            |
 | `review`            | boolean                                                     | Students may review their paper (EXAM_PAPER_REVIEW_SPEC.md R11–R16). `true` on every new online exam; staff turn it on for an older one; never turned off. |
-| `gradebookMode`, `gradebookColumnId` | `'none' \| 'column' \| 'own_column' \| 'exams_average'`, string | Where the exam's scores go in the Gradebook, and the column (required unless the mode is `'none'`); a finalized exam may still change them. See [EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) 4.1 (added in PR EG-A1). |
+| `gradebookMode`, `gradebookColumnId`, `gradebookWeight` | `'none' \| 'column' \| 'own_column' \| 'exams_average'`, string, integer 0 to 100 | Where the exam's scores go in the Gradebook, the column (required unless the mode is `'none'`), and for its own column the weight that column is made with at publish; a finalized exam may still change them. Set on the exam form while the exam is a draft. See [EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) 4.1 (added in PRs EG-A1 and EG-A2). |
 
 Everything on this document is readable by any signed-in user of the institution (as today), so it holds no secrets: no questions, no key.
 
@@ -297,7 +297,7 @@ Preconditions: every submitted attempt is graded, every grade is released, every
 
 ### 6.9 Deleting an exam
 
-Deleting an online exam also deletes its `content`, `private`, `attempts`, `grades`, `accommodations` and `papers` documents (a cascade in the delete path used by `src/lib/deleteRecord.ts`, counted in §9). `results` entries it produced are kept; they are the academic record.
+Deleting an online exam also deletes its `content`, `private`, `attempts`, `grades`, `accommodations` and `papers` documents (a cascade in the delete path used by `src/lib/deleteRecord.ts`, counted in §9). `results` entries it produced are kept; they are the academic record. Its Gradebook column, if it has one, is freed after the delete ([EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) EG11, EG12, PR EG-A2): a draft's picked column loses its mark, and any other is marked **Exam deleted**, keeping the scores and offering Delete again.
 
 **As built (step 8).** The Delete button of an online exam (administrators only) first counts the attempts, grades and extra-time entries that go with it, and is refused, in the dialog and again when it runs, while any student is still sitting the exam (an attempt in progress whose deadline plus the 60-second grace has not passed; an abandoned one does not count). The questions, key and every student's attempt, grade and extra-time entry are deleted in batches, then the exam document last, in one batch with an `exam_edit` entry (names and counts, never a score); a failure part-way leaves the exam in the list and the button finishes it. The `results` entries stay. The cascade runs in the administrator's browser and is not atomic.
 

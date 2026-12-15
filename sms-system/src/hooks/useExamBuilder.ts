@@ -21,6 +21,7 @@ import {
   type PreparedImage,
 } from "@/lib/examBuilderLogic";
 import { ExamConflictError, countExamAttempts, loadExamContent, loadExamPacks, saveExamContent, setExamStatus } from "@/lib/examContent";
+import { publishColumnInput } from "@/lib/examGradebookChoice";
 import type { PackMap } from "@/lib/examImagePack";
 import { checkDayBudget, type DayCheck } from "@/lib/examDayLoad";
 import { onlineValuesFromExam, settingsFromForm, toLocalInput } from "@/lib/examFormLogic";
@@ -239,6 +240,7 @@ export function useExamBuilder(examId: string | undefined) {
         to,
         action,
         actor,
+        gradebook: publishColumnInput(exam, institutionId),
       });
       await load(true);
       setNotice({ kind: "ok", text: STATUS_DONE[action] });

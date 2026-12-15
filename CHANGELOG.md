@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.106.2 · **Last updated:** 2026-12-15
+**Current version:** v2.107.0 · **Last updated:** 2026-12-15
 
 ## Unreleased
 
@@ -10,8 +10,22 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.106.2"></a>
+<a id="v2.107.0"></a>
 <details open>
+<summary><strong>v2.107.0</strong> · 2026-12-15 · Choose an online exam's Gradebook column</summary>
+
+- **Added** The Add/Edit Exam form has a Gradebook section for online exams: keep the scores out of the Gradebook, put them in one of the class's empty Gradebook columns, or give the exam its own column with a weight you choose.
+- **Added** An exam set to its own column gets that column in the Gradebook when it's published, named after the exam and out of its total points.
+- **Added** When an exam would give a subject its first Gradebook scores, the form warns that the report card will then count only Gradebook columns, and waits until you tick I understand.
+- **Changed** The Gradebook choice can be changed while the exam is a draft; once published, the form shows it read-only for now.
+- **Changed** Deleting an exam frees its Gradebook column: a draft's picked column becomes an ordinary column again, and any other shows "Exam deleted" and can be deleted (by an administrator while it holds the exam's scores).
+- **Changed** Assignments and exams are never graded into the same Gradebook column: each form leaves out the other's columns.
+- **Deploy notes** The Firestore rules that accept the new `gradebookWeight` field on exams (`firebase deploy --only firestore:rules`) must be live before this ships; they were deployed to production on 2026-12-15.
+
+</details>
+
+<a id="v2.106.2"></a>
+<details>
 <summary><strong>v2.106.2</strong> · 2026-12-15 · Exam Scores in Gradebook Columns (Exams in the Gradebook A1)</summary>
 
 - **Changed** The Gradebook now shows a column filled by an online exam with an "Online exam" link to its results. Its scores are read-only there, it can't be deleted from the Gradebook, and its type and max score are locked.

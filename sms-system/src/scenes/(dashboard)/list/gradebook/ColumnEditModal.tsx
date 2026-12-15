@@ -28,6 +28,8 @@ type Props = {
   onDelete: (colId: string) => Promise<void>;
   /** An online exam's column (EXAMS_IN_GRADEBOOK_SPEC.md EG15, EG19): no Delete, and its type and out-of are locked. */
   examColumn?: boolean;
+  /** The column's exam was deleted (EG12): Delete is offered again; the type and out-of stay locked. */
+  examDeleted?: boolean;
 };
 
 const ColumnEditModal = ({
@@ -39,6 +41,7 @@ const ColumnEditModal = ({
   canDelete,
   onDelete,
   examColumn = false,
+  examDeleted = false,
 }: Props) => {
   const [pendingWarning, setPendingWarning] = useState<PendingWarning | null>(null);
   const [prevFieldValue, setPrevFieldValue] = useState<number | string | null>(null);
@@ -296,22 +299,11 @@ const ColumnEditModal = ({
           </div>
 
           <div className="flex items-center justify-between mt-2">
-            {examColumn ? (
-              <p className="text-xs text-gray-600 dark:text-gray-400 max-w-56">
-                To remove this column, change the exam's Gradebook choice.
-              </p>
-            ) : canDelete ? (
-              <button
-                type="button"
-                disabled={pendingWarning !== null || deleteConfirming || deleting}
-                onClick={() => { setDeleteConfirming(true); setDeleteError(null); }}
-                className="px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-md disabled:opacity-40 cursor-pointer"
-              >
-                Delete column
-              </button>
-            ) : (
-              <div />
-            )}
+            <DeleteSlot
+              note={deleteNote(examColumn, examDeleted, canDelete)}
+              disabled={pendingWarning !== null || deleteConfirming || deleting}
+              onDelete={() => { setDeleteConfirming(true); setDeleteError(null); }}
+            />
             <div className="flex gap-2">
               <button type="button" onClick={onClose} disabled={locked} className={DIALOG_SECONDARY_CLS}>
                 Cancel
@@ -330,5 +322,30 @@ const ColumnEditModal = ({
     </DialogShell>
   );
 };
+
+/**
+ * What takes Delete's place (EXAMS_IN_GRADEBOOK_SPEC.md EG12, EG15): '' offers Delete, null leaves the slot empty, and
+ * any other text explains why there is no Delete.
+ */
+function deleteNote(examColumn: boolean, examDeleted: boolean, canDelete: boolean): string | null {
+  if (examColumn && !examDeleted) return "To remove this column, change the exam's Gradebook choice.";
+  if (canDelete) return "";
+  return examDeleted ? "Its exam was deleted. Ask an administrator to delete this column." : null;
+}
+
+function DeleteSlot({ note, disabled, onDelete }: { note: string | null; disabled: boolean; onDelete: () => void }) {
+  if (note === null) return <div />;
+  if (note) return <p className="text-xs text-gray-600 dark:text-gray-400 max-w-56">{note}</p>;
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onDelete}
+      className="px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-md disabled:opacity-40 cursor-pointer"
+    >
+      Delete column
+    </button>
+  );
+}
 
 export default ColumnEditModal;

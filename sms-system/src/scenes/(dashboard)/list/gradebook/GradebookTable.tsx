@@ -108,7 +108,7 @@ export function GradebookTable({
                         {col.assessmentType === "coursework" ? "CW" : "Exam"} ·{" "}
                         {col.columnWeight}%
                       </span>
-                      {col.id in examColumns && <ExamColumnBadge examId={examColumns[col.id]} />}
+                      {col.id in examColumns && <ExamColumnBadge examId={examColumns[col.id]} deleted={col.examDeleted === true} />}
                     </div>
                   </th>
                 ))}
@@ -306,7 +306,9 @@ export function GradebookTable({
 const EXAM_CELL_HINT = "Change this score on the exam";
 
 /** Under an exam column's heading: what fills it, linked to the exam's results when there is one exam. */
-function ExamColumnBadge({ examId }: { examId: string }) {
+function ExamColumnBadge({ examId, deleted }: { examId: string; deleted: boolean }) {
+  // The exam was deleted (EG12): its scores stay, with nothing to link to.
+  if (deleted) return <span className="text-[10px] font-normal text-gray-600 dark:text-gray-400">Exam deleted</span>;
   const path = examResultsPath(examId);
   const label = path ? "Online exam" : "Exams average";
   return path ? (

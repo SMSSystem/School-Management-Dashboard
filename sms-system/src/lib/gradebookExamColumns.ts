@@ -53,3 +53,22 @@ export function withoutExamCells(
 /** The link from an exam column's heading to its exam's results, or null for the Exams column. */
 export const examResultsPath = (examId: string): string | null =>
   examId ? `/dashboard/list/exams/${examId}/results` : null;
+
+/**
+ * Whether a column may be deleted by someone who is not an administrator (EG12, EG15): a deleted exam's column may,
+ * once it holds none of the exam's scores, since only an administrator deletes an exam's entries in the results.
+ */
+export const teacherMayDeleteExamColumn = (
+  columnId: string,
+  results: readonly ResultLike[],
+): boolean =>
+  !results.some((r) => r.gradebookColumnId === columnId && isExamResult(r));
+
+/**
+ * Whether an assignment may be graded into a column (EXAMS_IN_GRADEBOOK_SPEC.md EG14): never an exam's column, or two
+ * scores per student would land in it; `keep` is the column the assignment already uses, which stays on its list.
+ */
+export const assignmentMayUseColumn = (
+  col: { id: string; examId?: string; examsAverage?: true },
+  keep?: string,
+): boolean => col.id === keep || (!col.examId && !col.examsAverage);

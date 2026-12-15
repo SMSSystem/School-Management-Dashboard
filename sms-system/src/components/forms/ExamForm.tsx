@@ -20,6 +20,8 @@ import TermSubjectClassTeacherFields from "./TermSubjectClassTeacherFields";
 import FormSection from "./exam/FormSection";
 import ExamTypeFields from "./exam/ExamTypeFields";
 import OnlineExamFields from "./exam/OnlineExamFields";
+import ExamGradebookFields from "./exam/ExamGradebookFields";
+import { useExamGradebookSection } from "./exam/useExamGradebookSection";
 import { examSchema, type ExamFormValues } from "./exam/examFormSchema";
 import { assignmentNames, classOptionsFor, saveErrorMessage, teacherOptionsFor, updateIdFor } from "@/lib/assignmentFormLogic";
 import { studentsInClass } from "@/lib/examBudget";
@@ -113,6 +115,18 @@ const ExamForm = ({
     ? examBudgetFor({ students, duration: watchedDuration, checkpoint: watchedCheckpoint, releaseMode: watchedReleaseMode, prefill })
     : null;
 
+  const gradebook = useExamGradebookSection({
+    institutionId,
+    online: Boolean(watchedOnline),
+    termId: watch("termId"),
+    subjectId: watchedSubjectId,
+    classId: watchedClassId,
+    saved: saved as Parameters<typeof useExamGradebookSection>[0]["saved"],
+    examId: examEditId(type, data),
+    subject: selectedSubject,
+    classes,
+  });
+
   const missingId = useMissingRecordNotice();
   const actor = examActor(user, displayName, role);
   const { retryCopy, copyQuestions } = useExamDuplicateCopy({ duplicateOf, institutionId, actor, onClose, setSubmitError });
@@ -125,6 +139,10 @@ const ExamForm = ({
       return;
     }
     if (!institutionId) return;
+    if (gradebook.blocker) {
+      setSubmitError(gradebook.blocker);
+      return;
+    }
     if (await stopForClash(institutionId, formData.classId, formData.date, examEditId(type, data))) return;
 
     const id = updateIdFor(type, data);
@@ -160,6 +178,7 @@ const ExamForm = ({
         id,
         payload,
         online: Boolean(formData.online),
+        gradebook,
         user,
         role,
         audit: { title: formData.title, classId: formData.classId, className: names.className, subjectName: names.subjectName, displayName },
@@ -241,6 +260,8 @@ const ExamForm = ({
           windowEdited.current = true;
         }}
       />
+
+      <ExamGradebookFields {...gradebook.sectionProps} />
 
       <ExamFormMessages conflictWarning={conflictWarning} submitError={submitError} />
 
@@ -377,6 +398,7 @@ async function saveExam(p: {
   id: unknown;
   payload: Record<string, unknown>;
   online: boolean;
+  gradebook: Pick<ReturnType<typeof useExamGradebookSection>, "examFields" | "queueColumnLinks">;
   user: User | null;
   role: string | null;
   audit: { title: string; classId: string; className?: string; subjectName?: string; displayName: string | null };
@@ -386,11 +408,15 @@ async function saveExam(p: {
     // An online exam is saved with its audit entry in one batch.
     const batch = writeBatch(db);
     const newExamRef = type === "create" ? doc(institutionCollection(institutionId, "exams")) : null;
+    const examId = newExamRef ? newExamRef.id : (id as string);
+    // Where its scores go in the Gradebook, and the columns that choice marks or clears (EXAMS_IN_GRADEBOOK_SPEC.md 3.1).
+    const withGradebook = { ...payload, ...p.gradebook.examFields(examId, !newExamRef) };
     if (newExamRef) {
-      batch.set(newExamRef, { ...payload, ...createdFields(user, role) });
+      batch.set(newExamRef, { ...withGradebook, ...createdFields(user, role) });
     } else {
-      batch.update(institutionDoc(institutionId, "exams", id as string), payload);
+      batch.update(institutionDoc(institutionId, "exams", examId), withGradebook);
     }
+    const afterSave = p.gradebook.queueColumnLinks(batch, institutionId, examId);
     if (institutionId !== "*" && user) {
       batch.set(
         doc(institutionCollection(institutionId, "audit_log")),
@@ -411,6 +437,7 @@ async function saveExam(p: {
       );
     }
     await batch.commit();
+    await afterSave();
     return newExamRef;
   }
   if (type === "create") {
