@@ -6,7 +6,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Fixed** On an assignment's page, parents now see the work and grade of a child who is in the assignment's class as an extra class, not only their home class.
+- **Fixed** When several of a parent's children are on the same assignment, the page shows each child's submission, named.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
