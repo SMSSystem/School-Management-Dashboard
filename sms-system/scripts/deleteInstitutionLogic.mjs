@@ -66,6 +66,8 @@ export const INSTITUTION_TREE = {
   subjectEnrollments: {},
   timetable_slots: {},
   gradebooks: { columns: {} },
+  // Group Work (GROUP_WORK_SPEC.md section 4, PR W1a): the sets and the views students and parents read.
+  groupSets: { groupViews: {}, memberViews: {} },
   generalAttendance: {},
   subjectAttendance: {},
   attendanceSummaries: {},
