@@ -11,8 +11,8 @@ All notable changes to the School Management System, newest first. Versions foll
 - **Added** When an exam would give a subject its first Gradebook scores, the form warns that the report card will then count only Gradebook columns, and waits until you tick I understand.
 - **Changed** The Gradebook choice can be changed while the exam is a draft; once published, the form shows it read-only for now.
 - **Changed** Deleting an exam frees its Gradebook column: a draft's picked column becomes an ordinary column again, and any other shows "Exam deleted" and can be deleted (by an administrator while it holds the exam's scores).
-- **Fixed** Assignments and exams can no longer be graded into the same Gradebook column: each form leaves out the other's columns.
-- **Deploy notes** Deploy the Firestore rules (`firebase deploy --only firestore:rules`) before this ships: they accept the new `gradebookWeight` field on exams.
+- **Changed** Assignments and exams are never graded into the same Gradebook column: each form leaves out the other's columns.
+- **Deploy notes** The Firestore rules that accept the new `gradebookWeight` field on exams (`firebase deploy --only firestore:rules`) must be live before this ships; they were deployed to production on 2026-12-15.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

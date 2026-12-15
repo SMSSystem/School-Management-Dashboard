@@ -68,7 +68,7 @@ A **Gradebook** section, after the grading and release settings:
 
 Until the class, subject and term are chosen, the section asks for them. When the choice would give the subject its first Gradebook result, the EG13 warning shows and Save waits until the teacher ticks **I understand** under it.
 
-The rescale note shows once the exam has questions (a new exam's total points are 0 until then). Columns an assignment is graded into are never offered, and the assignment form never offers an exam's column (added in EG-A2).
+The rescale note shows once the exam has questions (a new exam's total points are 0 until then). A column holding any score is never offered, nor a column an assignment is graded into: for an administrator any assignment's, for a teacher their own (the rules let a teacher list only their own assignments). The assignment form never offers an exam's column (added in EG-A2).
 
 In EG-A2 (online exams) the choice can be set or changed only while the exam is a draft; a published exam shows it read-only until EG-C. **Its own column** is made when the exam is published, so the form keeps its weight on the exam (`gradebookWeight`) until then.
 
@@ -206,6 +206,7 @@ Rules first, then merge, for EG-A1, EG-A2 (the `gradebookWeight` field), EG-B an
 ## 12. Known limits
 
 - **Extra classes on report cards.** A report card finds a subject's columns by the student's **home** class (`generateReportCard.ts`), so for a subject the student takes in an extra class, the weight check reads the wrong gradebook. This is true of every Gradebook column today, not only exam columns, and is left to its own fix.
+- **Another teacher's ungraded assignment.** A teacher's form sees only their own assignments, so it can offer a column that another teacher's assignment uses but hasn't graded yet. Once that assignment has scores, the column holds scores and isn't offered.
 - **Two teachers picking at once.** Marking a picked column doesn't check that no other exam marked it a moment before, so two forms saved at the same moment could pick the same empty column. The next opening of either form shows it taken.
 - **Read-only is kept by the app.** A teacher with another client could still type over an exam's cell; the next sync or recompute puts the exam's score back.
 
