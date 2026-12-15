@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** The Gradebook now shows a column filled by an online exam with an "Online exam" link to its results. Its scores are read-only there, it can't be deleted from the Gradebook, and its type and max score are locked.
+- **Changed** Groundwork for exam scores in the Gradebook: an online exam set to a Gradebook column writes its released scores into it, rescaled to the column's max score and rounded to one decimal place, and keeps them there after a re-grade or override. Choosing the column on the exam form comes in the next release.
+- **Changed** Any teacher of a subject can now update an online exam's scores in the results, for example by re-grading, not only the teacher who first saved them.
+- **Deploy notes** Deploy the Firestore rules before merging: `firebase deploy --only firestore:rules`.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
