@@ -329,7 +329,7 @@ const LessonNoteForm = ({
           <label className={LABEL_CLS}>Subjects (optional, up to {MAX_LESSON_NOTE_SUBJECTS})</label>
           <NameCheckList
             label="Subjects"
-            classes={subjectChoices}
+            items={subjectChoices}
             selectedIds={selectedSubjectIds}
             onToggle={toggleSubject}
             emptyText="No subjects to choose from."
@@ -345,7 +345,7 @@ const LessonNoteForm = ({
           <label className={LABEL_CLS}>Classes (optional, up to {MAX_LESSON_NOTE_CLASSES})</label>
           <NameCheckList
             label="Classes"
-            classes={classChoices}
+            items={classChoices}
             selectedIds={selectedClassIds}
             onToggle={toggleClass}
             emptyText="No classes to choose from."

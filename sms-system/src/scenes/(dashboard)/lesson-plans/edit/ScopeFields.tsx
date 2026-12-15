@@ -99,7 +99,7 @@ export default function ScopeFields({
         <span className={LABEL_CLS}>Classes (up to {L.classes})</span>
         <NameCheckList
           label="Classes"
-          classes={classes}
+          items={classes}
           selectedIds={values.classIds}
           onToggle={(id) => toggleClass(id)}
           emptyText={
