@@ -95,6 +95,11 @@ const ExamResultsPage = () => {
           {r.autoNote}
         </p>
       )}
+      {r.gradebookNote && (
+        <p role="status" className="rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
+          {r.gradebookNote}
+        </p>
+      )}
       {r.notice && (
         <div
           role={r.notice.kind === "error" ? "alert" : "status"}

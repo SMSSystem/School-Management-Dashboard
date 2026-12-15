@@ -264,7 +264,15 @@ export type ExamDocument = {
    * R11–R14): true on every new online exam and never turned off; absent (off) on an exam from before the review.
    */
   review?: boolean;
+  /**
+   * Where the exam's scores go in the Gradebook (EXAMS_IN_GRADEBOOK_SPEC.md EG1, 4.1): absent means 'none'. With any
+   * other mode, `gradebookColumnId` names the column in `gradebooks/{classId}_{subjectId}_{termId}`.
+   */
+  gradebookMode?: ExamGradebookMode;
+  gradebookColumnId?: string;
 };
+
+export type ExamGradebookMode = 'none' | 'column' | 'own_column' | 'exams_average';
 
 // How many students answered a question and how many got it right; saved at Finalize so the difficulty table
 // survives the deletion of the attempts.

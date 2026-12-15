@@ -12,6 +12,7 @@ import { EXAM_INTEGRITY_DEFAULT, EXAM_LIMITS } from '@/types/exams';
 import { summarizeActivity } from './examActivity';
 import { gradeNeedsRegrade, isReleased, needsResultSync, releaseAtFor, studentsToRelease } from './examRelease';
 import { round2, scoreAttempt } from './examScoring';
+import { examScoreFields, type ExamGradebookColumn } from './examGradebookFields';
 
 // Grading an online exam in a staff browser (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §6): which attempts to
 // expire and which to grade, the fields of a grade and of the `results` entry it produces, and the manual score and
@@ -292,7 +293,8 @@ export const resultIdFor = (examId: string, studentUid: string) => `exam_${examI
 /**
  * The `results` entry of a released score (the report cards average `exam` results). A new entry names the staff
  * member who writes it (the create rule requires that); an update changes only the score fields, so it never changes
- * who owns the entry (a regular teacher may update only an entry they wrote).
+ * who owns the entry. With a Gradebook column, both paths write the column's out-of, the rescaled score and the
+ * Gradebook fields (EXAMS_IN_GRADEBOOK_SPEC.md 4.4, 5), which any teacher of the subject may update (EG17).
  */
 export function resultFieldsFor(p: {
   exam: ExamForResult;
@@ -302,9 +304,10 @@ export function resultFieldsFor(p: {
   grader: Grader;
   update: boolean;
   serverTime: unknown;
+  column?: ExamGradebookColumn | null;
 }): { id: string; fields: Record<string, unknown> } {
   const { exam } = p;
-  const scores = { studentName: p.student.studentName, score: p.score, maxScore: p.maxScore };
+  const scores = { studentName: p.student.studentName, ...examScoreFields(p.score, p.maxScore, p.column) };
   return {
     id: resultIdFor(exam.id, p.student.studentId),
     fields: p.update

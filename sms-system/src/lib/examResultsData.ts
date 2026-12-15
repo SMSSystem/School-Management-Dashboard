@@ -9,6 +9,7 @@ import type { AttemptForGrading } from './examGradingLogic';
 import { takesSubject } from './studentClasses';
 import { cleanEvents } from './examAttemptLogic';
 import { integrityFrom } from './examActivityReport';
+import type { ExamGradebookColumn } from './examGradebookFields';
 
 // Reading what the staff results screen shows (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §4.7 and §9): the exam,
 // its questions and key, every grade, the extra times, an aggregate count of the attempts and — only when some are
@@ -34,6 +35,12 @@ export type ResultsData = {
   attemptCount: number;
   /** studentUid → total extra minutes. */
   accommodations: Record<string, number>;
+  /**
+   * The Gradebook column the scores go to (EXAMS_IN_GRADEBOOK_SPEC.md 5): null when the exam is in none, or when the
+   * column named on the exam no longer exists (`gradebookColumnMissing`), in which case scores are written as plain results.
+   */
+  gradebookColumn?: ExamGradebookColumn | null;
+  gradebookColumnMissing?: boolean;
 };
 
 export function gradeFrom(data: DocumentData): GradeForRow {
@@ -121,11 +128,12 @@ export async function loadResultsData(
   if (refusal) throw new Error(refusal);
 
   const attemptsRef = institutionSubcollection(institutionId, 'exams', examId, 'attempts');
-  const [content, gradesSnap, accSnap, countSnap] = await Promise.all([
+  const [content, gradesSnap, accSnap, countSnap, column] = await Promise.all([
     loadExamContent(institutionId, examId),
     getDocs(institutionSubcollection(institutionId, 'exams', examId, 'grades')),
     getDocs(institutionSubcollection(institutionId, 'exams', examId, 'accommodations')),
     getCountFromServer(attemptsRef),
+    loadGradebookColumn(institutionId, exam),
   ]);
   const grades = gradesSnap.docs.map((d) => gradeFrom(d.data()));
   const accommodations: Record<string, number> = {};
@@ -148,7 +156,20 @@ export async function loadResultsData(
     attempts,
     attemptCount,
     accommodations,
+    gradebookColumn: column === 'missing' ? null : column,
+    gradebookColumnMissing: column === 'missing',
   };
+}
+
+/** The exam's Gradebook column (one read), null when the exam is in none, or 'missing' when the named column is gone. */
+async function loadGradebookColumn(institutionId: string, exam: ResultsExam): Promise<ExamGradebookColumn | null | 'missing'> {
+  const columnId = exam.gradebookColumnId;
+  if (!columnId || (exam.gradebookMode ?? 'none') === 'none') return null;
+  const gradebookId = `${exam.classId}_${exam.subjectId}_${exam.termId}`;
+  const snap = await getDoc(institutionSubdoc(institutionId, 'gradebooks', gradebookId, 'columns', columnId));
+  if (!snap.exists()) return 'missing';
+  const d = snap.data();
+  return { id: snap.id, maxScore: Number(d.maxScore) || 0, columnWeight: Number(d.columnWeight) || 0 };
 }
 
 /** The students of the exam's class who take its subject (an additional-class student may take only some subjects). */
