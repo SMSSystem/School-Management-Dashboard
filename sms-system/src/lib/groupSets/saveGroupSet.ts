@@ -113,7 +113,7 @@ const auditFor = (
   });
 
 /** The parent links of these students, read in groups of 30 (the most an `in` filter takes). */
-async function parentLinks(
+export async function parentLinks(
   institutionId: string,
   uids: readonly string[],
 ): Promise<Map<string, string[]>> {
@@ -167,23 +167,38 @@ export type GroupSetScope = {
   departmentId: string;
 };
 
-/** Creates an empty reusable set and records it in the audit log. Returns its id. */
+/** A copy's source and what it carries over (Copy to next term, copySet.ts). */
+export type CopyFrom = {
+  fromId: string;
+  fromName: string;
+  groups: GroupSetBody["groups"];
+  memberGroup: GroupSetBody["memberGroup"];
+  dropped: number;
+};
+
+/**
+ * Creates a reusable set, empty or (for Copy to next term) with the groups it was copied with, and records it in the
+ * audit log. Returns its id. A copy's views are written after it (copySet.ts), since their rules read the set.
+ */
 export async function createGroupSet(p: {
   institutionId: string;
   scope: GroupSetScope;
   name: string;
   actor: Actor;
+  copy?: CopyFrom;
 }): Promise<string> {
   const ref = doc(setsOf(p.institutionId));
   const name = p.name.trim();
+  const { copy } = p;
   const batch = writeBatch(db);
   batch.set(ref, {
     institutionId: p.institutionId,
     ...p.scope,
     kind: "reusable",
     name,
-    groups: [],
-    memberGroup: {},
+    groups: copy?.groups ?? [],
+    memberGroup: copy?.memberGroup ?? {},
+    ...(copy ? { copiedFromSetId: copy.fromId } : {}),
     createdBy: p.actor.uid,
     createdAt: serverTimestamp(),
     updatedBy: p.actor.uid,
@@ -197,11 +212,51 @@ export async function createGroupSet(p: {
       ref.id,
       name,
       p.actor,
-      groupSetAuditDetail("created", name, 0, 0),
+      copy
+        ? copiedAuditDetail(
+            name,
+            copy.fromName,
+            copy.groups.length,
+            copy.dropped,
+          )
+        : groupSetAuditDetail("created", name, 0, 0),
     ),
   );
   await batch.commit();
   return ref.id;
+}
+
+/** The audit entry for Copy to next term. */
+export function copiedAuditDetail(
+  setName: string,
+  fromName: string,
+  groups: number,
+  dropped: number,
+): string {
+  const left =
+    dropped === 0
+      ? "no students dropped"
+      : dropped === 1
+        ? "1 student dropped"
+        : `${dropped} students dropped`;
+  return `Group set "${setName}" copied from "${fromName}": ${groups} groups, ${left}`;
+}
+
+/** Writes the views a plan needs, with the parent links of the groups it writes. Returns the failed batches. */
+export async function writePlannedViews(
+  institutionId: string,
+  setId: string,
+  plan: ViewPlan,
+): Promise<ViewOp[][]> {
+  const parents = await parentLinks(institutionId, plan.needParentsFor);
+  const full = {
+    ...plan,
+    groupViews: {
+      ...plan.groupViews,
+      write: withParents(plan.groupViews.write, parents),
+    },
+  };
+  return writeViewBatches(institutionId, setId, viewBatches(full));
 }
 
 /** The set as stored now, or null when it is gone. */
@@ -273,17 +328,12 @@ export async function saveGroupSet(p: {
   });
   // The save is done; if this read fails, the editor asks for a reload before more changes.
   const saved = await readSet(institutionId, loaded.id).catch(() => null);
-  const plan = planViews(before, next, p.roster);
-  const parents = await parentLinks(institutionId, plan.needParentsFor);
-  const full = {
-    ...plan,
-    groupViews: {
-      ...plan.groupViews,
-      write: withParents(plan.groupViews.write, parents),
-    },
-  };
   return {
-    failed: await writeViewBatches(institutionId, loaded.id, viewBatches(full)),
+    failed: await writePlannedViews(
+      institutionId,
+      loaded.id,
+      planViews(before, next, p.roster),
+    ),
     saved,
   };
 }

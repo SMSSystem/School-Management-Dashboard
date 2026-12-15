@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { collection, getDoc, getDocs, query, where } from "firebase/firestore";
+import {
+  collection,
+  getCountFromServer,
+  getDoc,
+  getDocs,
+  query,
+  where,
+} from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { DATA_MODE } from "@/lib/data";
 import { useAuth } from "@/lib/AuthContext";
@@ -13,6 +20,7 @@ import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { buildRoster } from "@/lib/assignmentDetailLogic";
 import type { SubjectDoc } from "@/lib/gradebookLogic";
 import {
+  copyClassesFor,
   groupClassesFor,
   groupSubjectsFor,
   type ScopeUser,
@@ -96,7 +104,17 @@ export function useStudentGroupsScope() {
   }, [listsReady, subjectId, subjectOptions]);
 
   const subject = subjects.find((s) => s.id === subjectId);
+  /** Where a set of this subject can be copied in another term. */
+  const classesForCopy = (targetTermId: string) =>
+    subject
+      ? copyClassesFor(classes, subjects, subject, scopeUser, {
+          selectedTermId: targetTermId,
+          terms,
+          isCustomMode,
+        })
+      : [];
   return {
+    classesForCopy,
     terms,
     termId,
     setTermId,
@@ -168,6 +186,39 @@ export function useGroupSet(setId: string | undefined) {
       return snap.exists()
         ? ({ id: snap.id, ...snap.data() } as GroupSetRecord)
         : null;
+    },
+  });
+}
+
+/**
+ * How many group and member views the set has, for the editor's check that they match the set (Rebuild group
+ * details, PR W1b). Two count queries: one read each, whatever the size. Staff only; the spectator can't rebuild.
+ */
+export function useGroupViewCounts(
+  setId: string | undefined,
+  enabled: boolean,
+) {
+  const { institutionId } = useAuth();
+  return useQuery({
+    queryKey: ["groupViewCounts", institutionId ?? "", setId ?? ""],
+    enabled: live(institutionId) && !!setId && enabled,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    queryFn: async () => {
+      const set = institutionDoc(
+        institutionId as string,
+        "groupSets",
+        setId as string,
+      );
+      const [groups, members] = await Promise.all([
+        getCountFromServer(collection(set, "groupViews")),
+        getCountFromServer(collection(set, "memberViews")),
+      ]);
+      return {
+        groupViews: groups.data().count,
+        memberViews: members.data().count,
+      };
     },
   });
 }
