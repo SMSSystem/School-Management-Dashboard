@@ -54,15 +54,18 @@ describe("the columns an exam may be put in (EG14)", () => {
     { id: "other", examId: "e2" },
     { id: "mine", examId: "e1" },
     { id: "avg", examsAverage: true as const },
+    { id: "gone", examId: "e9", examDeleted: true as const },
+    { id: "homework" },
   ];
-  const results = [{ gradebookColumnId: "typed" }];
+  // "typed" holds scores; an assignment is graded into "homework".
+  const taken = new Set(["typed", "homework"]);
 
-  it("are the empty ones no other exam uses, and never the Exams column", () => {
-    expect(emptyColumnsOf(columns, results, "e1").map((c) => c.id)).toEqual([
+  it("are the empty ones no other exam or assignment uses, never the Exams column or a deleted exam's", () => {
+    expect(emptyColumnsOf(columns, taken, "e1").map((c) => c.id)).toEqual([
       "free",
       "mine",
     ]);
-    expect(emptyColumnsOf(columns, results).map((c) => c.id)).toEqual(["free"]);
+    expect(emptyColumnsOf(columns, taken).map((c) => c.id)).toEqual(["free"]);
   });
 });
 

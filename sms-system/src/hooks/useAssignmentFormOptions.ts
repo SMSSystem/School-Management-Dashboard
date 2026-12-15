@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getDocs } from "firebase/firestore";
 import { institutionSubcollection } from "@/lib/paths";
+import { assignmentMayUseColumn } from "@/lib/gradebookExamColumns";
 import type { TeacherMeta } from "@/lib/assignmentFormLogic";
 import { useTeachersMeta } from "@/hooks/useTeachersMeta";
 import { useRubricsList } from "@/hooks/useRubricsList";
@@ -13,10 +14,13 @@ export function useAssignmentFormOptions({
   institutionId,
   gradebookId,
   watchedGradingMode,
+  keepColumnId,
 }: {
   institutionId: string | null;
   gradebookId: string | null;
   watchedGradingMode: "standalone" | "gradebook";
+  /** The column the saved assignment already uses: listed even if an exam uses it now. */
+  keepColumnId?: string;
 }) {
   // teacherId -> {departmentId, role}. departmentId is needed at write time
   // (the deployed `assignments` rule lets a senior_teacher edit any
@@ -60,6 +64,8 @@ export function useAssignmentFormOptions({
       .then((snap) => {
         setGradebookColumns(
           snap.docs
+            // An exam's column is not offered (EXAMS_IN_GRADEBOOK_SPEC.md EG14).
+            .filter((d) => assignmentMayUseColumn({ id: d.id, ...d.data() }, keepColumnId))
             .map((d) => ({
               id: d.id,
               label:
@@ -71,7 +77,7 @@ export function useAssignmentFormOptions({
         );
       })
       .catch(() => setGradebookColumns([]));
-  }, [institutionId, gradebookId, watchedGradingMode]);
+  }, [institutionId, gradebookId, watchedGradingMode, keepColumnId]);
 
   return { rubrics, rubricsLoading, gradebookColumns, teacherMetaById };
 }

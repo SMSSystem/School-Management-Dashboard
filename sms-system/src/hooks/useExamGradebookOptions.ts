@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { getDocs, query, where } from "firebase/firestore";
+import { getCountFromServer, getDocs, query, where } from "firebase/firestore";
 import { institutionCollection, institutionSubcollection } from "@/lib/paths";
 import { emptyColumnsOf } from "@/lib/examGradebookChoice";
 
 // What the exam form's Gradebook section offers (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md 3.1, 9): the
-// class, subject and term's columns, and their Gradebook results, read once (two queries) each time the form opens. The results query has only equality filters, so it needs no composite index.
+// class, subject and term's columns, the assignments graded into them, and how many scores each column holds, read
+// each time the form opens. A count costs one read however many scores it finds, so this is about one read per column
+// plus two queries, not one read per score. Every query has only equality filters, so none needs a composite index.
 
 export type PickableColumn = {
   id: string;
@@ -12,6 +14,68 @@ export type PickableColumn = {
   maxScore: number;
   columnWeight: number;
 };
+
+type ColumnDoc = PickableColumn & {
+  examId?: string;
+  examsAverage?: true;
+  examDeleted?: true;
+  order?: number;
+};
+
+async function loadOptions(
+  institutionId: string,
+  classId: string,
+  subjectId: string,
+  termId: string,
+) {
+  const gradebookId = `${classId}_${subjectId}_${termId}`;
+  const sameGradebook = [
+    where("classId", "==", classId),
+    where("subjectId", "==", subjectId),
+    where("termId", "==", termId),
+  ];
+  const [columnsSnap, assignmentsSnap] = await Promise.all([
+    getDocs(
+      institutionSubcollection(
+        institutionId,
+        "gradebooks",
+        gradebookId,
+        "columns",
+      ),
+    ),
+    // An assignment graded in the Gradebook keeps its column in gradebookColumnId; the column itself isn't marked.
+    getDocs(
+      query(
+        institutionCollection(institutionId, "assignments"),
+        ...sameGradebook,
+        where("gradingMode", "==", "gradebook"),
+      ),
+    ),
+  ]);
+  const columns = columnsSnap.docs.map(
+    (d) => ({ id: d.id, ...d.data() }) as ColumnDoc,
+  );
+  const counts = await Promise.all(
+    columns.map((c) =>
+      getCountFromServer(
+        query(
+          institutionCollection(institutionId, "results"),
+          ...sameGradebook,
+          where("gradebookColumnId", "==", c.id),
+        ),
+      ).then((snap) => snap.data().count),
+    ),
+  );
+  const scored = columns.filter((_, i) => counts[i] > 0).map((c) => c.id);
+  const linked = assignmentsSnap.docs
+    .map((d) => d.data().gradebookColumnId as string | undefined)
+    .filter((id): id is string => !!id);
+  return {
+    columns,
+    taken: new Set([...scored, ...linked]),
+    hasScores: scored.length > 0,
+  };
+}
 
 export function useExamGradebookOptions(p: {
   institutionId: string | null | undefined;
@@ -40,41 +104,7 @@ export function useExamGradebookOptions(p: {
     enabled: ready,
     // Read fresh each time the form opens: a column another exam took a moment ago must not be offered again (EG14).
     staleTime: 0,
-    queryFn: async () => {
-      const gradebookId = `${classId}_${subjectId}_${termId}`;
-      const [columnsSnap, resultsSnap] = await Promise.all([
-        getDocs(
-          institutionSubcollection(
-            institutionId!,
-            "gradebooks",
-            gradebookId,
-            "columns",
-          ),
-        ),
-        getDocs(
-          query(
-            institutionCollection(institutionId!, "results"),
-            where("classId", "==", classId),
-            where("subjectId", "==", subjectId),
-            where("termId", "==", termId),
-            where("source", "==", "gradebook"),
-          ),
-        ),
-      ]);
-      return {
-        columns: columnsSnap.docs.map(
-          (d) =>
-            ({ id: d.id, ...d.data() }) as PickableColumn & {
-              examId?: string;
-              examsAverage?: true;
-              order?: number;
-            },
-        ),
-        results: resultsSnap.docs.map((d) => ({
-          gradebookColumnId: d.data().gradebookColumnId as string | undefined,
-        })),
-      };
-    },
+    queryFn: () => loadOptions(institutionId!, classId, subjectId, termId),
   });
   const data = q.data;
   return {
@@ -82,11 +112,10 @@ export function useExamGradebookOptions(p: {
     loading: ready && q.isLoading,
     error: q.isError,
     pickable: data
-      ? emptyColumnsOf(data.columns, data.results, examId).sort(
+      ? emptyColumnsOf(data.columns, data.taken, examId).sort(
           (a, b) => (a.order ?? 0) - (b.order ?? 0),
         )
       : [],
-    hasGradebookResults: (data?.results.length ?? 0) > 0,
-    resultCount: data?.results.length ?? 0,
+    hasGradebookResults: data?.hasScores ?? false,
   };
 }

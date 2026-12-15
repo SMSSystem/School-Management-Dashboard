@@ -53,3 +53,12 @@ export function withoutExamCells(
 /** The link from an exam column's heading to its exam's results, or null for the Exams column. */
 export const examResultsPath = (examId: string): string | null =>
   examId ? `/dashboard/list/exams/${examId}/results` : null;
+
+/**
+ * Whether an assignment may be graded into a column (EXAMS_IN_GRADEBOOK_SPEC.md EG14): never an exam's column, or two
+ * scores per student would land in it; `keep` is the column the assignment already uses, which stays on its list.
+ */
+export const assignmentMayUseColumn = (
+  col: { id: string; examId?: string; examsAverage?: true },
+  keep?: string,
+): boolean => col.id === keep || (!col.examId && !col.examsAverage);

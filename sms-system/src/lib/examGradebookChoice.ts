@@ -25,8 +25,12 @@ type SavedChoice = {
   gradebookWeight?: number;
 };
 
-type ColumnLike = { id: string; examId?: string; examsAverage?: true };
-type ResultLike = { gradebookColumnId?: string };
+type ColumnLike = {
+  id: string;
+  examId?: string;
+  examsAverage?: true;
+  examDeleted?: true;
+};
 
 /** The id of an exam's own column (EG18): fixed, so publishing twice never makes two. */
 export const ownColumnIdFor = (examId: string) => `exam_${examId}`;
@@ -46,18 +50,21 @@ export function choiceFrom(
   return { mode: "none", columnId: "", weight: "0" };
 }
 
-/** The columns an exam may be put in (EG14): none that an exam already uses, the Exams column, or any holding a score. */
+/**
+ * The columns an exam may be put in (EG14): none that another exam uses (or used, before it was deleted), not the Exams
+ * column, and none in `taken`: a column holding scores, or one an assignment is graded into.
+ */
 export function emptyColumnsOf<C extends ColumnLike>(
   columns: readonly C[],
-  gradebookResults: readonly ResultLike[],
+  taken: ReadonlySet<string>,
   examId?: string,
 ): C[] {
-  const used = new Set(
-    gradebookResults.map((r) => r.gradebookColumnId).filter(Boolean),
-  );
   return columns.filter(
     (c) =>
-      !c.examsAverage && (!c.examId || c.examId === examId) && !used.has(c.id),
+      !c.examsAverage &&
+      !c.examDeleted &&
+      (!c.examId || c.examId === examId) &&
+      !taken.has(c.id),
   );
 }
 
