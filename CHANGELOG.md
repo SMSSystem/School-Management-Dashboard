@@ -2,17 +2,25 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.106.0 · **Last updated:** 2026-12-15
+**Current version:** v2.106.1 · **Last updated:** 2026-12-15
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.106.1"></a>
+<details open>
+<summary><strong>v2.106.1</strong> · 2026-12-15 · Parents See Children in an Extra Class</summary>
 
 - **Fixed** On an assignment's page, parents now see the work and grade of a child who is in the assignment's class as an extra class, not only their home class.
 - **Fixed** When several of a parent's children are on the same assignment, the page shows each child's submission, named.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.106.0"></a>
-<details open>
+<details>
 <summary><strong>v2.106.0</strong> · 2026-12-15 · Student Groups Tools (Group Work W1b)</summary>
 
 - **Added** Make groups on the Student Groups editor: choose how many students go in each group, randomly or by name, see the groups, then apply them.
