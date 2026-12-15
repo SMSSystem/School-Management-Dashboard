@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.104.0 · **Last updated:** 2026-12-14
+**Current version:** v2.105.0 · **Last updated:** 2026-12-15
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.104.0"></a>
+<a id="v2.105.0"></a>
 <details open>
+<summary><strong>v2.105.0</strong> · 2026-12-15 · Student Groups (Group Work W1a)</summary>
+
+- **Added** A Student Groups page for teachers, senior teachers and admins: make sets of groups for a class, subject and term, and move students between groups. The spectator can view them.
+- **Added** Saving warns when someone else changed the set first, and each change is recorded in the audit log.
+- **Changed** Deleting a student also takes them out of their groups.
+- **Deploy notes** Deploy the Firestore rules before this build: `firebase deploy --only firestore:rules` (new `groupSets` rules and the `group_set_edit` audit type). Already deployed to production on 2026-12-15.
+
+</details>
+
+<a id="v2.104.0"></a>
+<details>
 <summary><strong>v2.104.0</strong> · 2026-12-14 · Assignments Tours</summary>
 
 - **Added** "Take a tour" on the Assignments list and on each assignment's page, with steps for teachers, administrators, students, parents and spectators.

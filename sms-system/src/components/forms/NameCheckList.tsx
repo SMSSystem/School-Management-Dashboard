@@ -1,13 +1,14 @@
-// A scrollable checkbox list of named records (classes, subjects), for a form that lets the person pick several (a
-// subject's classes, a lesson note's classes and subjects). The parent owns the selection.
+// A scrollable checkbox list of named records (classes, subjects, students), for a form that lets the person pick
+// several (a subject's classes, a lesson note's classes and subjects). The parent owns the selection. The list is
+// `items`, not `classes`, since it holds any named record (GROUP_WORK_SPEC.md section 14).
 export default function NameCheckList({
-  classes,
+  items,
   selectedIds,
   onToggle,
   emptyText = "No classes found.",
   label,
 }: {
-  classes: { id: string; name: string }[];
+  items: { id: string; name: string }[];
   selectedIds: readonly string[];
   onToggle: (id: string, name: string) => void;
   emptyText?: string;
@@ -20,17 +21,17 @@ export default function NameCheckList({
       aria-label={label}
       className="ring-[1.5px] ring-gray-300 rounded-md p-2 max-h-40 overflow-y-auto dark:ring-gray-600 dark:bg-gray-900"
     >
-      {classes.length === 0 ? (
+      {items.length === 0 ? (
         <p className="text-xs text-gray-600 dark:text-gray-300">{emptyText}</p>
       ) : (
-        classes.map((cls) => (
-          <label key={cls.id} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
+        items.map((item) => (
+          <label key={item.id} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
             <input
               type="checkbox"
-              checked={selectedIds.includes(cls.id)}
-              onChange={() => onToggle(cls.id, cls.name)}
+              checked={selectedIds.includes(item.id)}
+              onChange={() => onToggle(item.id, item.name)}
             />
-            {cls.name}
+            {item.name}
           </label>
         ))
       )}

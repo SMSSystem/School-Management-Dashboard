@@ -15,30 +15,30 @@ const classes = [{ id: 'a', name: 'Grade 1A' }, { id: 'b', name: 'Grade 1B' }];
 
 describe('NameCheckList', () => {
   it('renders one checkbox per class, ticked for the selected ones', () => {
-    const html = renderToStaticMarkup(createElement(NameCheckList, { classes, selectedIds: ['b'], onToggle: vi.fn() }));
+    const html = renderToStaticMarkup(createElement(NameCheckList, { items: classes, selectedIds: ['b'], onToggle: vi.fn() }));
     expect(html.match(/type="checkbox"/g)).toHaveLength(2);
     expect(html).toMatch(/checked=""[^>]*\/>Grade 1B|checked=""\/?>Grade 1B/);
     expect(html).not.toMatch(/checked=""[^>]*\/>Grade 1A/);
   });
 
   it('is a labelled group when given a label, and a plain box otherwise', () => {
-    const labelled = renderToStaticMarkup(createElement(NameCheckList, { classes, selectedIds: [], onToggle: vi.fn(), label: 'Classes' }));
+    const labelled = renderToStaticMarkup(createElement(NameCheckList, { items: classes, selectedIds: [], onToggle: vi.fn(), label: 'Classes' }));
     expect(labelled).toContain('role="group"');
     expect(labelled).toContain('aria-label="Classes"');
-    expect(renderToStaticMarkup(createElement(NameCheckList, { classes, selectedIds: [], onToggle: vi.fn() }))).not.toContain('role=');
+    expect(renderToStaticMarkup(createElement(NameCheckList, { items: classes, selectedIds: [], onToggle: vi.fn() }))).not.toContain('role=');
   });
 
   it('says so when there are no classes', () => {
-    expect(renderToStaticMarkup(createElement(NameCheckList, { classes: [], selectedIds: [], onToggle: vi.fn() }))).toContain(
+    expect(renderToStaticMarkup(createElement(NameCheckList, { items: [], selectedIds: [], onToggle: vi.fn() }))).toContain(
       'No classes found.',
     );
     expect(
-      renderToStaticMarkup(createElement(NameCheckList, { classes: [], selectedIds: [], onToggle: vi.fn(), emptyText: 'None' })),
+      renderToStaticMarkup(createElement(NameCheckList, { items: [], selectedIds: [], onToggle: vi.fn(), emptyText: 'None' })),
     ).toContain('None');
   });
 
   it('is what the subject form uses for its class list too', () => {
-    expect(lf(classScopeRaw)).toContain('<NameCheckList classes={liveClasses} selectedIds={selectedClassIds} onToggle={toggleClass} />');
+    expect(lf(classScopeRaw)).toContain('<NameCheckList items={liveClasses} selectedIds={selectedClassIds} onToggle={toggleClass} />');
   });
 });
 

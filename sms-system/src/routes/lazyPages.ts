@@ -95,6 +95,8 @@ const load = {
   RegistrationReviewPage: () => import("@/scenes/(dashboard)/registrations"),
   ImportPage: () => import("@/scenes/(dashboard)/import"),
   RubricsListPage: () => import("@/scenes/(dashboard)/list/rubrics"),
+  StudentGroupsPage: () => import("@/scenes/(dashboard)/list/student-groups"),
+  GroupSetEditorPage: () => import("@/scenes/(dashboard)/list/student-groups/[setId]"),
   LessonNotesPage: () => import("@/scenes/(dashboard)/list/lesson-notes"),
   LessonPlansPage: () => import("@/scenes/(dashboard)/lesson-plans"),
   LessonPlanDetailPage: () => import("@/scenes/(dashboard)/lesson-plans/[id]"),
@@ -180,6 +182,8 @@ export const DisciplinaryActionsPage = lazy(load.DisciplinaryActionsPage);
 export const RegistrationReviewPage = lazy(load.RegistrationReviewPage);
 export const ImportPage = lazy(load.ImportPage);
 export const RubricsListPage = lazy(load.RubricsListPage);
+export const StudentGroupsPage = lazy(load.StudentGroupsPage);
+export const GroupSetEditorPage = lazy(load.GroupSetEditorPage);
 export const LessonNotesPage = lazy(load.LessonNotesPage);
 export const LessonPlansPage = lazy(load.LessonPlansPage);
 export const LessonPlanDetailPage = lazy(load.LessonPlanDetailPage);
@@ -199,6 +203,7 @@ const ROUTE_LOADERS = {
   "/dashboard/list/exams": load.ExamListPage,
   "/dashboard/list/assignments": load.AssignmentListPage,
   "/dashboard/list/rubrics": load.RubricsListPage,
+  "/dashboard/list/student-groups": load.StudentGroupsPage,
   "/dashboard/list/lesson-notes": load.LessonNotesPage,
   "/dashboard/lesson-plans": load.LessonPlansPage,
   "/dashboard/list/results": load.ResultListPage,

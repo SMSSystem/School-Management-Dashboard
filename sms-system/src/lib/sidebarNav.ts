@@ -37,6 +37,7 @@ import {
   UserPlus2,
   Upload,
   Rows3,
+  UsersRound,
   Eye,
   NotebookPen,
   type LucideIcon,
@@ -294,6 +295,14 @@ export const menuSections: MenuSection[] = [
           "parent",
         ],
         id: "tour-sidebar-nav-assignments",
+      },
+      {
+        Icon: UsersRound,
+        label: "Student Groups",
+        href: "/dashboard/list/student-groups",
+        // GROUP_WORK_SPEC.md GW1 and GW15: staff and the spectator; not super_admin, who has no institution picker.
+        visible: ["institution_admin", "spectator", "senior_teacher", "regular_teacher"],
+        id: "tour-sidebar-nav-student-groups",
       },
       {
         Icon: Rows3,

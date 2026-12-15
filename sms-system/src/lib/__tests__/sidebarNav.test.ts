@@ -63,7 +63,7 @@ describe("sidebar membership", () => {
     ]);
     expect(labelsOf("TIMETABLE")).toEqual(["Schedule"]);
     expect(labelsOf("TEACHING")).toEqual(["Subjects", "Lesson Plans", "Lesson Notes"]);
-    expect(labelsOf("ASSESSMENT")).toEqual(["Exams", "Assignments", "Rubrics"]);
+    expect(labelsOf("ASSESSMENT")).toEqual(["Exams", "Assignments", "Student Groups", "Rubrics"]);
     expect(labelsOf("OUTCOMES")).toEqual(["Gradebook", "Results", "Grade Tracking"]);
     expect(labelsOf("CONDUCT")).toEqual(["Feedback", "Disciplinary Action"]);
     expect(labelsOf("REPORTS")).toEqual([
@@ -87,7 +87,7 @@ describe("sidebar membership", () => {
 
   it("lists every item once, with no duplicate labels", () => {
     const labels = menuSections.flatMap((s) => s.items.map((i) => i.label));
-    expect(labels).toHaveLength(42);
+    expect(labels).toHaveLength(43);
     expect(new Set(labels).size).toBe(labels.length);
   });
 
@@ -101,7 +101,7 @@ describe("sidebar membership", () => {
   // The hides, the attention dots and React keys go by id, so every item needs its own.
   it("gives every item a unique id", () => {
     const ids = menuSections.flatMap((s) => s.items.map((i) => i.id));
-    expect(ids).toHaveLength(42);
+    expect(ids).toHaveLength(43);
     expect(ids.every((id) => id.startsWith("tour-sidebar-nav-"))).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -303,7 +303,7 @@ describe("what each role sees per group", () => {
     PEOPLE: ["Students"],
     TIMETABLE: ["Schedule"],
     TEACHING: ["Lesson Plans", "Lesson Notes"],
-    ASSESSMENT: ["Exams", "Assignments", "Rubrics"],
+    ASSESSMENT: ["Exams", "Assignments", "Student Groups", "Rubrics"],
     OUTCOMES: ["Gradebook", "Results"],
     CONDUCT: ["Feedback", "Disciplinary Action"],
     COLLECTIVES: ["Classes"],
@@ -338,7 +338,7 @@ describe("what each role sees per group", () => {
       ATTENDANCE: ATTENDANCE_STAFF,
       TIMETABLE: ["Schedule"],
       TEACHING: ["Subjects", "Lesson Plans", "Lesson Notes"],
-      ASSESSMENT: ["Exams", "Assignments", "Rubrics"],
+      ASSESSMENT: ["Exams", "Assignments", "Student Groups", "Rubrics"],
       OUTCOMES: ["Gradebook", "Results", "Grade Tracking"],
       CONDUCT: ["Feedback", "Disciplinary Action"],
       REPORTS: ALL_REPORTS,
@@ -356,7 +356,7 @@ describe("what each role sees per group", () => {
       ATTENDANCE: ATTENDANCE_STAFF,
       TIMETABLE: ["Schedule"],
       TEACHING: ["Subjects", "Lesson Plans", "Lesson Notes"],
-      ASSESSMENT: ["Exams", "Assignments", "Rubrics"],
+      ASSESSMENT: ["Exams", "Assignments", "Student Groups", "Rubrics"],
       OUTCOMES: ["Gradebook", "Results", "Grade Tracking"],
       CONDUCT: ["Feedback", "Disciplinary Action"],
       REPORTS: ALL_REPORTS,
@@ -557,6 +557,7 @@ describe("findActiveSectionTitle", () => {
     ["/dashboard/lesson-plans/abc/edit", "TEACHING"],
     ["/dashboard/list/lesson-notes", "TEACHING"],
     ["/dashboard/list/rubrics", "ASSESSMENT"],
+    ["/dashboard/list/student-groups", "ASSESSMENT"],
     ["/dashboard/list/terms", "ADMINISTRATION"],
     ["/dashboard/list/results", "OUTCOMES"],
     ["/dashboard/list/feedback", "CONDUCT"],

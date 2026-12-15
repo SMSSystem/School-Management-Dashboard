@@ -22,6 +22,7 @@ import { populationDelta } from './classPopulationDelta';
 import { addPopulationDelta } from './classPopulationWrite';
 import { addParentClassUpdates, parentClassUpdates } from './parentLinkedClasses';
 import { fetchInstitutionClasses } from '@/hooks/useInstitutionClasses';
+import { findStudentGroupSets, removeStudentFromGroupSets } from './groupSets/removeStudent';
 import type { InstitutionUserDoc } from '@/hooks/useInstitutionUsers';
 import {
   STUDENT_RECORD_COLLECTIONS,
@@ -41,7 +42,9 @@ const PARENT_LINKS_LABEL = 'parent links';
 export type DeletionOp =
   | { kind: 'delete'; ref: DocumentReference; label: string }
   // Counted for the dialog only: the subject is re-read when the deletion runs.
-  | { kind: 'removeFromSubject'; ref: DocumentReference; label: string };
+  | { kind: 'removeFromSubject'; ref: DocumentReference; label: string }
+  // Counted for the dialog only: each group set is read again when the deletion runs (Group Work, PR W1a).
+  | { kind: 'removeFromGroupSet'; ref: DocumentReference; label: string };
 
 export type DeletionPlan = {
   ops: DeletionOp[];
@@ -82,6 +85,10 @@ export async function planUserDeletion(
       // The attempt, score and extra time the student has in the online exams of their classes.
       (async () => {
         for (const record of await findStudentExamRecords(institutionId, uid)) ops.push({ kind: 'delete', ref: record.ref, label: record.label });
+      })(),
+      // The group sets the student is in (GROUP_WORK_SPEC.md section 12).
+      (async () => {
+        for (const ref of await findStudentGroupSets(institutionId, uid)) ops.push({ kind: 'removeFromGroupSet', ref, label: 'group sets' });
       })(),
     ];
     await Promise.all(lookups);
@@ -134,12 +141,23 @@ export async function executeUserDeletion(p: {
     }
   }
 
+  // The links are already gone, so the student's parents come from the plan: a link's id is parentId_studentId.
+  const parentIds = p.plan.ops.filter((op) => op.label === PARENT_LINKS_LABEL).map((op) => op.ref.id.slice(0, -(p.uid.length + 1)));
+
+  // The student leaves every group set, read again now (lib/groupSets/removeStudent.ts).
+  if (p.role === 'student') {
+    await removeStudentFromGroupSets({
+      institutionId: p.institutionId,
+      uid: p.uid,
+      parentIds,
+      actor: { uid: p.actorUid, name: p.actorName },
+    });
+  }
+
   const last = writeBatch(db);
   last.delete(doc(db, 'users', p.uid));
   if (p.role === 'student') {
-    // The student's parents no longer have this child's classes (lib/parentLinkedClasses.ts). The links are already
-    // gone, so the parents come from the plan: a link's id is parentId_studentId.
-    const parentIds = p.plan.ops.filter((op) => op.label === PARENT_LINKS_LABEL).map((op) => op.ref.id.slice(0, -(p.uid.length + 1)));
+    // The student's parents no longer have this child's classes (lib/parentLinkedClasses.ts).
     addParentClassUpdates(
       last,
       await parentClassUpdates(p.institutionId, parentIds.map((parentId) => ({ parentId, remove: [p.uid] }))),

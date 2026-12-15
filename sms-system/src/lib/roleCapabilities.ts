@@ -107,6 +107,22 @@ export const canOpenRubrics = (role: MaybeRole): boolean =>
 export const canOpenLessonPlans = (role: MaybeRole): boolean =>
   hasStaffView(role) && role !== "super_admin";
 
+// Student Groups (GROUP_WORK_SPEC.md GW6 and GW15). firestore.rules lets super_admin manage sets too, but the page waits
+// for an institution picker, like Rubrics. Students and parents see their group only on an assignment's page (PR W2).
+const GROUP_SET_EDITORS: readonly Role[] = [
+  "institution_admin",
+  "senior_teacher",
+  "regular_teacher",
+];
+
+/** May open Student Groups: the set editors and the spectator, who views only. */
+export const canOpenStudentGroups = (role: MaybeRole): boolean =>
+  has(GROUP_SET_EDITORS, role) || role === "spectator";
+
+/** May create, edit and delete group sets (for the subjects firestore.rules lets them manage). */
+export const canEditStudentGroups = (role: MaybeRole): boolean =>
+  has(GROUP_SET_EDITORS, role);
+
 /** May upload a rubric file and type or edit any rubric's grid. */
 export const canUploadRubric = (role: MaybeRole): boolean =>
   has(RUBRIC_AUTHORS, role);

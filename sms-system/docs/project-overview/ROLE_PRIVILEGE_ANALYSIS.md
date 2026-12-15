@@ -100,6 +100,10 @@ This reflects what the current component code actually renders on screen. Where 
 
 Full matrix: `RUBRICS_UPLOAD_SPEC.md` section 11. Admins and both teacher roles can type, upload and edit grids. Only the uploader or an admin can replace or remove a file. Admins can delete any rubric, and a teacher one they created that holds their own file. Students and parents have no page, and download from an assignment. A spectator can view but not download. `super_admin` has no access until an institution picker exists.
 
+### Student Groups (`/list/student-groups` and `/list/student-groups/:setId`)
+
+Full rules: `GROUP_WORK_SPEC.md` sections 3 and 9 (built in PR W1a). A set is for one class, subject and term. An institution admin manages every subject's sets, a senior teacher those of their department's subjects and of subjects they teach, and a regular teacher those of subjects they teach: create, rename, edit groups and delete. The spectator opens the page and the editor read-only. The firestore rules allow `super_admin`, but the page and sidebar item are hidden until an institution picker exists. Students and parents have no page; from PR W2 they see only their own group on an assignment.
+
 ### Lessons (`/list/lessons`)
 
 | Action          | super_admin | institution_admin | senior_teacher | regular_teacher | student | parent |
