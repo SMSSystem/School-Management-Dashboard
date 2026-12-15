@@ -23,7 +23,7 @@ export function AcademicYearWizard({
   draftYear?: AcademicYearDocument & { id: string };
   onDone: () => void;
 }) {
-  const { user, institutionId } = useAuth();
+  const { user, institutionId, displayName } = useAuth();
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -203,7 +203,17 @@ export function AcademicYearWizard({
     setError(null);
     try {
       if (draftYear) {
-        await saveDraftYear({ institutionId, yearId: draftYear.id, yearStart, yearEnd, schoolWeekDays, terms, holidays, customNSDs });
+        await saveDraftYear({
+          institutionId,
+          yearId: draftYear.id,
+          yearStart,
+          yearEnd,
+          schoolWeekDays,
+          terms,
+          holidays,
+          customNSDs,
+          actor: { uid: user.uid, name: displayName ?? '' },
+        });
         onDone();
         return;
       }

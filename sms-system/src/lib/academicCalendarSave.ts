@@ -4,6 +4,7 @@ import { queryClient } from '@/lib/queryClient';
 import { institutionCollection, institutionDoc } from '@/lib/paths';
 import { todayIso, weekdayOfIso } from '@/lib/isoDate';
 import { reportError } from '@/lib/reportError';
+import { removeGroupSetsOf } from '@/lib/groupSets/removeScope';
 import { ruleHolidayOfDoc, wizardHolidayDoc } from '@/lib/publicHolidayDocs';
 import {
   buildYearName,
@@ -211,7 +212,15 @@ function setYearDays(
  * DraftYearConfirmation's job), and delete-and-recreate its terms/non-school days so this save fully
  * reflects the wizard's current state.
  */
-export async function saveDraftYear({ yearId, ...w }: WizardInput & { yearId: string }): Promise<void> {
+export async function saveDraftYear({
+  yearId,
+  actor,
+  ...w
+}: WizardInput & {
+  yearId: string;
+  /** Who is saving, for the audit entries of any group sets a dropped term takes with it. */
+  actor?: { uid: string; name: string };
+}): Promise<void> {
   const { institutionId, yearStart, yearEnd, schoolWeekDays, terms, holidays, customNSDs } = w;
   const todayISO = todayIso(); // Jamaica's date, not UTC's (isoDate.ts)
 
@@ -259,6 +268,17 @@ export async function saveDraftYear({ yearId, ...w }: WizardInput & { yearId: st
   queryClient.invalidateQueries({ queryKey: ['academicYears', institutionId] });
   queryClient.invalidateQueries({ queryKey: ['terms', institutionId] });
   queryClient.invalidateQueries({ queryKey: ['nonSchoolDays', institutionId] });
+
+  // A term the wizard no longer has takes its group sets with it (PR W1b), as a Terms-page delete does. The terms are
+  // already saved, so a failure here is reported, not thrown.
+  if (!actor) return;
+  const keptTermIds = new Set(terms.map((t) => `${yearId}_${t.number}`));
+  for (const d of existingTermsSnap.docs) {
+    if (keptTermIds.has(d.id)) continue;
+    await removeGroupSetsOf({ institutionId, field: 'termId', id: d.id, actor }).catch((err) =>
+      reportError(err, { what: 'the group sets of a removed term' }),
+    );
+  }
 }
 
 /**

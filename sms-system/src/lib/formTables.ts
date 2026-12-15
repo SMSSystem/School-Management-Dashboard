@@ -108,6 +108,9 @@ export type DeleteDialog = {
   confirmLabel: string;
 };
 
+/** A class, subject or term takes its student group sets with it (lib/groupSets/removeScope.ts, PR W1b). */
+const GROUP_SETS_GO = "Its student group sets are deleted too.";
+
 export function deleteDialogFor(table: TableName): DeleteDialog {
   switch (table) {
     case "subject":
@@ -116,9 +119,16 @@ export function deleteDialogFor(table: TableName): DeleteDialog {
         paragraphs: [
           "All data related to this subject will be lost.",
           "Deleting this subject will prevent teachers assigned to it from editing any results or feedback comments that reference it.",
+          GROUP_SETS_GO,
         ],
         cancelLabel: "No, cancel",
         confirmLabel: "Yes, delete",
+      };
+    case "class":
+    case "term":
+      return {
+        message: `All data will be lost. Are you sure you want to delete this ${table}? ${GROUP_SETS_GO}`,
+        confirmLabel: "Delete",
       };
     case "disciplinary_action":
       return {
