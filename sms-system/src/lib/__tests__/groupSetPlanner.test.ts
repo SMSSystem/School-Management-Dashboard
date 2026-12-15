@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addGroup,
   cleanBody,
+  groupNameProblem,
   hasChanges,
   membersByGroup,
   moveGroup,
@@ -131,6 +132,19 @@ describe("group set planner", () => {
     expect(setProblems(named("group 1"))).toEqual([
       'Two groups are called "group 1".',
     ]);
+    // The Rename group dialog's check: the group's own name is fine, another's is not, in any letter case.
+    const groups = twoGroups().groups;
+    expect(groupNameProblem(groups, "g2", "Group 2")).toBeNull();
+    expect(groupNameProblem(groups, "g2", "  Reds ")).toBeNull();
+    expect(groupNameProblem(groups, "g2", "GROUP 1")).toBe(
+      'Another group is already called "GROUP 1".',
+    );
+    expect(groupNameProblem(groups, "g2", " ")).toBe(
+      "Every group needs a name.",
+    );
+    expect(groupNameProblem(groups, "g2", "x".repeat(41))).toMatch(
+      /longer than 40/,
+    );
     const crowd = Object.fromEntries(
       Array.from({ length: 101 }, (_, i) => [`u${i}`, "g1"]),
     );

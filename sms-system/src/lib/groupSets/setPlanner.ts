@@ -163,6 +163,29 @@ export function setWarnings(
 }
 
 /** Why the set can't be saved, in plain words; empty when it can. */
+/**
+ * Why a name won't do for this group, or null when it will: empty, longer than 40 characters, or already another
+ * group's name (in any letter case). The Rename group dialog checks it as the person types.
+ */
+export function groupNameProblem(
+  groups: readonly GroupEntry[],
+  groupId: string,
+  name: string,
+): string | null {
+  const n = name.trim();
+  if (!n) return "Every group needs a name.";
+  if (n.length > GROUP_SET_LIMITS.groupName)
+    return `"${n}" is longer than ${GROUP_SET_LIMITS.groupName} characters.`;
+  const lower = n.toLowerCase();
+  if (
+    groups.some(
+      (g) => g.id !== groupId && g.name.trim().toLowerCase() === lower,
+    )
+  )
+    return `Another group is already called "${n}".`;
+  return null;
+}
+
 export function setProblems(body: GroupSetBody): string[] {
   const problems: string[] = [];
   const name = body.name.trim();
@@ -180,11 +203,8 @@ export function setProblems(body: GroupSetBody): string[] {
   const seen = new Set<string>();
   for (const g of body.groups) {
     const gName = g.name.trim();
-    if (!gName) problems.push("Every group needs a name.");
-    else if (gName.length > GROUP_SET_LIMITS.groupName)
-      problems.push(
-        `"${gName}" is longer than ${GROUP_SET_LIMITS.groupName} characters.`,
-      );
+    const own = groupNameProblem([], g.id, g.name); // empty or too long
+    if (own) problems.push(own);
     else if (seen.has(gName.toLowerCase()))
       problems.push(`Two groups are called "${gName}".`);
     seen.add(gName.toLowerCase());

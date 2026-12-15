@@ -156,10 +156,11 @@ export function useGroupSet(setId: string | undefined) {
   return useQuery({
     queryKey: ["groupSet", institutionId ?? "", setId ?? ""],
     enabled: live(institutionId) && !!setId,
-    // The editor compares against what it loaded, so it always starts from the stored set, and a refetch on window
-    // focus would replace the working copy under someone's unsaved changes.
+    // The editor always starts from the stored set. It keeps its own baseline, so a refetch can't replace unsaved
+    // moves; there is no reason to refetch on focus or reconnect either.
     staleTime: 0,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     queryFn: async () => {
       const snap = await getDoc(
         institutionDoc(institutionId as string, "groupSets", setId as string),

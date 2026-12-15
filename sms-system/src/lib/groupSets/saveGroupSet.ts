@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   query,
   runTransaction,
@@ -203,13 +204,28 @@ export async function createGroupSet(p: {
   return ref.id;
 }
 
+/** The set as stored now, or null when it is gone. */
+async function readSet(
+  institutionId: string,
+  setId: string,
+): Promise<GroupSetRecord | null> {
+  const snap = await getDoc(setRef(institutionId, setId));
+  return snap.exists()
+    ? ({ id: snap.id, ...snap.data() } as GroupSetRecord)
+    : null;
+}
+
+/** What a save did: the view batches that failed, and the set read back (null if that read failed). */
+export type SaveResult = { failed: ViewOp[][]; saved: GroupSetRecord | null };
+
 /** Same `updatedAt` as when the editor loaded the set. */
 const sameTime = (a: unknown, b: Timestamp) =>
   a instanceof Timestamp && a.isEqual(b);
 
 /**
  * Saves the edited set, then its views. Throws GroupSetConflictError when someone else saved first (nothing is
- * written). Resolves with the view batches that failed (empty when all went through).
+ * written). Resolves with the view batches that failed (empty when all went through) and the set read back once, so the
+ * editor's next save compares against the stored time without waiting for a refetch.
  */
 export async function saveGroupSet(p: {
   institutionId: string;
@@ -217,7 +233,7 @@ export async function saveGroupSet(p: {
   next: GroupSetBody;
   roster: readonly RosterStudent[];
   actor: Actor;
-}): Promise<ViewOp[][]> {
+}): Promise<SaveResult> {
   const { institutionId, loaded, actor } = p;
   const before: GroupSetBody = {
     name: loaded.name,
@@ -255,6 +271,8 @@ export async function saveGroupSet(p: {
       ),
     );
   });
+  // The save is done; if this read fails, the editor asks for a reload before more changes.
+  const saved = await readSet(institutionId, loaded.id).catch(() => null);
   const plan = planViews(before, next, p.roster);
   const parents = await parentLinks(institutionId, plan.needParentsFor);
   const full = {
@@ -264,22 +282,43 @@ export async function saveGroupSet(p: {
       write: withParents(plan.groupViews.write, parents),
     },
   };
-  return writeViewBatches(institutionId, loaded.id, viewBatches(full));
+  return {
+    failed: await writeViewBatches(institutionId, loaded.id, viewBatches(full)),
+    saved,
+  };
 }
 
-/** Deletes a set: its views first (while the set still proves who may delete them), then the set and the audit entry. */
+/**
+ * Deletes a set: its views first (while the set still proves who may delete them), then the set and the audit entry.
+ * The set is read again first, so groups and members added since the list loaded lose their views too.
+ */
 export async function deleteGroupSet(p: {
   institutionId: string;
   set: GroupSetRecord;
   actor: Actor;
 }): Promise<void> {
-  const { institutionId, set, actor } = p;
+  const { institutionId, actor } = p;
+  const fresh = await readSet(institutionId, p.set.id).catch(() => {
+    throw new Error(
+      "The set couldn't be read. Check your connection and try again.",
+    );
+  });
+  if (!fresh) return; // someone already deleted it
+  const set = fresh;
+  const groupIds = new Set([
+    ...p.set.groups.map((g) => g.id),
+    ...set.groups.map((g) => g.id),
+  ]);
+  const memberIds = new Set([
+    ...Object.keys(p.set.memberGroup),
+    ...Object.keys(set.memberGroup),
+  ]);
   const failed = await writeViewBatches(
     institutionId,
     set.id,
     viewBatches({
-      groupViews: { write: [], remove: set.groups.map((g) => g.id) },
-      memberViews: { write: [], remove: Object.keys(set.memberGroup) },
+      groupViews: { write: [], remove: [...groupIds] },
+      memberViews: { write: [], remove: [...memberIds] },
     }),
   );
   if (failed.length > 0)

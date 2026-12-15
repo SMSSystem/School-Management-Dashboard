@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
 import {
@@ -29,8 +29,10 @@ const bodyOf = (set: GroupSetRecord): GroupSetBody => ({
   memberGroup: set.memberGroup,
 });
 
-// The editor's state (GROUP_WORK_SPEC.md 7.2 and 7.3): the set as loaded, the changes made since, and saving. Each
-// change is announced to screen readers through `announce` (the page's aria-live region).
+// The editor's state (GROUP_WORK_SPEC.md 7.2 and 7.3): the set as it was last loaded or saved (`baseline`), the changes
+// made since, and saving. A load replaces the baseline only while nothing is unsaved, so a refetch (a reconnect, say)
+// never throws away someone's moves; a save that someone else beat is caught by the conflict check instead. Each change
+// is announced to screen readers through `announce` (the page's aria-live region).
 export function useGroupSetEditor(
   set: GroupSetRecord | null | undefined,
   roster: readonly RosterStudent[],
@@ -38,19 +40,34 @@ export function useGroupSetEditor(
   const { institutionId } = useAuth();
   const actor = useGroupActor();
   const queryClient = useQueryClient();
-  const loaded = useMemo(() => (set ? bodyOf(set) : null), [set]);
-  const [body, setBody] = useState<GroupSetBody | null>(loaded);
+  const [baseline, setBaseline] = useState<GroupSetRecord | null>(set ?? null);
+  const [body, setBody] = useState<GroupSetBody | null>(
+    set ? bodyOf(set) : null,
+  );
+  const [seen, setSeen] = useState(set);
   const [announce, setAnnounce] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState("");
+  const [mustReload, setMustReload] = useState(false);
   const [failed, setFailed] = useState<ViewOp[][]>([]);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
-  // A freshly loaded set (first load, or after a save or a reload) replaces the working copy.
-  useEffect(() => setBody(loaded), [loaded]);
+  const dirty = !!baseline && !!body && hasChanges(bodyOf(baseline), body);
 
-  const dirty = !!loaded && !!body && hasChanges(loaded, body);
+  // A newly loaded set becomes the baseline only when there is nothing unsaved to lose.
+  if (set !== seen) {
+    setSeen(set);
+    if (set && !dirty) {
+      setBaseline(set);
+      setBody(bodyOf(set));
+    }
+  }
+
+  const start = (fresh: GroupSetRecord) => {
+    setBaseline(fresh);
+    setBody(bodyOf(fresh));
+  };
   const groupName = (id: string | null) =>
     body?.groups.find((g) => g.id === id)?.name ?? "Not in a group";
   const change = (next: GroupSetBody, message: string) => {
@@ -87,43 +104,51 @@ export function useGroupSetEditor(
         `${student.name} moved to ${groupName(groupId)}.`,
       ),
     discard: () => {
-      setBody(loaded);
+      if (baseline) setBody(bodyOf(baseline));
       setAnnounce("Changes discarded.");
       setError("");
     },
   };
 
+  const setKey = ["groupSet", institutionId ?? "", set?.id ?? ""];
+
+  /** Loads the stored set again and starts from it, dropping unsaved changes (after a conflict, or a lost read-back). */
   const reload = async () => {
     setConflict("");
-    await queryClient.invalidateQueries({
-      queryKey: ["groupSet", institutionId ?? "", set?.id ?? ""],
-    });
+    setError("");
+    await queryClient.invalidateQueries({ queryKey: setKey });
+    const fresh = queryClient.getQueryData<GroupSetRecord | null>(setKey);
+    if (fresh) {
+      start(fresh);
+      setMustReload(false);
+    }
   };
 
   const save = async () => {
-    if (!set || !body || !institutionId) return;
+    if (!baseline || !body || !institutionId || mustReload) return;
     const problems = setProblems(body);
     if (problems.length > 0) return setError(problems.join(" "));
     setSaving(true);
     setError("");
     try {
-      const left = await saveGroupSet({
+      const result = await saveGroupSet({
         institutionId,
-        loaded: set,
+        loaded: baseline,
         next: body,
         roster,
         actor,
       });
-      setFailed(left);
+      setFailed(result.failed);
       setSavedAt(new Date());
+      if (result.saved) {
+        queryClient.setQueryData(setKey, result.saved);
+        start(result.saved);
+      } else setMustReload(true);
       setAnnounce(
-        left.length > 0
+        result.failed.length > 0
           ? "Groups saved, but some group details weren't updated."
           : "Saved.",
       );
-      await queryClient.invalidateQueries({
-        queryKey: ["groupSet", institutionId, set.id],
-      });
       await queryClient.invalidateQueries({
         queryKey: ["groupSets", institutionId],
       });
@@ -139,9 +164,9 @@ export function useGroupSetEditor(
   };
 
   const retryDetails = async () => {
-    if (!set || !institutionId) return;
+    if (!baseline || !institutionId) return;
     setSaving(true);
-    const left = await writeViewBatches(institutionId, set.id, failed);
+    const left = await writeViewBatches(institutionId, baseline.id, failed);
     setFailed(left);
     setSaving(false);
     setAnnounce(
@@ -152,11 +177,13 @@ export function useGroupSetEditor(
   };
 
   return {
+    baseline,
     body,
     dirty,
     saving,
     error,
     conflict,
+    mustReload,
     detailsFailed: failed.length > 0,
     savedAt,
     announce,

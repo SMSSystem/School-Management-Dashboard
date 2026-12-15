@@ -15,6 +15,7 @@ export default function NameDialog({
   initial = "",
   max,
   saveLabel = "Save",
+  validate,
   onSave,
   onClose,
 }: {
@@ -23,6 +24,8 @@ export default function NameDialog({
   initial?: string;
   max: number;
   saveLabel?: string;
+  /** A problem with the name as typed (shown at once, and Save waits), or null when it will do. */
+  validate?: (name: string) => string | null;
   /** Resolves when saved; a thrown error's message is shown in the dialog. */
   onSave: (name: string) => Promise<void> | void;
   onClose: () => void;
@@ -32,10 +35,13 @@ export default function NameDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const trimmed = name.trim();
+  const problem = trimmed && validate ? validate(trimmed) : null;
+  const shown = error || problem || "";
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!trimmed) return setError("Enter a name.");
+    if (problem) return;
     setBusy(true);
     setError("");
     try {
@@ -64,8 +70,8 @@ export default function NameDialog({
           value={name}
           maxLength={max}
           onChange={(e) => setName(e.target.value)}
-          aria-describedby={`${id}-help${error ? ` ${id}-error` : ""}`}
-          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-help${shown ? ` ${id}-error` : ""}`}
+          aria-invalid={shown ? true : undefined}
           className="min-h-11 rounded-md px-3 text-sm ring-[1.5px] ring-gray-300 focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-600"
         />
         <p
@@ -74,13 +80,13 @@ export default function NameDialog({
         >
           Up to {max} characters ({max - name.length} left).
         </p>
-        {error && (
+        {shown && (
           <p
             id={`${id}-error`}
             role="alert"
             className="text-sm text-red-700 dark:text-red-300"
           >
-            {error}
+            {shown}
           </p>
         )}
         <div className={DIALOG_ACTIONS_CLS}>
@@ -94,7 +100,7 @@ export default function NameDialog({
           </button>
           <button
             type="submit"
-            disabled={busy || !trimmed}
+            disabled={busy || !trimmed || !!problem}
             className={DIALOG_PRIMARY_CLS}
             style={DIALOG_PRIMARY_STYLE}
           >

@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/firebase", () => ({ db: {} }));
 
 import { MAX_AUDIT_DETAIL } from "../auditEntry";
+import { flat } from "./sourceText";
+import saveSource from "../groupSets/saveGroupSet.ts?raw";
+import hookSource from "../../hooks/useStudentGroups.ts?raw";
+import editorSource from "../../scenes/(dashboard)/list/student-groups/[setId]/useGroupSetEditor.ts?raw";
 import {
   GroupSetConflictError,
   VIEW_BATCH_SIZE,
@@ -72,5 +76,42 @@ describe("saving a group set", () => {
     expect(
       groupSetAuditDetail("saved", "x".repeat(80), 100, 60).length,
     ).toBeLessThanOrEqual(MAX_AUDIT_DETAIL);
+  });
+});
+
+// Pre-PR review fixes (2026-12-15): unsaved moves survive a refetch, a save reads the set back for the next save's
+// conflict check, and a delete reads the set again so views added since the list loaded go too.
+describe("keeping unsaved moves and deleting cleanly", () => {
+  const save = flat(saveSource);
+  const editor = flat(editorSource);
+  const hook = flat(hookSource);
+
+  it("saves against the editor's own baseline, which a load replaces only when nothing is unsaved", () => {
+    expect(editor).toContain(flat("if (set && !dirty) {"));
+    expect(editor).toContain(flat("loaded: baseline,"));
+    expect(editor).toContain(
+      flat("queryClient.setQueryData(setKey, result.saved);"),
+    );
+    expect(hook).toContain(flat("refetchOnReconnect: false,"));
+  });
+
+  it("reads the saved set back, and asks for a reload when that read fails", () => {
+    expect(save).toContain(
+      flat(
+        "const saved = await readSet(institutionId, loaded.id).catch(() => null);",
+      ),
+    );
+    expect(editor).toContain(flat("else setMustReload(true);"));
+  });
+
+  it("reads the set again before deleting its views", () => {
+    expect(
+      save.indexOf(
+        flat("const fresh = await readSet(institutionId, p.set.id)"),
+      ),
+    ).toBeLessThan(
+      save.indexOf(flat("const failed = await writeViewBatches(")),
+    );
+    expect(save).toContain(flat("...Object.keys(set.memberGroup)"));
   });
 });

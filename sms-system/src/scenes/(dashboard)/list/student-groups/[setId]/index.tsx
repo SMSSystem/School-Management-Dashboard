@@ -4,6 +4,7 @@ import { AlertTriangle, Plus } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { canEditStudentGroups } from "@/lib/roleCapabilities";
 import {
+  groupNameProblem,
   membersByGroup,
   setWarnings,
   sortedGroups,
@@ -34,7 +35,8 @@ export default function GroupSetEditorPage() {
   const editor = useGroupSetEditor(set, roster);
   const [renaming, setRenaming] = useState<GroupEntry | null>(null);
   useNavigationGuard(
-    editor.dirty && !editor.saving,
+    // After a save whose read-back failed the moves are stored, so leaving loses nothing.
+    editor.dirty && !editor.saving && !editor.mustReload,
     "Your group changes aren't saved yet.",
   );
 
@@ -92,8 +94,12 @@ export default function GroupSetEditorPage() {
       w.kind === "single" ? [[w.groupId, w.text] as const] : [],
     ),
   );
+  const base = editor.baseline ?? set;
   const movedFrom = (uid: string) =>
-    set.memberGroup[uid] !== body.memberGroup[uid];
+    base.memberGroup[uid] !== body.memberGroup[uid];
+  const reloadNote =
+    editor.conflict ||
+    (editor.mustReload ? "Saved. Reload before making more changes." : "");
   const row = (student: (typeof roster)[number]) => (
     <StudentMoveRow
       key={student.uid}
@@ -139,7 +145,7 @@ export default function GroupSetEditorPage() {
               className={`${BTN} text-white hover:brightness-110 active:brightness-95`}
               style={{ backgroundColor: "var(--brand-button-bg, #027cbb)" }}
               onClick={editor.save}
-              disabled={!editor.dirty || editor.saving}
+              disabled={!editor.dirty || editor.saving || editor.mustReload}
             >
               {editor.saving ? "Saving…" : "Save groups"}
             </button>
@@ -155,13 +161,13 @@ export default function GroupSetEditorPage() {
           {editor.error}
         </p>
       )}
-      {editor.conflict && (
+      {reloadNote && (
         <div
           role="alert"
           className="flex flex-wrap items-center gap-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100"
         >
           <AlertTriangle aria-hidden className="size-4 shrink-0" />
-          {editor.conflict}
+          {reloadNote}
           <button type="button" className={QUIET} onClick={editor.reload}>
             Reload
           </button>
@@ -240,6 +246,7 @@ export default function GroupSetEditorPage() {
           initial={renaming.name}
           max={GROUP_SET_LIMITS.groupName}
           saveLabel="Rename"
+          validate={(name) => groupNameProblem(body.groups, renaming.id, name)}
           onSave={(name) => {
             editor.actions.renameGroup(renaming.id, name);
           }}
