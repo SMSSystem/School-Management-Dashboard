@@ -1,4 +1,4 @@
-import { doc, documentId, getCountFromServer, getDoc, getDocs, query, where, writeBatch, type DocumentReference, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { deleteField, doc, documentId, getCountFromServer, getDoc, getDocs, query, updateDoc, where, writeBatch, type DocumentReference, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
 import { buildAuditEntry } from './auditLog';
 import { institutionCollection, institutionDoc, institutionSubcollection, institutionSubdoc } from './paths';
@@ -12,6 +12,8 @@ import {
 } from './examDeleteLogic';
 import { examDeleteDetail } from './teacherAudit';
 import type { ExamActor } from './examContent';
+import { columnAfterExamDelete } from './examGradebookChoice';
+import type { ExamGradebookMode } from '@/types/exams';
 
 // The reads and writes behind the Delete button of an online exam (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §6.9;
 // the pure rules are in examDeleteLogic.ts). Firestore does not cascade, so the questions, the key and every student's
@@ -78,7 +80,18 @@ export async function deleteExamCascade(p: { institutionId: string; examId: stri
   const examRef = institutionDoc(p.institutionId, 'exams', p.examId);
   const snap = await getDoc(examRef);
   if (!snap.exists()) return;
-  const exam = snap.data() as { title?: string; className?: string; subjectName?: string; online?: boolean };
+  const exam = snap.data() as {
+    title?: string;
+    className?: string;
+    subjectName?: string;
+    online?: boolean;
+    classId?: string;
+    subjectId?: string;
+    termId?: string;
+    status?: string;
+    gradebookMode?: ExamGradebookMode;
+    gradebookColumnId?: string;
+  };
   const online = exam.online === true;
 
   const refs: DocumentReference[] = [];
@@ -134,4 +147,16 @@ export async function deleteExamCascade(p: { institutionId: string; examId: stri
     }),
   );
   await last.commit();
+  await freeGradebookColumn(p.institutionId, exam);
+}
+
+/**
+ * Frees the Gradebook column the deleted exam used (EXAMS_IN_GRADEBOOK_SPEC.md EG11, EG12), best-effort after the
+ * delete: a column already gone, or a write the rules refuse, never undoes it.
+ */
+async function freeGradebookColumn(institutionId: string, exam: Parameters<typeof columnAfterExamDelete>[0]): Promise<void> {
+  const plan = columnAfterExamDelete(exam);
+  if (!plan) return;
+  const ref = institutionSubdoc(institutionId, 'gradebooks', plan.gradebookId, 'columns', plan.columnId);
+  await updateDoc(ref, plan.unmark ? { examId: deleteField() } : { examDeleted: true }).catch(() => undefined);
 }

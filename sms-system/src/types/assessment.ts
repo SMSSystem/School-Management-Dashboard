@@ -364,4 +364,6 @@ export type GradebookColumnDocument = {
   examId?: string;
   /** Marks a class, subject and term's Exams column (EG1, EG8). */
   examsAverage?: true;
+  /** Set when the exam the column belongs to was deleted (EG12): it shows "Exam deleted" and can be deleted again. */
+  examDeleted?: true;
 };

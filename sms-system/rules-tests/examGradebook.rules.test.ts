@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
   Timestamp,
   deleteDoc,
+  deleteField,
   doc,
   serverTimestamp,
   setDoc,
@@ -193,6 +194,31 @@ describe("an own column's weight, and making it at publish (EG-A2)", () => {
       },
     );
     await assertSucceeds(batch.commit());
+  });
+});
+
+describe("freeing a deleted exam's column (EG11, EG12)", () => {
+  const colPath = `institutions/${INST}/gradebooks/classA_subj1_term1/columns/col1`;
+  beforeEach(async () => {
+    await seedDoc(colPath, {
+      label: "Quiz",
+      assessmentType: "exam",
+      maxScore: 10,
+      columnWeight: 10,
+      order: 1,
+      institutionId: INST,
+      subjectId: "subj1",
+      createdBy: "teacherB",
+      examId: EXAM,
+    });
+  });
+
+  it("lets a teacher unmark a picked column, or mark it exam deleted", async () => {
+    const db = as("teacherA");
+    await assertSucceeds(updateDoc(doc(db, colPath), { examDeleted: true }));
+    await assertSucceeds(
+      updateDoc(doc(db, colPath), { examId: deleteField() }),
+    );
   });
 });
 

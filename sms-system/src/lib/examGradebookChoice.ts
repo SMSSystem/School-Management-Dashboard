@@ -252,3 +252,26 @@ export function publishColumnInput(
     gradebookWeight: exam.gradebookWeight,
   };
 }
+
+/**
+ * What deleting an exam does to the Gradebook column it uses (EG11, EG12): a picked column of a draft holds no exam
+ * scores, so it loses its mark and is an ordinary column again; any other (its own column, or a picked column that may
+ * hold its scores) is marked "exam deleted", keeping the scores and allowing Delete. Null when it uses no column.
+ */
+export function columnAfterExamDelete(exam: {
+  classId?: string;
+  subjectId?: string;
+  termId?: string;
+  status?: string;
+  gradebookMode?: ExamGradebookMode;
+  gradebookColumnId?: string;
+}): { gradebookId: string; columnId: string; unmark: boolean } | null {
+  const { gradebookMode: mode, gradebookColumnId: columnId } = exam;
+  if ((mode !== "column" && mode !== "own_column") || !columnId) return null;
+  if (!exam.classId || !exam.subjectId || !exam.termId) return null;
+  return {
+    gradebookId: `${exam.classId}_${exam.subjectId}_${exam.termId}`,
+    columnId,
+    unmark: mode === "column" && (exam.status ?? "draft") === "draft",
+  };
+}

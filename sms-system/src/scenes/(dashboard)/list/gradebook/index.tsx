@@ -13,7 +13,7 @@ import { useGradebookScope } from "@/hooks/useGradebookScope";
 import { useGradebookState } from "@/hooks/useGradebookState";
 import { useGradebookTourBridge } from "@/hooks/useGradebookTourBridge";
 import { deleteGradebookColumn, saveGradebookChanges } from "@/lib/gradebookSave";
-import { examColumnsOf, withoutExamCells } from "@/lib/gradebookExamColumns";
+import { examColumnsOf, teacherMayDeleteExamColumn, withoutExamCells } from "@/lib/gradebookExamColumns";
 import {
   affectedCountOf,
   averageOf,
@@ -505,11 +505,12 @@ const GradebookPage = () => {
           canDelete={
             !isCompletedTerm &&
             !saving &&
-            (editingColumn.createdBy === user?.uid ||
-              role === "institution_admin")
+            (role === "institution_admin" ||
+              (editingColumn.createdBy === user?.uid && teacherMayDeleteExamColumn(editingColumn.id, results)))
           }
           onDelete={handleColumnDelete}
           examColumn={editingColumn.id in examColumns}
+          examDeleted={editingColumn.examDeleted === true}
         />
       )}
     </div>
