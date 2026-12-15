@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-15): W1a merged (v2.105.0); W1b built** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
+> **Status (2026-12-15): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) written. The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -87,7 +87,7 @@ Owner decisions, 2026-12-09 and 2026-12-10.
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GW17 | Every SMS-084 limit applies **per group**: the 20-attempt cap, Return deleting results (S36, for every member), no Return after closing (S40), the ungraded-work reminder (S28, a group counts once, GW22), the upload gates (S34 per group, S39 for the submitting student), the space counters (S31, counted once per group) and the record sweep (S41). |
 | GW18 | Build only **after every SMS-084 pull request (A–F) has merged**. Strictly, B2 (closing and Return) and C (stored files) are the hard dependencies; D and E change the same paths, so waiting for all of them avoids rewriting the rules twice.                                                                                                            |
-| GW19 | **Exams in the Gradebook** is a separate, smaller spec, shipped before W3 (owner, 2026-12-15; W1 and W2 go first). The owner wants three ways offered: a column picked per exam, a column created automatically per exam, or one "Exams" column showing each student's average.                                                                                                                        |
+| GW19 | **Exams in the Gradebook** is a separate, smaller spec ([EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md), written 2026-12-15), shipped before W3 (owner, 2026-12-15; W1 and W2 go first). The owner wants three ways offered: a column picked per exam, a column created automatically per exam, or one "Exams" column showing each student's average.                                                                                                                        |
 
 ### 2.6 Extras and review decisions
 
@@ -475,7 +475,7 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 
 1. ~~Defaults chosen while writing the spec~~: confirmed as GW24, 2026-12-10.
 2. **Separate bug, fixed in v2.106.1.** On the assignment page, a parent's child was found by home class only (`useAssignmentParticipants.ts`), so a child in the assignment's class as an extra class didn't see their submission. Its own pull request after W1 and before W2 (owner, 2026-12-15) now finds children by the parents' Assignments list's rule (`childrenInAssignment`: in the class at home or as an extra, taking the subject there) and shows each child when several are on the assignment.
-3. **Exams in the Gradebook** (GW19) needs its own spec, written and shipped before W3.
+3. **Exams in the Gradebook** (GW19) needs its own spec, written and shipped before W3. Written 2026-12-15: [EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md).
 
 ## 18. Tests
 

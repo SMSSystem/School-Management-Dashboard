@@ -457,7 +457,7 @@ Each entry is written in the same batch as the change it describes where the ope
 - Instant grading at submission, and a trusted record of scores, once the planned backend exists. The data model already separates the key, the attempt, the grade and the result, so a server could take over grading.
 - AI-assisted import of free-form files (needs a backend to hold a key).
 - More than one attempt per student, and a teacher action to reset a single student's attempt.
-- Writing exam scores into a Gradebook column instead of a plain `results` entry.
+- Writing exam scores into a Gradebook column instead of a plain `results` entry: specified in [EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) (2026-12-15).
 - Notifications when scores are released (the app has no notification system).
 
 ---
