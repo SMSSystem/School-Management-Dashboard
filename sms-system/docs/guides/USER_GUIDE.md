@@ -1116,13 +1116,13 @@ You can view upcoming exams and assignments for your child's classes.
 
 1. Click **Exams** (under **ASSESSMENT**) to see the exams of your children's classes. Each row names the child, the date and time allowed, and a status (_Scheduled_, _Open_ or _Closed_). Once the teacher has released a child's score it appears in the **Result** column.
 2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date. A child's work shows _Returned_ when the teacher has handed it back to be done again.
-3. Open an assignment to see your child's work. Each file has **Download**; with two or more, **Download all** on a computer saves them in one zip. Downloaded files are kept on this device, encrypted, for up to 14 days, and only your account can open them. The files themselves are kept until the term ends, or 14 days after the teacher grades the work if that is sooner; the page says when, and afterwards only the grade and the file names stay.
+3. Open an assignment to see your child's work. If more than one of your children is on the assignment, each child's work and grade show under their name. Each file has **Download**; with two or more, **Download all** on a computer saves them in one zip. Downloaded files are kept on this device, encrypted, for up to 14 days, and only your account can open them. The files themselves are kept until the term ends, or 14 days after the teacher grades the work if that is sooner; the page says when, and afterwards only the grade and the file names stay.
 
 These lists are read-only. A parent cannot sit the exam or see its questions. The Assignments list and each assignment's page have **Take a tour** for a short guide to the page.
 
 **Opening your child's files safely.** Nothing scans handed-in files for viruses. Open them with up-to-date software, and never turn on macros or editing in a Word or PowerPoint file if asked to.
 
-If an assignment has a rubric, its **Rubric** section starts closed: tap or click it to open it (the app remembers this for each assignment until you sign out). It shows one criterion at a time. A short note above it explains how to use it. Use the arrows or the list between them, or swipe left or right on a phone or tablet. Click **Download rubric** to keep a copy. Once the work is graded with the rubric, the section also shows the rubric score, and each criterion marks the level awarded.
+If an assignment has a rubric, its **Rubric** section starts closed: tap or click it to open it (the app remembers this for each assignment until you sign out). It shows one criterion at a time. A short note above it explains how to use it. Use the arrows or the list between them, or swipe left or right on a phone or tablet. Click **Download rubric** to keep a copy. Once the work is graded with the rubric, the section also shows the rubric score, and each criterion marks the level awarded. If more than one of your children is on the assignment, the rubric shows no one child's score; each child's grade is in their own section.
 
 ---
 
