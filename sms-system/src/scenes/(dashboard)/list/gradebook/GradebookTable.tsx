@@ -200,7 +200,11 @@ export function GradebookTable({
                                 onKeyDown={(e) =>
                                   handleScoreKeyDown(e, studentIdx, colIdx)
                                 }
-                                className={`w-16 text-right p-1 rounded border text-sm dark:bg-gray-900 dark:text-gray-100 ${
+                                className={`w-16 text-right p-1 rounded border text-sm dark:text-gray-100 ${
+                                  examCell
+                                    ? "bg-gray-100 dark:bg-gray-800 cursor-default"
+                                    : "dark:bg-gray-900"
+                                } ${
                                   hasError
                                     ? "border-red-400 ring-1 ring-red-400"
                                     : "border-gray-300 dark:border-gray-600"

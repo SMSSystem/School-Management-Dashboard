@@ -297,7 +297,7 @@ const ColumnEditModal = ({
 
           <div className="flex items-center justify-between mt-2">
             {examColumn ? (
-              <p className="text-xs text-gray-600 dark:text-gray-400 max-w-[14rem]">
+              <p className="text-xs text-gray-600 dark:text-gray-400 max-w-56">
                 To remove this column, change the exam's Gradebook choice.
               </p>
             ) : canDelete ? (
