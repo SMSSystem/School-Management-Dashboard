@@ -2,9 +2,17 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.106.1 · **Last updated:** 2026-12-15
+**Current version:** v2.106.2 · **Last updated:** 2026-12-15
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.106.2"></a>
+<details open>
+<summary><strong>v2.106.2</strong> · 2026-12-15 · Exam Scores in Gradebook Columns (Exams in the Gradebook A1)</summary>
 
 - **Changed** The Gradebook now shows a column filled by an online exam with an "Online exam" link to its results. Its scores are read-only there, it can't be deleted from the Gradebook, and its type and max score are locked.
 - **Changed** Groundwork for exam scores in the Gradebook: an online exam set to a Gradebook column writes its released scores into it, rescaled to the column's max score and rounded to one decimal place, and keeps them there after a re-grade or override. Choosing the column on the exam form comes in the next release.
@@ -12,10 +20,10 @@ All notable changes to the School Management System, newest first. Versions foll
 - **Security** Teachers can no longer delete an online exam's scores from the results, even when they sit in a Gradebook column; only an administrator can.
 - **Deploy notes** Deploy the Firestore rules before merging: `firebase deploy --only firestore:rules`.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.106.1"></a>
-<details open>
+<details>
 <summary><strong>v2.106.1</strong> · 2026-12-15 · Parents See Children in an Extra Class</summary>
 
 - **Fixed** On an assignment's page, parents now see the work and grade of a child who is in the assignment's class as an extra class, not only their home class.
