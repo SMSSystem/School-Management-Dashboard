@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The Add/Edit Exam form has a Gradebook section for online exams: keep the scores out of the Gradebook, put them in one of the class's empty Gradebook columns, or give the exam its own column with a weight you choose.
+- **Added** An exam set to its own column gets that column in the Gradebook when it's published, named after the exam and out of its total points.
+- **Added** When an exam would give a subject its first Gradebook scores, the form warns that the report card will then count only Gradebook columns, and waits until you tick I understand.
+- **Changed** The Gradebook choice can be changed while the exam is a draft; once published, the form shows it read-only for now.
+- **Deploy notes** Deploy the Firestore rules (`firebase deploy --only firestore:rules`) before this ships: they accept the new `gradebookWeight` field on exams.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

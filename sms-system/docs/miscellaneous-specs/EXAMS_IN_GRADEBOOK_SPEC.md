@@ -66,7 +66,9 @@ A **Gradebook** section, after the grading and release settings:
 - **Its own column:** the column is named after the exam's title (a schedule-only exam without a title uses "{Subject} exam, {date}"), out of its total points (an online exam) or an out-of the teacher enters (a schedule-only exam), with the **weight** (EG3).
 - **The Exams column:** joins the class, subject and term's Exams column. If there is none yet, the form asks for its weight (EG3); otherwise it shows the current weight and how many exams use it.
 
-The section is hidden when the class, subject or term isn't chosen yet. When the choice would give the subject its first Gradebook result, the EG13 warning shows and Save asks for confirmation.
+The section is hidden when the class, subject or term isn't chosen yet. When the choice would give the subject its first Gradebook result, the EG13 warning shows and Save waits until the teacher ticks **I understand** under it.
+
+In EG-A2 (online exams) the choice can be set or changed only while the exam is a draft; a published exam shows it read-only until EG-C. **Its own column** is made when the exam is published, so the form keeps its weight on the exam (`gradebookWeight`) until then.
 
 ### 3.2 Exams made before this, and changing the choice
 
@@ -100,6 +102,7 @@ An exam's scores leave the Results page once they are in a column, because the p
 | ------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `gradebookMode`     | `'none' \| 'column' \| 'own_column' \| 'exams_average'` | Optional; absent means `'none'`. `'exams_average'` only when `online` is true (EG10). |
 | `gradebookColumnId` | string                                                  | Required unless the mode is `'none'`: the column the scores go to.                    |
+| `gradebookWeight` | integer, 0 to 100 | Optional, for `'own_column'` only: the weight its column is made with at publish (EG3, EG20; added in EG-A2). |
 
 ### 4.2 The column: `gradebooks/{classId}_{subjectId}_{termId}/columns/{id}`
 
@@ -194,7 +197,7 @@ Group Work W3 follows, and sends group grades into Gradebook columns the same wa
 
 ### 11.2 Deploy order
 
-Rules first, then merge, for EG-A1, EG-B and any later PR that changes them.
+Rules first, then merge, for EG-A1, EG-A2 (the `gradebookWeight` field), EG-B and any later PR that changes them.
 
 ## 12. Known limits
 
@@ -203,7 +206,7 @@ Rules first, then merge, for EG-A1, EG-B and any later PR that changes them.
 
 ## 13. Docs to update when the code ships
 
-- [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) 5.1 and 5.7: the exam's Gradebook fields and its results entry in a column (done in EG-A1); 5.5: the `excused` records (EG-B).
+- [EXAMS_FEATURE_SPEC.md](EXAMS_FEATURE_SPEC.md) 5.1 and 5.7: the exam's Gradebook fields and its results entry in a column (done in EG-A1; `gradebookWeight` in EG-A2); 5.5: the `excused` records (EG-B).
 - The Gradebook reference (`internal/gradebook-rebuild/GRADEBOOK_REBUILD_REFERENCE.md`): exam columns, the Exams column, read-only cells, no Delete.
 - `docs/firebase/firebase-rules.md`: the exam fields, the `excused` records and the results clause.
 - `docs/guides/USER_GUIDE.md` and [WALKTHROUGH_TOUR_SPEC.md](WALKTHROUGH_TOUR_SPEC.md).
