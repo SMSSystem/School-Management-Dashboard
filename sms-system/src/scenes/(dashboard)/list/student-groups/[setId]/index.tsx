@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, Plus } from "lucide-react";
+import { AlertTriangle, Plus, Shuffle } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { canEditStudentGroups } from "@/lib/roleCapabilities";
 import {
@@ -13,8 +13,11 @@ import {
 import { GROUP_SET_LIMITS, type GroupEntry } from "@/lib/groupSets/types";
 import { useGroupRoster, useGroupSet } from "@/hooks/useStudentGroups";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
+import { useFlip } from "@/hooks/useFlip";
 import NameDialog from "../NameDialog";
 import GroupFieldset from "./GroupFieldset";
+import MakeGroupsDialog from "./MakeGroupsDialog";
+import RebuildNote from "./RebuildNote";
 import StudentMoveRow from "./StudentMoveRow";
 import { useGroupSetEditor } from "./useGroupSetEditor";
 
@@ -34,6 +37,8 @@ export default function GroupSetEditorPage() {
   const roster = rosterQuery.data ?? [];
   const editor = useGroupSetEditor(set, roster);
   const [renaming, setRenaming] = useState<GroupEntry | null>(null);
+  const [making, setMaking] = useState(false);
+  const { flip, root } = useFlip();
   useNavigationGuard(
     // After a save whose read-back failed the moves are stored, so leaving loses nothing.
     editor.dirty && !editor.saving && !editor.mustReload,
@@ -109,6 +114,7 @@ export default function GroupSetEditorPage() {
       moved={movedFrom(student.uid)}
       readOnly={readOnly}
       onMove={(gid) => editor.actions.moveStudent(student, gid)}
+      rowRef={flip(student.uid)}
     />
   );
 
@@ -190,6 +196,18 @@ export default function GroupSetEditorPage() {
           </button>
         </div>
       )}
+      <RebuildNote
+        set={base}
+        roster={roster}
+        enabled={
+          !readOnly &&
+          !editor.dirty &&
+          !editor.saving &&
+          !editor.mustReload &&
+          !editor.detailsFailed &&
+          rosterQuery.isSuccess
+        }
+      />
       {warnings
         .filter((w) => w.kind === "unassigned")
         .map((w) => (
@@ -202,7 +220,10 @@ export default function GroupSetEditorPage() {
           </p>
         ))}
 
-      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3 [&>fieldset]:max-w-xl">
+      <div
+        ref={root}
+        className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3 [&>fieldset]:max-w-xl"
+      >
         <GroupFieldset name="Not in a group" count={loose.length} readOnly>
           {loose.map(row)}
         </GroupFieldset>
@@ -226,7 +247,7 @@ export default function GroupSetEditorPage() {
       </div>
 
       {!readOnly && (
-        <div>
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             className={QUIET}
@@ -236,7 +257,25 @@ export default function GroupSetEditorPage() {
             <Plus aria-hidden className="size-4" />
             Add group
           </button>
+          <button
+            type="button"
+            className={QUIET}
+            onClick={() => setMaking(true)}
+            disabled={editor.mustReload}
+          >
+            <Shuffle aria-hidden className="size-4" />
+            Make groups
+          </button>
         </div>
+      )}
+
+      {making && (
+        <MakeGroupsDialog
+          roster={roster}
+          hasGroups={groups.length > 0}
+          onApply={editor.actions.replaceGroups}
+          onClose={() => setMaking(false)}
+        />
       )}
 
       {renaming && (

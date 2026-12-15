@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { AlertTriangle, Pencil, Trash2, Users } from "lucide-react";
+import { AlertTriangle, Copy, Pencil, Trash2, Users } from "lucide-react";
 import { unassigned } from "@/lib/groupSets/setPlanner";
 import type { GroupSetRecord, RosterStudent } from "@/lib/groupSets/types";
 
@@ -14,6 +14,7 @@ export default function SetCard({
   rosterReady,
   canEdit,
   onRename,
+  onCopy,
   onDelete,
 }: {
   set: GroupSetRecord;
@@ -21,6 +22,8 @@ export default function SetCard({
   rosterReady: boolean;
   canEdit: boolean;
   onRename: () => void;
+  /** Copy to next term; absent when there is no later term. */
+  onCopy?: () => void;
   onDelete: () => void;
 }) {
   const left = rosterReady ? unassigned(set, roster).length : null;
@@ -70,6 +73,21 @@ export default function SetCard({
             >
               <Pencil aria-hidden className="size-4" />
               Rename
+            </button>
+            <button
+              type="button"
+              onClick={onCopy}
+              disabled={!onCopy}
+              title={onCopy ? undefined : "No later term yet"}
+              className={`${ACTION_CLS} disabled:cursor-not-allowed disabled:opacity-50`}
+              aria-label={
+                onCopy
+                  ? `Copy ${set.name} to next term`
+                  : `Copy ${set.name} to next term: no later term yet`
+              }
+            >
+              <Copy aria-hidden className="size-4" />
+              Copy to next term
             </button>
             <button
               type="button"

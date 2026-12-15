@@ -103,6 +103,13 @@ export function useGroupSetEditor(
         moveStudent(body, student.uid, groupId),
         `${student.name} moved to ${groupName(groupId)}.`,
       ),
+    // Make groups of N: the new groups replace the old ones; nothing is saved until Save.
+    replaceGroups: (made: Pick<GroupSetBody, "groups" | "memberGroup">) =>
+      body &&
+      change(
+        { ...body, ...made },
+        `Groups made: ${made.groups.length} groups. Save to keep them.`,
+      ),
     // Back to the newest stored copy: one fetched while there were changes wasn't adopted, and saving on top of the
     // older baseline would only meet a conflict.
     discard: () => {
