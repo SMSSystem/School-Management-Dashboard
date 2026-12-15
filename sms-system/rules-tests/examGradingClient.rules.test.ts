@@ -234,9 +234,12 @@ describe('the results entry', () => {
     await assertSucceeds(updateDoc(doc(as('admin'), resultPath('studentA')), { ...resultFor('studentA', 'admin', true).fields, score: 2 }));
   });
 
-  it('cannot be updated by the exam’s regular teacher once an administrator wrote it (the entry names its writer)', async () => {
+  // EXAMS_IN_GRADEBOOK_SPEC.md EG17: any teacher of the subject may update an exam's entry's score fields; the entry
+  // keeps naming its writer.
+  it('may have its score updated by the exam’s regular teacher once an administrator wrote it, but keeps its writer', async () => {
     await assertSucceeds(writeResult('admin', 'studentA', resultFor('studentA', 'admin').fields));
-    await assertFails(updateDoc(doc(as('teacherA'), resultPath('studentA')), resultFor('studentA', 'teacherA', true).fields));
+    await assertSucceeds(updateDoc(doc(as('teacherA'), resultPath('studentA')), resultFor('studentA', 'teacherA', true).fields));
+    await assertFails(updateDoc(doc(as('teacherA'), resultPath('studentA')), { teacherId: 'teacherA' }));
     await assertSucceeds(updateDoc(doc(as('seniorSame'), resultPath('studentA')), resultFor('studentA', 'seniorSame', true).fields));
   });
 });

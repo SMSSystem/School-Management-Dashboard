@@ -1,0 +1,207 @@
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import {
+  Timestamp,
+  doc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
+import {
+  EXAM,
+  INST,
+  as,
+  assertFails,
+  assertSucceeds,
+  examPath,
+  onlineExam,
+  resetAndSeedUsers,
+  seedDoc,
+  seedExam,
+  startEnv,
+  stopEnv,
+} from "./helpers";
+import { resultFieldsFor } from "../src/lib/examGradingLogic";
+
+// Exams in the Gradebook, PR EG-A1 (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md section 7): the exam's
+// Gradebook fields, changing them after Finalize, and a co-teacher of the subject updating an exam's results entry
+// (EG17). The entries are built with the function the results screen uses, so the screen and the rules can't drift.
+// The exam (helpers.ts) belongs to teacherA, department dept1, class A, subject subj1; teacherB also teaches subj1
+// unless a test says otherwise.
+
+const resultPath = (uid: string) =>
+  `institutions/${INST}/results/exam_${EXAM}_${uid}`;
+const column = { id: "col1", maxScore: 50, columnWeight: 20 };
+
+const examResult = (
+  grader: string,
+  update: boolean,
+  withColumn: boolean,
+  score = 18,
+) =>
+  resultFieldsFor({
+    exam: {
+      id: EXAM,
+      institutionId: INST,
+      termId: "term1",
+      subjectId: "subj1",
+      classId: "classA",
+      className: "Class A",
+      departmentId: "dept1",
+      title: "Unit 3 Quiz",
+      subjectName: "Maths",
+      date: "2026-11-02",
+    },
+    student: { studentId: "studentA", studentName: "Student A" },
+    score,
+    maxScore: 20,
+    grader: { uid: grader, name: grader },
+    update,
+    serverTime: serverTimestamp(),
+    column: withColumn ? column : null,
+  }).fields;
+
+beforeAll(async () => {
+  await startEnv();
+});
+afterAll(async () => {
+  await stopEnv();
+});
+beforeEach(async () => {
+  await resetAndSeedUsers();
+  await seedDoc(`institutions/${INST}/subjects/subj1`, {
+    name: "Maths",
+    teacherIds: ["teacherA", "teacherB"],
+    institutionId: INST,
+  });
+});
+
+describe("the exam Gradebook fields", () => {
+  let n = 0;
+  // Each a new exam, so every write is a create.
+  const create = (fields: Record<string, unknown>) =>
+    setDoc(
+      doc(as("teacherA"), examPath(`new-${++n}`)),
+      onlineExam({
+        teacherId: "teacherA",
+        review: true,
+        createdBy: "teacherA",
+        ...fields,
+      }),
+    );
+
+  it("allows no choice, none, and a mode with its column", async () => {
+    await assertSucceeds(create({}));
+    await assertSucceeds(create({ gradebookMode: "none" }));
+    await assertSucceeds(
+      create({ gradebookMode: "column", gradebookColumnId: "col1" }),
+    );
+    await assertSucceeds(
+      create({
+        gradebookMode: "own_column",
+        gradebookColumnId: `exam_${EXAM}`,
+      }),
+    );
+  });
+
+  it("refuses an unknown mode, a mode without its column, and a column that is not a string", async () => {
+    await assertFails(create({ gradebookMode: "somewhere" }));
+    await assertFails(create({ gradebookMode: "column" }));
+    await assertFails(
+      create({ gradebookMode: "column", gradebookColumnId: "" }),
+    );
+    await assertFails(
+      create({ gradebookMode: "column", gradebookColumnId: 7 }),
+    );
+  });
+
+  it("lets a finalized exam change its Gradebook choice, and nothing else new", async () => {
+    await seedExam({
+      status: "finalized",
+      finalizedAt: Timestamp.now(),
+      questionStats: {},
+      papersKept: true,
+      review: true,
+    });
+    const ref = doc(as("teacherA"), examPath());
+    await assertSucceeds(
+      updateDoc(ref, { gradebookMode: "column", gradebookColumnId: "col1" }),
+    );
+    await assertFails(updateDoc(ref, { title: "Renamed" }));
+  });
+});
+
+describe("an exam results entry in a column (EG17)", () => {
+  beforeEach(async () => {
+    await seedExam();
+    await seedDoc(resultPath("studentA"), examResult("teacherA", false, false));
+  });
+
+  it("lets a co-teacher of the subject move it into a column and update its score", async () => {
+    await assertSucceeds(
+      updateDoc(
+        doc(as("teacherB"), resultPath("studentA")),
+        examResult("teacherB", true, true),
+      ),
+    );
+    await assertSucceeds(
+      updateDoc(
+        doc(as("teacherB"), resultPath("studentA")),
+        examResult("teacherB", true, true, 20),
+      ),
+    );
+  });
+
+  it("refuses a co-teacher changing the entry's owner or its other fields", async () => {
+    const ref = doc(as("teacherB"), resultPath("studentA"));
+    await assertFails(
+      updateDoc(ref, {
+        ...examResult("teacherB", true, true),
+        teacherId: "teacherB",
+      }),
+    );
+    await assertFails(
+      updateDoc(ref, {
+        ...examResult("teacherB", true, true),
+        assessmentName: "Renamed",
+      }),
+    );
+  });
+
+  it("refuses a teacher who does not teach the subject", async () => {
+    await seedDoc(`institutions/${INST}/subjects/subj1`, {
+      name: "Maths",
+      teacherIds: ["teacherA"],
+      institutionId: INST,
+    });
+    await assertFails(
+      updateDoc(
+        doc(as("teacherB"), resultPath("studentA")),
+        examResult("teacherB", true, true),
+      ),
+    );
+  });
+
+  it("still refuses a co-teacher updating another teacher's typed result", async () => {
+    const typed = `institutions/${INST}/results/typed1`;
+    await seedDoc(typed, {
+      studentId: "studentA",
+      studentName: "Student A",
+      teacherId: "teacherA",
+      teacherName: "A",
+      classId: "classA",
+      className: "Class A",
+      termId: "term1",
+      institutionId: INST,
+      departmentId: "dept1",
+      subjectId: "subj1",
+      assessmentName: "col2",
+      assessmentType: "coursework",
+      score: 5,
+      maxScore: 10,
+      gradebookColumnId: "col2",
+      columnWeight: 10,
+      source: "gradebook",
+    });
+    await assertFails(updateDoc(doc(as("teacherB"), typed), { score: 6 }));
+  });
+});
