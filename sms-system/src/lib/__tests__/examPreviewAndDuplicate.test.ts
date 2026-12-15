@@ -135,7 +135,7 @@ describe("the exam form when duplicating", () => {
   it("copies the questions only after the new exam has been committed, in a second step", () => {
     // saveExam (ExamForm.tsx) commits the batch and hands back the new exam; the form copies onto it only after that.
     expect(
-      form.indexOf("await batch.commit();\n    return newExamRef;"),
+      form.indexOf("await batch.commit();\n    await afterSave();\n    return newExamRef;"),
     ).toBeGreaterThan(-1);
     const saved = form.indexOf("const newExamRef = await saveExam({");
     expect(saved).toBeGreaterThan(-1);
