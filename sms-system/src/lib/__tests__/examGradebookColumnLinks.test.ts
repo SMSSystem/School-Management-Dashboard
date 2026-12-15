@@ -11,6 +11,7 @@ import examOptionsSrc from "../../hooks/useExamGradebookOptions.ts?raw";
 import editModalSrc from "../../scenes/(dashboard)/list/gradebook/ColumnEditModal.tsx?raw";
 import gradebookSrc from "../../scenes/(dashboard)/list/gradebook/index.tsx?raw";
 import tableSrc from "../../scenes/(dashboard)/list/gradebook/GradebookTable.tsx?raw";
+import sectionSrc from "../../components/forms/exam/useExamGradebookSection.ts?raw";
 
 // What an exam's Gradebook column becomes when the exam is deleted (EXAMS_IN_GRADEBOOK_SPEC.md EG11, EG12), and keeping
 // assignments and exams out of each other's columns (EG14), PR EG-A2.
@@ -133,5 +134,21 @@ describe("assignments and exams keep to their own columns", () => {
     expect(f).toContain(flat('where("gradingMode", "==", "gradebook")'));
     expect(f).toContain(flat("getCountFromServer("));
     expect(f).not.toContain(flat('where("source", "==", "gradebook")'));
+  });
+
+  it("a teacher's query lists only their own assignments, as the rules require", () => {
+    const f = flat(examOptionsSrc);
+    expect(f).toContain(
+      flat('...(ownerUid ? [where("teacherId", "==", ownerUid)] : [])'),
+    );
+    expect(f).toContain(
+      flat('role === "senior_teacher" || role === "regular_teacher"'),
+    );
+  });
+
+  it("Save waits when the columns could not be read, so the first-scores warning is never skipped", () => {
+    expect(flat(sectionSrc)).toContain(
+      flat('options.error && choice.mode !== "none"'),
+    );
   });
 });

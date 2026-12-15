@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getCountFromServer, getDocs, query, where } from "firebase/firestore";
 import { institutionCollection, institutionSubcollection } from "@/lib/paths";
 import { emptyColumnsOf } from "@/lib/examGradebookChoice";
+import { useAuth } from "@/lib/AuthContext";
 
 // What the exam form's Gradebook section offers (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md 3.1, 9): the
 // class, subject and term's columns, the assignments graded into them, and how many scores each column holds, read
@@ -27,6 +28,7 @@ async function loadOptions(
   classId: string,
   subjectId: string,
   termId: string,
+  ownerUid: string | null,
 ) {
   const gradebookId = `${classId}_${subjectId}_${termId}`;
   const sameGradebook = [
@@ -44,11 +46,14 @@ async function loadOptions(
       ),
     ),
     // An assignment graded in the Gradebook keeps its column in gradebookColumnId; the column itself isn't marked.
+    // A teacher may list only their own assignments (firestore.rules), so their query says so; another teacher's
+    // assignment is seen once it holds scores, through the counts below.
     getDocs(
       query(
         institutionCollection(institutionId, "assignments"),
         ...sameGradebook,
         where("gradingMode", "==", "gradebook"),
+        ...(ownerUid ? [where("teacherId", "==", ownerUid)] : []),
       ),
     ),
   ]);
@@ -86,6 +91,11 @@ export function useExamGradebookOptions(p: {
   enabled: boolean;
 }) {
   const { institutionId, classId, subjectId, termId, examId } = p;
+  const { user, role } = useAuth();
+  const ownerUid =
+    role === "senior_teacher" || role === "regular_teacher"
+      ? (user?.uid ?? null)
+      : null;
   const ready =
     p.enabled &&
     !!institutionId &&
@@ -100,11 +110,13 @@ export function useExamGradebookOptions(p: {
       classId,
       subjectId,
       termId,
+      ownerUid,
     ],
     enabled: ready,
     // Read fresh each time the form opens: a column another exam took a moment ago must not be offered again (EG14).
     staleTime: 0,
-    queryFn: () => loadOptions(institutionId!, classId, subjectId, termId),
+    queryFn: () =>
+      loadOptions(institutionId!, classId, subjectId, termId, ownerUid),
   });
   const data = q.data;
   return {

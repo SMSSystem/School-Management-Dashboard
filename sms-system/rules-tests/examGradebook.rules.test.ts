@@ -2,8 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
   Timestamp,
   deleteDoc,
+  collection,
   deleteField,
   doc,
+  getDocs,
+  query,
+  where,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -219,6 +223,51 @@ describe("freeing a deleted exam's column (EG11, EG12)", () => {
     await assertSucceeds(
       updateDoc(doc(db, colPath), { examId: deleteField() }),
     );
+  });
+});
+
+describe("the exam form's assignments query (EG14)", () => {
+  // useExamGradebookOptions.ts: the class, subject and term's Gradebook-graded assignments; a teacher adds teacherId.
+  const assignmentsOf = (uid: string, owner?: string) =>
+    query(
+      collection(as(uid), `institutions/${INST}/assignments`),
+      where("classId", "==", "classA"),
+      where("subjectId", "==", "subj1"),
+      where("termId", "==", "term1"),
+      where("gradingMode", "==", "gradebook"),
+      ...(owner ? [where("teacherId", "==", owner)] : []),
+    );
+
+  beforeEach(async () => {
+    for (const [id, teacherId] of [
+      ["asgA", "teacherA"],
+      ["asgB", "teacherB"],
+    ]) {
+      await seedDoc(`institutions/${INST}/assignments/${id}`, {
+        institutionId: INST,
+        classId: "classA",
+        subjectId: "subj1",
+        termId: "term1",
+        departmentId: "dept1",
+        teacherId,
+        teacherRole: "regular_teacher",
+        gradingMode: "gradebook",
+        gradebookColumnId: `col_${id}`,
+        status: "published",
+      });
+    }
+  });
+
+  it("a teacher may list their own assignments", async () => {
+    await assertSucceeds(getDocs(assignmentsOf("teacherA", "teacherA")));
+  });
+
+  it("a teacher may not list the class's assignments without saying whose", async () => {
+    await assertFails(getDocs(assignmentsOf("teacherA")));
+  });
+
+  it("an administrator may list the class's assignments", async () => {
+    await assertSucceeds(getDocs(assignmentsOf("admin")));
   });
 });
 

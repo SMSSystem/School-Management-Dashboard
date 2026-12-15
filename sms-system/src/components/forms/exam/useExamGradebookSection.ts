@@ -103,10 +103,12 @@ export function useExamGradebookSection(p: {
     ? null
     : options.loading && choice.mode !== "none"
       ? "The Gradebook's columns are still loading."
-      : (problem ??
-        (firstGradebookResult && !acknowledged
-          ? "Tick I understand under the Gradebook warning, or choose Not in the Gradebook."
-          : null));
+      : options.error && choice.mode !== "none"
+        ? "The Gradebook's columns could not be read. Try again, or choose Not in the Gradebook."
+        : (problem ??
+          (firstGradebookResult && !acknowledged
+            ? "Tick I understand under the Gradebook warning, or choose Not in the Gradebook."
+            : null));
 
   /** The exam fields to save (removed fields become deletes on an update). Nothing when the section can't change. */
   function examFields(
