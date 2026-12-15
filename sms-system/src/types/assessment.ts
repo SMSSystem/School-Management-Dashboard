@@ -360,4 +360,8 @@ export type GradebookColumnDocument = {
   subjectId: string;
   createdBy: string;
   createdAt: Timestamp;
+  /** Set on a column an online exam's scores go to (EXAMS_IN_GRADEBOOK_SPEC.md 4.2): its cells are read-only, it has no Delete and its out-of is locked. */
+  examId?: string;
+  /** Marks a class, subject and term's Exams column (EG1, EG8). */
+  examsAverage?: true;
 };

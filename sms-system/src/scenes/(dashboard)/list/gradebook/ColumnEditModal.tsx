@@ -26,6 +26,8 @@ type Props = {
   onClose: () => void;
   canDelete: boolean;
   onDelete: (colId: string) => Promise<void>;
+  /** An online exam's column (EXAMS_IN_GRADEBOOK_SPEC.md EG15, EG19): no Delete, and its type and out-of are locked. */
+  examColumn?: boolean;
 };
 
 const ColumnEditModal = ({
@@ -36,6 +38,7 @@ const ColumnEditModal = ({
   onClose,
   canDelete,
   onDelete,
+  examColumn = false,
 }: Props) => {
   const [pendingWarning, setPendingWarning] = useState<PendingWarning | null>(null);
   const [prevFieldValue, setPrevFieldValue] = useState<number | string | null>(null);
@@ -229,6 +232,7 @@ const ColumnEditModal = ({
               id="edit-column-type"
               value={watch('assessmentType')}
               onChange={handleTypeChange}
+              disabled={examColumn}
               className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100 cursor-pointer"
             >
               <option value="coursework">Coursework</option>
@@ -247,10 +251,17 @@ const ColumnEditModal = ({
               type="number"
               {...register('maxScore', { valueAsNumber: true })}
               min={1}
+              readOnly={examColumn}
+              aria-describedby={examColumn ? 'edit-column-exam-note' : undefined}
               onBlur={handleMaxScoreBlur}
               className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
             />
             {errors.maxScore && <p className="text-xs text-red-700 dark:text-red-400">{errors.maxScore.message}</p>}
+            {examColumn && (
+              <p id="edit-column-exam-note" className="text-xs text-gray-600 dark:text-gray-400">
+                An online exam's scores fill this column, so its type and max score follow the exam.
+              </p>
+            )}
           </div>
 
           {/* Weight */}
@@ -285,7 +296,11 @@ const ColumnEditModal = ({
           </div>
 
           <div className="flex items-center justify-between mt-2">
-            {canDelete ? (
+            {examColumn ? (
+              <p className="text-xs text-gray-600 dark:text-gray-400 max-w-[14rem]">
+                To remove this column, change the exam's Gradebook choice.
+              </p>
+            ) : canDelete ? (
               <button
                 type="button"
                 disabled={pendingWarning !== null || deleteConfirming || deleting}

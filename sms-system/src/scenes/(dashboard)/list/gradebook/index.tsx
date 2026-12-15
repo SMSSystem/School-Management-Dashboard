@@ -13,6 +13,7 @@ import { useGradebookScope } from "@/hooks/useGradebookScope";
 import { useGradebookState } from "@/hooks/useGradebookState";
 import { useGradebookTourBridge } from "@/hooks/useGradebookTourBridge";
 import { deleteGradebookColumn, saveGradebookChanges } from "@/lib/gradebookSave";
+import { examColumnsOf, withoutExamCells } from "@/lib/gradebookExamColumns";
 import {
   affectedCountOf,
   averageOf,
@@ -129,6 +130,8 @@ const GradebookPage = () => {
 
   const selectedTerm = terms.find((t) => t.id === selectedTermId);
   const isCompletedTerm = selectedTerm?.status === "completed";
+  // Columns an online exam fills: read-only cells, no Delete, locked out-of (EXAMS_IN_GRADEBOOK_SPEC.md EG4, EG15, EG19).
+  const examColumns = examColumnsOf(columns, results);
   const canEdit =
     (role === "institution_admin" ||
       role === "senior_teacher" ||
@@ -231,7 +234,7 @@ const GradebookPage = () => {
         effectiveColumns,
         results,
         feedback,
-        dirtyScores,
+        dirtyScores: withoutExamCells(dirtyScores, examColumns),
         dirtyConduct,
         dirtyComments,
         pendingColumnEdits,
@@ -468,6 +471,7 @@ const GradebookPage = () => {
         confirmCommentPicker={confirmCommentPicker}
         setOpenCommentPickerId={setOpenCommentPickerId}
         selectedSubjectDoc={selectedSubjectDoc}
+        examColumns={examColumns}
       />
 
       {/* Column Creation Modal */}
@@ -505,6 +509,7 @@ const GradebookPage = () => {
               role === "institution_admin")
           }
           onDelete={handleColumnDelete}
+          examColumn={editingColumn.id in examColumns}
         />
       )}
     </div>
