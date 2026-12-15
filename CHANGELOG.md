@@ -6,7 +6,12 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** Make groups on the Student Groups editor: choose how many students go in each group, randomly or by name, see the groups, then apply them.
+- **Added** Copy to next term: copy a group set to a later term and class, keeping the students who are still there and listing those who aren't.
+- **Added** The editor checks that students and parents see each group correctly, and offers Rebuild group details when they don't.
+- **Changed** A student moved to another group slides into place, and new groups fade in, unless the device asks for reduced motion.
+- **Changed** Deleting a class, subject or term also deletes its student group sets.
+- **Deploy notes** Deploy the Firestore rules before this build: `firebase deploy --only firestore:rules` (a copied group set may record the set it came from).
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

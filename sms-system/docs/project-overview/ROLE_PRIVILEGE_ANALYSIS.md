@@ -102,7 +102,7 @@ Full matrix: `RUBRICS_UPLOAD_SPEC.md` section 11. Admins and both teacher roles 
 
 ### Student Groups (`/list/student-groups` and `/list/student-groups/:setId`)
 
-Full rules: `GROUP_WORK_SPEC.md` sections 3 and 9 (built in PR W1a). A set is for one class, subject and term. An institution admin manages every subject's sets, a senior teacher those of their department's subjects and of subjects they teach, and a regular teacher those of subjects they teach: create, rename, edit groups and delete. The spectator opens the page and the editor read-only. The firestore rules allow `super_admin`, but the page and sidebar item are hidden until an institution picker exists. Students and parents have no page; from PR W2 they see only their own group on an assignment.
+Full rules: `GROUP_WORK_SPEC.md` sections 3 and 9 (built in PRs W1a and W1b). A set is for one class, subject and term. An institution admin manages every subject's sets, a senior teacher those of their department's subjects and of subjects they teach, and a regular teacher those of subjects they teach: create, rename, edit groups, Make groups of N, Copy to next term, Rebuild group details and delete. Deleting a class, subject or term (admins) deletes its sets too. The spectator opens the page and the editor read-only. The firestore rules allow `super_admin`, but the page and sidebar item are hidden until an institution picker exists. Students and parents have no page; from PR W2 they see only their own group on an assignment.
 
 ### Lessons (`/list/lessons`)
 
