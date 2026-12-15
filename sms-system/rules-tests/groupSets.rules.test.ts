@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   query,
@@ -244,6 +245,38 @@ describe("group sets (PR W1a)", () => {
     );
   });
 
+  it("lets a copy record the set it came from, as a short string that never changes (PR W1b)", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(as("teacherA"), `${sets}/copy`),
+        newSet("teacherA", { copiedFromSetId: "set1" }),
+      ),
+    );
+    for (const copiedFromSetId of [7, "", "x".repeat(41)]) {
+      await assertFails(
+        setDoc(
+          doc(as("teacherA"), `${sets}/bad-copy`),
+          newSet("teacherA", { copiedFromSetId }),
+        ),
+      );
+    }
+    await assertFails(saveAs("teacherA", { copiedFromSetId: "other" }));
+  });
+
+  it("finds a deleted class's, subject's or term's sets for an admin (PR W1b)", async () => {
+    for (const [field, value] of [
+      ["classId", CLASS_A],
+      ["subjectId", "subj1"],
+      ["termId", "term1"],
+    ]) {
+      await assertSucceeds(
+        getDocs(
+          query(collection(as("admin"), sets), where(field, "==", value)),
+        ),
+      );
+    }
+  });
+
   it("finds a student's sets for an admin deleting the student (the memberGroup field query)", async () => {
     const { FieldPath } = await import("firebase/firestore");
     await assertSucceeds(
@@ -278,6 +311,20 @@ describe("group set views (PR W1a)", () => {
     }
     for (const uid of ["studentB", "parentA", "teacherB", "outsiderAdmin"]) {
       await assertFails(getDoc(doc(as(uid), `${set1}/groupViews/g1`)));
+    }
+  });
+
+  it("lets the set's managers list its views to rebuild them, and no one else (PR W1b)", async () => {
+    for (const uid of ["teacherA", "seniorSame", "admin"]) {
+      await assertSucceeds(getDocs(collection(as(uid), `${set1}/groupViews`)));
+      await assertSucceeds(getDocs(collection(as(uid), `${set1}/memberViews`)));
+      // The editor's check counts them (one read each).
+      await assertSucceeds(
+        getCountFromServer(collection(as(uid), `${set1}/memberViews`)),
+      );
+    }
+    for (const uid of ["teacherB", "studentB", "parentA"]) {
+      await assertFails(getDocs(collection(as(uid), `${set1}/memberViews`)));
     }
   });
 
