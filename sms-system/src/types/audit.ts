@@ -45,6 +45,7 @@ export type AuditEventType =
   | "lesson_plan_review"
   | "rubric_file_edit"
   | "assignment_delete"
+  | "group_set_edit"
   | "sign_in_email_sent"
   | "exam_edit"
   | "exam_publish"

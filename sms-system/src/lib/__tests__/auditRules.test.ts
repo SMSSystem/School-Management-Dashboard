@@ -41,6 +41,8 @@ const TEACHER_TYPES = [
   "lesson_plan_edit",
   "lesson_plan_review",
   "rubric_file_edit",
+  // Group Work (GROUP_WORK_SPEC.md GW24): teachers who manage a set record their changes.
+  "group_set_edit",
   ...EXAM_TYPES,
 ];
 const allTypes = Object.keys(AUDIT_EVENT_LABELS);

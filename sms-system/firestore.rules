@@ -1582,7 +1582,7 @@ service cloud.firestore {
                  'profile_edit','attendance_edit','results_edit','comment_edit',
                  'lesson_note_edit','sign_in_email_sent',
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize','exam_paper_download',
-                 'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review',
+                 'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review','group_set_edit',
                  'password_change_link_sent','password_change_request_rejected',
                  'forgot_password_opened','forgot_password_closed',
                  'password_change_heads_up_sent','password_changed_notice_sent'
@@ -1592,7 +1592,7 @@ service cloud.firestore {
                  'attendance_edit','results_edit','comment_edit','lesson_note_edit',
                  'lesson_plan_edit','lesson_plan_review',
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize','exam_paper_download',
-                 'rubric_file_edit'
+                 'rubric_file_edit','group_set_edit'
                ])
         );
       allow update, delete: if false;
@@ -3317,6 +3317,115 @@ service cloud.firestore {
           && inMyInstitution(institutionId)
           && (isAdmin() || request.auth.uid == resource.data.createdBy);
       }
+    }
+
+    // ── Group Work (GROUP_WORK_SPEC.md sections 4 and 9, PR W1a) ───────────────
+    // A group set is one document per set of groups for a class, subject and term. Its memberGroup map
+    // (student uid -> group id) is the only record of who is in which group: a map key is unique, so a
+    // student is in at most one group by construction, and rules can't loop over the lists in `groups`.
+    // Rules also can't check each group's name length or that the members are on the class roster: the
+    // client does both (src/lib/groupSets/setPlanner.ts). Students and parents never read the set (it
+    // names every member, GW14); they read the views below, which staff write when they save the set.
+
+    function groupSubjectData(institutionId, subjectId) {
+      return get(/databases/$(database)/documents/institutions/$(institutionId)/subjects/$(subjectId)).data;
+    }
+
+    function groupSetData(institutionId, setId) {
+      return get(/databases/$(database)/documents/institutions/$(institutionId)/groupSets/$(setId)).data;
+    }
+
+    // Who may manage a set (GW6): admins, a senior teacher of its department, and a teacher of its subject.
+    // `d` is the set: resource.data on read, update and delete, request.resource.data on create.
+    function mayManageGroupSet(institutionId, d) {
+      return inMyInstitution(institutionId)
+        && (isAdminOrAbove()
+            || isSeniorTeacherFor(d.departmentId)
+            || (isTeacher() && request.auth.uid in groupSubjectData(institutionId, d.subjectId).get('teacherIds', [])));
+    }
+
+    // The fields every write leaves on a set. Only reusable sets until PR W2 adds sets for one assignment.
+    function groupSetShapeOk(institutionId, d) {
+      return d.keys().hasOnly([
+               'institutionId','classId','subjectId','termId','departmentId','kind','name','groups','memberGroup',
+               'createdBy','createdAt','updatedBy','updatedByName','updatedAt'
+             ])
+        && d.keys().hasAll([
+             'institutionId','classId','subjectId','termId','departmentId','kind','name','groups','memberGroup',
+             'createdBy','createdAt','updatedBy','updatedByName','updatedAt'
+           ])
+        && d.institutionId == institutionId
+        && d.classId is string && d.subjectId is string && d.termId is string && d.departmentId is string
+        && d.kind == 'reusable'
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.groups is list && d.groups.size() <= 60
+        && d.memberGroup is map && d.memberGroup.size() <= 100
+        && d.updatedBy == request.auth.uid
+        && d.updatedByName is string && d.updatedByName.size() <= 200
+        && d.updatedAt == request.time;
+    }
+
+    match /institutions/{institutionId}/groupSets/{setId} {
+      // A list query must filter on classId, subjectId and termId (and departmentId for a senior teacher) so
+      // these checks can be proved from the query.
+      allow read: if inMyInstitution(institutionId)
+        && (canReadAdminData() || mayManageGroupSet(institutionId, resource.data));
+
+      allow create: if mayManageGroupSet(institutionId, request.resource.data)
+        && groupSetShapeOk(institutionId, request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        // The department is the subject's, so a senior teacher's check above can't be steered.
+        && request.resource.data.departmentId == groupSubjectData(institutionId, request.resource.data.subjectId).get('departmentId', '');
+
+      // The scope never changes, so the rights checked against the stored set still hold for the new one.
+      allow update: if mayManageGroupSet(institutionId, resource.data)
+        && groupSetShapeOk(institutionId, request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+             'institutionId','classId','subjectId','termId','departmentId','kind','createdBy','createdAt'
+           ]);
+
+      allow delete: if mayManageGroupSet(institutionId, resource.data);
+    }
+
+    // A group's members' names, for the group's members and staff. parentIds feeds the group submission
+    // file rules (PR W2). Written only by staff who may manage the set, in batches of 8 (the rule-call limit).
+    match /institutions/{institutionId}/groupSets/{setId}/groupViews/{groupId} {
+      allow read: if inMyInstitution(institutionId)
+        && (request.auth.uid in resource.data.memberIds
+            || canReadAdminData()
+            || mayManageGroupSet(institutionId, groupSetData(institutionId, setId)));
+
+      allow create, update: if mayManageGroupSet(institutionId, groupSetData(institutionId, setId))
+        && request.resource.data.keys().hasOnly(['name','memberIds','memberNames','parentIds'])
+        && request.resource.data.keys().hasAll(['name','memberIds','memberNames','parentIds'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.memberIds is list && request.resource.data.memberIds.size() <= 100
+        && request.resource.data.memberNames is list
+        && request.resource.data.memberNames.size() == request.resource.data.memberIds.size()
+        && request.resource.data.parentIds is list && request.resource.data.parentIds.size() <= 300;
+
+      allow delete: if mayManageGroupSet(institutionId, groupSetData(institutionId, setId));
+    }
+
+    // A student's group, by name and size only (GW14), for that student, their linked parents and staff.
+    // The group must be the one the set gives the student.
+    match /institutions/{institutionId}/groupSets/{setId}/memberViews/{studentUid} {
+      allow read: if inMyInstitution(institutionId)
+        && (request.auth.uid == studentUid
+            || (isParent() && exists(/databases/$(database)/documents/student_parents/$(request.auth.uid + '_' + studentUid)))
+            || canReadAdminData()
+            || mayManageGroupSet(institutionId, groupSetData(institutionId, setId)));
+
+      allow create, update: if mayManageGroupSet(institutionId, groupSetData(institutionId, setId))
+        && request.resource.data.keys().hasOnly(['groupId','groupName','memberCount'])
+        && request.resource.data.keys().hasAll(['groupId','groupName','memberCount'])
+        && request.resource.data.groupId == groupSetData(institutionId, setId).memberGroup.get(studentUid, '')
+        && request.resource.data.groupName is string && request.resource.data.groupName.size() <= 40
+        && request.resource.data.memberCount is int
+        && request.resource.data.memberCount >= 1 && request.resource.data.memberCount <= 100;
+
+      allow delete: if mayManageGroupSet(institutionId, groupSetData(institutionId, setId));
     }
 
     // ── Nested collections (§11 step 8) ─────────────────────────────────────────
