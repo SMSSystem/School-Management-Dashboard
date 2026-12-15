@@ -457,14 +457,14 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | Docs | This spec, and the backlog entries.                                                                                                                                          | none           |
 | W1a  | Group sets, views, the Student Groups page (list and editor, saving with a conflict check and an audit entry), rules, the sidebar item, the `NameCheckList` rename, and taking a deleted student or school out of their sets (section 12). | minor |
-| W1b  | Make groups of N, Copy to next term, Rebuild group details, and the move animation.                                                                                          | minor          |
+| W1b  | Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets (and their views) of a deleted class, subject or term (owner, 2026-12-15). | minor |
 | W2   | Group assignments (form option, locked Gradebook mode), group submissions with uploads and gates, the roster, student and parent views, deletion paths, the reminder counts. | minor          |
 | W3   | Group grading (shared or individual, rubric copy), `upsertResult` and `gradebookIdOf` clean-up, Return for groups, the results delete rule.                                  | minor          |
 | W4   | Tours, USER_GUIDE, the walkthrough spec and the compliance wording.                                                                                                          | minor          |
 
 **Deploy notes:**
 
-- W1, W2 and W3 change `firestore.rules`, and W1 and W2 change `firestore.indexes.json`. Deploy them before each build goes live.
+- W1a, W2 and W3 change `firestore.rules`, and W2 changes `firestore.indexes.json`. Deploy them before each build goes live. W1a's rules were deployed on 2026-12-15, before its browser check, and it needed no index.
 - No script needs a backfill: nothing existing becomes a group.
 - Ask the owner before each deploy.
 
