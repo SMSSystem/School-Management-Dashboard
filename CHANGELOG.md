@@ -2,19 +2,27 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.110.0 · **Last updated:** 2026-12-16
+**Current version:** v2.111.0 · **Last updated:** 2026-12-16
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.111.0"></a>
+<details open>
+<summary><strong>v2.111.0</strong> · 2026-12-16 · Schedule-only Exams in the Gradebook (Exams in the Gradebook C2a)</summary>
 
 - **Added** A schedule-only exam can now go in the Gradebook: on the exam form, choose An existing column or Its own column (with its out-of and weight). Its marks are typed in the Gradebook as usual.
 - **Added** The Gradebook labels a schedule-only exam's column "Scheduled exam". Its cells, out-of and Delete work as for any column.
 - **Changed** When an exam leaves its own column, the column is deleted only if it has no marks; otherwise it stays as an ordinary column.
 - **Changed** Ticking Online exam on a schedule-only exam that's in a column takes it out of the column when saved; choose again for the online exam.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.110.0"></a>
-<details open>
+<details>
 <summary><strong>v2.110.0</strong> · 2026-12-16 · Change an Online Exam's Gradebook Choice (Exams in the Gradebook C1)</summary>
 
 - **Added** On a published online exam's results, staff can **Put in Gradebook** or **Change Gradebook choice**: the released scores move to the new place, after a summary of what will happen. Its own column is deleted once empty, and the Exams averages are worked out again.
