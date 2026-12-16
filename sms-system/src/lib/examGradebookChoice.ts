@@ -1,15 +1,12 @@
 import type { ExamGradebookMode } from "@/types/exams";
 
 // Choosing where an online exam's scores go in the Gradebook, on the exam form (docs/miscellaneous-specs/
-// EXAMS_IN_GRADEBOOK_SPEC.md 3.1, PR EG-A2): which columns may be picked, when to warn that the subject's report card
-// will switch to the Gradebook, the exam fields to write, the columns to mark or clear, and the own column made at
-// publish. Pure, so each rule is unit-tested; the form and the publish step do the reading and writing.
+// EXAMS_IN_GRADEBOOK_SPEC.md 3.1, PRs EG-A2 and EG-B1): which columns may be picked, when to warn that the subject's
+// report card will switch to the Gradebook, the exam fields to write, the columns to mark or clear, and the column made
+// at publish (the exam's own, or the Exams column). Pure, so each rule is unit-tested; the form and the publish step do the reading and writing.
 
-/** The choices A2 offers. The Exams column ('exams_average') comes with EG-B. */
-export type FormGradebookMode = Extract<
-  ExamGradebookMode,
-  "none" | "column" | "own_column"
->;
+/** The choices the form offers: every mode (the Exams column came with EG-B1). */
+export type FormGradebookMode = ExamGradebookMode;
 
 /** What the form's Gradebook section holds. */
 export type GradebookChoice = {
@@ -35,12 +32,19 @@ type ColumnLike = {
 /** The id of an exam's own column (EG18): fixed, so publishing twice never makes two. */
 export const ownColumnIdFor = (examId: string) => `exam_${examId}`;
 
+/** The id of a gradebook's Exams column (EG18): one per class, subject and term. */
+export const EXAMS_COLUMN_ID = "exams_average";
+
+/** Whether a choice comes with a weight: the column it makes needs one (EG3). */
+const takesWeight = (mode: FormGradebookMode) =>
+  mode === "own_column" || mode === "exams_average";
+
 /** The choice the form starts with: what the exam holds, or Not in the Gradebook. */
 export function choiceFrom(
   saved: SavedChoice | null | undefined,
 ): GradebookChoice {
   const mode = saved?.gradebookMode;
-  if (mode === "column" || mode === "own_column") {
+  if (mode === "column" || mode === "own_column" || mode === "exams_average") {
     return {
       mode,
       columnId: mode === "column" ? (saved?.gradebookColumnId ?? "") : "",
@@ -87,7 +91,7 @@ export function choiceProblem(
     !pickable.some((c) => c.id === choice.columnId)
   )
     return "Choose an empty Gradebook column.";
-  if (choice.mode === "own_column") {
+  if (takesWeight(choice.mode)) {
     const w = Number(choice.weight);
     if (choice.weight.trim() === "" || !Number.isInteger(w) || w < 0 || w > 100)
       return "The weight must be a whole number from 0 to 100.";
@@ -121,8 +125,9 @@ export function gradebookFieldsFor(
   }
   return {
     set: {
-      gradebookMode: "own_column",
-      gradebookColumnId: ownColumnIdFor(examId),
+      gradebookMode: choice.mode,
+      gradebookColumnId:
+        choice.mode === "own_column" ? ownColumnIdFor(examId) : EXAMS_COLUMN_ID,
       gradebookWeight: Number(choice.weight),
     },
     remove: [],
@@ -213,6 +218,39 @@ export function ownColumnAtPublish(
       subjectId: exam.subjectId,
       createdBy: actorUid,
       examId: exam.id,
+    },
+  };
+}
+
+/**
+ * The Exams column to make when an exam that uses it is published (EG3, EG18): out of 100, after the other columns,
+ * with the weight the form saved. Null when the exam doesn't use it, or when the gradebook already has it: another
+ * exam made it, and its label and weight are the teacher's to change in the Gradebook.
+ */
+export function examsColumnAtPublish(
+  exam: PublishedExamForColumn & { gradebookMode?: ExamGradebookMode },
+  columns: readonly { id: string; order?: number }[],
+  actorUid: string,
+): {
+  columnId: string;
+  create?: Record<string, unknown>;
+  update?: Record<string, unknown>;
+} | null {
+  if (exam.gradebookMode !== "exams_average") return null;
+  if (columns.some((c) => c.id === EXAMS_COLUMN_ID)) return null;
+  const order = columns.reduce((top, c) => Math.max(top, c.order ?? 0), 0) + 1;
+  return {
+    columnId: EXAMS_COLUMN_ID,
+    create: {
+      label: "Exams",
+      assessmentType: "exam",
+      maxScore: 100,
+      columnWeight: exam.gradebookWeight ?? 0,
+      order,
+      institutionId: exam.institutionId,
+      subjectId: exam.subjectId,
+      createdBy: actorUid,
+      examsAverage: true,
     },
   };
 }

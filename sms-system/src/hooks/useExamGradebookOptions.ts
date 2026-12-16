@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { getCountFromServer, getDocs, query, where } from "firebase/firestore";
 import { institutionCollection, institutionSubcollection } from "@/lib/paths";
-import { emptyColumnsOf } from "@/lib/examGradebookChoice";
+import { EXAMS_COLUMN_ID, emptyColumnsOf } from "@/lib/examGradebookChoice";
 import { useAuth } from "@/lib/AuthContext";
 
 // What the exam form's Gradebook section offers (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md 3.1, 9): the
 // class, subject and term's columns, the assignments graded into them, and how many scores each column holds, read
-// each time the form opens. A count costs one read however many scores it finds, so this is about one read per column
-// plus two queries, not one read per score. Every query has only equality filters, so none needs a composite index.
+// each time the form opens, and how many exams use the Exams column (EG-B1). A count costs one read however many it
+// finds, so this is about one read per column plus three, not one read per score. Every query has only equality
+// filters, so none needs a composite index.
 
 export type PickableColumn = {
   id: string;
@@ -36,7 +37,7 @@ async function loadOptions(
     where("subjectId", "==", subjectId),
     where("termId", "==", termId),
   ];
-  const [columnsSnap, assignmentsSnap] = await Promise.all([
+  const [columnsSnap, assignmentsSnap, examsInAverage] = await Promise.all([
     getDocs(
       institutionSubcollection(
         institutionId,
@@ -56,6 +57,13 @@ async function loadOptions(
         ...(ownerUid ? [where("teacherId", "==", ownerUid)] : []),
       ),
     ),
+    getCountFromServer(
+      query(
+        institutionCollection(institutionId, "exams"),
+        ...sameGradebook,
+        where("gradebookMode", "==", "exams_average"),
+      ),
+    ).then((snap) => snap.data().count),
   ]);
   const columns = columnsSnap.docs.map(
     (d) => ({ id: d.id, ...d.data() }) as ColumnDoc,
@@ -75,10 +83,17 @@ async function loadOptions(
   const linked = assignmentsSnap.docs
     .map((d) => d.data().gradebookColumnId as string | undefined)
     .filter((id): id is string => !!id);
+  const exams = columns.find((c) => c.id === EXAMS_COLUMN_ID);
   return {
     columns,
     taken: new Set([...scored, ...linked]),
     hasScores: scored.length > 0,
+    examsColumn: exams
+      ? {
+          columnWeight: Number(exams.columnWeight) || 0,
+          examCount: examsInAverage,
+        }
+      : null,
   };
 }
 
@@ -129,5 +144,7 @@ export function useExamGradebookOptions(p: {
         )
       : [],
     hasGradebookResults: data?.hasScores ?? false,
+    /** The gradebook's Exams column, or null when the first exam to use it will make it at publish. */
+    examsColumn: data?.examsColumn ?? null,
   };
 }

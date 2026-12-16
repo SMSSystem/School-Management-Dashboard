@@ -285,10 +285,15 @@ describe("the screens use it", () => {
     expect(f).toContain(flat("if (gradebook.blocker) {"));
   });
 
-  it("publishing makes the own column, with the exam's Gradebook fields", () => {
+  it("publishing makes the own column or the Exams column, with the exam's Gradebook fields", () => {
     expect(flat(contentSrc)).toContain(
       flat(
-        "if (p.to === 'published' && p.gradebook?.gradebookMode === 'own_column')",
+        "if (p.to === 'published' && (p.gradebook?.gradebookMode === 'own_column' || p.gradebook?.gradebookMode === 'exams_average'))",
+      ),
+    );
+    expect(flat(contentSrc)).toContain(
+      flat(
+        "const plan = ownColumnAtPublish(exam, columns, actorUid) ?? examsColumnAtPublish(exam, columns, actorUid);",
       ),
     );
     expect(flat(builderSrc)).toContain(
