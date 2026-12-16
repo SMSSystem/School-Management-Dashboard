@@ -475,7 +475,7 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 
 1. ~~Defaults chosen while writing the spec~~: confirmed as GW24, 2026-12-10.
 2. **Separate bug, fixed in v2.106.1.** On the assignment page, a parent's child was found by home class only (`useAssignmentParticipants.ts`), so a child in the assignment's class as an extra class didn't see their submission. Its own pull request after W1 and before W2 (owner, 2026-12-15) now finds children by the parents' Assignments list's rule (`childrenInAssignment`: in the class at home or as an extra, taking the subject there) and shows each child when several are on the assignment.
-3. **Exams in the Gradebook** (GW19) needs its own spec, written and shipped before W3. Written 2026-12-15: [EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md).
+3. **Exams in the Gradebook** (GW19) needs its own spec, written and shipped before W3. Written 2026-12-15: [EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md). Done: its last PR, EG-D, shipped the user guide and the tours (2026-12-16).
 
 ## 18. Tests
 

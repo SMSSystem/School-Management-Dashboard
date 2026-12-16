@@ -115,7 +115,9 @@ await updateDoc(doc(db, 'users', user.uid), {
 
 | Page | Tour ID | Steps |
 |---|---|---|
-| Gradebook | `gradebook` | `gradebookSteps` in `useTourSteps.ts` |
+| Gradebook | `gradebook` | `gradebookSteps` in `useTourSteps.ts`; its last, centred step explains exam columns and the Exams column (EXAMS_IN_GRADEBOOK_SPEC.md PR EG-D) |
+| Exam results | `examResults` | `examResultsTourSteps(role)` in `examResultsTourSteps.ts`, by role (EXAM_PAPER_REVIEW_SPEC.md section 8.5); staff get a centred step on the Gradebook choice and Excused after the toolbar (PR EG-D) |
+| Exam review (student) | `examReview` | `examReviewTourSteps(role)` in `examReviewTourSteps.ts` (EXAM_PAPER_REVIEW_SPEC.md section 8.5) |
 | Report Builder | `report_builder` | `reportBuilderSteps` in `useTourSteps.ts` |
 | Rubrics | `rubrics` | `rubricTourSteps(role)` in `rubricTourSteps.ts`, by role (RUBRICS_UPLOAD_SPEC.md section 15.2) |
 | Password requests | `passwordRequests` | `passwordRequestsTourSteps(role)` in `passwordRequestsTourSteps.ts`, by role (v2.87.0); the admin home tour adds a Password requests card step, and the people-list tours a badge step, while the school's switch is open |

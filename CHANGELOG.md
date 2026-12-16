@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The user guide has a section on the Gradebook for teachers and administrators: choosing the class, subject and term, columns and weights, entering scores, and how exam columns and the Exams column work.
+- **Added** The Gradebook tour ends with a step on exam columns, and the exam results tour explains Put in Gradebook, Change Gradebook choice and Excused to staff.
+- **Changed** The user guide explains the exam form's Gradebook choices, and that a subject graded in the Gradebook counts only its Gradebook columns on the report card.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
