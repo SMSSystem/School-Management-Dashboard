@@ -3368,9 +3368,14 @@ service cloud.firestore {
         allow update: if isTeacherOrAbove()
           && inMyInstitution(institutionId)
           && institutionFieldMatchesPath(institutionId);
+        // Also an exam's own column (id exam_{examId}) by those who may edit that exam, once the exam leaves it
+        // (EXAMS_IN_GRADEBOOK_SPEC.md EG11, PR EG-C1): the teacher who changes the choice may not be the one who made it.
         allow delete: if isSignedIn()
           && inMyInstitution(institutionId)
-          && (isAdmin() || request.auth.uid == resource.data.createdBy);
+          && (isAdmin() || request.auth.uid == resource.data.createdBy
+              || (resource.data.get('examId', null) is string
+                  && colId == 'exam_' + resource.data.examId
+                  && examStaffMay(institutionId, resource.data.examId)));
       }
     }
 
