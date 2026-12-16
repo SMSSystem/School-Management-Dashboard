@@ -78,19 +78,56 @@ describe("statusTargets", () => {
 
   it("asks for the attempt and the score of recent online exams only", () => {
     expect(statusTargets(pairs, "student", NOW)).toEqual([
-      { examId: "e1", studentUid: "stu1", attempt: true, grade: true },
+      { examId: "e1", studentUid: "stu1", attempt: true, grade: true, excused: false },
     ]);
   });
 
   it("never asks a parent for an attempt", () => {
     const forParent = statusTargets(pairs, "parent", NOW);
     expect(forParent).toEqual([
-      { examId: "e1", studentUid: "stu1", attempt: false, grade: true },
+      { examId: "e1", studentUid: "stu1", attempt: false, grade: true, excused: false },
     ]);
   });
 
   it("asks for nothing when there is nothing recent", () => {
     expect(statusTargets([], "student", NOW)).toEqual([]);
+  });
+
+  it("asks for an Excused mark only for a closed exam in the Exams column (EG16, PR EG-B2)", () => {
+    const closed = exam({
+      id: "avg",
+      gradebookMode: "exams_average",
+      opensAt: ts(NOW - 2 * DAY),
+      closesAt: ts(NOW - DAY),
+    });
+    const open = exam({ id: "avgOpen", gradebookMode: "exams_average" });
+    const targets = statusTargets(listPairs([closed, open], student), "parent", NOW);
+    expect(targets.map((t) => [t.examId, t.excused])).toEqual([
+      ["avg", true],
+      ["avgOpen", false],
+    ]);
+  });
+});
+
+describe("an Excused mark on the list (EXAMS_IN_GRADEBOOK_SPEC.md 3.4)", () => {
+  const closed = exam({
+    id: "avg",
+    gradebookMode: "exams_average",
+    opensAt: ts(NOW - 2 * DAY),
+    closesAt: ts(NOW - DAY),
+  });
+  const maps = (released: boolean): StatusMaps => ({
+    attempts: new Map([["avg:stu1", null]]),
+    grades: new Map([["avg:stu1", released ? { score: 5, maxScore: 10, releaseAtMs: NOW - DAY } : null]]),
+    excused: new Set(["avg:stu1"]),
+  });
+
+  it("shows the student Excused instead of Missed", () => {
+    expect(studentListRows(listPairs([closed], student), "student", maps(false), NOW)[0].status).toBe("Excused");
+  });
+
+  it("a released score wins over a mark", () => {
+    expect(studentListRows(listPairs([closed], student), "student", maps(true), NOW)[0].status).toBe("Result released");
   });
 });
 
