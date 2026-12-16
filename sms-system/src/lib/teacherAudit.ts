@@ -341,6 +341,29 @@ export function examExcusedDetail(p: {
   );
 }
 
+// Changing where a published online exam's scores go in the Gradebook (EXAMS_IN_GRADEBOOK_SPEC.md EG5, 5.5, PR
+// EG-C1), an `exam_edit` entry naming the old and new choice and how many scores moved.
+const GRADEBOOK_CHOICE_NAMES: Record<string, string> = {
+  none: "none",
+  column: "an existing column",
+  own_column: "its own column",
+  exams_average: "the Exams column",
+};
+export function examGradebookDetail(p: {
+  title: string;
+  className?: string;
+  subjectName?: string;
+  from: string;
+  to: string;
+  moved: number;
+}): string {
+  const name = (mode: string) => GRADEBOOK_CHOICE_NAMES[mode] ?? mode;
+  return `Changed the Gradebook choice of ${onlineExamFor(p)} from ${name(p.from)} to ${name(p.to)} (${p.moved} score${p.moved === 1 ? "" : "s"} moved)`.slice(
+    0,
+    300,
+  );
+}
+
 // Turning on the student review of an older exam (EXAM_PAPER_REVIEW_SPEC.md §8.3), an `exam_edit` entry.
 export function examReviewOnDetail(p: {
   title: string;

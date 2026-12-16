@@ -12,7 +12,8 @@ import type {
 import type { PickableColumn } from "@/hooks/useExamGradebookOptions";
 
 // The exam form's Gradebook section (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md 3.1, PRs EG-A2 and EG-B1):
-// where an online exam's scores go in the Gradebook. Editable while the exam is a draft; afterwards it shows the choice.
+// where an online exam's scores go in the Gradebook. Editable while the exam is a draft; afterwards it shows the choice,
+// which is changed on the exam's results screen, in a dialog that reuses this section (`published`, PR EG-C1).
 
 const CHOICES: { mode: FormGradebookMode; label: string; hint: string }[] = [
   {
@@ -57,6 +58,8 @@ export default function ExamGradebookFields(p: {
   acknowledged: boolean;
   onAcknowledge: (value: boolean) => void;
   problem: string | null;
+  /** The exam is published (the results screen's dialog, EG-C1): a column is made on save, not at publish. */
+  published?: boolean;
 }) {
   const name = useId();
   if (!p.online) return null;
@@ -100,7 +103,9 @@ export default function ExamGradebookFields(p: {
               <span>
                 {c.label}
                 <span className="block text-xs text-gray-600 dark:text-gray-400">
-                  {c.hint}
+                  {p.published && c.mode === "own_column"
+                    ? "Made when you save, named after the exam."
+                    : c.hint}
                 </span>
               </span>
             </label>
@@ -113,8 +118,8 @@ export default function ExamGradebookFields(p: {
           id={`${name}-locked`}
           className={`${FULL_ROW_CLS} text-xs text-gray-600 dark:text-gray-400`}
         >
-          This exam is published, so its Gradebook choice is fixed. Changing it
-          comes in a later update.
+          This exam is published, so its Gradebook choice is changed on its
+          results screen.
         </p>
       )}
 
@@ -167,7 +172,7 @@ export default function ExamGradebookFields(p: {
       )}
 
       {!p.readOnly && choice.mode === "exams_average" && (
-        <ExamsColumnNote column={p.examsColumn} />
+        <ExamsColumnNote column={p.examsColumn} published={p.published} />
       )}
 
       {!p.readOnly && makesColumn(choice.mode, p.examsColumn) && (
@@ -225,15 +230,17 @@ const makesColumn = (
 /** What the Exams column is, and its weight once another exam made it (EG8, EG9). */
 function ExamsColumnNote({
   column,
+  published,
 }: {
   column: { columnWeight: number; examCount: number } | null;
+  published?: boolean;
 }) {
   const exams = column?.examCount === 1 ? "exam" : "exams";
   return (
     <p className={`${FULL_ROW_CLS} text-xs text-gray-600 dark:text-gray-400`}>
       {column
         ? `The Exams column has a weight of ${column.columnWeight}% and is used by ${column.examCount} ${exams}. Change its weight in the Gradebook.`
-        : "The Exams column is made out of 100 when this exam is published."}{" "}
+        : `The Exams column is made out of 100 when ${published ? "you save" : "this exam is published"}.`}{" "}
       A student's mark is the average of their exam percentages. A missed exam
       counts as 0 once the exam is finalized.
     </p>

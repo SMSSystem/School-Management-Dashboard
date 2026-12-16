@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.109.0 · **Last updated:** 2026-12-16
+**Current version:** v2.110.0 · **Last updated:** 2026-12-16
 
 ## Unreleased
 
@@ -10,8 +10,18 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.109.0"></a>
+<a id="v2.110.0"></a>
 <details open>
+<summary><strong>v2.110.0</strong> · 2026-12-16 · Change an Online Exam's Gradebook Choice (Exams in the Gradebook C1)</summary>
+
+- **Added** On a published online exam's results, staff can **Put in Gradebook** or **Change Gradebook choice**: the released scores move to the new place, after a summary of what will happen. Its own column is deleted once empty, and the Exams averages are worked out again.
+- **Added** The Gradebook offers **Delete** on the Exams column once no exam uses it.
+- **Deploy notes** Deploy the Firestore rules before merging: `firebase deploy --only firestore:rules` (an exam's staff may delete its own Gradebook column). No new indexes.
+
+</details>
+
+<a id="v2.109.0"></a>
+<details>
 <summary><strong>v2.109.0</strong> · 2026-12-16 · Excused Marks and Exams Column Details</summary>
 
 - **Added** On the results of an exam in the Exams column, staff can mark a student with no attempt **Excused**, with an optional reason, and remove the mark until the term is completed. An excused exam doesn't count in that student's Exams average.

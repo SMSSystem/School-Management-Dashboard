@@ -896,7 +896,8 @@ service cloud.firestore {
     // ── Gradebooks ─────────────────────────────────────────────────────────
     // Parent document per class+subject+term combination (ID: classId_subjectId_termId).
     // Subcollection `columns` holds user-defined assessment columns.
-    // Column delete is restricted to the column creator or institution_admin.
+    // Column delete is restricted to the column creator or institution_admin, and, for an exam's own column
+    // (exam_{examId}), those who may edit that exam (EXAMS_IN_GRADEBOOK_SPEC.md EG11, PR EG-C1).
     match /gradebooks/{gradebookId} {
       allow read: if isTeacherOrAbove() && sameInstitution(resource.data.institutionId);
       allow create: if isTeacherOrAbove() && writingToMyInstitution();
@@ -909,7 +910,10 @@ service cloud.firestore {
         allow update: if isTeacherOrAbove() && sameInstitution(resource.data.institutionId);
         allow delete: if isSignedIn()
           && sameInstitution(resource.data.institutionId)
-          && (isAdmin() || request.auth.uid == resource.data.createdBy);
+          && (isAdmin() || request.auth.uid == resource.data.createdBy
+              || (resource.data.get('examId', null) is string
+                  && colId == 'exam_' + resource.data.examId
+                  && examStaffMay(institutionId, resource.data.examId)));
       }
     }
 

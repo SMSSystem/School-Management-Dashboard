@@ -227,6 +227,67 @@ describe("freeing a deleted exam's column (EG11, EG12)", () => {
   });
 });
 
+describe("changing the Gradebook choice (EG5, EG11, PR EG-C1)", () => {
+  const colPath = (id: string) =>
+    `institutions/${INST}/gradebooks/classA_subj1_term1/columns/${id}`;
+  const columnOf = (createdBy: string) => ({
+    label: "Unit 3 Quiz",
+    assessmentType: "exam",
+    maxScore: 20,
+    columnWeight: 20,
+    order: 1,
+    institutionId: INST,
+    subjectId: "subj1",
+    createdBy,
+    examId: EXAM,
+  });
+  beforeEach(async () => {
+    await seedExam({
+      status: "published",
+      gradebookMode: "own_column",
+      gradebookColumnId: `exam_${EXAM}`,
+      gradebookWeight: 20,
+    });
+    // Made at publish by another of the exam's staff, so teacherA is not its maker.
+    await seedDoc(colPath(`exam_${EXAM}`), columnOf("seniorSame"));
+  });
+
+  it("lets the exam's staff delete its own column, though another made it", async () => {
+    await assertSucceeds(
+      deleteDoc(doc(as("teacherA"), colPath(`exam_${EXAM}`))),
+    );
+  });
+
+  it("refuses a teacher who doesn't run the exam", async () => {
+    await assertFails(deleteDoc(doc(as("teacherB"), colPath(`exam_${EXAM}`))));
+    await assertFails(
+      deleteDoc(doc(as("seniorOther"), colPath(`exam_${EXAM}`))),
+    );
+  });
+
+  it("refuses a column that isn't the exam's own, even marked with it", async () => {
+    await seedDoc(colPath("col1"), columnOf("seniorSame"));
+    await seedDoc(colPath("exam_other"), columnOf("seniorSame"));
+    await assertFails(deleteDoc(doc(as("teacherA"), colPath("col1"))));
+    await assertFails(deleteDoc(doc(as("teacherA"), colPath("exam_other"))));
+  });
+
+  it("lets a teacher of the subject list the exam's results entries", async () => {
+    await seedDoc(resultPath("studentA"), {
+      ...examResult("teacherA", false, true),
+      createdAt: Timestamp.now(),
+    });
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(as("teacherB"), `institutions/${INST}/results`),
+          where("examId", "==", EXAM),
+        ),
+      ),
+    );
+  });
+});
+
 describe("the exam form's assignments query (EG14)", () => {
   // useExamGradebookOptions.ts: the class, subject and term's Gradebook-graded assignments; a teacher adds teacherId.
   const assignmentsOf = (uid: string, owner?: string) =>

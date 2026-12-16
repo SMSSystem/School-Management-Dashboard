@@ -97,12 +97,20 @@ async function loadOptions(
   };
 }
 
+/** The taken columns, less the one the exam itself fills. */
+const withoutKept = (taken: ReadonlySet<string>, keep?: string) =>
+  keep && taken.has(keep)
+    ? new Set([...taken].filter((id) => id !== keep))
+    : taken;
+
 export function useExamGradebookOptions(p: {
   institutionId: string | null | undefined;
   classId: string;
   subjectId: string;
   termId: string;
   examId?: string;
+  /** The column the exam's own scores are in now (EG-C1): offered again, although it holds scores. */
+  keepColumnId?: string;
   enabled: boolean;
 }) {
   const { institutionId, classId, subjectId, termId, examId } = p;
@@ -139,9 +147,11 @@ export function useExamGradebookOptions(p: {
     loading: ready && q.isLoading,
     error: q.isError,
     pickable: data
-      ? emptyColumnsOf(data.columns, data.taken, examId).sort(
-          (a, b) => (a.order ?? 0) - (b.order ?? 0),
-        )
+      ? emptyColumnsOf(
+          data.columns,
+          withoutKept(data.taken, p.keepColumnId),
+          examId,
+        ).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       : [],
     hasGradebookResults: data?.hasScores ?? false,
     /** The gradebook's Exams column, or null when the first exam to use it will make it at publish. */

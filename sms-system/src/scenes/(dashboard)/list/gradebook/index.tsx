@@ -13,6 +13,7 @@ import { canWrite } from "@/lib/roleCapabilities";
 import { useGradebookScope } from "@/hooks/useGradebookScope";
 import { useGradebookState } from "@/hooks/useGradebookState";
 import { useGradebookTourBridge } from "@/hooks/useGradebookTourBridge";
+import { useExamsColumnUse } from "@/hooks/useExamsColumnUse";
 import { deleteGradebookColumn, saveGradebookChanges } from "@/lib/gradebookSave";
 import { examColumnsOf, teacherMayDeleteExamColumn, withoutExamCells } from "@/lib/gradebookExamColumns";
 import {
@@ -134,6 +135,14 @@ const GradebookPage = () => {
   const isCompletedTerm = selectedTerm?.status === "completed";
   // Columns an online exam fills: read-only cells, no Delete, locked out-of (EXAMS_IN_GRADEBOOK_SPEC.md EG4, EG15, EG19).
   const examColumns = examColumnsOf(columns, results);
+  // The Exams column is an exam column only while an exam uses it; then it may be deleted as any column (PR EG-C1).
+  const examsColumnUse = useExamsColumnUse(
+    institutionId,
+    { classId: selectedClassId, subjectId: selectedSubjectId, termId: selectedTermId },
+    columns.some((c) => c.examsAverage === true),
+  );
+  const isExamColumn = (c: { id: string; examsAverage?: boolean }) =>
+    c.id in examColumns && !(c.examsAverage === true && examsColumnUse === 0);
   const canEdit =
     (role === "institution_admin" ||
       role === "senior_teacher" ||
@@ -521,7 +530,7 @@ const GradebookPage = () => {
               (editingColumn.createdBy === user?.uid && teacherMayDeleteExamColumn(editingColumn.id, results)))
           }
           onDelete={handleColumnDelete}
-          examColumn={editingColumn.id in examColumns}
+          examColumn={isExamColumn(editingColumn)}
           examDeleted={editingColumn.examDeleted === true}
         />
       )}
