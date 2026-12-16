@@ -100,13 +100,17 @@ export async function deleteExamCascade(p: { institutionId: string; examId: stri
   let attempts = 0;
   let grades = 0;
   if (online) {
-    const [attemptDocs, gradeDocs, accommodationDocs, paperDocs, contentDocs] = await Promise.all([
+    const [attemptDocs, gradeDocs, accommodationDocs, paperDocs, contentDocs, excusedDocs] = await Promise.all([
       getDocs(attemptsOf(p.institutionId, p.examId)),
       getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'grades')),
       getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'accommodations')),
       getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'papers')),
       // Every document of `content`: the questions and the picture packs, including packs a failed save left behind.
       getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'content')),
+      // Excused marks (EXAMS_IN_GRADEBOOK_SPEC.md EG16): only an Exams-column exam has any.
+      exam.gradebookMode === 'exams_average'
+        ? getDocs(institutionSubcollection(p.institutionId, 'exams', p.examId, 'excused'))
+        : Promise.resolve(null),
     ]);
     const blocked = examDeleteBlockReason(sittingNow(sittingOf(attemptDocs.docs), p.nowMs ?? Date.now()));
     if (blocked) throw new ExamDeleteBlockedError(blocked);
@@ -125,6 +129,7 @@ export async function deleteExamCascade(p: { institutionId: string; examId: stri
       ...gradeDocs.docs.map((d) => d.ref),
       ...accommodationDocs.docs.map((d) => d.ref),
       ...paperDocs.docs.map((d) => d.ref),
+      ...(excusedDocs?.docs.map((d) => d.ref) ?? []),
     );
   }
 

@@ -5,7 +5,7 @@ import { isPastDeadline } from './examTiming';
 // unit-tested directly; examDelete.ts does the reads and writes.
 
 /** The subcollections of an exam document. Firestore does not cascade, so each is removed before the exam itself. */
-export const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations', 'papers'] as const;
+export const EXAM_SUBCOLLECTIONS = ['content', 'private', 'attempts', 'grades', 'accommodations', 'papers', 'excused'] as const;
 
 /** The two documents that always have a fixed id; the other four subcollections hold one document per student. */
 export const EXAM_FIXED_DOCUMENTS = [

@@ -41,6 +41,7 @@ export const STUDENT_EXAM_RECORDS = [
   { collection: 'grades', label: 'exam scores' },
   { collection: 'accommodations', label: 'exam extra time' },
   { collection: 'papers', label: 'exam papers' },
+  { collection: 'excused', label: 'exam Excused marks' },
 ] as const;
 
 /**

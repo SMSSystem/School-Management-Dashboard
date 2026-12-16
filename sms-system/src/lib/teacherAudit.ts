@@ -326,6 +326,21 @@ export function examExtraTimeDetail(p: {
   );
 }
 
+// Marking a student excused from an exam in the Exams column, or removing the mark (EXAMS_IN_GRADEBOOK_SPEC.md EG16,
+// 5.6), an `exam_edit` entry. Names only: never the reason.
+export function examExcusedDetail(p: {
+  title: string;
+  className?: string;
+  subjectName?: string;
+  studentName: string;
+  excused: boolean;
+}): string {
+  return `${p.excused ? "Excused" : "Removed the excuse of"} ${named(p.studentName, "a student")} ${p.excused ? "from" : "for"} ${onlineExamFor(p)}`.slice(
+    0,
+    300,
+  );
+}
+
 // Turning on the student review of an older exam (EXAM_PAPER_REVIEW_SPEC.md §8.3), an `exam_edit` entry.
 export function examReviewOnDetail(p: {
   title: string;

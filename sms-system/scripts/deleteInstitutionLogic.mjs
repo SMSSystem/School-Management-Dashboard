@@ -49,6 +49,8 @@ export const INSTITUTION_TREE = {
     grades: {},
     accommodations: {},
     papers: {},
+    // Excused marks (EXAMS_IN_GRADEBOOK_SPEC.md EG16, PR EG-B2).
+    excused: {},
   },
   assignments: {
     // uploads, their chunks and the upload gate: submission files since v2.96.0 (SUBMISSION_FILES_SPEC.md 4.4).

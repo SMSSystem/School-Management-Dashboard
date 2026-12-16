@@ -10,6 +10,7 @@ import { db } from "./firebase";
 import {
   institutionCollection,
   institutionDoc,
+  institutionSubcollection,
   institutionSubdoc,
 } from "./paths";
 import { loadRoster } from "./examResultsData";
@@ -27,7 +28,8 @@ import {
 // staff browser after an Exams-column exam's scores change (release, sync, a grade or override, Finalize) or after
 // such an exam is deleted. It reads the exams that use the column (one query), their scores and the stored averages
 // (one query: the class's exam results), the roster (one query, skipped for one student) and the column (one read),
-// then writes only the averages that changed. Every query has only equality filters, so none needs an index.
+// then writes only the averages that changed. Every query has only equality filters, so none needs an index. Then each
+// such exam's Excused marks (EG16, PR EG-B2): one query per exam, or one read per exam for one student.
 
 const WRITES_PER_BATCH = 450;
 
@@ -89,6 +91,11 @@ export async function recomputeExamsAverage(
     id: d.id,
     finalized: d.data().status === "finalized",
   }));
+  const excused = await loadExcusedMarks(
+    s.institutionId,
+    exams.map((e) => e.id),
+    s.only?.studentId,
+  );
   const scores: ExamScore[] = [];
   const stored: StoredAverage[] = [];
   for (const d of resultsSnap.docs) {
@@ -117,6 +124,7 @@ export async function recomputeExamsAverage(
     scores,
     stored,
     roster,
+    excused,
     only: s.only?.studentId,
   });
   const writes = [
@@ -149,4 +157,33 @@ export async function recomputeExamsAverage(
     await batch.commit();
   }
   return writes.length;
+}
+
+/** examId → the students excused from it: a query per exam, or for one student a read per exam. */
+async function loadExcusedMarks(
+  institutionId: string,
+  examIds: readonly string[],
+  studentId?: string,
+): Promise<Map<string, Set<string>>> {
+  const entries = await Promise.all(
+    examIds.map(async (examId): Promise<[string, Set<string>]> => {
+      if (studentId) {
+        const snap = await getDoc(
+          institutionSubdoc(
+            institutionId,
+            "exams",
+            examId,
+            "excused",
+            studentId,
+          ),
+        );
+        return [examId, new Set(snap.exists() ? [studentId] : [])];
+      }
+      const snap = await getDocs(
+        institutionSubcollection(institutionId, "exams", examId, "excused"),
+      );
+      return [examId, new Set(snap.docs.map((d) => d.id))];
+    }),
+  );
+  return new Map(entries);
 }

@@ -11,7 +11,7 @@ const MIN = 60_000;
 
 describe('what hangs off an exam', () => {
   it('lists the five subcollections, two of them holding one fixed document each', () => {
-    expect([...EXAM_SUBCOLLECTIONS]).toEqual(['content', 'private', 'attempts', 'grades', 'accommodations', 'papers']);
+    expect([...EXAM_SUBCOLLECTIONS]).toEqual(['content', 'private', 'attempts', 'grades', 'accommodations', 'papers', 'excused']);
     expect(EXAM_FIXED_DOCUMENTS.map((f) => `${f.collection}/${f.id}`)).toEqual(['content/questions', 'private/key']);
   });
 });
