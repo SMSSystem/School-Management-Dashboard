@@ -154,6 +154,8 @@ export function useExamGradebookOptions(p: {
         ).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       : [],
     hasGradebookResults: data?.hasScores ?? false,
+    /** Every column of the gradebook, for the order of a column the save makes (PR EG-C2a). */
+    columns: data?.columns ?? [],
     /** The gradebook's Exams column, or null when the first exam to use it will make it at publish. */
     examsColumn: data?.examsColumn ?? null,
   };

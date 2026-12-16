@@ -4,13 +4,11 @@ import { useForm, type UseFormSetValue } from "react-hook-form";
 import type { User } from "firebase/auth";
 import { useMissingRecordNotice } from "./MissingRecordNotice";
 import {
-  addDoc,
   doc,
   type DocumentReference,
   getDocs,
   query,
   serverTimestamp,
-  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
@@ -181,7 +179,7 @@ const ExamForm = ({
         gradebook,
         user,
         role,
-        audit: { title: formData.title, classId: formData.classId, className: names.className, subjectName: names.subjectName, displayName },
+        audit: { title: formData.title, classId: formData.classId, className: names.className, subjectName: names.subjectName, displayName, date: formData.date },
       });
       if (duplicateOf && newExamRef) {
         await copyQuestions({ examId: newExamRef.id, title: formData.title, className: names.className, subjectName: names.subjectName });
@@ -389,7 +387,8 @@ async function findExamConflict(institutionId: string, classId: string, date: st
 }
 
 /**
- * Saves the exam. An online exam is saved with its audit entry in one batch; a plain one as before. Returns the new
+ * Saves the exam in one batch with its Gradebook fields and the column writes its choice needs (EXAMS_IN_GRADEBOOK_SPEC.md
+ * 3.1; a schedule-only exam's own column is made here, PR EG-C2a); an online exam adds its audit entry. Returns the new
  * exam's reference when an online exam was created (a duplicate's questions are copied onto it next), else null.
  */
 async function saveExam(p: {
@@ -401,51 +400,47 @@ async function saveExam(p: {
   gradebook: Pick<ReturnType<typeof useExamGradebookSection>, "examFields" | "queueColumnLinks">;
   user: User | null;
   role: string | null;
-  audit: { title: string; classId: string; className?: string; subjectName?: string; displayName: string | null };
+  audit: { title: string; classId: string; className?: string; subjectName?: string; displayName: string | null; date?: string };
 }): Promise<DocumentReference | null> {
   const { institutionId, type, id, payload, user, role } = p;
-  if (p.online) {
-    // An online exam is saved with its audit entry in one batch.
-    const batch = writeBatch(db);
-    const newExamRef = type === "create" ? doc(institutionCollection(institutionId, "exams")) : null;
-    const examId = newExamRef ? newExamRef.id : (id as string);
-    // Where its scores go in the Gradebook, and the columns that choice marks or clears (EXAMS_IN_GRADEBOOK_SPEC.md 3.1).
-    const withGradebook = { ...payload, ...p.gradebook.examFields(examId, !newExamRef) };
-    if (newExamRef) {
-      batch.set(newExamRef, { ...withGradebook, ...createdFields(user, role) });
-    } else {
-      batch.update(institutionDoc(institutionId, "exams", examId), withGradebook);
-    }
-    const afterSave = p.gradebook.queueColumnLinks(batch, institutionId, examId);
-    if (institutionId !== "*" && user) {
-      batch.set(
-        doc(institutionCollection(institutionId, "audit_log")),
-        buildAuditEntry({
-          institutionId,
-          eventType: "exam_edit",
-          detail: examEditDetail({
-            title: p.audit.title,
-            className: p.audit.className,
-            subjectName: p.audit.subjectName,
-            created: type === "create",
-          }),
-          targetUid: p.audit.classId,
-          targetName: p.audit.className || p.audit.title,
-          performedBy: user.uid,
-          performedByName: actorName(p.audit.displayName, user.email, staffFallback(role)),
-        }),
-      );
-    }
-    await batch.commit();
-    await afterSave();
-    return newExamRef;
-  }
-  if (type === "create") {
-    await addDoc(institutionCollection(institutionId, "exams"), { ...payload, ...createdFields(user, role) });
+  const batch = writeBatch(db);
+  const newExamRef = type === "create" ? doc(institutionCollection(institutionId, "exams")) : null;
+  const examId = newExamRef ? newExamRef.id : (id as string);
+  // Where its scores go in the Gradebook, and the columns that choice marks, makes or clears.
+  const withGradebook = { ...payload, ...p.gradebook.examFields(examId, !newExamRef) };
+  if (newExamRef) {
+    batch.set(newExamRef, { ...withGradebook, ...createdFields(user, role) });
   } else {
-    await updateDoc(institutionDoc(institutionId, "exams", id as string), payload);
+    batch.update(institutionDoc(institutionId, "exams", examId), withGradebook);
   }
-  return null;
+  const afterSave = p.gradebook.queueColumnLinks(batch, institutionId, examId, {
+    title: p.audit.title,
+    subjectName: p.audit.subjectName,
+    date: p.audit.date,
+    actorUid: user?.uid ?? "",
+  });
+  if (p.online && institutionId !== "*" && user) {
+    batch.set(
+      doc(institutionCollection(institutionId, "audit_log")),
+      buildAuditEntry({
+        institutionId,
+        eventType: "exam_edit",
+        detail: examEditDetail({
+          title: p.audit.title,
+          className: p.audit.className,
+          subjectName: p.audit.subjectName,
+          created: type === "create",
+        }),
+        targetUid: p.audit.classId,
+        targetName: p.audit.className || p.audit.title,
+        performedBy: user.uid,
+        performedByName: actorName(p.audit.displayName, user.email, staffFallback(role)),
+      }),
+    );
+  }
+  await batch.commit();
+  await afterSave();
+  return p.online ? newExamRef : null;
 }
 
 function examActor(user: User | null, displayName: string | null, role: string | null): ExamActor | null {

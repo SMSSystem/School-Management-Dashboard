@@ -160,7 +160,7 @@ describe("assignments and exams keep to their own columns", () => {
 
   it("Save waits when the columns could not be read, so the first-scores warning is never skipped", () => {
     expect(flat(sectionSrc)).toContain(
-      flat('options.error && choice.mode !== "none"'),
+      flat('if (s.mode !== "none" && s.error)'),
     );
   });
 });
