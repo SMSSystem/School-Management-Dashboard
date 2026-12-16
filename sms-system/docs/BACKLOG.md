@@ -358,20 +358,6 @@ Found while planning Group Work ([GROUP_WORK_SPEC.md](miscellaneous-specs/GROUP_
 - **Why it waits:** no new item needs the room yet.
 - **Starts when:** before the next sidebar item, such as Student Groups.
 
-### Stop the Gradebook downloading results it discards
-
-- **What:** opening a Gradebook loads every result for the class, subject and term, including exam and Standalone results, then keeps only those with a `gradebookColumnId` (`gradebookSave.ts`). Query only Gradebook results, which may need an index.
-- **Why it waits:** the extra reads are small today; an index costs a deploy.
-- **Starts when:** with the Exams in the Gradebook spec, which changes what the Gradebook reads, or if read costs climb.
-- **Decided (2026-12-15):** [EXAMS_IN_GRADEBOOK_SPEC.md](miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md) section 8 keeps the query: its Exams column needs the exam results it reads. Close this item when that spec's PR EG-D ships.
-
-### Say why the report card ignores other results
-
-- **What:** once any result for a subject came from the Gradebook, `generateReportCard.ts` uses only Gradebook results for that subject and silently ignores the rest. Add a comment, and a line in the user guide.
-- **Why it waits:** documentation only.
-- **Starts when:** the next change to report-card generation, or with Exams in the Gradebook.
-- **Planned:** in [EXAMS_IN_GRADEBOOK_SPEC.md](miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md) PR EG-D (section 6).
-
 ## Submission files
 
 Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_SPEC.md), which is otherwise built.

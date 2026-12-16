@@ -39,6 +39,13 @@ const TOOLBAR = {
   ),
 };
 
+// Centred: the button shows only to those who run the exam, and not once its term is completed
+// (EXAMS_IN_GRADEBOOK_SPEC.md, PR EG-D).
+const GRADEBOOK = step(
+  "The Gradebook",
+  "Put in Gradebook, beside the status, sends this exam's released scores to a Gradebook column: an empty column, its own column, or the Exams column that averages the class's exams. Once it's in one, Change Gradebook choice moves the scores or takes them out, and says first what will change. It closes when the term is completed. For an exam in the Exams column, a student who never started can be marked Excused, so the exam doesn't count in their average.",
+);
+
 const TABLE = {
   staff: step(
     "Each student",
@@ -80,6 +87,7 @@ export function examResultsTourSteps(role: Role | null | undefined): Step[] {
         HEADING,
         SUMMARY,
         TOOLBAR.staff,
+        GRADEBOOK,
         TABLE.staff,
         PAPER.staff,
         REVIEW,

@@ -31,6 +31,7 @@
   - [2.14 Exams](#214-exams)
   - [2.15 Assignments](#215-assignments)
   - [2.16 Results](#216-results)
+  - [2.16a The Gradebook](#216a-the-gradebook)
   - [2.17 Feedback Comments](#217-feedback-comments)
   - [2.18 Report Card Comments](#218-report-card-comments)
   - [2.19 Report Cards](#219-report-cards)
@@ -47,6 +48,7 @@
   - [3.4a Lesson Plans](#34a-lesson-plans)
   - [3.5 Exams and Assignments](#35-exams-and-assignments)
   - [3.6 Recording Results](#36-recording-results)
+  - [3.6a The Gradebook](#36a-the-gradebook)
   - [3.7 Submitting Feedback Comments](#37-submitting-feedback-comments)
   - [3.8 Report Cards](#38-report-cards)
   - [3.9 Attendance Register (Senior Teachers)](#39-attendance-register-senior-teachers)
@@ -471,6 +473,19 @@ The list shows each exam's title, class, type, teacher, date and, for online exa
 - **The builder on a computer and on a phone.** On a computer the builder has a list of the questions down the side, with each question's number, its first words, buttons to move it up or down, and a mark on the ones that have a problem; choose a question to edit it. **Needs attention (N)** in the list shows only the questions that have a problem, and the toolbar says how many "need attention". On a phone, and on a tablet held upright, the builder shows one question at a time. A strip above it says "Question 2 of 5" and has **Previous**, **Next** and a **Questions** button that opens the same list as a sheet from the bottom (swipe the sheet's handle down, press **Escape** or tap the **X** to close it). Adding a question shows it at once; deleting one shows the question before it. The toolbar keeps **Save** and the status buttons in view, and puts **Import from file**, **Preview as student** and **Results** behind a **More** menu.
 - **Leaving with changes that are not saved.** While the builder has changes you have not saved, going to **Preview as student**, a link in the sidebar, the browser's Back button, **Sign out** or **Start Tour** first asks **Leave without saving?**. **Stay** keeps the page and your changes; **Leave without saving** goes and loses them. Closing the tab asks through the browser's own message. Once you press **Save**, nothing asks. Pressing Back on a phone or Safari's swipe-back is a manual check and may not always ask.
 
+**Exams in the Gradebook.** The exam form has a **Gradebook** section, once the term, subject and class are chosen, so an exam's scores can count in the subject's Gradebook (section 3.6a):
+
+- **Not in the Gradebook** (the default): released scores go to the **Results** page, as before.
+- **An existing column:** only empty columns of that class, subject and term are offered. If the column's out-of differs from the exam's total points, the form says how scores will be rescaled.
+- **Its own column:** the app makes a column named after the exam, out of the exam's total points, with the weight you give it (0 by default). For an online exam the column is made when you publish, and until the exam opens its out-of follows any change to the questions.
+- **The Exams column:** one column for the class, subject and term that holds each student's average of every exam in it, out of 100. The first exam to use it asks for its weight.
+
+A schedule-only exam (not online) offers the first three; its column is made when you save, and you type its marks in the Gradebook. If the choice would give the subject its first Gradebook result, the form warns that the subject's report card will then count only Gradebook columns, and Save waits until you tick **I understand**.
+
+An online draft's choice is made on the form. Once it is published, the choice is shown read-only there, and the exam's results screen has **Put in Gradebook** (no column yet) or **Change Gradebook choice** beside its status. It offers the same choices and lists what will happen first (how many scores move, and which column is deleted because nothing else uses it). The choice can change until the term is completed; leaving the Gradebook keeps the scores as plain exam results. While a published online exam is in the Gradebook, its class, subject and term can't change on the form: choose **Not in the Gradebook** first.
+
+For an exam in the Exams column, a student who never started can be marked **Excused** on the results screen once the exam has closed (**Mark excused**, with an optional reason; don't write health details, because the student and their parents can see the mark). The exam then doesn't count in that student's average. **Remove excused** undoes it until the term is completed. Otherwise a missed exam counts 0 in the average once the exam is finalized.
+
 **Deleting an exam.** Only an administrator can delete an exam. For an online exam the confirmation first counts what goes with it (the questions, their pictures, the answer key, and every attempt, score, extra-time entry and student paper) and says that scores already copied to the students' results stay. **While any student is still sitting the exam, Delete is refused**: wait until their time is up or they submit. If the deletion stops part-way (for example the connection drops) the exam is still in the list, and pressing Delete again finishes it.
 
 **Marking an online exam.** Once an exam is published, the list has a **Results** button (also on the builder page). The results screen shows how many students started, submitted, were graded and were released, the class average, lowest and highest score, and a table of the class in name order with each student's status, score, percentage, tab switches, extra time and who graded.
@@ -552,6 +567,14 @@ To update a score, click the pencil icon on the result's row.
 
 > Results feed directly into report card generation. Coursework and exam results are averaged separately and then combined according to the subject's weighting.
 
+> Scores in a Gradebook column (from an assignment, an exam, or typed in the Gradebook) don't show on this page; they show in the Gradebook (section 2.16a). Once a subject has any Gradebook score for a term, its report card counts only its Gradebook columns, and results added here for that subject and term are left out.
+
+---
+
+### 2.16a The Gradebook
+
+Administrators use the Gradebook as teachers do (section 3.6a), for every class and subject. An administrator may delete any column except one an exam is using; to remove that, change the exam's Gradebook choice (section 2.14). A column whose exam was deleted is marked so, and only an administrator can delete it; its Delete warns that the exam's scores go with it.
+
 ---
 
 ### 2.17 Feedback Comments
@@ -623,6 +646,8 @@ Each report card PDF is a single A4 landscape page designed to fold into a four-
 - **Back Cover:** Institution details, motto, and authorised signature.
 
 > **Grade calculation note:** If only one component (coursework or exam) has results for a subject, the final grade is calculated entirely from the available component — the missing component is not treated as zero.
+
+> **Subjects graded in the Gradebook:** once a subject has any Gradebook score for the term, its grade is worked out from its Gradebook columns alone: each column's score as a share of its out-of, times the column's weight. Results typed on the Results page for that subject and term are left out, so put exams in the Gradebook (section 2.14) for them to count. Generation stops with a message until the subject's column weights total 100%.
 
 ---
 
@@ -852,6 +877,8 @@ You can create and manage exams and assignments for your classes. Students and p
 2. Click **+** to schedule a new exam. Fill in the subject, class, and date. A title, a type and a category are optional (see section 2.14), and **Online exam** prepares an exam for students to sit in the app.
 3. Click **Create**.
 
+The form's **Gradebook** section puts the exam's scores in a Gradebook column so they count on the subject's report card; see **Exams in the Gradebook** in section 2.14 and section 3.6a.
+
 **Assignments:**
 
 1. Click **Assignments** (under **ASSESSMENT**).
@@ -895,6 +922,28 @@ You can enter student scores for your assigned classes.
 To correct an error, click the pencil icon on the result's row.
 
 > Scores are recorded as a percentage of the max score. For example, 36/40 is recorded as Score: 36, Max Score: 40 — not as 90.
+
+> A subject graded in the Gradebook (section 3.6a) counts only its Gradebook columns on the report card, so results added here for it are left out.
+
+---
+
+### 3.6a The Gradebook
+
+The Gradebook is a grid of your class's scores for one subject and term, which the report card uses.
+
+1. In the sidebar, click **Gradebook**.
+2. Choose the **term**, **class** and **subject**. A senior teacher's class is already chosen. Each class, subject and term has its own gradebook; a note says when the subject has more than one teacher, who share it.
+3. Click **Add column** and give it a label, a type (coursework or exam), an out-of, a weight and a date. The weights of all the columns must total 100% before the report card can be generated; the page warns while they don't.
+4. Type each student's scores. The conduct grade and up to five comment numbers sit at the end of each row, and an average shows once there are two or more columns.
+5. Click **Save**. An amber banner shows while there are changes not saved. Save before you go to another page: changes not saved are lost. Closing or reloading the tab tries to save them, but don't count on it.
+
+To edit a column, use the pencil on its heading. Its dialog offers **Delete** on a column you made; an administrator can delete any column. Changing a column's out-of rescales the scores in it. Deleting a column deletes its scores. A completed term's gradebook can be viewed but not changed. **Take a tour** walks through the page.
+
+**Exams in the Gradebook.** An exam whose scores go to a column (section 2.14) shows here:
+
+- **An online exam's column** says _Online exam_ under its heading, which links to the exam's results. Its cells are read-only: focusing one says "Change this score on the exam". Change a score on the exam's results screen (Enter score, Change score or a re-grade) and the Gradebook follows. Its out-of can't be edited, and it has no **Delete**: change the exam's Gradebook choice instead.
+- **The Exams column** says _Exams average_ and holds each student's average of the exams in it, out of 100. A missed exam counts 0 once the exam is finalized, an excused one doesn't count, and an exam not yet finalized counts only released scores. **Details** lists each exam's percentage for every student. Once no exam uses it, it can be edited and deleted like any column.
+- **A scheduled exam's column** says _Scheduled exam_ and works like any column: type its marks here.
 
 ---
 
@@ -1015,7 +1064,7 @@ On a phone each note is a card showing its subject, class, teacher, and whether 
 You can view the assignments for your class.
 
 1. Click **Assignments** (under **ASSESSMENT**) to see all assignments and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date. On a phone each assignment is a card with a coloured due-date label (red when overdue, amber when due within three days).
-2. Click **Exams** (under **ASSESSMENT**) to see the exams of your classes: the date, the time allowed, a status (_Scheduled_, _Open now_, _In progress_, _Submitted_, _Result released_, _Missed_ or _Closed_) and, once your teacher has released it, your score.
+2. Click **Exams** (under **ASSESSMENT**) to see the exams of your classes: the date, the time allowed, a status (_Scheduled_, _Open now_, _In progress_, _Submitted_, _Result released_, _Missed_ or _Closed_) and, once your teacher has released it, your score. _Excused_ shows instead of _Missed_ when your teacher excused you from an exam you didn't sit, so it doesn't count in your exams average.
 
 These lists are read-only. Contact your teacher if details appear incorrect. The Assignments list and each assignment's page have **Take a tour** for a short guide to the page.
 
@@ -1114,7 +1163,7 @@ In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **Lesson Not
 
 You can view upcoming exams and assignments for your child's classes.
 
-1. Click **Exams** (under **ASSESSMENT**) to see the exams of your children's classes. Each row names the child, the date and time allowed, and a status (_Scheduled_, _Open_ or _Closed_). Once the teacher has released a child's score it appears in the **Result** column.
+1. Click **Exams** (under **ASSESSMENT**) to see the exams of your children's classes. Each row names the child, the date and time allowed, and a status (_Scheduled_, _Open_ or _Closed_). Once the teacher has released a child's score it appears in the **Result** column. _Excused_ shows when the teacher excused the child from an exam they didn't sit.
 2. Click **Assignments** (under **ASSESSMENT**) to see coursework tasks and their due dates. Work is due by 11:59 pm Jamaica time on that date; when the teacher sets an earlier time, it shows after the date. A child's work shows _Returned_ when the teacher has handed it back to be done again.
 3. Open an assignment to see your child's work. If more than one of your children is on the assignment, each child's work and grade show under their name. Each file has **Download**; with two or more, **Download all** on a computer saves them in one zip. Downloaded files are kept on this device, encrypted, for up to 14 days, and only your account can open them. The files themselves are kept until the term ends, or 14 days after the teacher grades the work if that is sooner; the page says when, and afterwards only the grade and the file names stay.
 
