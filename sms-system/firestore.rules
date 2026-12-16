@@ -3632,11 +3632,12 @@ service cloud.firestore {
         && resource.data.status != 'graded'
         && groupCommitValid(institutionId, assignmentId, groupId, request.resource.data);
 
-      // Staff: refreshing the parents (when a member's parents change), or marking the files removed once their date
-      // has passed (PR E1). The grade fields and Return come in PR W3.
+      // Staff: refreshing the parents to the group view's (when a member's parents change; the view is what staff
+      // manage, so no other parent can be let in), or marking the files removed once their date has passed (PR E1).
+      // The grade fields and Return come in PR W3.
       allow update: if staffOfAssignment(institutionId, assignmentId)
         && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentIds'])
-             && request.resource.data.parentIds is list && request.resource.data.parentIds.size() <= 300)
+             && request.resource.data.parentIds == groupViewOf(institutionId, assignmentId, groupId).data.parentIds)
             || filesRemovedNow());
 
       // Admin only, with the assignment (src/lib/assignmentDelete.ts).

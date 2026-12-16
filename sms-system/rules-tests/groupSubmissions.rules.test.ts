@@ -115,10 +115,16 @@ describe("group submissions (PR W2a)", () => {
     );
   });
 
-  it("lets staff refresh the parents, never a student", async () => {
+  it("lets staff refresh the parents to the group view's, never to another list, and never a student", async () => {
     await gsubmit("studentA", "up1", one);
+    await seedDoc(viewPath, { ...view, parentIds: ["parentA", "parentB"] });
     await assertFails(
-      updateDoc(doc(as("studentA"), sub), { parentIds: ["parentB"] }),
+      updateDoc(doc(as("studentA"), sub), {
+        parentIds: ["parentA", "parentB"],
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(as("teacherA"), sub), { parentIds: ["parentB"] }),
     );
     await assertSucceeds(
       updateDoc(doc(as("teacherA"), sub), {
