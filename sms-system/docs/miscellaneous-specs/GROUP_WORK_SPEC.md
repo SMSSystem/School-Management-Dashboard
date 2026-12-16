@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-15): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a is built (section 16). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
+> **Status (2026-12-16): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a is built (section 16). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -197,6 +197,7 @@ Each member's `results` document gains `groupId`, `groupSetId` and `groupSubmiss
 | `groupSets`                           | `classId`, `subjectId`, `termId`     | The Student Groups page and the set picker in the form.   |
 | `groupSets`                           | `departmentId`, `termId`             | A senior teacher's list across their department.          |
 | `groupSubmissions` (collection group) | `institutionId`, `termId`, `status`  | The admins' ungraded-work count (S28).                    |
+| `groupSubmissions` (collection group) | `institutionId`, `filesRemoved`, `filesDeleteAt` | Free space now and the monthly sweep (SMS-084 §4.7). Added in W2a. |
 | `chunks`                              | field override on `data`, no indexes | Already planned by SMS-084 §4.6; covers group chunks too. |
 
 ## 5. Submitting
@@ -338,6 +339,8 @@ If the views ever disagree with the set (a failed batch, or a student removed fr
 
 Net effect: neutral to slightly better than every student submitting alone.
 
+**As built in W2a (2026-12-16).** Nothing reads more until W2b turns the form's option on. Then: Free space now runs one more query, an admin's Home reminder one more `count()` per ending term (cached for 5 minutes), a teacher's reminder one more `count()` per group assignment, and deleting any assignment two more list queries (at least 2 reads), plus one per group of the set for a group assignment. If the group query fails (say, its index is still building), it counts as nothing and the students' parts work as before. The deployed rules are a copy without comments (`docs/firebase/firebase-rules.md`, Deploying), which changes no cost.
+
 ## 11. UX and accessibility
 
 ### 11.1 Layout
@@ -478,10 +481,15 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **Who made an upload.** A group's upload record carries `createdBy`. Only that member sends its chunks and commits it. Any member may remove a superseded upload, or another member's unfinished one once it is over an hour old (`GROUP_UPLOAD_ABANDONED_MS`), so a closed tab can't block the group's gate for the 24 hours a pending upload stays open. Before then the page says "Another member of your group is uploading. Try again when they've finished."
 - **Racing commits.** A commit refused because another member's landed first re-reads the group submission and says "Your group's work was just updated by {name}. Check it before submitting again."
 - **Reads.** A missing group submission (or tombstone) may be read by anyone in the school, so a member's page can find the group hasn't submitted without a refusal. Members also read the attempts, which name who sent each version (section 12).
-- **Staff updates** are limited to refreshing `parentIds` and marking due files removed. Grading and Return come with W3.
+- **Staff updates** are limited to refreshing `parentIds`, only to the group view's list, and marking due files removed. Grading and Return come with W3.
 - **Set for one assignment.** The form (W2b) makes an empty `kind: 'assignment'` set, with `assignmentId`, in the batch that saves the assignment, then offers "Set up groups" to open it in the editor (owner, 2026-12-16). The rules let a set carry `assignmentId` only with that kind, and the assignment's rule refuses another assignment's set.
 - **Deleting an assignment** removes every group's uploads (each group of the set is checked, since a first upload has no submission until it commits), the group submissions with their attempts, the group tombstones, and a set made for it alone (`src/lib/assignmentDeleteGroups.ts`). The confirmation's count and wording for groups come in W2b.
 - **Not in W2a:** a student in a group submitting alone is not refused by the rules (it would cost a lookup on every student's submission); W2b's page doesn't offer it, and GW21 stops moves after a submission. `prune-orphan-submissions.mjs` is unchanged: it clears leftovers of assignments deleted before the app removed submissions, which no group work can be.
+- **Left for W2b** (found in the pre-PR review, 2026-12-16):
+  - refuse deleting a set that an assignment uses, on the Student Groups page and in `removeGroupSetsOf` when a class, subject or term is deleted. Once its set is gone, every save of a group assignment fails `groupWorkValid` until the teacher picks another set or turns group work off;
+  - the delete confirmation's count and wording for groups;
+  - the staff button that refreshes a submission's `parentIds` from the group view.
+- **Rules size.** W2a took `firestore.rules` past Firebase's 256 KB source limit, so the deploy now strips the comments first (`docs/firebase/firebase-rules.md`, Deploying).
 
 ## 17. Open items
 
