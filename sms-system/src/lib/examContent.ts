@@ -1,4 +1,4 @@
-import { documentId, getCountFromServer, getDoc, getDocs, query, runTransaction, serverTimestamp, where, writeBatch, doc } from 'firebase/firestore';
+import { documentId, getCountFromServer, getDoc, getDocs, query, runTransaction, serverTimestamp, where, writeBatch, doc, type Transaction } from 'firebase/firestore';
 import { db } from './firebase';
 import type { ExamKeyDocument, ExamQuestionsDocument, ExamStatus } from './firebase';
 import { buildAuditEntry } from './auditLog';
@@ -15,7 +15,7 @@ import { copiedContent } from './examDuplicate';
 import { packCommits, packDocId, packNumberOf, packStats, planImageSave, referencesOf, withoutOrphans, type PackMap } from './examImagePack';
 import { canTransition } from './examSettings';
 import { examContentDetail, examStatusDetail, type ExamStatusAction } from './teacherAudit';
-import { examsColumnAtPublish, ownColumnAtPublish, type OwnColumnInput } from './examGradebookChoice';
+import { examsColumnAtPublish, ownColumnAfterQuestionSave, ownColumnAtPublish, type OwnColumnInput } from './examGradebookChoice';
 
 // Reading and writing an online exam's questions, answer key and status
 // (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §4.2, §4.3, §5.2, §5.3). Every write is one batch that also holds
@@ -88,6 +88,8 @@ export type SaveContentParams = {
   examId: string;
   /** `imagePacks` and `imageBytes` are what the exam document holds now; they decide whether the save writes them. */
   exam: ExamNames & { keyRevision?: number; imagePacks?: number; imageBytes?: number };
+  /** The exam's status and Gradebook place: a published exam's own column follows its total points (EG20, PR EG-C2b). */
+  gradebook?: { status?: string; gradebookMode?: string; classId?: string; subjectId?: string; termId?: string };
   /** The edited list; in key-only mode only its correct options are used. */
   draft: readonly BuilderQuestion[];
   /** The key as it was saved, to tell whether it was corrected. */
@@ -120,6 +122,7 @@ export async function saveExamContent(p: SaveContentParams): Promise<{ questionC
   const counts = contentCounts(questions);
   const keyRevision = nextKeyRevision(p.exam.keyRevision, p.mode, !sameAnswers(p.savedAnswers, answers));
   const examRef = institutionDoc(p.institutionId, 'exams', p.examId);
+  const ownColumn = p.gradebook ? ownColumnAfterQuestionSave({ id: p.examId, ...p.gradebook }, p.mode, counts.totalPoints) : null;
 
   // The pictures, when there are any to save (full mode only: a key correction never touches them). The pictures nothing
   // refers to are left out, which also sweeps what an earlier failed save left behind.
@@ -170,6 +173,9 @@ export async function saveExamContent(p: SaveContentParams): Promise<{ questionC
       if (storedRevision !== p.questionsRevision) {
         throw new ExamConflictError(CHANGED_QUESTIONS);
       }
+      // Its own column's out-of follows the questions saved before it opens (EG20): read here, with the other reads.
+      const updateOwnColumn = ownColumn ? await readOwnColumnUpdate(tx, p.institutionId, ownColumn) : null;
+      updateOwnColumn?.();
       tx.set(questionsRef(p.institutionId, p.examId), {
         revision: p.questionsRevision + 1,
         updatedAt: serverTimestamp(),
@@ -256,6 +262,21 @@ export async function setExamStatus(p: StatusChangeParams): Promise<void> {
     }),
   );
   await batch.commit();
+}
+
+/**
+ * Reads a published exam's own column in the save's transaction and returns the write that brings its out-of up to date
+ * (EG20, PR EG-C2b), or null when the column is gone or already right. One read.
+ */
+async function readOwnColumnUpdate(
+  tx: Transaction,
+  institutionId: string,
+  column: { gradebookId: string; columnId: string; maxScore: number },
+): Promise<(() => void) | null> {
+  const ref = institutionSubdoc(institutionId, 'gradebooks', column.gradebookId, 'columns', column.columnId);
+  const snap = await tx.get(ref);
+  if (!snap.exists() || snap.data().maxScore === column.maxScore) return null;
+  return () => tx.update(ref, { maxScore: column.maxScore });
 }
 
 /** Adds the exam's own column, or the Exams column it is the first to use, to the publish batch, after reading the gradebook's columns (one query). */

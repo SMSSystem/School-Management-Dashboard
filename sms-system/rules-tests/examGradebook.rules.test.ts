@@ -288,6 +288,53 @@ describe("changing the Gradebook choice (EG5, EG11, PR EG-C1)", () => {
   });
 });
 
+describe("an online exam's class, subject and term while in the Gradebook (EG20, PR EG-C2b)", () => {
+  const inColumn = { gradebookMode: "column", gradebookColumnId: "col1" };
+  const edit = (fields: Record<string, unknown>) =>
+    updateDoc(doc(as("teacherA"), examPath()), fields);
+
+  it("refuses a change on a published or closed exam in a column, the Exams column or its own column", async () => {
+    for (const status of ["published", "closed"]) {
+      await seedExam({ status, ...inColumn });
+      await assertFails(edit({ classId: "classB" }));
+      await assertFails(edit({ subjectId: "subj2" }));
+      await assertFails(edit({ termId: "term2" }));
+    }
+    await seedExam({
+      gradebookMode: "exams_average",
+      gradebookColumnId: "exams_average",
+    });
+    await assertFails(edit({ classId: "classB" }));
+    await seedExam({
+      gradebookMode: "own_column",
+      gradebookColumnId: `exam_${EXAM}`,
+    });
+    await assertFails(edit({ termId: "term2" }));
+  });
+
+  it("still lets it change its title and its Gradebook choice", async () => {
+    await seedExam(inColumn);
+    await assertSucceeds(edit({ title: "Renamed" }));
+    await assertSucceeds(
+      edit({
+        gradebookMode: "none",
+        gradebookColumnId: deleteField(),
+      }),
+    );
+  });
+
+  it("allows the change once it is Not in the Gradebook, on a draft, and on a schedule-only exam", async () => {
+    await seedExam({ gradebookMode: "none" });
+    await assertSucceeds(edit({ classId: "classB" }));
+    await seedExam({ status: "draft", ...inColumn });
+    await assertSucceeds(edit({ classId: "classB" }));
+    await seedExam({ status: "published" });
+    await assertSucceeds(edit({ classId: "classB" }));
+    await seedExam({ online: false, ...inColumn });
+    await assertSucceeds(edit({ classId: "classB" }));
+  });
+});
+
 describe("the exam form's assignments query (EG14)", () => {
   // useExamGradebookOptions.ts: the class, subject and term's Gradebook-graded assignments; a teacher adds teacherId.
   const assignmentsOf = (uid: string, owner?: string) =>

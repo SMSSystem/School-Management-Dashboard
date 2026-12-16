@@ -21,6 +21,7 @@ export default function PickerField({
   onChange,
   error,
   look,
+  disabled,
 }: {
   name: string;
   label: string;
@@ -35,6 +36,8 @@ export default function PickerField({
   onChange?: (value: string) => void;
   error?: string;
   look: PickerLook;
+  /** Shown but not changeable, such as an exam's class while it is in the Gradebook (PR EG-C2b). */
+  disabled?: boolean;
 }) {
   return (
     <div className={look.box}>
@@ -44,8 +47,9 @@ export default function PickerField({
       </label>
       <select
         id={name}
-        className={look.select}
+        className={`${look.select} disabled:cursor-not-allowed disabled:opacity-60`}
         {...registration}
+        disabled={disabled}
         {...(value !== undefined ? { value } : {})}
         {...(onChange
           ? {

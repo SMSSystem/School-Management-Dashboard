@@ -2057,7 +2057,9 @@ service cloud.firestore {
     // An update of an exam. A plain exam stays unvalidated; an online exam (or one becoming online) is validated
     // whole, keeps its ownership fields, follows the status graph, may only be finalized with finalizedAt ==
     // request.time and the saved question statistics, and after that may only change when scores are released or to turn
-    // review on when its papers were kept. Review never turns off (EXAM_PAPER_REVIEW_SPEC.md R12, R14, R16).
+    // review on when its papers were kept. Review never turns off (EXAM_PAPER_REVIEW_SPEC.md R12, R14, R16). A published
+    // or closed online exam in the Gradebook keeps its class, subject and term: its column is in that gradebook, so its
+    // choice goes to Not in the Gradebook first (EXAMS_IN_GRADEBOOK_SPEC.md EG20, PR EG-C2b).
     function isValidExamUpdate() {
       let o = resource.data;
       let d = request.resource.data;
@@ -2077,7 +2079,11 @@ service cloud.firestore {
             && ((d.status == 'finalized' && o.get('status', '') != 'finalized')
                 ? (d.finalizedAt == request.time && d.questionStats is map && d.get('papersKept', false) == true)
                 : !changed.hasAny(['finalizedAt','questionStats','papersKept']))
-            && d.keyRevision >= o.get('keyRevision', 1));
+            && d.keyRevision >= o.get('keyRevision', 1)
+            && (o.get('online', false) != true
+                || !(o.get('status', 'draft') in ['published','closed'])
+                || o.get('gradebookMode', 'none') == 'none'
+                || !changed.hasAny(['classId','subjectId','termId'])));
     }
 
     match /institutions/{institutionId}/exams/{examId} {

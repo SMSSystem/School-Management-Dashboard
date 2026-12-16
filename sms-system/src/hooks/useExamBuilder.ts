@@ -149,6 +149,13 @@ export function useExamBuilder(examId: string | undefined) {
           imagePacks: exam.imagePacks,
           imageBytes: exam.imageBytes,
         },
+        gradebook: {
+          status: exam.status,
+          gradebookMode: exam.gradebookMode,
+          classId: exam.classId,
+          subjectId: exam.subjectId,
+          termId: exam.termId,
+        },
         draft: draftToSave,
         savedAnswers: splitDraft(saved).answers,
         questionsRevision,

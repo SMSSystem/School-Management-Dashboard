@@ -223,6 +223,33 @@ export function ownColumnAtPublish(
 }
 
 /**
+ * The own column to bring up to date when a published exam's questions are saved before it opens (EG20, PR EG-C2b):
+ * its out-of follows the exam's total points, as at publish, and EG19 keeps it from being changed in the Gradebook.
+ * Null unless the save may change the questions (`full`) of a published exam in its own column.
+ */
+export function ownColumnAfterQuestionSave(
+  exam: {
+    id: string;
+    status?: string;
+    gradebookMode?: string;
+    classId?: string;
+    subjectId?: string;
+    termId?: string;
+  },
+  mode: string,
+  totalPoints: number,
+): { gradebookId: string; columnId: string; maxScore: number } | null {
+  if (mode !== "full" || exam.status !== "published") return null;
+  if (exam.gradebookMode !== "own_column") return null;
+  if (!exam.classId || !exam.subjectId || !exam.termId) return null;
+  return {
+    gradebookId: `${exam.classId}_${exam.subjectId}_${exam.termId}`,
+    columnId: ownColumnIdFor(exam.id),
+    maxScore: Math.max(1, totalPoints),
+  };
+}
+
+/**
  * The Exams column to make when an exam that uses it is published (EG3, EG18): out of 100, after the other columns,
  * with the weight the form saved. Null when the exam doesn't use it, or when the gradebook already has it: another
  * exam made it, and its label and weight are the teacher's to change in the Gradebook.
