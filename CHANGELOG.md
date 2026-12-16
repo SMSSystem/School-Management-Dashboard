@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** Groups' submissions are ready behind the scenes: the database rules, indexes and upload code for one shared hand-in per group. Teachers can't make group assignments yet; that comes with the screens in a later update.
+- **Changed** Deleting an assignment, deleting a school, the submission-file clean-up script and Free space now also remove groups' files, and the ungraded-work reminder counts each group's work once.
+- **Security** Only a group's members may hand in its work, the members are fixed at its first hand-in, and only members, their parents and staff can read the files.
+- **Deploy notes** Deploy the Firestore rules and indexes before this build goes live: `firebase deploy --only firestore:rules,firestore:indexes`. The two new `groupSubmissions` indexes must finish building before Free space now or an admin's Home reminder runs. No script or backfill is needed.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

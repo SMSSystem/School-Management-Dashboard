@@ -330,6 +330,8 @@ institutions/{institutionId}/submissionUploadGates/{studentUid}   (S39, one per 
 - `superseded` marks the previous upload once a new one is committed, until its chunks are deleted (section 5).
 - _As built in C1 (2026-12-12):_ the upload record holds `status`, `fileSizes`, `totalBytes`, `large` and `createdAt`; there is no `files` list and no `expiresAt` (the rules use `createdAt + 24 h`). The hourly gate also holds `lastStartAt`, which the reserve batch sets to `request.time`.
 
+A group's work (GROUP_WORK_SPEC.md, PR W2a) uses the same upload record, chunks and gate under `groupSubmissions/{groupId}`, with `createdBy` on the upload record and one gate per group; see that spec's section 16.1.
+
 ### 4.5 Space counters and pause switch (new)
 
 | Path                                                 | Fields                                 | Who writes                                                                                                | Who reads                                   |
