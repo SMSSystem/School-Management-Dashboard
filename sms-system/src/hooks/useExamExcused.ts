@@ -5,9 +5,8 @@ import type { ExcusedProps } from "@/components/exam/results/ResultsTable";
 import { resultCsvColumns, type ResultRow } from "@/lib/examResultsRows";
 import { csvColumnsWithExcused } from "@/lib/examExcusedFields";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getDoc } from "firebase/firestore";
-import { institutionDoc } from "@/lib/paths";
 import { loadExcused, setExcused, type ExcusedExam } from "@/lib/examExcused";
+import { useExamTermStatus } from "./useExamTermStatus";
 import { classifyError, describeError, reportError } from "@/lib/reportError";
 
 // Excused marks on an exam's results screen (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md EG16, PR EG-B2). Only
@@ -40,18 +39,7 @@ export function useExamExcused(
     enabled: active,
     queryFn: () => loadExcused(institutionId!, exam!.id),
   });
-  const term = useQuery({
-    queryKey: ["examExcusedTerm", institutionId, exam?.termId],
-    enabled: active && !!exam?.termId,
-    queryFn: async () => {
-      const snap = await getDoc(
-        institutionDoc(institutionId!, "terms", exam!.termId),
-      );
-      return snap.exists()
-        ? (snap.data().status as string | undefined)
-        : undefined;
-    },
-  });
+  const term = useExamTermStatus(institutionId, exam?.termId, active);
 
   /** Marks or unmarks one student; returns null when it worked, otherwise the message. */
   const change = async (
