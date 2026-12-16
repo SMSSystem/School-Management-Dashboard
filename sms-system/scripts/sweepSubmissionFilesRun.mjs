@@ -9,6 +9,7 @@ import {
   isStaleUpload,
   isSubmissionChild,
   planOldRecords,
+  tombstoneCollectionOf,
 } from "./sweepSubmissionFilesLogic.mjs";
 import { removeUpload } from "./submissionUploadAdmin.mjs";
 
@@ -54,12 +55,20 @@ async function sweepOneDue(db, institutionId, sub, live, t, log) {
     skip(t, log, upload.ref.path, "already removed");
 }
 
-/** Step 1: one school's submissions whose files are past their date, paged, as Free space now finds them. */
+/**
+ * Step 1: one school's submissions whose files are past their date, paged, as Free space now finds them: the students'
+ * and then the groups' (PR W2a).
+ */
 async function sweepDueFiles(db, institutionId, now, live, t, log) {
+  for (const collectionId of ["submissions", "groupSubmissions"])
+    await sweepDueIn(db, collectionId, institutionId, now, live, t, log);
+}
+
+async function sweepDueIn(db, collectionId, institutionId, now, live, t, log) {
   let last = null;
   for (;;) {
     let q = db
-      .collectionGroup("submissions")
+      .collectionGroup(collectionId)
       .where("institutionId", "==", institutionId)
       .where("filesRemoved", "==", false)
       .where("filesDeleteAt", "<=", now)
@@ -135,9 +144,10 @@ async function removeOldSubmission(db, path, live, t, log) {
     });
     if (!removed) skip(t, log, u.ref.path, "already removed");
   }
-  // The tombstone sits beside the submissions: assignments/{a}/submissionTombstones/{studentId}.
+  // The tombstone sits beside the submissions: assignments/{a}/submissionTombstones/{studentId}, or a group's in
+  // groupSubmissionTombstones/{groupId}.
   const tombstone = subRef.parent.parent
-    .collection("submissionTombstones")
+    .collection(tombstoneCollectionOf(subRef.parent.id))
     .doc(subRef.id);
   await db.recursiveDelete(subRef);
   await tombstone.delete();

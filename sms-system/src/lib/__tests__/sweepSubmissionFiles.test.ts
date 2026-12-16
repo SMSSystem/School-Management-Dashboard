@@ -7,6 +7,7 @@ import {
   institutionOfPath,
   isStaleUpload,
   isSubmissionChild,
+  tombstoneCollectionOf,
   planOldRecords,
 } from "../../../scripts/sweepSubmissionFilesLogic.mjs";
 import cliRaw from "../../../scripts/sweep-submission-files.mjs?raw";
@@ -167,7 +168,28 @@ describe("the script", () => {
     expect(script.indexOf("await db.recursiveDelete(subRef);")).toBeGreaterThan(
       release,
     );
-    expect(script).toContain(flat('.collection("submissionTombstones")'));
+    expect(script).toContain(
+      flat(".collection(tombstoneCollectionOf(subRef.parent.id))"),
+    );
+  });
+
+  it("sweeps groups' submissions as well as students' (PR W2a)", () => {
+    expect(script).toContain(
+      flat('for (const collectionId of ["submissions", "groupSubmissions"])'),
+    );
+    expect(tombstoneCollectionOf("submissions")).toBe("submissionTombstones");
+    expect(tombstoneCollectionOf("groupSubmissions")).toBe(
+      "groupSubmissionTombstones",
+    );
+    expect(
+      isSubmissionChild(
+        "institutions/i/assignments/a/groupSubmissions/g1/uploads/u1",
+        "uploads",
+      ),
+    ).toBe(true);
+    expect(
+      isSubmissionChild("institutions/i/exams/e/attempts/s/x/y", "attempts"),
+    ).toBe(false);
   });
 
   it("removes chunks before the record, with the bytes off both counters in the record's batch", () => {

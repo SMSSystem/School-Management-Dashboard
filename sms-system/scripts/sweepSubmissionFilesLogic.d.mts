@@ -21,6 +21,7 @@ export function isStaleUpload(
 ): boolean;
 export function institutionOfPath(path: string): string | null;
 export function isSubmissionChild(path: string, kind: string): boolean;
+export function tombstoneCollectionOf(submissionCollection: string): string;
 export function planOldRecords(
   attempts: { path: string; submissionPath: string }[],
   submissions: Map<string, { exists: boolean; deleteAtMs?: number }>,

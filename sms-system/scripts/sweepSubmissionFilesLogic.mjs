@@ -27,9 +27,9 @@ export function institutionOfPath(path) {
 }
 
 /**
- * True only for a document directly in a submission's `kind` subcollection:
- * institutions/{i}/assignments/{a}/submissions/{s}/{kind}/{id}. The collection-group queries on "attempts" and
- * "uploads" would also find other collections with those names, such as an exam's attempts.
+ * True only for a document directly in a submission's `kind` subcollection, a student's or a group's (PR W2a):
+ * institutions/{i}/assignments/{a}/(submissions|groupSubmissions)/{s}/{kind}/{id}. The collection-group queries on
+ * "attempts" and "uploads" would also find other collections with those names, such as an exam's attempts.
  */
 export function isSubmissionChild(path, kind) {
   const p = path.split("/");
@@ -37,9 +37,16 @@ export function isSubmissionChild(path, kind) {
     p.length === 8 &&
     p[0] === "institutions" &&
     p[2] === "assignments" &&
-    p[4] === "submissions" &&
+    (p[4] === "submissions" || p[4] === "groupSubmissions") &&
     p[6] === kind
   );
+}
+
+/** Where a submission's tombstone sits, beside it: submissionTombstones, or groupSubmissionTombstones for a group. */
+export function tombstoneCollectionOf(submissionCollection) {
+  return submissionCollection === "groupSubmissions"
+    ? "groupSubmissionTombstones"
+    : "submissionTombstones";
 }
 
 /**

@@ -57,6 +57,9 @@ export const INSTITUTION_TREE = {
     submissions: { attempts: {}, uploads: { chunks: {} }, uploadGate: {} },
     submissionTombstones: {},
     rubric: {},
+    // A group's submission, laid out as a student's (GROUP_WORK_SPEC.md section 4.4, PR W2a).
+    groupSubmissions: { attempts: {}, uploads: { chunks: {} }, uploadGate: {} },
+    groupSubmissionTombstones: {},
   },
   submissionUploadGates: {},
   // The school's space counter for submission files. Its bytes come off the all-schools counter (top-level usage)
