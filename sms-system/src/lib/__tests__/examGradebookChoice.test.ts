@@ -280,7 +280,7 @@ describe("the screens use it", () => {
     expect(f).toContain(flat("<ExamGradebookFields"));
     expect(f).toContain(flat("p.gradebook.examFields(examId, !newExamRef)"));
     expect(f).toContain(
-      flat("p.gradebook.queueColumnLinks(batch, institutionId, examId)"),
+      flat("p.gradebook.queueColumnLinks(batch, institutionId, examId, {"),
     );
     expect(f).toContain(flat("if (gradebook.blocker) {"));
   });

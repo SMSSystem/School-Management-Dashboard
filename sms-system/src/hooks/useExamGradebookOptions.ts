@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { getCountFromServer, getDocs, query, where } from "firebase/firestore";
 import { institutionCollection, institutionSubcollection } from "@/lib/paths";
-import { EXAMS_COLUMN_ID, emptyColumnsOf } from "@/lib/examGradebookChoice";
+import {
+  EXAMS_COLUMN_ID,
+  emptyColumnsOf,
+  ownColumnIdFor,
+} from "@/lib/examGradebookChoice";
 import { useAuth } from "@/lib/AuthContext";
 
 // What the exam form's Gradebook section offers (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md 3.1, 9): the
@@ -151,9 +155,14 @@ export function useExamGradebookOptions(p: {
           data.columns,
           withoutKept(data.taken, p.keepColumnId),
           examId,
-        ).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        )
+          // Its own column is never "an existing column" (PR EG-C2a): picking it would turn it into a picked one.
+          .filter((c) => !examId || c.id !== ownColumnIdFor(examId))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       : [],
     hasGradebookResults: data?.hasScores ?? false,
+    /** Every column of the gradebook, for the order of a column the save makes (PR EG-C2a). */
+    columns: data?.columns ?? [],
     /** The gradebook's Exams column, or null when the first exam to use it will make it at publish. */
     examsColumn: data?.examsColumn ?? null,
   };

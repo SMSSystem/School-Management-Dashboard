@@ -188,5 +188,5 @@ async function freeGradebookColumn(institutionId: string, exam: Parameters<typeo
   const plan = columnAfterExamDelete(exam);
   if (!plan) return;
   const ref = institutionSubdoc(institutionId, 'gradebooks', plan.gradebookId, 'columns', plan.columnId);
-  await updateDoc(ref, plan.unmark ? { examId: deleteField() } : { examDeleted: true }).catch(() => undefined);
+  await updateDoc(ref, plan.unmark ? { examId: deleteField(), scheduledExam: deleteField() } : { examDeleted: true }).catch(() => undefined);
 }

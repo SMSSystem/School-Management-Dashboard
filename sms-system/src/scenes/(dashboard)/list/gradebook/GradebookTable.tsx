@@ -114,6 +114,10 @@ export function GradebookTable({
                       {col.id in examColumns && (
                         <ExamColumnBadge examId={examColumns[col.id]} deleted={col.examDeleted === true} onDetails={col.examsAverage ? onExamsDetails : undefined} />
                       )}
+                      {/* A schedule-only exam's column: ordinary, its marks typed here (EXAMS_IN_GRADEBOOK_SPEC.md EG6, PR EG-C2a). */}
+                      {col.scheduledExam === true && !(col.id in examColumns) && (
+                        <span className="text-[10px] font-normal text-sky-700 dark:text-sky-300">Scheduled exam</span>
+                      )}
                     </div>
                   </th>
                 ))}

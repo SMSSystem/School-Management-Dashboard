@@ -3,7 +3,12 @@
 // no Delete (deleting a column deletes its results, which the exam would never write again), and its out-of is locked
 // (the sync rescales into it). Pure, so the rules of what is an exam column are unit-tested.
 
-type ColumnLike = { id: string; examId?: string; examsAverage?: true };
+type ColumnLike = {
+  id: string;
+  examId?: string;
+  examsAverage?: true;
+  scheduledExam?: true;
+};
 type ResultLike = { id: string; gradebookColumnId?: string; examId?: string };
 type DirtyScores = Record<string, Record<string, number | "">>;
 
@@ -17,6 +22,7 @@ export const isExamResult = (r: ResultLike): boolean =>
 /**
  * The exam columns of a gradebook, column id → the exam it links to ('' for the Exams column, which links to none).
  * A column is an exam column when it says so (`examId`, `examsAverage`) or when an exam's scores are already in it.
+ * A schedule-only exam's column (`scheduledExam`) isn't: its marks are typed in the Gradebook (EG6, PR EG-C2a).
  */
 export function examColumnsOf(
   columns: readonly ColumnLike[],
@@ -24,6 +30,7 @@ export function examColumnsOf(
 ): Record<string, string> {
   const out: Record<string, string> = {};
   for (const col of columns) {
+    if (col.scheduledExam) continue;
     if (col.examId) out[col.id] = col.examId;
     else if (col.examsAverage) out[col.id] = "";
   }

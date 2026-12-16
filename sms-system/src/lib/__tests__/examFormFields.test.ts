@@ -182,12 +182,14 @@ describe('ExamForm', () => {
     expect(form).toContain('resolver: zodResolver(examSchema)');
   });
 
-  it('saves an online exam and its audit entry in one batch, and a plain exam as before', () => {
+  it('saves every exam in one batch with its Gradebook writes, and an online exam with its audit entry (PR EG-C2a)', () => {
     expect(form).toContain('const batch = writeBatch(db);');
     expect(form).toContain('eventType: "exam_edit"');
+    expect(form).toContain('if (p.online && institutionId !== "*" && user) {');
     expect(form).toContain('await batch.commit();');
-    expect(form).toContain('await addDoc(institutionCollection(institutionId, "exams")');
-    expect(form).toContain('await updateDoc(institutionDoc(institutionId, "exams", id as string), payload);');
+    expect(form).toContain('const newExamRef = type === "create" ? doc(institutionCollection(institutionId, "exams")) : null;');
+    expect(form).toContain('batch.update(institutionDoc(institutionId, "exams", examId), withGradebook);');
+    expect(form).not.toContain('await addDoc(');
     expect(formAndLogic).toContain('...(formData.online ? onlineFields(values, saved) : plainExamLabels(values))');
   });
 
