@@ -200,3 +200,47 @@ export function averageScoreFields(
     source: "gradebook",
   };
 }
+
+/** What a Details cell says for one exam (EXAMS_IN_GRADEBOOK_SPEC.md 3.3, PR EG-B2). */
+export function partLabel(part: ExamPart): string {
+  if (part.kind === "scored") return `${round1(part.percent)}%`;
+  if (part.kind === "missed") return "0 (missed)";
+  if (part.kind === "excused") return "Excused";
+  return "Not counted yet";
+}
+
+/**
+ * The Details table of the Exams column: for each student, what each exam counts. `results` are the gradebook's
+ * results as loaded; an exam's own scores are its entries with `examId` and no column. Students are the Gradebook's.
+ */
+export function detailsRows(p: {
+  exams: readonly AveragedExam[];
+  results: readonly {
+    examId?: string;
+    gradebookColumnId?: string;
+    studentId: string;
+    score: number;
+    maxScore: number;
+  }[];
+  students: readonly { id: string; name: string }[];
+  excused: ReadonlyMap<string, ReadonlySet<string>>;
+}): {
+  studentId: string;
+  name: string;
+  parts: ExamPart[];
+  average: number | null;
+}[] {
+  const scores = new Map<string, ExamScore>();
+  for (const r of p.results)
+    if (r.examId && !r.gradebookColumnId)
+      scores.set(`${r.examId}/${r.studentId}`, {
+        examId: r.examId,
+        studentId: r.studentId,
+        score: Number(r.score),
+        maxScore: Number(r.maxScore),
+      });
+  return p.students.map((s) => {
+    const parts = partsFor(s.id, p.exams, scores, p.excused, true);
+    return { studentId: s.id, name: s.name, parts, average: averageOf(parts) };
+  });
+}
