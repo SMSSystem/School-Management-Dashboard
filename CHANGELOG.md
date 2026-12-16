@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Fixed** A published online exam that's in the Gradebook keeps its class, subject and term: the exam form shows them locked. To move it, first choose Not in the Gradebook on its results screen.
+- **Fixed** Changing a published exam's questions before it opens now updates its own Gradebook column's out-of, which can't be edited in the Gradebook.
+- **Deploy notes** Deploy the Firestore rules before merging: `firebase deploy --only firestore:rules`.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
