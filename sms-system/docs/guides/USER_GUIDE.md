@@ -935,9 +935,9 @@ The Gradebook is a grid of your class's scores for one subject and term, which t
 2. Choose the **term**, **class** and **subject**. A senior teacher's class is already chosen. Each class, subject and term has its own gradebook; a note says when the subject has more than one teacher, who share it.
 3. Click **Add column** and give it a label, a type (coursework or exam), an out-of, a weight and a date. The weights of all the columns must total 100% before the report card can be generated; the page warns while they don't.
 4. Type each student's scores. The conduct grade and up to five comment numbers sit at the end of each row, and an average shows once there are two or more columns.
-5. Click **Save**. An amber banner shows while there are changes not saved, and leaving the page saves them.
+5. Click **Save**. An amber banner shows while there are changes not saved. Save before you go to another page: changes not saved are lost. Closing or reloading the tab tries to save them, but don't count on it.
 
-To edit or delete a column, use the pencil on its heading. Changing a column's out-of rescales the scores in it. Deleting a column deletes its scores. A completed term's gradebook can be viewed but not changed. **Take a tour** walks through the page.
+To edit a column, use the pencil on its heading. Its dialog offers **Delete** on a column you made; an administrator can delete any column. Changing a column's out-of rescales the scores in it. Deleting a column deletes its scores. A completed term's gradebook can be viewed but not changed. **Take a tour** walks through the page.
 
 **Exams in the Gradebook.** An exam whose scores go to a column (section 2.14) shows here:
 
