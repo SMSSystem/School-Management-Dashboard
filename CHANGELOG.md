@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** An online exam's Gradebook section has a fourth choice, **The Exams column**: one column per class, subject and term, out of 100, holding each student's average of the exams that use it.
+- **Added** The first exam to use the Exams column makes it when it's published, with the weight chosen on the form; later exams show its weight and how many exams use it.
+- **Added** The averages update when an exam's scores are released, synced, overridden or regraded. A missed exam counts as 0 once the exam is finalized.
+- **Changed** Deleting an exam that uses the Exams column takes it out of the averages; its scores stay as exam results.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
