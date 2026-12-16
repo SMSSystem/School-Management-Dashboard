@@ -141,6 +141,7 @@ Only for an exam whose `gradebookMode` is `'exams_average'`. Removing the mark d
 1. **Release and sync, as today** (`examGrading.ts`): when a score is written to `results`, it is written with the exam's Gradebook fields (4.4), on **both** paths: a first write sets them, and an update (a re-grade or override, `resultFieldsFor` with `update: true`) writes the column's out-of and the rescaled score and keeps the Gradebook fields. One extra read per sync: the column, for its out-of and weight.
 2. **Re-grade and override** therefore update the column, so the Gradebook follows (EG4).
 3. **The Exams column** is recomputed for the class, subject and term at each sync of an exam that uses it, when an exam joins or leaves it, and when an Excused mark changes. The app reads the class's results once (the query the Gradebook already makes), the class roster, and the counted exams' `excused` records, then writes each student's average where it changed.
+   - As built (EG-B1): the recompute runs after scores are released or synced, after Finalize, and after an Exams-column exam is deleted (not a draft), for the whole class; and after a released grade, override or regrade, for that student alone. It reads the Exams column, the exams that use it, the class's exam results and the roster (`examsAverageSync.ts`); it doesn't reuse the Gradebook's query. Excused marks join in EG-B2.
 4. **A column's weight changes** in the Gradebook as today: the save updates `columnWeight` on every linked result, exam entries and averages included.
 5. **Changing the choice** (EG5): in one flow, in batches of up to 400 writes:
    - from a column: the exam's entries lose their Gradebook fields and get back the exam's score and out-of; the app's own column is deleted if nothing else uses it (EG11);
@@ -173,7 +174,7 @@ None. Every query is the Gradebook's existing equality query on class, subject a
 | Opening or saving an exam with a Gradebook choice | The class's columns, its Gradebook-graded assignments (two queries) and one count per column (one read each), for the empty-column list and the EG13 check; about the number of columns + 2 | The exam, plus a picked column's mark; the own column at publish |
 | Deleting an exam with a column | — | + one column write (unmarked, or marked exam deleted) |
 | A sync into a column                     | + 1 (the column)                                                                                         | Unchanged: one result per student                                              |
-| A change to an Exams-column exam's released scores, Finalize, or deleting such an exam | + the Exams column (one read), the exams using it, the class's exam results and the roster (three queries; one student's results and no roster after a single score changes) | + one average per student whose mark changed |
+| A change to an Exams-column exam's released scores, Finalize, or deleting such an exam | + the Exams column (one read), the exams using it, **all** the class's exam results for the subject and term (including exams in other columns or none) and the roster (three queries; one student's results and no roster after a single score changes; nothing when a draft is deleted) | + one average per student whose mark changed |
 | Marking a student excused                | The class's results (one query)                                                                          | One record, one audit entry, plus that student's average                       |
 | Put in Gradebook, or changing the choice | The exam's results (one query) and the columns                                                           | One write per moved score, plus averages; one delete for an emptied own column |
 | Opening the Gradebook                    | Unchanged                                                                                                | —                                                                              |
@@ -203,7 +204,7 @@ Group Work W3 follows, and sends group grades into Gradebook columns the same wa
 
 ### 11.2 Deploy order
 
-Rules first, then merge, for EG-A1, EG-A2 (the `gradebookWeight` field), EG-B and any later PR that changes them.
+Rules first, then merge, for EG-A1, EG-A2 (the `gradebookWeight` field), EG-B2 (the `excused` records) and any later PR that changes them. EG-B1 changes no rules.
 
 ## 12. Known limits
 
@@ -211,6 +212,8 @@ Rules first, then merge, for EG-A1, EG-A2 (the `gradebookWeight` field), EG-B an
 - **Another teacher's ungraded assignment.** A teacher's form sees only their own assignments, so it can offer a column that another teacher's assignment uses but hasn't graded yet. Once that assignment has scores, the column holds scores and isn't offered.
 - **Two teachers picking at once.** Marking a picked column doesn't check that no other exam marked it a moment before, so two forms saved at the same moment could pick the same empty column. The next opening of either form shows it taken.
 - **Read-only is kept by the app.** A teacher with another client could still type over an exam's cell; the next sync or recompute puts the exam's score back.
+- **The averages are kept by the browser, best-effort.** A recompute runs in the browser of whoever releases, grades, finalizes or deletes. If it fails (offline, or two staff making the same student's first average at once), the scores are saved, a console warning is logged, and the next change to an Exams-column exam brings the averages up to date.
+- **Scheduled releases.** A score whose release time passes reaches `results`, and the averages, when staff next open the exam's results, as plain exam results do today.
 
 ## 13. Docs to update when the code ships
 
