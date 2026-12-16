@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useExamResults } from "@/hooks/useExamResults";
 import { useExamExcused } from "@/hooks/useExamExcused";
 import ExcusedDialog from "@/components/exam/results/ExcusedDialog";
+import ExamGradebookChange from "@/components/exam/results/ExamGradebookChange";
 import DifficultyTable from "@/components/exam/results/DifficultyTable";
 import ExtraTimeDialog from "@/components/exam/results/ExtraTimeDialog";
 import FinalizeDialog from "@/components/exam/results/FinalizeDialog";
@@ -88,6 +89,8 @@ const ExamResultsPage = () => {
           <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-200">
             {r.phase === "closed" && exam.status !== "closed" ? "Closed (window ended)" : EXAM_STATUS_LABELS[exam.status ?? "draft"]}
           </span>
+          {/* Put in Gradebook / Change Gradebook choice (EXAMS_IN_GRADEBOOK_SPEC.md EG5, PR EG-C1). */}
+          <ExamGradebookChange exam={exam} grades={r.data.grades} canManage={r.canManage} onDone={() => void r.reload()} />
           {/* The tour (EXAM_PAPER_REVIEW_SPEC.md §8.5) once the class list has drawn, so every step's target exists. */}
           {!r.rosterLoading && <TourButton tour="examResults" />}
         </div>
