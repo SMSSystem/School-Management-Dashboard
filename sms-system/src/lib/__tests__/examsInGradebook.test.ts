@@ -159,7 +159,13 @@ describe("the screens use them", () => {
     expect(p).toContain(
       flat("dirtyScores: withoutExamCells(dirtyScores, examColumns),"),
     );
-    expect(p).toContain(flat("examColumn={editingColumn.id in examColumns}"));
+    // An exam column, except the Exams column once no exam uses it (PR EG-C1).
+    expect(p).toContain(flat("examColumn={isExamColumn(editingColumn)}"));
+    expect(p).toContain(
+      flat(
+        "c.id in examColumns && !(c.examsAverage === true && examsColumnUse === 0)",
+      ),
+    );
   });
 
   it("the edit dialog offers no Delete and locks the out-of on an exam column", () => {
