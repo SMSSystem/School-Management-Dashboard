@@ -2,19 +2,27 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.107.0 · **Last updated:** 2026-12-15
+**Current version:** v2.108.0 · **Last updated:** 2026-12-15
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.108.0"></a>
+<details open>
+<summary><strong>v2.108.0</strong> · 2026-12-15 · The Exams Column (Exams in the Gradebook B1)</summary>
 
 - **Added** An online exam's Gradebook section has a fourth choice, **The Exams column**: one column per class, subject and term, out of 100, holding each student's average of the exams that use it.
 - **Added** The first exam to use the Exams column makes it when it's published, with the weight chosen on the form; later exams show its weight and how many exams use it.
 - **Added** The averages update when an exam's scores are released, synced, overridden or regraded. A missed exam counts as 0 once the exam is finalized.
 - **Changed** Deleting an exam that uses the Exams column takes it out of the averages; its scores stay as exam results.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.107.0"></a>
-<details open>
+<details>
 <summary><strong>v2.107.0</strong> · 2026-12-15 · Choose an online exam's Gradebook column</summary>
 
 - **Added** The Add/Edit Exam form has a Gradebook section for online exams: keep the scores out of the Gradebook, put them in one of the class's empty Gradebook columns, or give the exam its own column with a weight you choose.
