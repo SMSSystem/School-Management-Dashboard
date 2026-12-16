@@ -14,7 +14,7 @@ import ScoreDialog from "@/components/exam/results/ScoreDialog";
 import { SECONDARY_BUTTON_CLS } from "@/components/exam/builder/builderStyles";
 import RouteFallback from "@/components/RouteFallback";
 import { downloadCSV } from "@/lib/spreadsheetExport";
-import { resultCsvColumns, resultsFileName, type ResultRow } from "@/lib/examResultsRows";
+import { resultsFileName, type ResultRow } from "@/lib/examResultsRows";
 import { EXAM_STATUS_LABELS } from "@/types/exams";
 import { paperLinks } from "@/lib/examPaperLinks";
 import { papersPdfDisabledReason } from "@/lib/examPaperPdfLogic";
@@ -138,7 +138,7 @@ const ExamResultsPage = () => {
         difficultyShown={r.difficulty !== null}
         onGradeNow={() => void r.gradeNow()}
         onRelease={() => void r.release()}
-        onExport={() => downloadCSV(resultsFileName(exam.title || exam.subjectName), r.rows, resultCsvColumns)}
+        onExport={() => downloadCSV(resultsFileName(exam.title || exam.subjectName), r.rows, excused.exportColumns)}
         onFinalize={() => setDialog({ kind: "finalize" })}
         onDifficulty={() => void r.loadDifficulty()}
         onRefresh={() => void r.reload()}

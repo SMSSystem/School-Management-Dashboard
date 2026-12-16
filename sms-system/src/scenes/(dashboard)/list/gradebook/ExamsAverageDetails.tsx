@@ -28,7 +28,9 @@ async function loadExams(s: Scope) {
       where("gradebookMode", "==", "exams_average"),
     ),
   );
+  // A draft has no scores and isn't counted yet, so it isn't shown (filtered here, so the query needs no index).
   const exams = snap.docs
+    .filter((d) => d.data().status !== "draft")
     .map((d) => ({
       id: d.id,
       title: (d.data().title as string | undefined) || "Untitled exam",

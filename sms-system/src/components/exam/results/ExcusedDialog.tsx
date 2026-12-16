@@ -6,7 +6,8 @@ import {
 import DialogShell from "@/components/DialogShell";
 
 // Marking a student excused from an exam in the Exams column, or removing the mark
-// (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md EG16, PR EG-B2). The reason is optional and seen by staff only.
+// (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md EG16, PR EG-B2). The reason is optional; the app shows it to staff
+// only, but the rules let the student and a linked parent read their own mark, so the hint says so.
 export default function ExcusedDialog({
   studentName,
   excused,
@@ -41,16 +42,24 @@ export default function ExcusedDialog({
             htmlFor="excused-reason"
             className="text-xs text-gray-500 dark:text-gray-300"
           >
-            Reason (optional, seen by staff only)
+            Reason (optional)
           </label>
           <input
             id="excused-reason"
             type="text"
             maxLength={200}
+            aria-describedby="excused-reason-hint"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm w-full dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
           />
+          <p
+            id="excused-reason-hint"
+            className="text-xs text-gray-500 dark:text-gray-300"
+          >
+            The student and their parents may be able to see it. Don't include
+            health details.
+          </p>
         </div>
       )}
       {error && (

@@ -15,6 +15,7 @@ import {
 import { examExcusedDetail } from "./teacherAudit";
 import { excusedFields } from "./examExcusedFields";
 import { recomputeExamsAverage } from "./examsAverageSync";
+import { reportError } from "./reportError";
 
 // Excused marks (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md EG16, 4.3, 5.6, PR EG-B2): a student with no
 // attempt and no score, excused from an exam in the Exams column, so the exam doesn't count in their average. The mark
@@ -47,14 +48,22 @@ export async function loadExcused(
   return new Set(snap.docs.map((d) => d.id));
 }
 
-/** Whether one student is excused from an exam (one read): for the student's or parent's Exams list. */
+/**
+ * Whether one student is excused from an exam (one read): for the student's or parent's Exams list. A refused or
+ * failed read is "not excused", as a refused grade read is "no score yet" (loadGrade), so one read can't break the list.
+ */
 export async function loadMyExcused(
   institutionId: string,
   examId: string,
   studentId: string,
 ): Promise<boolean> {
-  const snap = await getDoc(excusedRef(institutionId, examId, studentId));
-  return snap.exists();
+  try {
+    const snap = await getDoc(excusedRef(institutionId, examId, studentId));
+    return snap.exists();
+  } catch (err) {
+    reportError(err, { what: "an Excused mark", quiet: true });
+    return false;
+  }
 }
 
 /** Marks a student excused, or removes the mark, with its audit entry; then recomputes that student's average. */

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { actorName, staffFallback } from "@/lib/auditLog";
 import type { ExcusedProps } from "@/components/exam/results/ResultsTable";
-import type { ResultRow } from "@/lib/examResultsRows";
+import { resultCsvColumns, type ResultRow } from "@/lib/examResultsRows";
+import { csvColumnsWithExcused } from "@/lib/examExcusedFields";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getDoc } from "firebase/firestore";
 import { institutionDoc } from "@/lib/paths";
@@ -90,5 +91,10 @@ export function useExamExcused(
       }
     : undefined;
 
-  return { tableProps, busy, change };
+  // The results CSV says Excused for an excused student, as the table does.
+  const exportColumns = tableProps
+    ? csvColumnsWithExcused(resultCsvColumns, tableProps.ids)
+    : resultCsvColumns;
+
+  return { tableProps, exportColumns, busy, change };
 }

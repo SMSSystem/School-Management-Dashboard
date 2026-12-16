@@ -1,3 +1,5 @@
+import type { ExportColumn } from "./spreadsheetExport";
+
 // The fields of an Excused mark (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md 4.3, PR EG-B2). Pure, so the
 // rules tests build marks with the function the results screen writes.
 
@@ -31,4 +33,25 @@ export function excusedState(
   if (row.hasGrade) return null;
   if (excused.has(row.studentId)) return "excused";
   return row.status === "Not started" ? "eligible" : null;
+}
+
+/**
+ * The results CSV's columns, with "Excused" as the status of an excused student (EG16); the rest are unchanged. A score
+ * always wins, as on the screen.
+ */
+export function csvColumnsWithExcused<
+  R extends { studentId: string; status: string; hasGrade: boolean },
+>(
+  columns: readonly ExportColumn<R>[],
+  excused: ReadonlySet<string>,
+): ExportColumn<R>[] {
+  return columns.map((c) =>
+    c.header === "Status"
+      ? {
+          ...c,
+          accessor: (r: R) =>
+            excusedState(r, excused) === "excused" ? "Excused" : r.status,
+        }
+      : c,
+  );
 }

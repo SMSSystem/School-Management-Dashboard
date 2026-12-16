@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { flat } from "./sourceText";
-import { excusedFields, excusedState } from "../examExcusedFields";
+import {
+  csvColumnsWithExcused,
+  excusedFields,
+  excusedState,
+} from "../examExcusedFields";
+import { resultCsvColumns } from "../examResultsRows";
 import { averagePlan, detailsRows, partLabel } from "../examsAverage";
 import { examExcusedDetail } from "../teacherAudit";
 import syncSrc from "../examsAverageSync.ts?raw";
@@ -8,6 +13,7 @@ import excusedSrc from "../examExcused.ts?raw";
 import deleteSrc from "../examDelete.ts?raw";
 import pageSrc from "../../scenes/(dashboard)/list/exams/results/index.tsx?raw";
 import hookSrc from "../../hooks/useExamExcused.ts?raw";
+import dialogSrc from "../../components/exam/results/ExcusedDialog.tsx?raw";
 import tableSrc from "../../components/exam/results/ResultsTable.tsx?raw";
 import gradebookSrc from "../../scenes/(dashboard)/list/gradebook/index.tsx?raw";
 import detailsSrc from "../../scenes/(dashboard)/list/gradebook/ExamsAverageDetails.tsx?raw";
@@ -83,6 +89,22 @@ describe("what a results row offers (EG16)", () => {
         marked,
       ),
     ).toBeNull();
+  });
+});
+
+describe("the results CSV (EG16)", () => {
+  it("says Excused for an excused student, and keeps the other columns", () => {
+    const columns = csvColumnsWithExcused(resultCsvColumns, new Set(["s1"]));
+    const status = columns.find((c) => c.header === "Status")!;
+    const row = (studentId: string, hasGrade = false) =>
+      ({ studentId, status: "Not started", hasGrade }) as Parameters<
+        typeof status.accessor
+      >[0];
+    expect(status.accessor(row("s1"))).toBe("Excused");
+    expect(status.accessor(row("s2"))).toBe("Not started");
+    expect(columns.map((c) => c.header)).toEqual(
+      resultCsvColumns.map((c) => c.header),
+    );
   });
 });
 
@@ -192,6 +214,31 @@ describe("the audit entry", () => {
 });
 
 describe("the wiring", () => {
+  it("a refused or failed read on the Exams list is not excused, so it can't break the list", () => {
+    expect(flat(excusedSrc)).toContain(
+      flat(
+        'reportError(err, { what: "an Excused mark", quiet: true }); return false;',
+      ),
+    );
+  });
+
+  it("the dialog doesn't promise the reason stays with staff", () => {
+    const d = flat(dialogSrc);
+    expect(d).not.toContain("seen by staff only");
+    expect(d).toContain(
+      flat(
+        "The student and their parents may be able to see it. Don't include health details.",
+      ),
+    );
+  });
+
+  it("Details leaves out draft exams, and the CSV uses the Excused columns", () => {
+    expect(flat(detailsSrc)).toContain(
+      flat('.filter((d) => d.data().status !== "draft")'),
+    );
+    expect(flat(pageSrc)).toContain(flat("r.rows, excused.exportColumns)"));
+  });
+
   it("a mark and its audit entry share one batch, then that student's average is recomputed", () => {
     const e = flat(excusedSrc);
     expect(e).toContain(flat('eventType: "exam_edit",'));
