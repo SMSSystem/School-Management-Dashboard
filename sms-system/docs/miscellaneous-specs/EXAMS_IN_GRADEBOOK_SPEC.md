@@ -81,7 +81,7 @@ In EG-A2 (online exams) the choice can be set or changed only while the exam is 
 - Both open the same four choices, with the EG13 warning where it applies. Before saving, a summary says what will happen, for example "23 scores move from **Unit test** to the **Exams** column. **Unit test** is deleted, as no other scores use it."
 - Both are closed once the term is completed (EG5), with the reason shown.
 - For an exam in the Exams column, the results screen also lists students with no attempt, each with **Mark excused** or **Remove excused** (EG16).
-  - As built (EG-B2): a "Not started" row with no score gets **Mark excused** once the exam has closed; a short dialog takes an optional reason, seen by staff only. An excused row shows an **Excused** chip and **Remove excused**, and hides Enter score and Extra time. Both are hidden from a spectator and once the term is completed (the screen reads the term, one read). A score always wins: a student with one is never shown as excused, and the rules refuse a mark for a student with a grade.
+  - As built (EG-B2): a "Not started" row with no score gets **Mark excused** once the exam has closed; a short dialog takes an optional reason. The app shows it to staff only, but the student and a linked parent may read their own mark, so the dialog says so and asks for no health details. An excused row shows an **Excused** chip and **Remove excused**, and hides Enter score and Extra time. Both are hidden from a spectator and once the term is completed (the screen reads the term, one read). The results CSV says Excused for an excused student. A score always wins: a student with one is never shown as excused, and the rules refuse a mark for a student with a grade.
 
 ### 3.3 The Gradebook page
 
@@ -90,7 +90,7 @@ In EG-A2 (online exams) the choice can be set or changed only while the exam is 
 - The column menu offers no **Delete** on an exam's column (EG15), and its edit dialog locks the out-of (EG19).
 - The **Exams** column shows the averages, read-only, and a **Details** button listing each exam with the student's percentage, the 0 for a missed exam, "Excused" where it applies, and "Not graded yet" for an ungraded attempt.
 - A student with no counted exam yet shows a blank cell, as any empty cell does.
-- As built (EG-B2): **Details** sits under the Exams column's heading, beside "Exams average", and opens a table of the class: a row per student, a column per exam in the Exams column (by date), each cell the percentage, "0 (missed)", "Excused" or "Not counted yet" (an exam not yet finalized with no released score), and the average last, worked out as the column's is. It uses the results the Gradebook already loaded; opening it reads the exams in the column (one query) and each one's Excused marks (one query each). A spectator sees it too.
+- As built (EG-B2): **Details** sits under the Exams column's heading, beside "Exams average", and opens a table of the class: a row per student, a column per exam in the Exams column (by date), each cell the percentage, "0 (missed)", "Excused" or "Not counted yet" (draft exams aren't shown) (an exam not yet finalized with no released score), and the average last, worked out as the column's is. It uses the results the Gradebook already loaded; opening it reads the exams in the column (one query) and each one's Excused marks (one query each). A spectator sees it too.
 
 ### 3.4 Students and parents
 
@@ -130,7 +130,7 @@ An exam's scores leave the Results page once they are in a column, because the p
 | `studentId`                  | string    | The document id.                  |
 | `excusedBy`, `excusedByName` | string    | Who marked it.                    |
 | `excusedAt`                  | timestamp | Server time.                      |
-| `reason`                     | string    | Optional, at most 200 characters. |
+| `reason`                     | string    | Optional, at most 200 characters. Readable with the mark by the student and a linked parent. |
 
 Only for an exam whose `gradebookMode` is `'exams_average'`. Removing the mark deletes the record. Grades are untouched.
 
@@ -222,6 +222,7 @@ Rules first, then merge, for EG-A1, EG-A2 (the `gradebookWeight` field), EG-B2 (
 - **Read-only is kept by the app.** A teacher with another client could still type over an exam's cell; the next sync or recompute puts the exam's score back.
 - **The averages are kept by the browser, best-effort.** A recompute runs in the browser of whoever releases, grades, finalizes or deletes. If it fails (offline, or two staff making the same student's first average at once), the scores are saved, a console warning is logged, and the next change to an Exams-column exam brings the averages up to date.
 - **An unused Exams column can't be removed in the app.** The column menu offers no Delete on an exam's column (EG15), and the Exams column is never marked exam deleted, so once its last exam is deleted it stays until an administrator removes it in the Firebase console. Left for EG-C.
+- **The term lock is kept by the app.** Mark excused and Remove excused are hidden once the term is completed, but the rules don't read the term, as for other exam writes after EG5.
 - **A mark on an exam whose student later sits it.** The rules refuse a mark once the student has a grade, and a score always wins on every screen; a mark made before the student's late score is left in place and ignored.
 - **Scheduled releases.** A score whose release time passes reaches `results`, and the averages, when staff next open the exam's results, as plain exam results do today.
 
