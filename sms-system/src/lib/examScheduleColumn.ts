@@ -77,6 +77,67 @@ export function scheduleOwnColumn(
 }
 
 /**
+ * A schedule-only exam's own column (EG6): made with the save when the exam first takes it, moves, or finds it deleted
+ * in the Gradebook; once made, its out-of and weight are edited in the Gradebook.
+ */
+export function scheduleColumnState(
+  online: boolean,
+  mode: string,
+  savedMode: string | undefined,
+  moved: boolean,
+  gone: boolean,
+): { makes: boolean; made: boolean } {
+  if (online || mode !== "own_column") return { makes: false, made: false };
+  const makes = savedMode !== "own_column" || moved || gone;
+  return { makes, made: !makes };
+}
+
+/**
+ * Whether a saved schedule-only exam's column was deleted in the Gradebook, where it is an ordinary column (EG6): the
+ * columns have loaded, the exam is still in the same gradebook, and its column isn't among them.
+ */
+export function savedColumnGone(
+  saved:
+    | { online?: boolean; gradebookMode?: string; gradebookColumnId?: string }
+    | null
+    | undefined,
+  loadedColumns: readonly { id: string }[] | null,
+  moved: boolean,
+): boolean {
+  if (!saved || saved.online === true || moved || !loadedColumns) return false;
+  if (saved.gradebookMode !== "column" && saved.gradebookMode !== "own_column")
+    return false;
+  return !loadedColumns.some((c) => c.id === saved.gradebookColumnId);
+}
+
+/** The message for a picked column deleted in the Gradebook, while the choice still names it. */
+export const GONE_COLUMN_PROBLEM =
+  "Its column was deleted in the Gradebook. Choose another, or Not in the Gradebook.";
+
+/** The problem when the choice still names a picked column deleted in the Gradebook, or null. */
+export const goneColumnProblem = (
+  gone: boolean,
+  choice: { mode: string; columnId: string },
+  savedColumnId: string | undefined,
+): string | null =>
+  gone && choice.mode === "column" && choice.columnId === savedColumnId
+    ? GONE_COLUMN_PROBLEM
+    : null;
+
+/**
+ * Whether the form reads the Gradebook's columns (owner, 2026-12-16): always for an online exam; for a schedule-only
+ * exam only once it has, or is given, a choice, so one that never uses the Gradebook costs nothing extra to open.
+ */
+export const wantsGradebookColumns = (
+  online: boolean,
+  mode: string,
+  savedMode: string | undefined,
+): boolean =>
+  online ||
+  mode !== "none" ||
+  (savedMode !== undefined && savedMode !== "none");
+
+/**
  * Whether ticking Online exam takes a saved schedule-only exam out of its column (owner, 2026-12-16): an online exam's
  * scores would land among typed marks, so the choice goes back to Not in the Gradebook and is made again.
  */

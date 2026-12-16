@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { flat } from "./sourceText";
 import {
+  GONE_COLUMN_PROBLEM,
+  goneColumnProblem,
   outOfProblem,
+  savedColumnGone,
+  scheduleColumnState,
   resetsForOnline,
   scheduleColumnLabel,
   scheduleOwnColumn,
   scheduledColumnMark,
+  wantsGradebookColumns,
 } from "../examScheduleColumn";
 import { emptyColumnsOf } from "../examGradebookChoice";
 import { assignmentMayUseColumn, examColumnsOf } from "../gradebookExamColumns";
 import sectionSrc from "../../components/forms/exam/useExamGradebookSection.ts?raw";
 import linksSrc from "../../components/forms/exam/examGradebookLinks.ts?raw";
+import optionsSrc from "../../hooks/useExamGradebookOptions.ts?raw";
 import fieldsSrc from "../../components/forms/exam/ExamGradebookFields.tsx?raw";
 import tableSrc from "../../scenes/(dashboard)/list/gradebook/GradebookTable.tsx?raw";
 
@@ -151,6 +157,87 @@ describe("the exam form", () => {
       flat(
         'saved?.gradebookMode === "column" ? saved.gradebookColumnId : undefined',
       ),
+    );
+  });
+});
+
+describe("a column deleted in the Gradebook (review, owner 2026-12-16)", () => {
+  const cols = [{ id: "c1" }, { id: "exam_e1" }];
+  const saved = { gradebookMode: "column", gradebookColumnId: "c9" };
+
+  it("is noticed once the columns have loaded, for a schedule-only exam in the same gradebook", () => {
+    expect(savedColumnGone(saved, cols, false)).toBe(true);
+    expect(
+      savedColumnGone({ ...saved, gradebookColumnId: "c1" }, cols, false),
+    ).toBe(false);
+    expect(savedColumnGone(saved, null, false)).toBe(false);
+    expect(savedColumnGone(saved, cols, true)).toBe(false);
+    expect(savedColumnGone({ ...saved, online: true }, cols, false)).toBe(
+      false,
+    );
+    expect(savedColumnGone({ gradebookMode: "none" }, cols, false)).toBe(false);
+    expect(savedColumnGone(undefined, cols, false)).toBe(false);
+  });
+
+  it("makes its own column again", () => {
+    expect(
+      scheduleColumnState(false, "own_column", "own_column", false, true),
+    ).toEqual({ makes: true, made: false });
+    expect(
+      scheduleColumnState(false, "own_column", "own_column", false, false),
+    ).toEqual({ makes: false, made: true });
+    expect(
+      scheduleColumnState(false, "own_column", "own_column", true, false).makes,
+    ).toBe(true);
+    expect(
+      scheduleColumnState(false, "own_column", undefined, false, false).makes,
+    ).toBe(true);
+    expect(
+      scheduleColumnState(true, "own_column", undefined, false, false),
+    ).toEqual({ makes: false, made: false });
+    expect(
+      scheduleColumnState(false, "column", "own_column", false, true),
+    ).toEqual({ makes: false, made: false });
+  });
+
+  it("asks for another picked column, says why, and tidies nothing that is gone", () => {
+    const section = flat(sectionSrc);
+    expect(section).toContain(
+      flat("goneColumnProblem(gone, choice, saved?.gradebookColumnId) ??"),
+    );
+    const picked = { mode: "column", columnId: "c9" };
+    expect(goneColumnProblem(true, picked, "c9")).toBe(GONE_COLUMN_PROBLEM);
+    expect(
+      goneColumnProblem(true, { ...picked, columnId: "c1" }, "c9"),
+    ).toBeNull();
+    expect(goneColumnProblem(false, picked, "c9")).toBeNull();
+    expect(section).toContain(
+      flat("saved: gone ? { ...saved, gradebookColumnId: undefined } : saved"),
+    );
+    expect(GONE_COLUMN_PROBLEM).toMatch(/deleted in the Gradebook/);
+    expect(flat(fieldsSrc)).toContain(flat("{!p.readOnly && p.columnGone &&"));
+  });
+});
+
+describe("reads and lists (review, owner 2026-12-16)", () => {
+  it("a schedule-only exam reads the Gradebook only once it has or is given a choice", () => {
+    const section = flat(sectionSrc);
+    expect(section).toContain(
+      flat("enabled: !readOnly && !resetForOnline && wantsColumns"),
+    );
+    expect(wantsGradebookColumns(true, "none", undefined)).toBe(true);
+    expect(wantsGradebookColumns(false, "none", undefined)).toBe(false);
+    expect(wantsGradebookColumns(false, "none", "none")).toBe(false);
+    expect(wantsGradebookColumns(false, "own_column", undefined)).toBe(true);
+    expect(wantsGradebookColumns(false, "none", "column")).toBe(true);
+    expect(section).toContain(
+      flat("ready: readOnly || resetForOnline || placeChosen(p)"),
+    );
+  });
+
+  it("never lists the exam's own column as an existing column", () => {
+    expect(flat(optionsSrc)).toContain(
+      flat(".filter((c) => !examId || c.id !== ownColumnIdFor(examId))"),
     );
   });
 });

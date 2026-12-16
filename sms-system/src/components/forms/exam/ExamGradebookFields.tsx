@@ -69,6 +69,8 @@ export default function ExamGradebookFields(p: {
   /** The out-of of the own column a schedule-only exam makes. */
   outOf?: string;
   onOutOfChange?: (value: string) => void;
+  /** A schedule-only exam's column was deleted in the Gradebook (PR EG-C2a). */
+  columnGone?: boolean;
 }) {
   const name = useId();
   const { choice, onChange } = p;
@@ -183,6 +185,16 @@ export default function ExamGradebookFields(p: {
 
       {!p.readOnly && choice.mode === "exams_average" && (
         <ExamsColumnNote column={p.examsColumn} published={p.published} />
+      )}
+
+      {!p.readOnly && p.columnGone && (
+        <p
+          role="note"
+          className={`${FULL_ROW_CLS} text-xs text-amber-800 dark:text-amber-300`}
+        >
+          Its column was deleted in the Gradebook.
+          {choice.mode === "own_column" ? " Saving makes it again, empty." : ""}
+        </p>
       )}
 
       {!p.readOnly && (

@@ -13,7 +13,14 @@ import {
   needsFirstGradebookWarning,
   type GradebookChoice,
 } from "@/lib/examGradebookChoice";
-import { outOfProblem, resetsForOnline } from "@/lib/examScheduleColumn";
+import {
+  goneColumnProblem,
+  outOfProblem,
+  resetsForOnline,
+  savedColumnGone,
+  scheduleColumnState,
+  wantsGradebookColumns,
+} from "@/lib/examScheduleColumn";
 import {
   queueGradebookLinks,
   type ExamNamesForColumn,
@@ -70,6 +77,13 @@ export function useExamGradebookSection(p: {
     !!saved && saved.online === true && (saved.status ?? "draft") !== "draft";
   // Ticking Online exam takes a schedule-only exam out of its column (owner, 2026-12-16): saved first, chosen again.
   const resetForOnline = resetsForOnline(saved, p.online);
+  // A schedule-only exam reads the Gradebook only once it has, or is given, a choice (owner, 2026-12-16): an exam that
+  // never uses the Gradebook costs nothing extra to open.
+  const wantsColumns = wantsGradebookColumns(
+    p.online,
+    choice.mode,
+    saved?.gradebookMode,
+  );
   const options = useExamGradebookOptions({
     institutionId: p.institutionId,
     classId: p.classId,
@@ -79,7 +93,7 @@ export function useExamGradebookSection(p: {
     // A schedule-only exam's picked column holds its typed marks: offered again although it isn't empty.
     keepColumnId:
       saved?.gradebookMode === "column" ? saved.gradebookColumnId : undefined,
-    enabled: !readOnly && !resetForOnline,
+    enabled: !readOnly && !resetForOnline && wantsColumns,
   });
 
   const key = gradebookIdOf(p.classId, p.subjectId, p.termId);
@@ -93,7 +107,16 @@ export function useExamGradebookSection(p: {
   });
 
   const moved = !!saved?.classId && savedKey(saved) !== key;
-  const schedule = scheduleColumnState(p.online, choice.mode, saved, moved);
+  const loaded = options.ready && !options.loading && !options.error;
+  // Its column was deleted in the Gradebook: its own column is made again, a picked one chosen again.
+  const gone = savedColumnGone(saved, loaded ? options.columns : null, moved);
+  const schedule = scheduleColumnState(
+    p.online,
+    choice.mode,
+    saved?.gradebookMode,
+    moved,
+    gone,
+  );
   const makesScheduleColumn = schedule.makes && !resetForOnline;
   // What is saved: Not in the Gradebook while a schedule-only exam is being ticked Online.
   const toSave: GradebookChoice = resetForOnline
@@ -116,7 +139,8 @@ export function useExamGradebookSection(p: {
     );
   const problem =
     active && !options.loading
-      ? (choiceProblem(choice, options.pickable) ??
+      ? (goneColumnProblem(gone, choice, saved?.gradebookColumnId) ??
+        choiceProblem(choice, options.pickable) ??
         (makesScheduleColumn ? outOfProblem(outOf) : null))
       : null;
   const blocker = active
@@ -155,7 +179,8 @@ export function useExamGradebookSection(p: {
     return queueGradebookLinks(batch, {
       institutionId,
       examId,
-      saved,
+      // A column already deleted in the Gradebook has nothing to tidy.
+      saved: gone ? { ...saved, gradebookColumnId: undefined } : saved,
       next: toSave,
       online: p.online,
       key,
@@ -180,7 +205,9 @@ export function useExamGradebookSection(p: {
       examsColumn: options.examsColumn,
       loading: options.loading,
       error: options.error,
-      ready: options.ready || readOnly,
+      // The choices show once the class, subject and term are chosen; the columns load when a choice needs them.
+      ready: readOnly || resetForOnline || placeChosen(p),
+      columnGone: gone,
       readOnly: readOnly || resetForOnline,
       resetForOnline,
       columnMade: schedule.made,
@@ -201,20 +228,18 @@ export function useExamGradebookSection(p: {
   };
 }
 
-/**
- * A schedule-only exam's own column (EG6): made with the save when the exam first takes it or moves; once made, its
- * out-of and weight are edited in the Gradebook.
- */
-function scheduleColumnState(
-  online: boolean,
-  mode: GradebookChoice["mode"],
-  saved: SavedExam | undefined,
-  moved: boolean,
-): { makes: boolean; made: boolean } {
-  if (online || mode !== "own_column") return { makes: false, made: false };
-  const makes = saved?.gradebookMode !== "own_column" || moved;
-  return { makes, made: !makes };
-}
+/** Whether the class, subject and term are chosen, so the section can offer its choices. */
+const placeChosen = (p: {
+  institutionId: string | null | undefined;
+  classId: string;
+  subjectId: string;
+  termId: string;
+}) =>
+  !!p.institutionId &&
+  p.institutionId !== "*" &&
+  !!p.classId &&
+  !!p.subjectId &&
+  !!p.termId;
 
 /** Why Save must wait, or null. */
 function blockerFor(s: {
