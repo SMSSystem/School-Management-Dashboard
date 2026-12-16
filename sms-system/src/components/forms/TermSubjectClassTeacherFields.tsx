@@ -33,6 +33,8 @@ type Props<T extends FieldValues> = {
   };
   /** A teacher signed in: their name, shown locked, and the teacher is not cleared when the subject changes. Otherwise null. */
   lockedTeacher: string | null;
+  /** Term, Subject and Class shown but not changeable (an online exam in the Gradebook, PR EG-C2b). */
+  lockPlace?: boolean;
   /** "roomy" is the look of the Edit Student Details form (the exam form); the default is the assignment form's. */
   variant?: FieldVariant;
 };
@@ -45,6 +47,7 @@ export default function TermSubjectClassTeacherFields<T extends FieldValues>({
   form,
   options,
   lockedTeacher,
+  lockPlace = false,
   variant = "default",
 }: Props<T>) {
   const { register, setValue, errors, values } = form;
@@ -56,6 +59,7 @@ export default function TermSubjectClassTeacherFields<T extends FieldValues>({
     value: values ? (values[name] ?? "") : undefined,
     error: errorOf(name),
     look,
+    disabled: lockPlace && name !== "teacherId",
   });
 
   return (

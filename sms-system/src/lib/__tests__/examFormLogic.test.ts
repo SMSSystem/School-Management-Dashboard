@@ -173,10 +173,10 @@ describe('plainExamLabels', () => {
 
 describe('formLocks', () => {
   it('makes a finalized exam read-only and locks the category and answer mode once there are questions', () => {
-    expect(formLocks({ status: 'finalized' })).toEqual({ readOnly: true, lockCategoryAndMode: false });
-    expect(formLocks({ status: 'draft', questionCount: 3 })).toEqual({ readOnly: false, lockCategoryAndMode: true });
-    expect(formLocks({ status: 'published', questionCount: 0 })).toEqual({ readOnly: false, lockCategoryAndMode: false });
-    expect(formLocks(undefined)).toEqual({ readOnly: false, lockCategoryAndMode: false });
+    expect(formLocks({ status: 'finalized' })).toEqual({ readOnly: true, lockCategoryAndMode: false, lockPlace: false });
+    expect(formLocks({ status: 'draft', questionCount: 3 })).toEqual({ readOnly: false, lockCategoryAndMode: true, lockPlace: false });
+    expect(formLocks({ status: 'published', questionCount: 0 })).toEqual({ readOnly: false, lockCategoryAndMode: false, lockPlace: false });
+    expect(formLocks(undefined)).toEqual({ readOnly: false, lockCategoryAndMode: false, lockPlace: false });
   });
 });
 

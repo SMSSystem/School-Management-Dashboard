@@ -235,13 +235,48 @@ export function plainExamLabels(v: ExamOnlineFormValues): Record<string, unknown
  * What the form may not change on an existing exam: a finalized exam is read-only, and the category and answer
  * mode lock once the exam has questions (the questions and the key depend on them).
  */
-export function formLocks(existing: { status?: string; questionCount?: number } | null | undefined): {
+export function formLocks(
+  existing: { status?: string; questionCount?: number; online?: boolean; gradebookMode?: string } | null | undefined,
+): {
   readOnly: boolean;
   lockCategoryAndMode: boolean;
+  lockPlace: boolean;
 } {
   return {
     readOnly: existing?.status === 'finalized',
     lockCategoryAndMode: (existing?.questionCount ?? 0) > 0,
+    lockPlace: placeLocked(existing),
+  };
+}
+
+/**
+ * Whether a published or closed online exam in the Gradebook keeps its class, subject and term (EXAMS_IN_GRADEBOOK_SPEC.md
+ * EG20, PR EG-C2b; firestore.rules isValidExamUpdate): its column is in that gradebook, so its choice goes to Not in the
+ * Gradebook first, on its results screen.
+ */
+export function placeLocked(
+  existing: { status?: string; online?: boolean; gradebookMode?: string } | null | undefined,
+): boolean {
+  return (
+    existing?.online === true &&
+    (existing.status === 'published' || existing.status === 'closed') &&
+    (existing.gradebookMode ?? 'none') !== 'none'
+  );
+}
+
+/** The form's values with the saved class, subject and term put back while they are locked, so a save never moves them. */
+export function keepLockedPlace<T extends { termId: string; subjectId: string; classId: string }>(
+  formData: T,
+  saved: Record<string, unknown> | undefined,
+  locked: boolean,
+): T {
+  if (!locked || !saved) return formData;
+  const text = (v: unknown, fallback: string) => (typeof v === 'string' && v ? v : fallback);
+  return {
+    ...formData,
+    termId: text(saved.termId, formData.termId),
+    subjectId: text(saved.subjectId, formData.subjectId),
+    classId: text(saved.classId, formData.classId),
   };
 }
 
@@ -412,7 +447,7 @@ export function examFormMode(type: "create" | "update", data: Record<string, unk
   const onlineDefaults: ExamOnlineFormValues = prefill ? onlineValuesFromExam(prefill) : newOnlineDefaults();
   return {
     saved,
-    locks: formLocks(saved as { status?: string; questionCount?: number } | undefined),
+    locks: formLocks(saved as Parameters<typeof formLocks>[0]),
     alreadyOnline: saved?.online === true,
     duplicateOf,
     prefill,

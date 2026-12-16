@@ -21,6 +21,7 @@ import OnlineExamFields from "./exam/OnlineExamFields";
 import ExamGradebookFields from "./exam/ExamGradebookFields";
 import { useExamGradebookSection } from "./exam/useExamGradebookSection";
 import { examSchema, type ExamFormValues } from "./exam/examFormSchema";
+import { FULL_ROW_CLS } from "./exam/examFormStyles";
 import { assignmentNames, classOptionsFor, saveErrorMessage, teacherOptionsFor, updateIdFor } from "@/lib/assignmentFormLogic";
 import { studentsInClass } from "@/lib/examBudget";
 import {
@@ -30,6 +31,7 @@ import {
   buildExamPayload,
   examEditId,
   examFormMode,
+  keepLockedPlace,
   resolveExamTeacher,
   windowDefaults,
 } from "@/lib/examFormLogic";
@@ -129,7 +131,9 @@ const ExamForm = ({
   const actor = examActor(user, displayName, role);
   const { retryCopy, copyQuestions } = useExamDuplicateCopy({ duplicateOf, institutionId, actor, onClose, setSubmitError });
 
-  const onSubmit = handleSubmit(async (formData) => {
+  const onSubmit = handleSubmit(async (formInput) => {
+    // A published online exam in the Gradebook keeps its class, subject and term (EG20, PR EG-C2b).
+    const formData = keepLockedPlace(formInput, saved, locks.lockPlace);
     setSubmitError(null);
     // The exam was already created and only the copy of its questions failed: try that again, not a second exam.
     if (retryCopy.current) {
@@ -213,8 +217,15 @@ const ExamForm = ({
           }}
           options={{ terms, subjects, classes: classOptions, teachers: teacherOptions }}
           lockedTeacher={isTeacherRole ? lockedTeacherName : null}
+          lockPlace={locks.lockPlace}
           variant="roomy"
         />
+        {locks.lockPlace && (
+          <p role="note" className={`${FULL_ROW_CLS} text-xs text-amber-700 dark:text-amber-300`}>
+            This exam is in the Gradebook. To change its class, subject or term, first choose Not in the Gradebook on its
+            results screen.
+          </p>
+        )}
         <InputField label="Date" name="date" type="date" register={register} error={errors.date} variant="roomy" />
         <InputField label="Start Time (optional)" name="startTime" type="time" register={register} error={errors.startTime} variant="roomy" />
         <InputField
