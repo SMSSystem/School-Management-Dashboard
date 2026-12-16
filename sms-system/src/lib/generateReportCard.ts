@@ -147,6 +147,9 @@ export async function generateReportCard(opts: GenerateOptions): Promise<Generat
     if (!subj) continue;
 
     const subjectResults = results.filter((r) => r.subjectId === sid);
+    // Once any result for this subject came from the Gradebook, the subject is graded from its Gradebook columns
+    // alone: other results for it (plain coursework or exam results, typed on the Results page) are ignored. Exams
+    // count only through their column (EXAMS_IN_GRADEBOOK_SPEC.md section 6), and the user guide says so.
     const isGradebook = subjectResults.some((r) => r.source === 'gradebook');
 
     if (isGradebook) {
