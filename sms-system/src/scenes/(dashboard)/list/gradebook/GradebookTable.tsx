@@ -35,6 +35,7 @@ export function GradebookTable({
   setOpenCommentPickerId,
   selectedSubjectDoc,
   examColumns,
+  onExamsDetails,
 }: {
   allSelected: boolean;
   loading: boolean;
@@ -64,6 +65,8 @@ export function GradebookTable({
   selectedSubjectDoc: SubjectDoc | undefined;
   /** Exam columns, column id → exam id: read-only cells (EXAMS_IN_GRADEBOOK_SPEC.md EG4). */
   examColumns: Record<string, string>;
+  /** Opens the Exams column's Details (PR EG-B2). */
+  onExamsDetails?: () => void;
 }) {
   return (
     <>
@@ -108,7 +111,9 @@ export function GradebookTable({
                         {col.assessmentType === "coursework" ? "CW" : "Exam"} ·{" "}
                         {col.columnWeight}%
                       </span>
-                      {col.id in examColumns && <ExamColumnBadge examId={examColumns[col.id]} deleted={col.examDeleted === true} />}
+                      {col.id in examColumns && (
+                        <ExamColumnBadge examId={examColumns[col.id]} deleted={col.examDeleted === true} onDetails={col.examsAverage ? onExamsDetails : undefined} />
+                      )}
                     </div>
                   </th>
                 ))}
@@ -306,7 +311,7 @@ export function GradebookTable({
 const EXAM_CELL_HINT = "Change this score on the exam";
 
 /** Under an exam column's heading: what fills it, linked to the exam's results when there is one exam. */
-function ExamColumnBadge({ examId, deleted }: { examId: string; deleted: boolean }) {
+function ExamColumnBadge({ examId, deleted, onDetails }: { examId: string; deleted: boolean; onDetails?: () => void }) {
   // The exam was deleted (EG12): its scores stay, with nothing to link to.
   if (deleted) return <span className="text-[10px] font-normal text-gray-600 dark:text-gray-400">Exam deleted</span>;
   const path = examResultsPath(examId);
@@ -316,6 +321,14 @@ function ExamColumnBadge({ examId, deleted }: { examId: string; deleted: boolean
       {label}
     </Link>
   ) : (
-    <span className="text-[10px] font-normal text-sky-700 dark:text-sky-300">{label}</span>
+    <span className="flex items-center gap-1 text-[10px] font-normal text-sky-700 dark:text-sky-300">
+      {label}
+      {/* The Exams column's Details (EXAMS_IN_GRADEBOOK_SPEC.md 3.3, PR EG-B2): what each exam counts per student. */}
+      {onDetails && (
+        <button type="button" onClick={onDetails} className="underline" aria-label="Details of the Exams column">
+          · Details
+        </button>
+      )}
+    </span>
   );
 }

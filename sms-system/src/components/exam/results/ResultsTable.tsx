@@ -1,6 +1,7 @@
 import Table from "@/components/Table";
 import { integrityCellText } from "@/lib/examActivityReport";
 import type { ResultRow, ResultStatus } from "@/lib/examResultsRows";
+import { excusedState } from "@/lib/examExcusedFields";
 
 const CHIP: Record<ResultStatus, string> = {
   "Not started": "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200",
@@ -38,6 +39,18 @@ const BTN = "rounded-md px-2 py-1 text-xs font-medium text-sky-700 ring-1 ring-s
 // On a student's card the buttons are 44 px high, for a finger.
 const BTN_TOUCH = `${BTN} min-h-11 px-3`;
 
+const EXCUSED_CHIP = "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-200";
+
+/** Excused marks, for an exam in the Exams column (EXAMS_IN_GRADEBOOK_SPEC.md EG16); absent for any other exam. */
+export type ExcusedProps = {
+  ids: ReadonlySet<string>;
+  /** Mark excused is offered (the exam has closed, the term isn't completed, and this person runs the exam). */
+  canMark: boolean;
+  /** Remove excused is offered (the term isn't completed, and this person runs the exam). */
+  canRemove: boolean;
+  onChange: (row: ResultRow, excused: boolean) => void;
+};
+
 // The students of the class and where each stands (EXAMS_FEATURE_SPEC.md §4.7). The buttons are shown only to someone who
 // can change the exam; a spectator sees the table and nothing to press. A table from the large width up, cards below it.
 export default function ResultsTable({
@@ -51,6 +64,7 @@ export default function ResultsTable({
   onTimeline,
   paperHref,
   onPaper,
+  excused,
 }: {
   rows: readonly ResultRow[];
   loading: boolean;
@@ -64,7 +78,9 @@ export default function ResultsTable({
   paperHref?: (row: ResultRow) => string | null;
   /** Opens a paper inside the app; a plain click only, so a new tab still works from the link. */
   onPaper?: (row: ResultRow) => void;
+  excused?: ExcusedProps;
 }) {
+  const stateOf = (r: ResultRow) => (excused ? excusedState(r, excused.ids) : null);
   const integrity = (r: ResultRow, btn: string) => (
     <div className="flex flex-wrap items-center gap-1">
       <span>{integrityText(r)}</span>
@@ -101,10 +117,21 @@ export default function ResultsTable({
     );
   };
 
+  const excusedButton = (r: ResultRow, btn: string) => {
+    const state = stateOf(r);
+    if (!excused || !state || !(state === "excused" ? excused.canRemove : excused.canMark)) return null;
+    return (
+      <button type="button" className={btn} onClick={() => excused.onChange(r, state !== "excused")} aria-label={`${state === "excused" ? "Remove the excuse of" : "Mark excused"} ${r.name}`}>
+        {state === "excused" ? "Remove excused" : "Mark excused"}
+      </button>
+    );
+  };
+
   const buttons = (r: ResultRow, btn: string) => (
     <div className="flex flex-wrap gap-1">
       {paperLink(r, btn)}
-      {canChange && (
+      {excusedButton(r, btn)}
+      {canChange && stateOf(r) !== "excused" && (
       <>
         <button type="button" className={btn} onClick={() => onScore(r)} aria-label={`${r.hasGrade ? "Change the score of" : "Enter a score for"} ${r.name}`}>
           {r.hasGrade ? "Change score" : "Enter score"}
@@ -124,7 +151,12 @@ export default function ResultsTable({
     </div>
   );
 
-  const chip = (r: ResultRow) => <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CHIP[r.status]}`}>{r.status}</span>;
+  const chip = (r: ResultRow) =>
+    stateOf(r) === "excused" ? (
+      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${EXCUSED_CHIP}`}>Excused</span>
+    ) : (
+      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CHIP[r.status]}`}>{r.status}</span>
+    );
 
   return (
     <Table

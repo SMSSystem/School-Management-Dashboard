@@ -5,7 +5,7 @@ import { classIdsOf } from './studentClasses';
 import { STUDENT_EXAM_RECORDS } from './deleteUserData';
 
 // The online-exam records of one student, for "Delete user" (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §10): the
-// attempt, the grade and the extra-time entry sit in subcollections of each exam under the student's uid, so a query on
+// attempt, the grade, the extra-time entry, the paper and an Excused mark (STUDENT_EXAM_RECORDS) sit in subcollections of each exam under the student's uid, so a query on
 // studentId does not find them. They are looked up for the online exams of the classes the student is in now (two
 // equality filters, no composite index; one read per exam found and one per record). Exams of a class the student has
 // since left are not found: there is no collection-group rule or index for it (docs/ISSUES_AND_GAPS.md).

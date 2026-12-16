@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useExamResults } from "@/hooks/useExamResults";
+import { useExamExcused } from "@/hooks/useExamExcused";
+import ExcusedDialog from "@/components/exam/results/ExcusedDialog";
 import DifficultyTable from "@/components/exam/results/DifficultyTable";
 import ExtraTimeDialog from "@/components/exam/results/ExtraTimeDialog";
 import FinalizeDialog from "@/components/exam/results/FinalizeDialog";
@@ -12,7 +14,7 @@ import ScoreDialog from "@/components/exam/results/ScoreDialog";
 import { SECONDARY_BUTTON_CLS } from "@/components/exam/builder/builderStyles";
 import RouteFallback from "@/components/RouteFallback";
 import { downloadCSV } from "@/lib/spreadsheetExport";
-import { resultCsvColumns, resultsFileName, type ResultRow } from "@/lib/examResultsRows";
+import { resultsFileName, type ResultRow } from "@/lib/examResultsRows";
 import { EXAM_STATUS_LABELS } from "@/types/exams";
 import { paperLinks } from "@/lib/examPaperLinks";
 import { papersPdfDisabledReason } from "@/lib/examPaperPdfLogic";
@@ -20,7 +22,7 @@ import { turnOnReviewState } from "@/lib/examReview";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import TourButton from "@/components/TourButton";
 
-type Dialog = { kind: "score" | "extra" | "finalize" | "timeline" | "review"; row?: ResultRow } | null;
+type Dialog = { kind: "score" | "extra" | "finalize" | "timeline" | "review" | "excused"; row?: ResultRow; excused?: boolean } | null;
 
 // The staff results screen (EXAMS_FEATURE_SPEC.md §4.7): the class, where each student stands, grading, manual and
 // overridden scores, extra time, release, the figures, the CSV, and Finalize. For the staff who run the exam; a
@@ -37,6 +39,7 @@ const ExamResultsPage = () => {
   const navigate = useNavigate();
   const r = useExamResults(examId);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const excused = useExamExcused(r.data?.exam ?? null, r.canManage, r.phase, (row, on) => setDialog({ kind: "excused", row, excused: !on }));
   const [dialogError, setDialogError] = useState<string | null>(null);
 
   if (r.loading) return <RouteFallback />;
@@ -135,7 +138,7 @@ const ExamResultsPage = () => {
         difficultyShown={r.difficulty !== null}
         onGradeNow={() => void r.gradeNow()}
         onRelease={() => void r.release()}
-        onExport={() => downloadCSV(resultsFileName(exam.title || exam.subjectName), r.rows, resultCsvColumns)}
+        onExport={() => downloadCSV(resultsFileName(exam.title || exam.subjectName), r.rows, excused.exportColumns)}
         onFinalize={() => setDialog({ kind: "finalize" })}
         onDifficulty={() => void r.loadDifficulty()}
         onRefresh={() => void r.reload()}
@@ -160,6 +163,7 @@ const ExamResultsPage = () => {
             const href = paperHref(row);
             if (href) navigate(href, { state: { order: paperOrder } });
           }}
+          excused={excused.tableProps}
         />
       </div>
 
@@ -180,6 +184,18 @@ const ExamResultsPage = () => {
           error={dialogError}
           onClose={close}
           onSave={(v) => void run(r.saveScore({ studentId: dialog.row!.studentId, studentName: dialog.row!.name, ...v }))}
+        />
+      )}
+      {dialog?.kind === "excused" && dialog.row && (
+        <ExcusedDialog
+          studentName={dialog.row.name}
+          excused={dialog.excused === true}
+          busy={excused.busy}
+          error={dialogError}
+          onClose={close}
+          onSave={(reason) =>
+            void run(excused.change({ studentId: dialog.row!.studentId, studentName: dialog.row!.name }, dialog.excused !== true, reason))
+          }
         />
       )}
       {dialog?.kind === "timeline" && dialog.row?.integrity && (

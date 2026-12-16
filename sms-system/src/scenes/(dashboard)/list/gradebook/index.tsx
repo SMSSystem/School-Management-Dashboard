@@ -5,6 +5,7 @@ import { useNextStep } from "nextstepjs";
 import { useSidebar } from "@/lib/SidebarContext";
 import ColumnCreationModal from "./ColumnCreationModal";
 import ColumnEditModal from "./ColumnEditModal";
+import ExamsAverageDetails from "./ExamsAverageDetails";
 import { GradebookFilters } from "./GradebookFilters";
 import { GradebookTable } from "./GradebookTable";
 import { GradebookToolbar } from "./GradebookToolbar";
@@ -82,6 +83,7 @@ const GradebookPage = () => {
 
   // Modal state
   const [showColumnModal, setShowColumnModal] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [editingColumn, setEditingColumn] = useState<
     (GradebookColumnDocument & { id: string }) | null
   >(null);
@@ -472,7 +474,17 @@ const GradebookPage = () => {
         setOpenCommentPickerId={setOpenCommentPickerId}
         selectedSubjectDoc={selectedSubjectDoc}
         examColumns={examColumns}
+        onExamsDetails={() => setDetailsOpen(true)}
       />
+
+      {detailsOpen && institutionId && institutionId !== "*" && (
+        <ExamsAverageDetails
+          scope={{ institutionId, classId: selectedClassId, subjectId: selectedSubjectId, termId: selectedTermId }}
+          students={students}
+          results={results}
+          onClose={() => setDetailsOpen(false)}
+        />
+      )}
 
       {/* Column Creation Modal */}
       {showColumnModal && gradebookId && (

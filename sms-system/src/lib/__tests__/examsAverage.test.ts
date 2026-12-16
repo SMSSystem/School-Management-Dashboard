@@ -69,7 +69,13 @@ describe("what each exam counts for a student (EG9)", () => {
     expect(parts.map((p) => p.kind)).toEqual(["pending", "pending"]);
   });
 
-  it("an excused student's exam doesn't count, even with a score", () => {
+  it("an excused student's exam doesn't count, even once finalized", () => {
+    const excused = new Map([["e1", new Set(["s1"])]]);
+    const parts = partsFor("s1", exams, new Map(), excused, true);
+    expect(parts[0].kind).toBe("excused");
+  });
+
+  it("a score wins over an Excused mark (spec 12)", () => {
     const excused = new Map([["e1", new Set(["s1"])]]);
     const parts = partsFor(
       "s1",
@@ -78,7 +84,7 @@ describe("what each exam counts for a student (EG9)", () => {
       excused,
       true,
     );
-    expect(parts[0].kind).toBe("excused");
+    expect(parts[0]).toEqual({ examId: "e1", kind: "scored", percent: 50 });
   });
 });
 

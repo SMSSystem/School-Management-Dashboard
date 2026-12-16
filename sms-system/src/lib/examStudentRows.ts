@@ -31,6 +31,8 @@ export type ExamListDoc = {
   closesAt?: unknown;
   /** Students may review their paper (EXAM_PAPER_REVIEW_SPEC.md R11). */
   review?: boolean;
+  /** In the Exams column, an exam may excuse a student (EXAMS_IN_GRADEBOOK_SPEC.md EG16). */
+  gradebookMode?: string;
 };
 
 /** A released score; `releaseAtMs` opens the student's review (§6). */
@@ -43,6 +45,8 @@ export type StatusMaps = {
   /** undefined key: not read. null: read, and there is none. */
   attempts: ReadonlyMap<string, AttemptSummary | null>;
   grades: ReadonlyMap<string, GradeSummary | null>;
+  /** The keys of students excused from an exam in the Exams column (EXAMS_IN_GRADEBOOK_SPEC.md 3.4, PR EG-B2). */
+  excused?: ReadonlySet<string>;
 };
 
 export type Pair<T> = { exam: T; studentUid: string; child: { uid: string; name: string } | null };
@@ -66,11 +70,14 @@ export function statusTargets<T extends ExamListDoc>(
   pairs: readonly Pair<T>[],
   role: 'student' | 'parent',
   nowMs: number,
-): { examId: string; studentUid: string; attempt: boolean; grade: boolean }[] {
+): { examId: string; studentUid: string; attempt: boolean; grade: boolean; excused: boolean }[] {
   return pairs.flatMap((p) => {
     const reads = statusReads(p.exam, nowMs);
     const attempt = role === 'student' && reads.attempt;
-    return attempt || reads.grade ? [{ examId: p.exam.id, studentUid: p.studentUid, attempt, grade: reads.grade }] : [];
+    // An Excused mark is read only for a closed exam in the Exams column, and only when no score was released.
+    const closes = millisOf(p.exam.closesAt);
+    const excused = reads.grade && p.exam.gradebookMode === 'exams_average' && closes !== undefined && nowMs > closes;
+    return attempt || reads.grade ? [{ examId: p.exam.id, studentUid: p.studentUid, attempt, grade: reads.grade, excused }] : [];
   });
 }
 
@@ -103,8 +110,10 @@ export function studentListRows<T extends ExamListDoc>(
     const result = scoreView(grade);
     const base = { key: p.child ? key : p.exam.id, exam: p.exam, child: p.child, title: info.title, online: info.online, result, review: null };
     if (!info.online) return { ...base, status: null, action: null };
-    if (role === 'parent') return { ...base, status: result ? 'Result released' : info.status, action: null };
+    const excused = !result && maps.excused?.has(key) === true;
+    if (role === 'parent') return { ...base, status: result ? 'Result released' : excused ? 'Excused' : info.status, action: null };
     const state = studentExamState({ exam: p.exam, attempt: maps.attempts.get(key), released: result !== null, nowMs });
+    if (excused) return { ...base, status: 'Excused', action: state.action, review: null };
     const review = grade ? reviewEntry({ review: p.exam.review, closesAtMs: millisOf(p.exam.closesAt), releaseAtMs: grade.releaseAtMs }, nowMs) : null;
     return { ...base, status: state.label, action: state.action, review };
   });

@@ -2414,6 +2414,36 @@ service cloud.firestore {
       allow delete: if inMyInstitution(institutionId) && examStaffMay(institutionId, examId);
     }
 
+    // A student excused from an exam in the Exams column (EXAMS_IN_GRADEBOOK_SPEC.md EG16, 4.3, PR EG-B2): the exam
+    // then doesn't count in their average. Its own record, never a grade, so a student with a score can't be excused.
+    // Read by any staff (a recompute run by any teacher of the subject reads every exam's marks), by the student and
+    // by a linked parent. Made and removed by the exam's staff; never changed.
+    function isValidExcusedMark(institutionId, examId, studentUid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['institutionId','studentId','excusedBy','excusedByName','excusedAt','reason'])
+        && d.keys().hasAll(['institutionId','studentId','excusedBy','excusedByName','excusedAt'])
+        && d.institutionId == institutionId
+        && d.studentId == studentUid
+        && d.excusedBy == request.auth.uid
+        && d.excusedByName is string && d.excusedByName.size() <= 200
+        && d.excusedAt == request.time
+        && (!('reason' in d) || (d.reason is string && d.reason.size() <= 200))
+        && examData(institutionId, examId).get('gradebookMode', 'none') == 'exams_average'
+        && !exists(/databases/$(database)/documents/institutions/$(institutionId)/exams/$(examId)/grades/$(studentUid));
+    }
+
+    match /institutions/{institutionId}/exams/{examId}/excused/{studentUid} {
+      allow read: if inMyInstitution(institutionId)
+        && (canReadStaffData()
+            || (myRole() == 'student' && studentUid == request.auth.uid)
+            || (isParent()
+                && exists(/databases/$(database)/documents/student_parents/$(request.auth.uid + '_' + studentUid))));
+      allow create: if inMyInstitution(institutionId)
+        && examStaffMay(institutionId, examId)
+        && isValidExcusedMark(institutionId, examId, studentUid);
+      allow delete: if inMyInstitution(institutionId) && examStaffMay(institutionId, examId);
+    }
+
     // Tightened per ASSIGNMENTS_FEATURE_SPEC.md §5.1 (Implementation Order
     // step 3) — previously any signed-in same-institution account could
     // read every assignment, including a student/parent for a different
