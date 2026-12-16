@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** On the results of an exam in the Exams column, staff can mark a student with no attempt **Excused**, with an optional reason, and remove the mark until the term is completed. An excused exam doesn't count in that student's Exams average.
+- **Added** The Gradebook's Exams column has **Details**: a table of each student's exams, showing the percentage, 0 for a missed exam, Excused, or not counted yet.
+- **Added** Students and parents see **Excused** on their Exams list instead of Missed.
+- **Deploy notes** Deploy the Firestore rules before merging: `firebase deploy --only firestore:rules` (the new `excused` records). No new indexes.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

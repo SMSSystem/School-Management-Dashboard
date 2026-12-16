@@ -236,6 +236,8 @@ The document id is the student's uid, so a second attempt is impossible (a creat
 
 This is the only place a student or parent reads a score. It is deliberately separate from the attempt and from `results` so that a score cannot be seen before its release time (`results` entries are readable by the student as soon as they exist).
 
+Excused marks sit beside the grades, at `exams/{examId}/excused/{studentUid}`: `{ institutionId, studentId, excusedBy, excusedByName, excusedAt, reason? }`, only for an exam in the Gradebook's Exams column, for a student with no grade ([EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) EG16 and 4.3, PR EG-B2). A mark is never a grade: the exam's figures and scores don't change.
+
 ### 5.6 `exams/{examId}/accommodations/{studentUid}`
 
 `{ extraMinutes: number (1 to 120), addedBy, addedAt }`. A student reads their own; staff manage. Applied when the attempt starts; adding extra time to a student who has already started updates their attempt's `deadlineAt` through staff.
