@@ -5,6 +5,7 @@ import {
   getCountFromServer,
   getDocs,
   query,
+  updateDoc,
   where,
   writeBatch,
   type DocumentReference,
@@ -197,12 +198,7 @@ function queueChoice(final: WriteBatch, c: MoveContext, moved: number) {
     examsColumnAtPublish(forColumn, c.columns, c.actor.uid);
   if (made?.create) final.set(c.columnRef(made.columnId), made.create);
   else if (made?.update) final.update(c.columnRef(made.columnId), made.update);
-  for (const change of columnLinkChanges(saved, choice, exam.id)) {
-    if (change.action === "mark")
-      final.update(c.columnRef(change.columnId), { examId: exam.id });
-    else if (change.action === "clear")
-      final.update(c.columnRef(change.columnId), { examId: deleteField() });
-  }
+  queueColumnMarks(final, c);
   final.set(
     doc(institutionCollection(institutionId, "audit_log")),
     buildAuditEntry({
@@ -225,7 +221,25 @@ function queueChoice(final: WriteBatch, c: MoveContext, moved: number) {
 }
 
 /**
- * After the move, best-effort: its own column, once a count finds no score left in it, is deleted (EG11), and the
+ * The picked columns it marks or leaves. A column deleted since is skipped, or the batch would fail; its own column keeps
+ * its mark until the tidy-up, since the rule lets the exam's staff delete it only while it is marked (EG11).
+ */
+function queueColumnMarks(final: WriteBatch, c: MoveContext) {
+  const { exam, choice, saved } = c;
+  const left = ownColumnLeft(saved, exam.id, choice);
+  for (const change of columnLinkChanges(saved, choice, exam.id)) {
+    if (!c.columns.some((col) => col.id === change.columnId)) continue;
+    if (change.action === "clear" && change.columnId === left) continue;
+    if (change.action === "mark")
+      final.update(c.columnRef(change.columnId), { examId: exam.id });
+    else if (change.action === "clear")
+      final.update(c.columnRef(change.columnId), { examId: deleteField() });
+  }
+}
+
+/**
+ * After the move, best-effort: its own column, once a count finds no score left in it, is deleted (EG11), or else
+ * loses its mark and stays as an ordinary column; and the
  * Exams averages are worked out again when the exam joined or left that column.
  */
 async function tidyUp(c: MoveContext): Promise<void> {
@@ -242,7 +256,9 @@ async function tidyUp(c: MoveContext): Promise<void> {
       ),
     )
       .then((snap) =>
-        snap.data().count === 0 ? deleteDoc(c.columnRef(left)) : undefined,
+        snap.data().count === 0
+          ? deleteDoc(c.columnRef(left))
+          : updateDoc(c.columnRef(left), { examId: deleteField() }),
       )
       .catch((err) => console.warn("Own column not deleted", err));
   }

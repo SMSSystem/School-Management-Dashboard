@@ -24,7 +24,12 @@ const MOVE_BATCH_SIZE = 400;
 export type MoveEntry = { id: string; studentId: string };
 
 /** The student's grade: the exam's own score and out-of, before any rescale. */
-export type MoveGrade = { studentId: string; score: number; maxScore: number };
+export type MoveGrade = {
+  studentId: string;
+  score: number;
+  maxScore: number;
+  resultSynced?: boolean;
+};
 
 export type EntryUpdate = {
   id: string;
@@ -56,7 +61,8 @@ export function targetColumn(
 /**
  * What each entry becomes (5.5): in a column, the rescaled score and the Gradebook fields, as the sync writes them; out
  * of one, the exam's own score and out-of, without the Gradebook fields. Taken from the student's grade, so a score
- * rescaled into one column is never rescaled again into the next. An entry with no grade is left alone.
+ * rescaled into one column is never rescaled again into the next. An entry with no grade, or whose grade changed and is
+ * not yet copied to the results (`resultSynced`), is left alone, so the move publishes nothing early.
  */
 export function entryUpdates(
   entries: readonly MoveEntry[],
@@ -66,7 +72,13 @@ export function entryUpdates(
   const byStudent = new Map(grades.map((g) => [g.studentId, g]));
   return entries.flatMap((e) => {
     const g = byStudent.get(e.studentId);
-    if (!g || typeof g.score !== "number" || !(g.maxScore > 0)) return [];
+    if (
+      !g ||
+      g.resultSynced !== true ||
+      typeof g.score !== "number" ||
+      !(g.maxScore > 0)
+    )
+      return [];
     return [
       {
         id: e.id,

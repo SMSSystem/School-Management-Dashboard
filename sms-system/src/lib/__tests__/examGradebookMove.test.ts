@@ -17,6 +17,7 @@ import hookSrc from "../../hooks/useExamGradebookChange.ts?raw";
 import excusedHookSrc from "../../hooks/useExamExcused.ts?raw";
 import optionsSrc from "../../hooks/useExamGradebookOptions.ts?raw";
 import pageSrc from "../../scenes/(dashboard)/list/exams/results/index.tsx?raw";
+import columnUseSrc from "../../hooks/useExamsColumnUse.ts?raw";
 import gradebookSrc from "../../scenes/(dashboard)/list/gradebook/index.tsx?raw";
 import rulesSrc from "../../../firestore.rules?raw";
 
@@ -33,8 +34,8 @@ const entries = [
   { id: "exam_e1_gone", studentId: "gone" },
 ];
 const grades = [
-  { studentId: "s1", score: 18, maxScore: 20 },
-  { studentId: "s2", score: 7, maxScore: 20 },
+  { studentId: "s1", score: 18, maxScore: 20, resultSynced: true },
+  { studentId: "s2", score: 7, maxScore: 20, resultSynced: true },
 ];
 
 describe("where the scores go", () => {
@@ -106,6 +107,16 @@ describe("each entry's new fields (5.5)", () => {
     expect(entryUpdates(entries, grades, null).map((u) => u.id)).not.toContain(
       "exam_e1_gone",
     );
+  });
+
+  it("leaves a score changed since release alone until it is copied to the results", () => {
+    const changed = [
+      { studentId: "s1", score: 19, maxScore: 20, resultSynced: false },
+      grades[1],
+    ];
+    expect(entryUpdates(entries, changed, null).map((u) => u.id)).toEqual([
+      "exam_e1_s2",
+    ]);
   });
 
   it("batches of at most 400", () => {
@@ -258,7 +269,20 @@ describe("the wiring", () => {
     expect(tidy).toBeGreaterThan(examWrite);
     expect(s).toContain(flat('where("examId", "==", exam.id)'));
     expect(s).toContain(
-      flat("snap.data().count === 0 ? deleteDoc(c.columnRef(left))"),
+      flat(
+        "snap.data().count === 0 ? deleteDoc(c.columnRef(left)) : updateDoc(c.columnRef(left), { examId: deleteField() })",
+      ),
+    );
+    // Its own column keeps its mark until the tidy-up (the rule needs it), and a deleted column is skipped.
+    expect(s).toContain(
+      flat(
+        'if (change.action === "clear" && change.columnId === left) continue;',
+      ),
+    );
+    expect(s).toContain(
+      flat(
+        "if (!c.columns.some((col) => col.id === change.columnId)) continue;",
+      ),
     );
     expect(s).toContain(
       flat("if (movesExamsAverage(exam.gradebookMode, choice.mode))"),
@@ -303,6 +327,7 @@ describe("the wiring", () => {
       flat("!(c.examsAverage === true && examsColumnUse === 0)"),
     );
     expect(g).toContain(flat("examColumn={isExamColumn(editingColumn)}"));
+    expect(flat(columnUseSrc)).toContain(flat("staleTime: 0,"));
   });
 
   it("lets the exam's staff delete its own column (rules)", () => {
