@@ -158,6 +158,15 @@ const gradebookSteps: Step[] = [
     showControls: true,
     showSkip: true,
   },
+  // Centred: a gradebook may have no exam column (EXAMS_IN_GRADEBOOK_SPEC.md, PR EG-D).
+  {
+    icon: null,
+    title: 'Exams in the Gradebook',
+    content:
+      "An online exam can put its scores in a column, chosen on the exam's form or its results screen. Its column says Online exam under the heading, and its cells are read-only: change a score on the exam's results screen. The Exams column holds each student's average of the exams in it, out of 100, and Details shows how it was worked out. An exam's column has no Delete; change the exam's Gradebook choice instead. A scheduled exam's column is typed in like any other.",
+    showControls: true,
+    showSkip: true,
+  },
 ];
 
 // Indices computed from the array above so they stay correct if steps are reordered.
