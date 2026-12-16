@@ -21,6 +21,7 @@ import { examPhase } from './examTiming';
 import { addPaper, paperRef, syncPapers } from './examPapers';
 import type { ExamGradebookColumn } from './examGradebookFields';
 import { planPapers } from './examPaperLogic';
+import { recomputeExamsAverage } from './examsAverageSync';
 import {
   examExtraTimeDetail,
   examFinalizeDetail,
@@ -120,6 +121,26 @@ function addResult(batch: Writer, c: GradingContext, student: { studentId: strin
   else batch.set(ref, fields);
 }
 
+/**
+ * After an Exams-column exam's released scores change, brings the class's Exams averages up to date
+ * (EXAMS_IN_GRADEBOOK_SPEC.md 5.3), or one student's after a change to that student alone. Best-effort: the scores are
+ * saved either way, and the next change recomputes them.
+ */
+async function refreshExamsAverage(c: GradingContext, only?: { studentId: string; studentName: string }): Promise<void> {
+  const e = c.exam;
+  if (e.gradebookMode !== 'exams_average') return;
+  await recomputeExamsAverage({
+    institutionId: c.institutionId,
+    classId: e.classId,
+    className: e.className,
+    subjectId: e.subjectId,
+    termId: e.termId,
+    departmentId: e.departmentId,
+    actor: c.actor,
+    only,
+  }).catch(() => null);
+}
+
 const maxScoreOf = (c: GradingContext, data: ResultsData) =>
   c.exam.totalPoints ?? data.questions.reduce((sum, q) => sum + q.points, 0);
 
@@ -151,6 +172,7 @@ export async function gradeAttempts(
   const byStudent = new Map(attempts.map((a) => [a.studentId, a]));
   const existing = new Map<string, ExistingGrade>(grades.map((g) => [g.studentId, g]));
   const m = markers();
+  let releasedAny = false;
 
   for (const part of chunks(plan.expire, DELETES_PER_BATCH)) {
     const batch = writeBatch(db);
@@ -179,12 +201,15 @@ export async function gradeAttempts(
       batch.set(gradeRef(c, uid), out.fields);
       addPaper(batch, c, data, attempt);
       if (out.releasedNow) addResult(batch, c, { studentId: uid, studentName: attempt.studentName }, out.score, out.maxScore, prior?.resultSynced === true);
+      releasedAny ||= out.releasedNow;
     }
     if (index === parts.length - 1) {
       addAudit(batch, c, 'exam_grade', examGradeDetail({ ...names(c), kind: 'run', graded: plan.grade.length, expired: plan.expire.length, regraded: plan.regrade.length }));
     }
     await batch.commit();
   }
+
+  if (releasedAny) await refreshExamsAverage(c);
 
   const finished = attempts.filter((a) => a.status === 'submitted' || expiredSet.has(a.studentId));
   return {
@@ -206,6 +231,7 @@ export async function saveManualGrade(
   p: { studentId: string; studentName: string; score: number; reason?: string; comment?: string },
 ): Promise<void> {
   const maxScore = maxScoreOf(c, data);
+  let released = false;
   await runTransaction(db, async (tx) => {
     const [stored, attemptSnap, paperSnap] = await Promise.all([
       tx.get(gradeRef(c, p.studentId)),
@@ -235,13 +261,16 @@ export async function saveManualGrade(
     if (attempt && planPapers({ attempts: [attempt], papers, keyRevision: c.exam.keyRevision ?? 1, nowMs: Date.now() }).length > 0) {
       addPaper(tx, c, data, attempt);
     }
+    released = out.releasedNow;
     if (out.releasedNow) addResult(tx, c, p, out.score, out.maxScore, prior?.resultSynced === true);
     addAudit(tx, c, 'exam_grade', examGradeDetail({ ...names(c), kind: prior ? 'override' : 'manual', studentName: p.studentName }));
   });
+  if (released) await refreshExamsAverage(c, p);
 }
 
 /** Scores one student again from their attempt and the current key (also for a score that was overridden). */
 export async function regradeStudent(c: GradingContext, data: ResultsData, p: { studentId: string; studentName: string }): Promise<void> {
+  let released = false;
   await runTransaction(db, async (tx) => {
     const [snap, stored] = await Promise.all([tx.get(attemptRef(c, p.studentId)), tx.get(gradeRef(c, p.studentId))]);
     if (!snap.exists()) throw new Error('This student has no attempt to grade.');
@@ -261,9 +290,11 @@ export async function regradeStudent(c: GradingContext, data: ResultsData, p: { 
     });
     tx.set(gradeRef(c, p.studentId), out.fields);
     addPaper(tx, c, data, attempt);
+    released = out.releasedNow;
     if (out.releasedNow) addResult(tx, c, p, out.score, out.maxScore, prior?.resultSynced === true);
     addAudit(tx, c, 'exam_grade', examGradeDetail({ ...names(c), kind: 'regrade', studentName: p.studentName }));
   });
+  if (released) await refreshExamsAverage(c, p);
 }
 
 // ── Release and results ─────────────────────────────────────────────────────
@@ -287,6 +318,7 @@ export async function releaseGrades(c: GradingContext): Promise<number> {
     if (index === parts.length - 1) addAudit(batch, c, 'exam_release', examReleaseDetail({ ...names(c), released: grades.length, synced: grades.length }));
     await batch.commit();
   }
+  if (grades.length > 0) await refreshExamsAverage(c);
   return grades.length;
 }
 
@@ -307,6 +339,7 @@ export async function syncResults(c: GradingContext, data: ResultsData, opts: { 
     if (index === parts.length - 1) addAudit(batch, c, 'exam_release', examReleaseDetail({ ...names(c), released: 0, synced: pending.length }));
     await batch.commit();
   }
+  if (pending.length > 0) await refreshExamsAverage(c);
   return pending.length;
 }
 
@@ -402,6 +435,8 @@ export async function finalizeExam(c: GradingContext, data: ResultsData): Promis
   batch.update(examRef(c), { status: 'finalized', finalizedAt: serverTimestamp(), questionStats: stats, papersKept: true });
   addAudit(batch, c, 'exam_finalize', examFinalizeDetail({ ...names(c), attemptsRemoved: attempts.length, grades: data.grades.length }));
   await batch.commit();
+  // Once finalized, a student with no score missed the exam and counts 0 in the Exams average (EG9).
+  await refreshExamsAverage(c);
   return deleteAttempts(c, attempts);
 }
 
