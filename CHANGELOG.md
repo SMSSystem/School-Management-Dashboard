@@ -2,19 +2,27 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.112.0 · **Last updated:** 2026-12-16
+**Current version:** v2.112.1 · **Last updated:** 2026-12-16
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.112.1"></a>
+<details open>
+<summary><strong>v2.112.1</strong> · 2026-12-16 · Group Submissions Back End (Group Work W2a)</summary>
 
 - **Added** Groups' submissions are ready behind the scenes: the database rules, indexes and upload code for one shared hand-in per group. Teachers can't make group assignments yet; that comes with the screens in a later update.
 - **Changed** Deleting an assignment, deleting a school, the submission-file clean-up script and Free space now also remove groups' files, and the ungraded-work reminder counts each group's work once.
 - **Security** Only a group's members may hand in its work, the members are fixed at its first hand-in, and only members, their parents and staff can read the files.
-- **Deploy notes** Deploy the Firestore rules and indexes before this build goes live: `firebase deploy --only firestore:rules,firestore:indexes`. The two new `groupSubmissions` indexes must finish building before Free space now or an admin's Home reminder runs. No script or backfill is needed.
+- **Deploy notes** Deploy the Firestore rules and indexes before this build goes live: `firebase deploy --only firestore:rules,firestore:indexes`. Until the two new `groupSubmissions` indexes finish building, Free space now and an admin's Home reminder leave groups out. The deploy now uploads a copy of the rules without comments, which it writes itself, because the rules passed Firebase's size limit. No script or backfill is needed.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.112.0"></a>
-<details open>
+<details>
 <summary><strong>v2.112.0</strong> · 2026-12-16 · Exams and the Gradebook in the User Guide and Tours (Exams in the Gradebook D)</summary>
 
 - **Added** The user guide has a section on the Gradebook for teachers and administrators: choosing the class, subject and term, columns and weights, entering scores, and how exam columns and the Exams column work.
