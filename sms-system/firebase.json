@@ -2,8 +2,9 @@
   "firestore": {
     "database": "(default)",
     "location": "us-central1",
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "rules": "rules-build/firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "predeploy": ["node scripts/build-deploy-rules.mjs"]
   },
   "database": {
     "rules": "database.rules.json"
