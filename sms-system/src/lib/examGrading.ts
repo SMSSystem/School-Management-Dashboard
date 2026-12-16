@@ -138,7 +138,7 @@ async function refreshExamsAverage(c: GradingContext, only?: { studentId: string
     departmentId: e.departmentId,
     actor: c.actor,
     only,
-  }).catch(() => null);
+  }).catch((err) => console.warn('Exams average not updated', err));
 }
 
 const maxScoreOf = (c: GradingContext, data: ResultsData) =>

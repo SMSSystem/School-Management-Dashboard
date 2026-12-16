@@ -357,7 +357,23 @@ describe("the wiring", () => {
     expect(d).toContain(
       flat("await dropFromExamsAverage(p.institutionId, exam, p.actor);"),
     );
-    expect(d).toContain(flat("if (exam.gradebookMode !== 'exams_average'"));
+    expect(d).toContain(
+      flat(
+        "if (exam.gradebookMode !== 'exams_average' || exam.status === 'draft'",
+      ),
+    );
+    expect(d).toContain(flat("departmentId: exam.departmentId,"));
+  });
+
+  it("a failed recompute leaves a console warning instead of failing silently", () => {
+    expect(flat(gradingSrc)).toContain(
+      flat(".catch((err) => console.warn('Exams average not updated', err));"),
+    );
+    expect(flat(deleteSrc)).toContain(
+      flat(
+        ".catch((err) => console.warn('Exams average not updated after the delete', err));",
+      ),
+    );
   });
 
   it("the recompute reads with equality filters only and skips the roster for one student", () => {
