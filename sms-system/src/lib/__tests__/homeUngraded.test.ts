@@ -145,7 +145,10 @@ describe("the Home reminder's reads", () => {
       flat("collectionGroup(db, collectionId)"),
     );
     expect(flat(homeHookRaw)).toContain(flat('count("submissions")'));
-    expect(flat(homeHookRaw)).toContain(flat('count("groupSubmissions")'));
+    // A failed group count (an index still building) counts no groups, never hiding the students' count.
+    expect(flat(homeHookRaw)).toContain(
+      flat('count("groupSubmissions").catch(() => 0)'),
+    );
     expect(flat(homeHookRaw)).toContain(
       flat('where("institutionId", "==", institutionId)'),
     );

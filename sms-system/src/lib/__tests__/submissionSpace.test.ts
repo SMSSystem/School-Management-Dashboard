@@ -122,7 +122,9 @@ describe("wiring", () => {
     const src = flat(spaceRaw);
     expect(src).toContain(flat("collectionGroup(db, collectionId)"));
     expect(src).toContain(flat('dueIn("submissions")'));
-    expect(src).toContain(flat('dueIn("groupSubmissions")'));
+    expect(src).toContain(
+      flat('dueIn("groupSubmissions").catch(() => ({ docs: [] }))'),
+    );
     expect(src).toContain(flat('where("institutionId", "==", institutionId)'));
     expect(src).toContain(flat('where("filesRemoved", "==", false)'));
     expect(src).toContain(

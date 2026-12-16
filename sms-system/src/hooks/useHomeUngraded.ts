@@ -105,9 +105,10 @@ async function countSchoolUngraded(
         where("status", "in", [...UNGRADED_STATUSES]),
       ),
     ).then((snap) => snap.data().count);
+  // A failed group count (say, its index still building) counts no groups rather than hiding the students' count.
   const [students, groups] = await Promise.all([
     count("submissions"),
-    count("groupSubmissions"),
+    count("groupSubmissions").catch(() => 0),
   ]);
   return students + groups;
 }
