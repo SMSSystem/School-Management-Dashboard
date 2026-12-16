@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** A schedule-only exam can now go in the Gradebook: on the exam form, choose An existing column or Its own column (with its out-of and weight). Its marks are typed in the Gradebook as usual.
+- **Added** The Gradebook labels a schedule-only exam's column "Scheduled exam". Its cells, out-of and Delete work as for any column.
+- **Changed** When an exam leaves its own column, the column is deleted only if it has no marks; otherwise it stays as an ordinary column.
+- **Changed** Ticking Online exam on a schedule-only exam that's in a column takes it out of the column when saved; choose again for the online exam.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
