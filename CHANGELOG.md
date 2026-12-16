@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** On a published online exam's results, staff can **Put in Gradebook** or **Change Gradebook choice**: the released scores move to the new place, after a summary of what will happen. Its own column is deleted once empty, and the Exams averages are worked out again.
+- **Added** The Gradebook offers **Delete** on the Exams column once no exam uses it.
+- **Deploy notes** Deploy the Firestore rules before merging: `firebase deploy --only firestore:rules` (an exam's staff may delete its own Gradebook column). No new indexes.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
