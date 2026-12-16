@@ -29,6 +29,7 @@ import {
 } from "./helpers";
 import { resultFieldsFor } from "../src/lib/examGradingLogic";
 import { ownColumnAtPublish } from "../src/lib/examGradebookChoice";
+import { averageScoreFields, newAverageFields } from "../src/lib/examsAverage";
 
 // Exams in the Gradebook, PR EG-A1 (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md section 7): the exam's
 // Gradebook fields, changing them after Finalize, and a co-teacher of the subject updating an exam's results entry
@@ -268,6 +269,52 @@ describe("the exam form's assignments query (EG14)", () => {
 
   it("an administrator may list the class's assignments", async () => {
     await assertSucceeds(getDocs(assignmentsOf("admin")));
+  });
+});
+
+describe("an Exams average entry (EG8, EG17, PR EG-B1)", () => {
+  const avgPath = `institutions/${INST}/results/examsavg_classA_subj1_term1_studentA`;
+  const fields = (teacher: string, score: number) =>
+    newAverageFields({
+      institutionId: INST,
+      classId: "classA",
+      className: "Class A",
+      subjectId: "subj1",
+      termId: "term1",
+      departmentId: "dept1",
+      studentId: "studentA",
+      studentName: "Student A",
+      score,
+      columnWeight: 20,
+      teacher: { uid: teacher, name: teacher },
+      serverTime: serverTimestamp(),
+    });
+
+  it("a teacher of the subject may make a student's average", async () => {
+    await assertSucceeds(
+      setDoc(doc(as("teacherA"), avgPath), fields("teacherA", 72.5)),
+    );
+  });
+
+  it("another teacher of the subject may update it, keeping its owner", async () => {
+    await seedDoc(avgPath, {
+      ...fields("teacherA", 72.5),
+      createdAt: Timestamp.now(),
+    });
+    await assertSucceeds(
+      updateDoc(doc(as("teacherB"), avgPath), averageScoreFields(80, 25)),
+    );
+    await assertFails(
+      updateDoc(doc(as("teacherB"), avgPath), { teacherId: "teacherB" }),
+    );
+  });
+
+  it("a teacher may delete an average that no exam counts toward any more", async () => {
+    await seedDoc(avgPath, {
+      ...fields("teacherA", 72.5),
+      createdAt: Timestamp.now(),
+    });
+    await assertSucceeds(deleteDoc(doc(as("teacherB"), avgPath)));
   });
 });
 

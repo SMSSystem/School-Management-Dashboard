@@ -174,6 +174,7 @@ export function useExamGradebookSection(p: {
       choice,
       onChange: setChoice,
       pickable: options.pickable,
+      examsColumn: options.examsColumn,
       loading: options.loading,
       error: options.error,
       ready: options.ready || readOnly,

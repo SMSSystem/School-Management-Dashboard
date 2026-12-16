@@ -13,6 +13,7 @@ import {
 import { examDeleteDetail } from './teacherAudit';
 import type { ExamActor } from './examContent';
 import { columnAfterExamDelete } from './examGradebookChoice';
+import { recomputeExamsAverage } from './examsAverageSync';
 import type { ExamGradebookMode } from '@/types/exams';
 
 // The reads and writes behind the Delete button of an online exam (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §6.9;
@@ -88,6 +89,7 @@ export async function deleteExamCascade(p: { institutionId: string; examId: stri
     classId?: string;
     subjectId?: string;
     termId?: string;
+    departmentId?: string;
     status?: string;
     gradebookMode?: ExamGradebookMode;
     gradebookColumnId?: string;
@@ -148,6 +150,29 @@ export async function deleteExamCascade(p: { institutionId: string; examId: stri
   );
   await last.commit();
   await freeGradebookColumn(p.institutionId, exam);
+  await dropFromExamsAverage(p.institutionId, exam, p.actor);
+}
+
+/**
+ * Recomputes the Exams averages without a deleted Exams-column exam (owner, 2026-12-15): its scores stay as plain exam
+ * results, and the averages show the exams left. Best-effort after the delete, as freeing a column is. A draft never
+ * had scores, so deleting one reads nothing more.
+ */
+async function dropFromExamsAverage(
+  institutionId: string,
+  exam: { classId?: string; className?: string; subjectId?: string; termId?: string; departmentId?: string; status?: string; gradebookMode?: ExamGradebookMode },
+  actor: ExamActor,
+): Promise<void> {
+  if (exam.gradebookMode !== 'exams_average' || exam.status === 'draft' || !exam.classId || !exam.subjectId || !exam.termId) return;
+  await recomputeExamsAverage({
+    institutionId,
+    classId: exam.classId,
+    className: exam.className,
+    subjectId: exam.subjectId,
+    termId: exam.termId,
+    departmentId: exam.departmentId,
+    actor: { uid: actor.uid, name: actor.name },
+  }).catch((err) => console.warn('Exams average not updated after the delete', err));
 }
 
 /**

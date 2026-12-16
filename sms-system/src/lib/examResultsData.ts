@@ -167,7 +167,8 @@ export async function loadResultsData(
  */
 async function loadGradebookColumn(institutionId: string, exam: ResultsExam): Promise<ExamGradebookColumn | null | 'missing'> {
   const columnId = exam.gradebookColumnId;
-  if (!columnId || (exam.gradebookMode ?? 'none') === 'none') return null;
+  // An Exams-column exam's own scores stay plain results; its averages are kept apart (EG8, 4.4; examsAverageSync.ts).
+  if (!columnId || (exam.gradebookMode ?? 'none') === 'none' || exam.gradebookMode === 'exams_average') return null;
   const gradebookId = `${exam.classId}_${exam.subjectId}_${exam.termId}`;
   const snap = await getDoc(institutionSubdoc(institutionId, 'gradebooks', gradebookId, 'columns', columnId));
   if (!snap.exists()) return 'missing';

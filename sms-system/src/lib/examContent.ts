@@ -15,7 +15,7 @@ import { copiedContent } from './examDuplicate';
 import { packCommits, packDocId, packNumberOf, packStats, planImageSave, referencesOf, withoutOrphans, type PackMap } from './examImagePack';
 import { canTransition } from './examSettings';
 import { examContentDetail, examStatusDetail, type ExamStatusAction } from './teacherAudit';
-import { ownColumnAtPublish, type OwnColumnInput } from './examGradebookChoice';
+import { examsColumnAtPublish, ownColumnAtPublish, type OwnColumnInput } from './examGradebookChoice';
 
 // Reading and writing an online exam's questions, answer key and status
 // (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §4.2, §4.3, §5.2, §5.3). Every write is one batch that also holds
@@ -242,7 +242,7 @@ export async function setExamStatus(p: StatusChangeParams): Promise<void> {
   }
   const batch = writeBatch(db);
   batch.update(institutionDoc(p.institutionId, 'exams', p.examId), { status: p.to });
-  if (p.to === 'published' && p.gradebook?.gradebookMode === 'own_column') await queueOwnColumn(batch, p.institutionId, p.gradebook, p.actor.uid);
+  if (p.to === 'published' && (p.gradebook?.gradebookMode === 'own_column' || p.gradebook?.gradebookMode === 'exams_average')) await queueOwnColumn(batch, p.institutionId, p.gradebook, p.actor.uid);
   batch.set(
     auditRef(p.institutionId),
     buildAuditEntry({
@@ -258,7 +258,7 @@ export async function setExamStatus(p: StatusChangeParams): Promise<void> {
   await batch.commit();
 }
 
-/** Adds the exam's own column to the publish batch, after reading the gradebook's columns (one query). */
+/** Adds the exam's own column, or the Exams column it is the first to use, to the publish batch, after reading the gradebook's columns (one query). */
 async function queueOwnColumn(
   batch: ReturnType<typeof writeBatch>,
   institutionId: string,
@@ -267,7 +267,8 @@ async function queueOwnColumn(
 ): Promise<void> {
   const gradebookId = `${exam.classId}_${exam.subjectId}_${exam.termId}`;
   const snap = await getDocs(institutionSubcollection(institutionId, 'gradebooks', gradebookId, 'columns'));
-  const plan = ownColumnAtPublish(exam, snap.docs.map((d) => ({ id: d.id, order: d.data().order as number | undefined })), actorUid);
+  const columns = snap.docs.map((d) => ({ id: d.id, order: d.data().order as number | undefined }));
+  const plan = ownColumnAtPublish(exam, columns, actorUid) ?? examsColumnAtPublish(exam, columns, actorUid);
   if (!plan) return;
   const ref = institutionSubdoc(institutionId, 'gradebooks', gradebookId, 'columns', plan.columnId);
   if (plan.create) batch.set(ref, { ...plan.create, createdAt: serverTimestamp() });

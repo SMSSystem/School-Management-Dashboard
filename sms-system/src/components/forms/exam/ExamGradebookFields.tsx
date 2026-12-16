@@ -11,8 +11,8 @@ import type {
 } from "@/lib/examGradebookChoice";
 import type { PickableColumn } from "@/hooks/useExamGradebookOptions";
 
-// The exam form's Gradebook section (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md 3.1, PR EG-A2): where an
-// online exam's scores go in the Gradebook. Editable while the exam is a draft; afterwards it shows the choice.
+// The exam form's Gradebook section (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md 3.1, PRs EG-A2 and EG-B1):
+// where an online exam's scores go in the Gradebook. Editable while the exam is a draft; afterwards it shows the choice.
 
 const CHOICES: { mode: FormGradebookMode; label: string; hint: string }[] = [
   {
@@ -30,6 +30,11 @@ const CHOICES: { mode: FormGradebookMode; label: string; hint: string }[] = [
     label: "Its own column",
     hint: "Made when the exam is published, named after it.",
   },
+  {
+    mode: "exams_average",
+    label: "The Exams column",
+    hint: "One column for this class's exams, holding each student's average of them.",
+  },
 ];
 
 export default function ExamGradebookFields(p: {
@@ -38,6 +43,8 @@ export default function ExamGradebookFields(p: {
   choice: GradebookChoice;
   onChange: (next: GradebookChoice) => void;
   pickable: PickableColumn[];
+  /** The Exams column, or null when this exam will make it at publish. */
+  examsColumn: { columnWeight: number; examCount: number } | null;
   loading: boolean;
   error: boolean;
   ready: boolean;
@@ -159,26 +166,16 @@ export default function ExamGradebookFields(p: {
         </div>
       )}
 
-      {!p.readOnly && choice.mode === "own_column" && (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${name}-weight`} className={ROOMY_LABEL_CLS}>
-            Column weight (%)
-          </label>
-          <input
-            id={`${name}-weight`}
-            type="number"
-            min={0}
-            max={100}
-            step={1}
-            className={ROOMY_INPUT_CLS}
-            value={choice.weight}
-            onChange={(e) => onChange({ ...choice, weight: e.target.value })}
-          />
-          <p className="text-xs text-gray-600 dark:text-gray-400">
-            Report cards need the Gradebook's column weights to total 100%. You
-            can change the weight later in the Gradebook.
-          </p>
-        </div>
+      {!p.readOnly && choice.mode === "exams_average" && (
+        <ExamsColumnNote column={p.examsColumn} />
+      )}
+
+      {!p.readOnly && makesColumn(choice.mode, p.examsColumn) && (
+        <WeightField
+          id={`${name}-weight`}
+          value={choice.weight}
+          onChange={(weight) => onChange({ ...choice, weight })}
+        />
       )}
 
       {!p.readOnly && p.firstGradebookResult && (
@@ -216,5 +213,58 @@ export default function ExamGradebookFields(p: {
           </p>
         )}
     </FormSection>
+  );
+}
+
+/** Whether the choice makes a column at publish, so the form asks for its weight (EG3). */
+const makesColumn = (
+  mode: FormGradebookMode,
+  examsColumn: { columnWeight: number } | null,
+) => mode === "own_column" || (mode === "exams_average" && !examsColumn);
+
+/** What the Exams column is, and its weight once another exam made it (EG8, EG9). */
+function ExamsColumnNote({
+  column,
+}: {
+  column: { columnWeight: number; examCount: number } | null;
+}) {
+  const exams = column?.examCount === 1 ? "exam" : "exams";
+  return (
+    <p className={`${FULL_ROW_CLS} text-xs text-gray-600 dark:text-gray-400`}>
+      {column
+        ? `The Exams column has a weight of ${column.columnWeight}% and is used by ${column.examCount} ${exams}. Change its weight in the Gradebook.`
+        : "The Exams column is made out of 100 when this exam is published."}{" "}
+      A student's mark is the average of their exam percentages. A missed exam
+      counts as 0 once the exam is finalized.
+    </p>
+  );
+}
+
+/** The weight of the column the exam makes (EG3). */
+function WeightField(p: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={p.id} className={ROOMY_LABEL_CLS}>
+        Column weight (%)
+      </label>
+      <input
+        id={p.id}
+        type="number"
+        min={0}
+        max={100}
+        step={1}
+        className={ROOMY_INPUT_CLS}
+        value={p.value}
+        onChange={(e) => p.onChange(e.target.value)}
+      />
+      <p className="text-xs text-gray-600 dark:text-gray-400">
+        Report cards need the Gradebook's column weights to total 100%. You can
+        change the weight later in the Gradebook.
+      </p>
+    </div>
   );
 }
