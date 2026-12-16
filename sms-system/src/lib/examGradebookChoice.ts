@@ -294,9 +294,11 @@ export function publishColumnInput(
 /**
  * What deleting an exam does to the Gradebook column it uses (EG11, EG12): a picked column of a draft holds no exam
  * scores, so it loses its mark and is an ordinary column again; any other (its own column, or a picked column that may
- * hold its scores) is marked "exam deleted", keeping the scores and allowing Delete. Null when it uses no column.
+ * hold its scores) is marked "exam deleted", keeping the scores and allowing Delete. A schedule-only exam's column
+ * holds typed marks, so it always just loses its mark (EG6, PR EG-C2a). Null when it uses no column.
  */
 export function columnAfterExamDelete(exam: {
+  online?: boolean;
   classId?: string;
   subjectId?: string;
   termId?: string;
@@ -310,6 +312,8 @@ export function columnAfterExamDelete(exam: {
   return {
     gradebookId: `${exam.classId}_${exam.subjectId}_${exam.termId}`,
     columnId,
-    unmark: mode === "column" && (exam.status ?? "draft") === "draft",
+    unmark:
+      exam.online !== true ||
+      (mode === "column" && (exam.status ?? "draft") === "draft"),
   };
 }

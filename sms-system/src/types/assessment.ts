@@ -366,4 +366,6 @@ export type GradebookColumnDocument = {
   examsAverage?: true;
   /** Set when the exam the column belongs to was deleted (EG12): it shows "Exam deleted" and can be deleted again. */
   examDeleted?: true;
+  /** Set, with examId, on a schedule-only exam's column (EG6, PR EG-C2a): an ordinary column whose marks are typed here, labelled "Scheduled exam". */
+  scheduledExam?: true;
 };

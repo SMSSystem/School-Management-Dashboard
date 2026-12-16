@@ -16,7 +16,7 @@ import sectionSrc from "../../components/forms/exam/useExamGradebookSection.ts?r
 // What an exam's Gradebook column becomes when the exam is deleted (EXAMS_IN_GRADEBOOK_SPEC.md EG11, EG12), and keeping
 // assignments and exams out of each other's columns (EG14), PR EG-A2.
 
-const place = { classId: "c1", subjectId: "s1", termId: "t1" };
+const place = { online: true, classId: "c1", subjectId: "s1", termId: "t1" };
 
 describe("deleting an exam frees its column", () => {
   it("unmarks a draft's picked column, which holds none of its scores", () => {
@@ -53,6 +53,18 @@ describe("deleting an exam frees its column", () => {
     ).toBe(false);
   });
 
+  it("only unmarks a schedule-only exam's column, which holds typed marks (EG6, PR EG-C2a)", () => {
+    for (const gradebookMode of ["column", "own_column"] as const)
+      expect(
+        columnAfterExamDelete({
+          ...place,
+          online: false,
+          gradebookMode,
+          gradebookColumnId: "exam_e1",
+        })?.unmark,
+      ).toBe(true);
+  });
+
   it("does nothing for an exam with no column", () => {
     expect(
       columnAfterExamDelete({ ...place, gradebookMode: "none" }),
@@ -75,7 +87,7 @@ describe("deleting an exam frees its column", () => {
     );
     expect(f).toContain(
       flat(
-        "plan.unmark ? { examId: deleteField() } : { examDeleted: true }).catch(() => undefined);",
+        "plan.unmark ? { examId: deleteField(), scheduledExam: deleteField() } : { examDeleted: true }).catch(() => undefined);",
       ),
     );
   });
