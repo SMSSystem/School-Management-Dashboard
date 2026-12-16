@@ -56,6 +56,8 @@ export function filesStatus(
 /** One submission whose files are due for removal, with what the clean-up needs and nothing to read. */
 export type DueRemoval = {
   studentId: string;
+  /** Set for a group's submission (GROUP_WORK_SPEC.md, PR W2a): its files sit under groupSubmissions/{groupId}. */
+  groupId?: string;
   uploadId: string;
   fileSizes: number[];
   totalBytes: number;

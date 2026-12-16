@@ -118,9 +118,11 @@ describe("groupDue", () => {
 });
 
 describe("wiring", () => {
-  it("Free space now asks for one school's due submissions, one more than a batch", () => {
+  it("Free space now asks for one school's due submissions, students' and groups', one more than a batch of each", () => {
     const src = flat(spaceRaw);
-    expect(src).toContain(flat('collectionGroup(db, "submissions")'));
+    expect(src).toContain(flat("collectionGroup(db, collectionId)"));
+    expect(src).toContain(flat('dueIn("submissions")'));
+    expect(src).toContain(flat('dueIn("groupSubmissions")'));
     expect(src).toContain(flat('where("institutionId", "==", institutionId)'));
     expect(src).toContain(flat('where("filesRemoved", "==", false)'));
     expect(src).toContain(

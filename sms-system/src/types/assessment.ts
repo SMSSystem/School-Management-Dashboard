@@ -171,6 +171,11 @@ export type AssignmentDocument = {
 
   gradingMode: "gradebook" | "standalone";
   gradebookColumnId?: string; // required iff gradingMode === 'gradebook'
+
+  // A group assignment (GROUP_WORK_SPEC.md GW8–GW11, PR W2a): the group set its groups come from, and the default
+  // grade. Requires gradingMode 'gradebook' (firestore.rules groupWorkValid). Each group hands in one
+  // GroupSubmissionDocument; a student in no group hands in a SubmissionDocument as usual (GW13).
+  groupWork?: { setId: string; gradeMode: "shared" | "individual" };
 };
 
 // institutions/{institutionId}/assignments/{assignmentId}/submissions/{studentId}
@@ -231,6 +236,23 @@ export type SubmissionDocument = {
   // rule's exact-equality check on this field possible at all.
   assignmentDueDate: string;
   deleteAt: Timestamp;
+};
+
+// institutions/{institutionId}/assignments/{assignmentId}/groupSubmissions/{groupId} — GROUP_WORK_SPEC.md section
+// 4.4 (PR W2a). One per group per assignment, with the same file fields, status and retention as a SubmissionDocument
+// (attempts, uploads, chunks and the upload gate sit under it the same way). memberIds and parentIds are copied from
+// the group view at the first commit and never change (GW7); every commit names the member who sent it.
+/** @expected-unused -- records this Firestore document's shape until PR W2b reads it */
+export type GroupSubmissionDocument = Omit<
+  SubmissionDocument,
+  "studentId" | "studentName"
+> & {
+  setId: string;
+  groupId: string;
+  groupName: string;
+  memberIds: string[];
+  parentIds: string[];
+  submittedBy: string;
 };
 
 // institutions/{institutionId}/assignments/{assignmentId}/submissions/{studentId}/attempts/{attemptNumber}

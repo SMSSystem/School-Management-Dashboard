@@ -64,7 +64,12 @@ export async function removeDueFiles(
 ): Promise<number> {
   let removed = 0;
   for (const d of due) {
-    const r = { ...base, studentId: d.studentId, uploadId: d.uploadId };
+    const r = {
+      ...base,
+      studentId: d.studentId,
+      uploadId: d.uploadId,
+      ...(d.groupId ? { groupId: d.groupId } : {}),
+    };
     try {
       await removeOneUpload(db, r, d.fileSizes, d.totalBytes, (batch) =>
         batch.update(doc(db, submissionPath(r)), { filesRemoved: true }),
@@ -77,7 +82,7 @@ export async function removeDueFiles(
   return removed;
 }
 
-/** Every upload of one student's submission, then the assignment's upload gate for that student. */
+/** Every upload of one student's (or, with groupId, one group's) submission, then its upload gate. */
 export async function removeSubmissionUploads(
   db: Firestore,
   base: SubmissionRef,
