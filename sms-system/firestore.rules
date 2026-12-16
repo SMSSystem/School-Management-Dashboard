@@ -2514,6 +2514,8 @@ service cloud.firestore {
             || (request.resource.data.gradingMode == 'gradebook'
                 && 'gradebookColumnId' in request.resource.data
                 && gradebookColumnBelongsToAssignment(institutionId, request.resource.data)))
+        && (!('groupWork' in request.resource.data)
+            || groupWorkValid(institutionId, assignmentId, request.resource.data))
         // Existing invariants, unchanged: only admin, the assignment's own
         // teacherId, or (per the narrowed rule above) the right
         // senior_teacher may write; teacherId itself still can't be
@@ -2550,6 +2552,23 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/rubric/frozen);
 
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
+    }
+
+    // A group assignment (GROUP_WORK_SPEC.md GW11 and section 9, PR W2a): groupWork names the set and the default
+    // grade, the work always goes into the Gradebook, and the set is for the assignment's class, subject and term. A
+    // set for this assignment only may be made in the same batch (getAfter), and can't be another assignment's.
+    // Rules can't count group submissions, so locking these settings once a group has submitted is the form's job.
+    // One call: getAfter on the set.
+    function groupWorkValid(institutionId, assignmentId, d) {
+      let g = d.groupWork;
+      let set = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/groupSets/$(g.setId));
+      return g is map && g.keys().hasOnly(['setId', 'gradeMode']) && g.keys().hasAll(['setId', 'gradeMode'])
+        && g.setId is string && g.gradeMode in ['shared', 'individual']
+        && d.gradingMode == 'gradebook'
+        && set != null
+        && set.data.classId == d.classId && set.data.subjectId == d.get('subjectId', '')
+        && set.data.termId == d.get('termId', '')
+        && (set.data.kind == 'reusable' || set.data.get('assignmentId', '') == assignmentId);
     }
 
     // The rubric's grid frozen at the first grade (FrozenRubric in src/types/assessment.ts). Read by whoever may read
@@ -2845,7 +2864,7 @@ service cloud.firestore {
       let p = d.lastUploadPath;
       return d.keys().hasOnly(['bytes', 'lastUploadPath', 'updatedAt'])
         && d.updatedAt == request.time
-        && p is string && p.matches('^institutions/' + institutionPattern + '/assignments/[^/]+/submissions/[^/]+/uploads/[^/]+$')
+        && p is string && p.matches('^institutions/' + institutionPattern + '/assignments/[^/]+/(submissions|groupSubmissions)/[^/]+/uploads/[^/]+$')
         && d.bytes is int && d.bytes >= 0
         && counterDeltaMatches(path('/databases/' + database + '/documents/' + p), d.bytes - before);
     }
@@ -3410,12 +3429,13 @@ service cloud.firestore {
             || (isTeacher() && request.auth.uid in groupSubjectData(institutionId, d.subjectId).get('teacherIds', [])));
     }
 
-    // The fields every write leaves on a set. Only reusable sets until PR W2 adds sets for one assignment.
-    // copiedFromSetId (PR W1b) is optional: Copy to next term records the set it came from.
+    // The fields every write leaves on a set. copiedFromSetId (PR W1b) is optional: Copy to next term records the set
+    // it came from. A set for one assignment (kind 'assignment', PR W2a) names it in assignmentId, and only such a set
+    // does; it is made in the batch that saves the assignment, whose rule checks that it matches.
     function groupSetShapeOk(institutionId, d) {
       return d.keys().hasOnly([
                'institutionId','classId','subjectId','termId','departmentId','kind','name','groups','memberGroup',
-               'createdBy','createdAt','updatedBy','updatedByName','updatedAt','copiedFromSetId'
+               'createdBy','createdAt','updatedBy','updatedByName','updatedAt','copiedFromSetId','assignmentId'
              ])
         && d.keys().hasAll([
              'institutionId','classId','subjectId','termId','departmentId','kind','name','groups','memberGroup',
@@ -3423,7 +3443,10 @@ service cloud.firestore {
            ])
         && d.institutionId == institutionId
         && d.classId is string && d.subjectId is string && d.termId is string && d.departmentId is string
-        && d.kind == 'reusable'
+        && (d.kind == 'reusable'
+            ? !('assignmentId' in d)
+            : (d.kind == 'assignment' && d.assignmentId is string
+               && d.assignmentId.size() > 0 && d.assignmentId.size() <= 40))
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.groups is list && d.groups.size() <= 60
         && d.memberGroup is map && d.memberGroup.size() <= 100
@@ -3452,7 +3475,7 @@ service cloud.firestore {
         && groupSetShapeOk(institutionId, request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
              'institutionId','classId','subjectId','termId','departmentId','kind','createdBy','createdAt',
-             'copiedFromSetId'
+             'copiedFromSetId','assignmentId'
            ]);
 
       allow delete: if mayManageGroupSet(institutionId, resource.data);
@@ -3496,6 +3519,301 @@ service cloud.firestore {
         && request.resource.data.memberCount >= 1 && request.resource.data.memberCount <= 100;
 
       allow delete: if mayManageGroupSet(institutionId, groupSetData(institutionId, setId));
+    }
+
+    // ── Group submissions (GROUP_WORK_SPEC.md sections 4.4, 5 and 9, PR W2a) ───────────────────────────────────
+    // One submission per group per assignment, beside the students' own (submissions/{studentId}), with the same
+    // upload, chunk, gate and counter flow (SUBMISSION_FILES_SPEC.md section 5). A member is a uid in the group's
+    // frozen memberIds once it has submitted, and in its group view (in the assignment's set) before that. The
+    // hourly gate stays the member's own (S39). Grading and Return come in PR W3.
+
+    function groupSubmissionDoc(institutionId, assignmentId, groupId) {
+      return /databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/groupSubmissions/$(groupId);
+    }
+
+    function groupUploadDoc(institutionId, assignmentId, groupId, uploadId) {
+      return /databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/groupSubmissions/$(groupId)/uploads/$(uploadId);
+    }
+
+    function groupUploadPathText(institutionId, assignmentId, groupId, uploadId) {
+      return 'institutions/' + institutionId + '/assignments/' + assignmentId + '/groupSubmissions/' + groupId
+        + '/uploads/' + uploadId;
+    }
+
+    // The group's view in the assignment's set (written by staff with the set, W1a).
+    function groupViewOf(institutionId, assignmentId, groupId) {
+      return get(/databases/$(database)/documents/institutions/$(institutionId)/groupSets/$(assignmentData(institutionId, assignmentId).groupWork.setId)/groupViews/$(groupId));
+    }
+
+    // The signed-in user is a member of the group for this assignment: in the frozen members once the group has
+    // submitted, otherwise in its group view. Two calls: the group submission, and the assignment and group view when
+    // there is none yet.
+    function isGroupMember(institutionId, assignmentId, groupId) {
+      let sub = get(groupSubmissionDoc(institutionId, assignmentId, groupId));
+      return sub != null
+        ? request.auth.uid in sub.data.memberIds
+        : request.auth.uid in groupViewOf(institutionId, assignmentId, groupId).data.get('memberIds', []);
+    }
+
+    // Staff who may see and look after the assignment's work, as for a student's submission.
+    function staffOfAssignment(institutionId, assignmentId) {
+      return inMyInstitution(institutionId)
+        && (isAdminOrAbove()
+            || seniorTeacherMayActOnAssignment(institutionId, assignmentId)
+            || assignmentData(institutionId, assignmentId).teacherId == request.auth.uid);
+    }
+
+    // As chunkedSubmissionValid, with the group's upload record. Two calls: the assignment and getAfter on the upload.
+    function groupFilesValid(institutionId, assignmentId, groupId, d) {
+      let a = assignmentData(institutionId, assignmentId);
+      let upload = getAfter(groupUploadDoc(institutionId, assignmentId, groupId, d.uploadId)).data;
+      return 'uploadId' in d
+        && validFileNamesAndTypes(d)
+        && upload.status == 'committed' && upload.fileSizes == d.fileSizes && upload.totalBytes == d.totalBytes
+        && d.large == (d.totalBytes > 512000)
+        && d.termId == a.termId && d.filesDeleteAt == a.termEndAt && d.filesRemoved == false;
+    }
+
+    // What every commit by a member checks, as for a student's own submission: the files, the time, a published
+    // assignment of the student's class that is still open, and the retention date and status worked out on the server.
+    function groupCommitValid(institutionId, assignmentId, groupId, d) {
+      return myRole() == 'student'
+        && d.submittedBy == request.auth.uid
+        && groupFilesValid(institutionId, assignmentId, groupId, d)
+        && submittedAtNearNow(d.submittedAt)
+        && studentMaySubmit(institutionId, assignmentId)
+        && assignmentOpen(institutionId, assignmentId)
+        && d.deleteAt == expectedDeleteAt(institutionId, assignmentId, d.submittedAt)
+        && d.status == expectedSubmissionStatus(institutionId, assignmentId, d.submittedAt);
+    }
+
+    match /institutions/{institutionId}/assignments/{assignmentId}/groupSubmissions/{groupId} {
+      // Members, their parents (parentIds) and staff; the spectator too, as for submissions (GW15). A group that
+      // hasn't submitted yet has nothing to hide, so anyone in the school may find that out.
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && (resource == null
+            || canReadAdminData()
+            || request.auth.uid in resource.data.memberIds
+            || (isParent() && request.auth.uid in resource.data.parentIds)
+            || staffOfAssignment(institutionId, assignmentId));
+
+      // The first commit: by a member in the group view, copying its members, parents and name (frozen from now
+      // on, GW7). Calls: me(), the assignment, the group view and getAfter on the upload (spec section 9).
+      allow create: if inMyInstitution(institutionId)
+        && request.resource.data.keys().hasOnly([
+             'institutionId','assignmentId','setId','groupId','groupName','memberIds','parentIds','classId',
+             'submittedBy','currentAttemptNumber',
+             'uploadId','fileNames','fileTypes','fileSizes','totalBytes','large','termId','filesDeleteAt',
+             'filesRemoved','submittedAt','status','assignmentDueDate','deleteAt'
+           ])
+        && request.resource.data.institutionId == institutionId
+        && request.resource.data.assignmentId == assignmentId
+        && request.resource.data.groupId == groupId
+        && request.resource.data.setId == assignmentData(institutionId, assignmentId).groupWork.setId
+        && request.resource.data.classId == assignmentData(institutionId, assignmentId).classId
+        && request.auth.uid in groupViewOf(institutionId, assignmentId, groupId).data.memberIds
+        && request.resource.data.memberIds == groupViewOf(institutionId, assignmentId, groupId).data.memberIds
+        && request.resource.data.parentIds == groupViewOf(institutionId, assignmentId, groupId).data.parentIds
+        && request.resource.data.groupName == groupViewOf(institutionId, assignmentId, groupId).data.name
+        && request.resource.data.currentAttemptNumber == 1
+        && groupCommitValid(institutionId, assignmentId, groupId, request.resource.data);
+
+      // A later commit, by any member frozen in the submission, even one since moved out of the group view
+      // (spec section 9): one attempt more, at most 20, never over graded work. The members never change.
+      allow update: if inMyInstitution(institutionId)
+        && request.auth.uid in resource.data.memberIds
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'currentAttemptNumber','submittedBy',
+             'uploadId','fileNames','fileTypes','fileSizes','totalBytes','large','termId','filesDeleteAt',
+             'filesRemoved','submittedAt','status','deleteAt'
+           ])
+        && request.resource.data.currentAttemptNumber == resource.data.currentAttemptNumber + 1
+        && request.resource.data.currentAttemptNumber <= 20
+        && resource.data.status != 'graded'
+        && groupCommitValid(institutionId, assignmentId, groupId, request.resource.data);
+
+      // Staff: refreshing the parents (when a member's parents change), or marking the files removed once their date
+      // has passed (PR E1). The grade fields and Return come in PR W3.
+      allow update: if staffOfAssignment(institutionId, assignmentId)
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentIds'])
+             && request.resource.data.parentIds is list && request.resource.data.parentIds.size() <= 300)
+            || filesRemovedNow());
+
+      // Admin only, with the assignment (src/lib/assignmentDelete.ts).
+      allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
+    }
+
+    // Each attempt, with the member who sent it. Read by the group and staff (spec section 12): the group sees who
+    // sent each version. Written in the commit's batch; never changed.
+    match /institutions/{institutionId}/assignments/{assignmentId}/groupSubmissions/{groupId}/attempts/{attemptNumber} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && (canReadAdminData()
+            || staffOfAssignment(institutionId, assignmentId)
+            || request.auth.uid in get(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.memberIds);
+      // One call: getAfter on the submission, whose own rule checked the member, the files and the time.
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+             'attemptNumber','submittedBy',
+             'fileNames','fileTypes','fileSizes','totalBytes',
+             'submittedAt','assignmentDueDate','deleteAt'
+           ])
+        && request.resource.data.attemptNumber is int
+        && request.resource.data.attemptNumber >= 1 && request.resource.data.attemptNumber <= 20
+        && string(request.resource.data.attemptNumber) == attemptNumber
+        && request.resource.data.submittedBy == request.auth.uid
+        && getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.currentAttemptNumber == request.resource.data.attemptNumber
+        && getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.submittedBy == request.auth.uid
+        && request.resource.data.fileNames == getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.fileNames
+        && request.resource.data.fileTypes == getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.fileTypes
+        && request.resource.data.fileSizes == getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.fileSizes
+        && request.resource.data.totalBytes == getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.totalBytes
+        && request.resource.data.submittedAt == getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.submittedAt
+        && request.resource.data.deleteAt == getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.deleteAt
+        && request.resource.data.assignmentDueDate == getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.assignmentDueDate;
+      allow update: if false;
+      allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
+    }
+
+    // The group's permanent record of its attempts, as submissionTombstones. Read by staff and the group.
+    match /institutions/{institutionId}/assignments/{assignmentId}/groupSubmissionTombstones/{groupId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && (resource == null
+            || canReadAdminData()
+            || staffOfAssignment(institutionId, assignmentId)
+            || isGroupMember(institutionId, assignmentId, groupId));
+      // Written in the commit's batch by the member who sent it: one call, getAfter on the submission.
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['groupId','firstSubmittedAt','lastSubmittedAt','attemptCount','wasGraded'])
+        && request.resource.data.groupId == groupId
+        && request.resource.data.attemptCount == 1
+        && request.resource.data.wasGraded == false
+        && getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.submittedBy == request.auth.uid;
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSubmittedAt','attemptCount'])
+        && request.resource.data.attemptCount == resource.data.attemptCount + 1
+        && getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.submittedBy == request.auth.uid;
+      allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
+    }
+
+    // A member may start an upload while the work is open to them: a published assignment of their class, before it
+    // closes, not graded, and they are in the group (S38, S14, S19). Calls: me(), the assignment, the submission, and
+    // the group view when the group hasn't submitted yet.
+    function groupMayUpload(institutionId, assignmentId, groupId) {
+      let sub = get(groupSubmissionDoc(institutionId, assignmentId, groupId));
+      return myRole() == 'student'
+        && studentMaySubmit(institutionId, assignmentId)
+        && assignmentOpen(institutionId, assignmentId)
+        && (sub == null
+            ? request.auth.uid in groupViewOf(institutionId, assignmentId, groupId).data.get('memberIds', [])
+            : (request.auth.uid in sub.data.memberIds && sub.data.status != 'graded'));
+    }
+
+    // The group's upload gate now names this upload (one unfinished upload per group, S34), and the member's own
+    // hourly gate counted it (S39). Two calls.
+    function groupGatesTakenBy(institutionId, assignmentId, groupId, uploadId) {
+      let gate = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId)/groupSubmissions/$(groupId)/uploadGate/state);
+      let hourly = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/submissionUploadGates/$(request.auth.uid));
+      return gate != null && gate.data.pendingUploadId == uploadId
+        && hourly != null && hourly.data.lastStartAt == request.time;
+    }
+
+    // A member may remove an upload that holds no current files: a superseded one, their own unfinished one, or another
+    // member's unfinished one left for over an hour (a closed tab), so it can't block the group's gate for a day.
+    function groupUploadRemovable(upload) {
+      return upload.status == 'superseded'
+        || (upload.status == 'pending'
+            && (upload.createdBy == request.auth.uid || request.time > upload.createdAt + duration.value(1, 'h')));
+    }
+
+    // As staffMayRemoveDueFiles, for a group's current files past their removal date (PR E1).
+    function staffMayRemoveDueGroupFiles(institutionId, assignmentId, groupId, uploadId) {
+      let sub = get(groupSubmissionDoc(institutionId, assignmentId, groupId)).data;
+      return (assignmentData(institutionId, assignmentId).teacherId == request.auth.uid
+              || seniorTeacherMayActOnAssignment(institutionId, assignmentId))
+        && sub.get('uploadId', '') == uploadId
+        && sub.get('filesDeleteAt', null) is timestamp && sub.filesDeleteAt <= request.time;
+    }
+
+    // The upload record of a group's files: as a student's (section 9 of SUBMISSION_FILES_SPEC.md), with createdBy
+    // naming the member who makes it. Read by the group and staff; the spectator sees names and sizes on the
+    // submission only (S26).
+    match /institutions/{institutionId}/assignments/{assignmentId}/groupSubmissions/{groupId}/uploads/{uploadId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && (isGroupMember(institutionId, assignmentId, groupId)
+            || staffOfAssignment(institutionId, assignmentId));
+
+      allow create: if inMyInstitution(institutionId)
+        && request.resource.data.keys().hasOnly(['status', 'fileSizes', 'totalBytes', 'large', 'createdAt', 'createdBy'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid
+        && validUploadSizes(request.resource.data)
+        && groupMayUpload(institutionId, assignmentId, groupId)
+        && groupGatesTakenBy(institutionId, assignmentId, groupId, uploadId)
+        && countersChangedFor(institutionId, groupUploadPathText(institutionId, assignmentId, groupId, uploadId),
+                              request.resource.data.large);
+
+      // Commit: the member who made it, pending to committed within 24 hours, with the submission now pointing at it.
+      // Superseded: by the member committing the group's next upload. One call: getAfter on the submission.
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && ((resource.data.status == 'pending' && request.resource.data.status == 'committed'
+             && resource.data.createdBy == request.auth.uid
+             && uploadStillOpen(resource.data)
+             && getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.get('uploadId', '') == uploadId)
+            || (resource.data.status == 'committed' && request.resource.data.status == 'superseded'
+             && getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.get('uploadId', '') != uploadId
+             && getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.submittedBy == request.auth.uid));
+
+      allow delete: if isSignedIn() && inMyInstitution(institutionId)
+        && ((groupUploadRemovable(resource.data) && isGroupMember(institutionId, assignmentId, groupId))
+            || isAdminOrAbove()
+            || staffMayRemoveDueGroupFiles(institutionId, assignmentId, groupId, uploadId))
+        && countersChangedFor(institutionId, groupUploadPathText(institutionId, assignmentId, groupId, uploadId), false);
+    }
+
+    // A chunk of a group's file. Read by the group, the parents in parentIds and staff; never the spectator (GW16).
+    // Written only by the member who made the upload, while it is pending.
+    match /institutions/{institutionId}/assignments/{assignmentId}/groupSubmissions/{groupId}/uploads/{uploadId}/chunks/{chunkId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && (isGroupMember(institutionId, assignmentId, groupId)
+            || (isParent() && request.auth.uid in get(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.parentIds)
+            || staffOfAssignment(institutionId, assignmentId));
+
+      // Two calls: me() and the upload record.
+      allow create, update: if myRole() == 'student'
+        && get(groupUploadDoc(institutionId, assignmentId, groupId, uploadId)).data.createdBy == request.auth.uid
+        && uploadStillOpen(get(groupUploadDoc(institutionId, assignmentId, groupId, uploadId)).data)
+        && validChunk(get(groupUploadDoc(institutionId, assignmentId, groupId, uploadId)).data, chunkId);
+
+      // The same people as the upload record; a chunk whose record is already gone can be removed by any member.
+      allow delete: if isSignedIn()
+        && ((isGroupMember(institutionId, assignmentId, groupId)
+             && (get(groupUploadDoc(institutionId, assignmentId, groupId, uploadId)) == null
+                 || groupUploadRemovable(get(groupUploadDoc(institutionId, assignmentId, groupId, uploadId)).data)))
+            || (isAdminOrAbove() && inMyInstitution(institutionId))
+            || (inMyInstitution(institutionId)
+                && staffMayRemoveDueGroupFiles(institutionId, assignmentId, groupId, uploadId)));
+    }
+
+    // The group's upload gate (S34): pendingUploadId names its one unfinished upload, whichever member made it. Taken by
+    // the batch that makes the upload (whose own rule checks the member), freed once it is committed or removed.
+    match /institutions/{institutionId}/assignments/{assignmentId}/groupSubmissions/{groupId}/uploadGate/{gateId} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId) && isGroupMember(institutionId, assignmentId, groupId);
+      allow create, update: if isSignedIn() && myRole() == 'student' && inMyInstitution(institutionId) && gateId == 'state'
+        && request.resource.data.keys().hasOnly(['pendingUploadId'])
+        && groupGateChangeValid(institutionId, assignmentId, groupId,
+                                resource == null ? null : resource.data.get('pendingUploadId', null),
+                                request.resource.data.pendingUploadId);
+      allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
+    }
+
+    function groupGateChangeValid(institutionId, assignmentId, groupId, before, next) {
+      return (before == null && next is string
+              && getAfter(groupUploadDoc(institutionId, assignmentId, groupId, next)).data.createdAt == request.time)
+        || (before is string && next == null
+            && (getAfter(groupUploadDoc(institutionId, assignmentId, groupId, before)) == null
+                || getAfter(groupUploadDoc(institutionId, assignmentId, groupId, before)).data.status == 'committed'));
     }
 
     // ── Nested collections (§11 step 8) ─────────────────────────────────────────
@@ -3694,6 +4012,11 @@ service cloud.firestore {
     // submissions hold no departmentId, so a senior teacher could not be kept to their department. A query must filter
     // on institutionId so the rules can check it. No get() calls: the field is on the document.
     match /{path=**}/submissions/{studentId} {
+      allow read: if isAdminOrAbove() && inMyInstitution(resource.data.institutionId);
+    }
+
+    // The same for groups' submissions (GROUP_WORK_SPEC.md, PR W2a): Free space now and the admins' ungraded count.
+    match /{path=**}/groupSubmissions/{groupId} {
       allow read: if isAdminOrAbove() && inMyInstitution(resource.data.institutionId);
     }
 
