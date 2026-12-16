@@ -5,6 +5,7 @@ import {
   changeBlocker,
   entryUpdates,
   moveSummary,
+  movedNotice,
   movesExamsAverage,
   ownColumnLeft,
   sameAsSaved,
@@ -17,6 +18,7 @@ import hookSrc from "../../hooks/useExamGradebookChange.ts?raw";
 import excusedHookSrc from "../../hooks/useExamExcused.ts?raw";
 import optionsSrc from "../../hooks/useExamGradebookOptions.ts?raw";
 import pageSrc from "../../scenes/(dashboard)/list/exams/results/index.tsx?raw";
+import resultsHookSrc from "../../hooks/useExamResults.ts?raw";
 import columnUseSrc from "../../hooks/useExamsColumnUse.ts?raw";
 import gradebookSrc from "../../scenes/(dashboard)/list/gradebook/index.tsx?raw";
 import rulesSrc from "../../../firestore.rules?raw";
@@ -190,6 +192,23 @@ describe("what holds Save back", () => {
   });
 });
 
+describe("the notice after saving", () => {
+  it("says how many released scores moved, and where", () => {
+    expect(movedNotice(23, "exams_average")).toBe(
+      "Moved 23 released scores to the Exams column.",
+    );
+    expect(movedNotice(1, "own_column")).toBe(
+      "Moved 1 released score to its own column.",
+    );
+    expect(movedNotice(2, "none")).toBe(
+      "Moved 2 released scores to plain exam results.",
+    );
+    expect(movedNotice(0, "column", "Unit test")).toBe(
+      "Saved. Released scores will go to “Unit test”.",
+    );
+  });
+});
+
 describe("the summary before saving (3.2)", () => {
   it("says how many scores move, and what happens to the columns", () => {
     expect(
@@ -301,9 +320,19 @@ describe("the wiring", () => {
         'keepColumnId: current === "column" ? exam.gradebookColumnId : undefined',
       ),
     );
-    expect(flat(pageSrc)).toContain(
-      flat("<ExamGradebookChange exam={exam} grades={r.data.grades}"),
+    expect(h).toContain(
+      flat(
+        'p.phase === "open" ? "The exam is still open. Change its Gradebook choice once it closes."',
+      ),
     );
+    expect(flat(pageSrc)).toContain(
+      flat(
+        "<ExamGradebookChange exam={exam} grades={r.data.grades} canManage={r.canManage} phase={r.phase} run={r.run} />",
+      ),
+    );
+    // Saving runs through the screen's step runner, which reloads and shows the notice.
+    expect(flat(resultsHookSrc)).toContain(flat("run: act,"));
+    expect(h).toContain(flat("const failed = await p.run(async () =>"));
   });
 
   it("reads the term once for Excused marks and the Gradebook choice", () => {

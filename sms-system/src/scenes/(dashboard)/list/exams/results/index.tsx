@@ -90,7 +90,7 @@ const ExamResultsPage = () => {
             {r.phase === "closed" && exam.status !== "closed" ? "Closed (window ended)" : EXAM_STATUS_LABELS[exam.status ?? "draft"]}
           </span>
           {/* Put in Gradebook / Change Gradebook choice (EXAMS_IN_GRADEBOOK_SPEC.md EG5, PR EG-C1). */}
-          <ExamGradebookChange exam={exam} grades={r.data.grades} canManage={r.canManage} onDone={() => void r.reload()} />
+          <ExamGradebookChange exam={exam} grades={r.data.grades} canManage={r.canManage} phase={r.phase} run={r.run} />
           {/* The tour (EXAM_PAPER_REVIEW_SPEC.md §8.5) once the class list has drawn, so every step's target exists. */}
           {!r.rosterLoading && <TourButton tour="examResults" />}
         </div>

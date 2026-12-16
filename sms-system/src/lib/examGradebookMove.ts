@@ -127,6 +127,18 @@ function choiceName(
   return "plain exam results";
 }
 
+/** The results screen's notice after saving: how many released scores moved, and where. */
+export function movedNotice(
+  moved: number,
+  to: ExamGradebookMode,
+  toLabel?: string,
+): string {
+  const where = choiceName(to, toLabel);
+  return moved === 0
+    ? `Saved. Released scores will go to ${where}.`
+    : `Moved ${moved} released score${moved === 1 ? "" : "s"} to ${where}.`;
+}
+
 /**
  * The summary before saving (3.2): how many scores move and where, what happens to its own column, and whether the
  * Exams averages are worked out again.

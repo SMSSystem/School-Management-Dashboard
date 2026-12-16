@@ -11,7 +11,8 @@ import {
 
 // The results screen's Put in Gradebook / Change Gradebook choice button and its dialog
 // (docs/miscellaneous-specs/EXAMS_IN_GRADEBOOK_SPEC.md EG5, 3.2, PR EG-C1): the exam form's four choices, then what
-// will happen, before saving. Shown only to those who run a published online exam; disabled once the term is completed.
+// will happen, before saving. Shown only to those who run a published online exam; disabled while it is open and once the
+// term is completed.
 export default function ExamGradebookChange(p: {
   exam: ChangeableExam;
   grades: readonly {
@@ -21,7 +22,8 @@ export default function ExamGradebookChange(p: {
     resultSynced?: boolean;
   }[];
   canManage: boolean;
-  onDone: () => void;
+  phase: string;
+  run: (work: () => Promise<string>) => Promise<string | null>;
 }) {
   const c = useExamGradebookChange(p);
   if (!c.shown) return null;

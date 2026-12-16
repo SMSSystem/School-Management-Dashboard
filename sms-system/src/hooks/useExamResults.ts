@@ -267,6 +267,8 @@ export function useExamResults(examId: string | undefined) {
       setBusy(false);
     },
     dismissNotice: () => setNotice(null),
+    // Runs a step from another part of the screen (the Gradebook choice, EG-C1): reloads, then the notice.
+    run: act,
     blockersForFinalize,
     gradeNow: () =>
       act(async () => {
