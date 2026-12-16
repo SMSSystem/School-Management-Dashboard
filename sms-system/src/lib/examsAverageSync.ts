@@ -29,7 +29,8 @@ import {
 // such an exam is deleted. It reads the exams that use the column (one query), their scores and the stored averages
 // (one query: the class's exam results), the roster (one query, skipped for one student) and the column (one read),
 // then writes only the averages that changed. Every query has only equality filters, so none needs an index. Then each
-// such exam's Excused marks (EG16, PR EG-B2): one query per exam, or one read per exam for one student.
+// such exam's Excused marks (EG16, PR EG-B2): one query per exam, or one read per exam for one student. Drafts are
+// skipped: a mark needs the exam closed, so a draft has none.
 
 const WRITES_PER_BATCH = 450;
 
@@ -93,7 +94,7 @@ export async function recomputeExamsAverage(
   }));
   const excused = await loadExcusedMarks(
     s.institutionId,
-    exams.map((e) => e.id),
+    examsSnap.docs.filter((d) => d.data().status !== "draft").map((d) => d.id),
     s.only?.studentId,
   );
   const scores: ExamScore[] = [];

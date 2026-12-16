@@ -43,7 +43,8 @@ export const averageIdFor = (gradebookId: string, studentId: string) =>
 /**
  * What each exam counts for one student (EG9): a released score as its percentage; no score once the exam is
  * finalized, 0 (missed); an excused student, nothing; and no score before Finalize, nothing yet (the attempt may be
- * ungraded or unreleased). `onRoster` is false for a student no longer in the class: only their scores count.
+ * ungraded or unreleased). A score always wins over an Excused mark (spec 12), as on the results screen. `onRoster` is
+ * false for a student no longer in the class: only their scores count.
  */
 export function partsFor(
   studentId: string,
@@ -53,8 +54,6 @@ export function partsFor(
   onRoster: boolean,
 ): ExamPart[] {
   return exams.map((exam): ExamPart => {
-    if (excused.get(exam.id)?.has(studentId))
-      return { examId: exam.id, kind: "excused" };
     const s = scores.get(`${exam.id}/${studentId}`);
     if (s && s.maxScore > 0)
       return {
@@ -62,6 +61,8 @@ export function partsFor(
         kind: "scored",
         percent: Math.min(100, (s.score / s.maxScore) * 100),
       };
+    if (excused.get(exam.id)?.has(studentId))
+      return { examId: exam.id, kind: "excused" };
     if (exam.finalized && onRoster) return { examId: exam.id, kind: "missed" };
     return { examId: exam.id, kind: "pending" };
   });

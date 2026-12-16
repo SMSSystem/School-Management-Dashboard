@@ -148,7 +148,7 @@ describe("the averages with marks", () => {
       gradebookId: "g",
       columnWeight: 20,
       exams,
-      scores,
+      scores: [],
       stored: [
         { id: "examsavg_g_s1", studentId: "s1", score: 40, columnWeight: 20 },
       ],
@@ -251,6 +251,10 @@ describe("the wiring", () => {
   it("the recompute reads each exam's marks, one read per exam for one student", () => {
     const s = flat(syncSrc);
     expect(s).toContain(flat("const excused = await loadExcusedMarks("));
+    // A draft can't have a mark, so the recompute doesn't read its marks.
+    expect(s).toContain(
+      flat('examsSnap.docs.filter((d) => d.data().status !== "draft")'),
+    );
     expect(s).toContain(flat("excused, only: s.only?.studentId"));
   });
 
