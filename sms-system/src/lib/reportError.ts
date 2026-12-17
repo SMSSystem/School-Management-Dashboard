@@ -16,6 +16,8 @@ export type ReportOptions = {
   what?: string;
   /** Log only, no toast: for a read that is expected to fail for some roles. */
   quiet?: boolean;
+  /** The toast's own words, for a failure that isn't a load (the person is told what happened and what to do). */
+  message?: string;
 };
 
 type ErrorLike = { code?: unknown; message?: unknown; name?: unknown };
@@ -135,7 +137,7 @@ export function reportError(err: unknown, options: ReportOptions = {}): void {
   if (lastShown.has(key) || recent.length >= MAX_TOASTS_PER_WINDOW) return;
   lastShown.set(key, now);
   recent.push(now);
-  notifier(describeError(kind, options.what));
+  notifier(options.message ?? describeError(kind, options.what));
 }
 
 /**

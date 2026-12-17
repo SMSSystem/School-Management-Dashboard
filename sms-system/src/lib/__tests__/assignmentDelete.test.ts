@@ -124,6 +124,14 @@ describe("deleteAssignmentCascade", () => {
       flatBody.indexOf(flat("if (!snap.exists()) return;")),
     );
     expect(set).toBeGreaterThan(flatBody.indexOf(flat("await last.commit();")));
+    // The Delete dialog has closed with the assignment's row by then, so a failed set clean-up is reported in a toast
+    // that says the set is left and where to delete it, rather than lost (PR W2b2).
+    expect(flatBody).toContain(
+      flat('reportError(err, { what: "the assignment\'s group set", message: LEFT_OVER_SET_MESSAGE })'),
+    );
+    expect(groups).toContain(
+      flat('"The assignment was deleted, but its group set wasn\'t. Delete the set on the Student Groups page."'),
+    );
     expect(flatBody).toContain(
       flat("if (follow.unlist) addSetUse(last, p.institutionId, follow.unlist, p.assignmentId, false);"),
     );

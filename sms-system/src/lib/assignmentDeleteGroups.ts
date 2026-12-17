@@ -95,6 +95,10 @@ export function setFollowUp(
   };
 }
 
+/** The toast when the assignment is deleted but its own set couldn't be (PR W2b2). */
+export const LEFT_OVER_SET_MESSAGE =
+  "The assignment was deleted, but its group set wasn't. Delete the set on the Student Groups page.";
+
 /**
  * Deletes the assignment's set when it was made for this assignment only, with its views and an audit entry. It runs
  * once the assignment is gone: the rules refuse deleting such a set while its assignment still uses it.

@@ -20,7 +20,13 @@ import {
 import { chunkOperations } from "./deleteUserData";
 import { deleteBlob } from "./blobStore";
 import { removeSubmissionUploads } from "./submissionUpload/uploadCleanup";
-import { removeAssignmentOnlySet, removeGroupWork, setFollowUp } from "./assignmentDeleteGroups";
+import {
+  LEFT_OVER_SET_MESSAGE,
+  removeAssignmentOnlySet,
+  removeGroupWork,
+  setFollowUp,
+} from "./assignmentDeleteGroups";
+import { reportError } from "./reportError";
 import { addSetUse } from "./groupSets/setUse";
 import { assignmentDeleteDetail } from "./teacherAudit";
 import type { AssignmentDeleteCounts } from "./assignmentDeleteLogic";
@@ -182,7 +188,11 @@ export async function deleteAssignmentCascade(p: {
     }),
   );
   await last.commit();
-  await removeAssignmentOnlySet({ institutionId: p.institutionId, ownSet: follow.ownSet, actor: p.actor });
+  // The assignment is gone, so its Delete dialog (in the list's row) has closed: a failure here can't show there. The
+  // toast says so, and the set's own Delete on the Student Groups page removes it (PR W2b2).
+  await removeAssignmentOnlySet({ institutionId: p.institutionId, ownSet: follow.ownSet, actor: p.actor }).catch(
+    (err: unknown) => reportError(err, { what: "the assignment's group set", message: LEFT_OVER_SET_MESSAGE }),
+  );
   if (typeof assignment.attachmentBlobKey === "string")
     void deleteBlob(p.institutionId, assignment.attachmentBlobKey);
 }
