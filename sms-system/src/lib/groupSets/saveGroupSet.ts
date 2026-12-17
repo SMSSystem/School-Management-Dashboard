@@ -16,6 +16,7 @@ import { buildAuditEntry } from "@/lib/auditEntry";
 import { chunkOperations } from "@/lib/deleteUserData";
 import { cleanBody, movedCount } from "./setPlanner";
 import { planViews, withParents, type ViewPlan } from "./views";
+import { GroupSetsInUseError, setInUseMessage } from "./setUseLogic";
 import type {
   GroupSetBody,
   GroupSetRecord,
@@ -95,7 +96,16 @@ export function groupSetAuditDetail(
   return `Group set "${setName}" saved: ${groups} groups, ${students}`;
 }
 
-const auditFor = (
+/** Who made a new set and when, also its first change (setUse.ts makes the set for one assignment the same way). */
+export const newSetStamps = (actor: Actor) => ({
+  createdBy: actor.uid,
+  createdAt: serverTimestamp(),
+  updatedBy: actor.uid,
+  updatedByName: actor.name,
+  updatedAt: serverTimestamp(),
+});
+
+export const auditFor = (
   institutionId: string,
   setId: string,
   setName: string,
@@ -199,11 +209,7 @@ export async function createGroupSet(p: {
     groups: copy?.groups ?? [],
     memberGroup: copy?.memberGroup ?? {},
     ...(copy ? { copiedFromSetId: copy.fromId } : {}),
-    createdBy: p.actor.uid,
-    createdAt: serverTimestamp(),
-    updatedBy: p.actor.uid,
-    updatedByName: p.actor.name,
-    updatedAt: serverTimestamp(),
+    ...newSetStamps(p.actor),
   });
   batch.set(
     doc(institutionCollection(p.institutionId, "audit_log")),
@@ -354,6 +360,10 @@ export async function deleteGroupSet(p: {
     );
   });
   if (!fresh) return; // someone already deleted it
+  // A reusable set in use can't go (GW24, PR W2b1): checked before any view is removed, so nothing is left half done.
+  const using =
+    fresh.kind === "reusable" ? (fresh.assignmentIds ?? []).length : 0;
+  if (using > 0) throw new GroupSetsInUseError(setInUseMessage(using));
   const set = fresh;
   const groupIds = new Set([
     ...p.set.groups.map((g) => g.id),

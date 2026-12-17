@@ -1,6 +1,11 @@
 import { Link } from "react-router-dom";
 import { AlertTriangle, Copy, Pencil, Trash2, Users } from "lucide-react";
 import { unassigned } from "@/lib/groupSets/setPlanner";
+import {
+  setAssignmentIds,
+  setDeleteNote,
+  usedByText,
+} from "@/lib/groupSets/setUseLogic";
 import type { GroupSetRecord, RosterStudent } from "@/lib/groupSets/types";
 
 const ACTION_CLS =
@@ -28,6 +33,11 @@ export default function SetCard({
 }) {
   const left = rosterReady ? unassigned(set, roster).length : null;
   const groups = set.groups.length;
+  // Which assignments use it (PR W2b1): a set in use can't be deleted, and a set for one assignment goes with it.
+  const oneOff = set.kind === "assignment";
+  const usedBy = oneOff ? null : usedByText(setAssignmentIds(set).length);
+  const deleteBlocked = setDeleteNote(set);
+  const blockId = `set-${set.id}-delete-note`;
   return (
     <li className="flex flex-col gap-3 rounded-lg bg-white p-4 ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
       <div className="flex min-w-0 items-start gap-2">
@@ -40,8 +50,12 @@ export default function SetCard({
         </h2>
       </div>
       <p className="text-sm text-gray-700 dark:text-gray-300">
-        {groups === 1 ? "1 group" : `${groups} groups`} · Reusable
+        {groups === 1 ? "1 group" : `${groups} groups`} ·{" "}
+        {oneOff ? "For one assignment" : "Reusable"}
       </p>
+      {usedBy && (
+        <p className="text-sm text-gray-700 dark:text-gray-300">{usedBy}</p>
+      )}
       {left !== null &&
         (left > 0 ? (
           <p className="flex items-center gap-1.5 text-sm text-amber-800 dark:text-amber-200">
@@ -89,18 +103,47 @@ export default function SetCard({
               <Copy aria-hidden className="size-4" />
               Copy to next term
             </button>
-            <button
-              type="button"
-              onClick={onDelete}
-              className={`${ACTION_CLS} text-red-700 dark:text-red-300`}
-              aria-label={`Delete ${set.name}`}
-            >
-              <Trash2 aria-hidden className="size-4" />
-              Delete
-            </button>
+            <DeleteSetButton
+              name={set.name}
+              note={deleteBlocked}
+              noteId={blockId}
+              onDelete={onDelete}
+            />
           </>
         )}
       </div>
+      {canEdit && <DeleteNote note={deleteBlocked} id={blockId} />}
     </li>
+  );
+}
+
+// Delete, off with a reason for a set in use or made for one assignment (GW24, PR W2b1).
+function DeleteSetButton(p: {
+  name: string;
+  note: string | null;
+  noteId: string;
+  onDelete: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={p.onDelete}
+      disabled={!!p.note}
+      aria-describedby={p.note ? p.noteId : undefined}
+      className={`${ACTION_CLS} text-red-700 dark:text-red-300 disabled:cursor-not-allowed disabled:opacity-50`}
+      aria-label={`Delete ${p.name}`}
+    >
+      <Trash2 aria-hidden className="size-4" />
+      Delete
+    </button>
+  );
+}
+
+function DeleteNote({ note, id }: { note: string | null; id: string }) {
+  if (!note) return null;
+  return (
+    <p id={id} className="text-xs text-gray-600 dark:text-gray-400">
+      {note}
+    </p>
   );
 }
