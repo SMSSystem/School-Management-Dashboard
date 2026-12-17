@@ -148,6 +148,8 @@ export function studentGroupPanel(
 ): StudentGroupPanel | null {
   if (!read) return null;
   if (read.loading) return { mode: "loading" };
+  // Their own work doesn't hang on the group's: a failed group read mustn't stop them resubmitting it.
+  if (mine) return { mode: "alone" };
   if (read.failed || read.groupWork.kind === "failed")
     return { mode: "unavailable" };
   const mode = studentGroupMode({

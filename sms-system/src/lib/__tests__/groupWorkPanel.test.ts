@@ -227,6 +227,14 @@ describe("the student's panel", () => {
     expect(studentPanelView({ mode: "unavailable" })).toMatchObject({
       waiting: true,
     });
+    // One who already handed in alone keeps resubmitting their own work.
+    expect(
+      studentGroupPanel(
+        read({ failed: true, memberView: null, groupView: null }),
+        { id: "s1" } as Submission,
+        "s1",
+      ),
+    ).toEqual({ mode: "alone" });
     // A student really in no group still hands in alone (GW13).
     expect(
       studentGroupPanel(
