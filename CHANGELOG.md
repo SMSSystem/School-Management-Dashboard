@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.113.0 · **Last updated:** 2026-12-17
+**Current version:** v2.114.0 · **Last updated:** 2026-12-17
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.113.0"></a>
+<a id="v2.114.0"></a>
 <details open>
+<summary><strong>v2.114.0</strong> · 2026-12-17 · Group Work Student and Parent Panels (Group Work W2b2)</summary>
+
+- **Added** On a group assignment, a student in a group sees their group and its members, and hands in one piece of work for the whole group. Any member can resubmit, and everyone sees who submitted it.
+- **Added** Parents see their child's group name and size, the group's work and files, and whether their child or another member submitted it. A parent added after the group handed in is told to ask the teacher to update the group's parents.
+- **Added** Teachers and admins can download each group's files from its row on the assignment page.
+- **Fixed** If deleting an assignment can't also delete the group set made for it, a message now says so and where to delete the set, instead of nothing.
+- **Deploy notes** No `firebase deploy`, script or new environment variable. Leave `VITE_GROUP_ASSIGNMENTS` unset on Vercel: group assignments stay off in production until group grading (Group Work W3).
+
+</details>
+
+<a id="v2.113.0"></a>
+<details>
 <summary><strong>v2.113.0</strong> · 2026-12-17 · Group Work Staff Screens (Group Work W2b1)</summary>
 
 - **Added** The staff side of group assignments is built but stays hidden until group grading is ready: a Group work box on the assignment form, a set made just for one assignment, and the assignment page listing each group with who handed in the work. A saved group assignment keeps its class, subject and term.
