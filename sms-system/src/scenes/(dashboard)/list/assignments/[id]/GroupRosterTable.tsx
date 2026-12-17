@@ -1,0 +1,181 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { StatusBadge } from "./StatusBadge";
+import { RosterTable } from "./RosterTable";
+import {
+  canEditAssignment,
+  type RosterStudent,
+  type Submission,
+} from "@/lib/assignmentDetailLogic";
+import {
+  buildGroupRoster,
+  type GroupRow,
+  type GroupSubmission,
+} from "@/lib/groupRoster";
+import type { GroupSetRecord } from "@/lib/groupSets/types";
+
+const BTN =
+  "text-xs font-medium min-h-11 px-3 rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50";
+
+// The staff roster of a group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1): one row per group with its members
+// (frozen once it has handed in, GW7), its status and who sent it, then the students in no group, who hand in alone
+// (GW13) in the usual roster. Grading groups comes in W3; a spectator sees the rows and no buttons.
+export function GroupRosterTable(p: {
+  set: GroupSetRecord | null;
+  setLoading: boolean;
+  roster: RosterStudent[];
+  rosterLoading: boolean;
+  groupSubmissions: Record<string, GroupSubmission>;
+  submissionsByStudent: Record<string, Submission>;
+  role: string | null;
+  openGradingModal: (student: RosterStudent) => void;
+  updateParents: (groupId: string) => Promise<boolean>;
+}) {
+  const editor = canEditAssignment(p.role);
+  if (p.setLoading || p.rosterLoading)
+    return (
+      <p className="text-sm text-gray-500 dark:text-gray-300">
+        Loading groups…
+      </p>
+    );
+  if (!p.set)
+    return (
+      <p className="text-sm text-red-700 dark:text-red-300">
+        This assignment's group set didn't load.
+      </p>
+    );
+  const { groups, alone } = buildGroupRoster(
+    p.set,
+    p.roster,
+    p.groupSubmissions,
+  );
+  const setLink = `/dashboard/list/student-groups/${p.set.id}`;
+  return (
+    <div className="flex flex-col gap-4">
+      {groups.length === 0 ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            This assignment's set has no groups yet.
+          </p>
+          {editor && (
+            <Link to={setLink} className={`${BTN} inline-flex items-center`}>
+              Set up groups
+            </Link>
+          )}
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {groups.map((g) => (
+            <GroupRowItem
+              key={g.groupId}
+              row={g}
+              editor={editor}
+              updateParents={p.updateParents}
+            />
+          ))}
+        </ul>
+      )}
+      {alone.length > 0 && (
+        <section
+          className="flex flex-col gap-2"
+          aria-labelledby="not-in-group-heading"
+        >
+          <h3 id="not-in-group-heading" className="text-base font-semibold">
+            Not in any group ({alone.length})
+          </h3>
+          <p className="text-xs text-gray-600 dark:text-gray-300">
+            These students hand in their own work.
+          </p>
+          <RosterTable
+            roster={alone}
+            rosterLoading={false}
+            submissionsByStudent={p.submissionsByStudent}
+            role={p.role}
+            openGradingModal={p.openGradingModal}
+          />
+        </section>
+      )}
+    </div>
+  );
+}
+
+function GroupRowItem({
+  row,
+  editor,
+  updateParents,
+}: {
+  row: GroupRow;
+  editor: boolean;
+  updateParents: (groupId: string) => Promise<boolean>;
+}) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const s = row.submission;
+  const update = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      setNote(
+        (await updateParents(row.groupId))
+          ? "Parents updated."
+          : "Parents are already up to date.",
+      );
+    } catch {
+      setNote("The parents didn't update. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <li className="flex flex-col gap-1.5 rounded-md p-3 ring-1 ring-gray-200 dark:ring-gray-700 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">{row.name}</span>
+        {s ? (
+          <StatusBadge status={s.status} />
+        ) : (
+          <span className="text-xs text-gray-400">Not submitted</span>
+        )}
+        {s && s.status !== "graded" && (
+          <span className="text-xs text-gray-500 dark:text-gray-300">
+            Not graded yet
+          </span>
+        )}
+      </div>
+      <p className="text-gray-700 dark:text-gray-300">
+        {row.members.length > 0
+          ? row.members.map((m) => m.name).join(", ")
+          : "No members yet"}
+      </p>
+      {row.submittedByName && (
+        <p className="text-xs text-gray-600 dark:text-gray-300">
+          Submitted by {row.submittedByName}
+        </p>
+      )}
+      {row.joinedAfter.length > 0 && (
+        <p className="text-xs text-amber-800 dark:text-amber-200">
+          Joined after the group submitted:{" "}
+          {row.joinedAfter.map((m) => m.name).join(", ")}. They hand in their
+          own work.
+        </p>
+      )}
+      {s && editor && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={BTN}
+            disabled={busy}
+            onClick={update}
+          >
+            {busy ? "Updating…" : "Update parents"}
+          </button>
+          <span
+            role="status"
+            className="text-xs text-gray-600 dark:text-gray-300"
+          >
+            {note}
+          </span>
+        </div>
+      )}
+    </li>
+  );
+}

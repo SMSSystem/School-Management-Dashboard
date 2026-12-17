@@ -22,6 +22,8 @@ import { uploadTarget, useSubmissionUpload } from "@/hooks/useSubmissionUpload";
 import { AssignmentInfoCard } from "./AssignmentInfoCard";
 import { RubricSection } from "./RubricSection";
 import { RosterTable } from "./RosterTable";
+import { GroupRosterTable } from "./GroupRosterTable";
+import { useAssignmentGroups } from "@/hooks/useAssignmentGroups";
 import { AssignmentUngradedBanner } from "./AssignmentUngradedBanner";
 import { useRefreshUngradedCounts } from "@/hooks/useUngradedCounts";
 import { inReminderWindow, ungradedFirst } from "@/lib/ungradedReminder";
@@ -70,6 +72,8 @@ const AssignmentDetailPage = () => {
     childSubmission,
   } = useAssignmentParticipants(id, assignment);
   useDueFileRemoval(id, assignment, submissionsByStudent);
+  // A group assignment's staff roster (GROUP_WORK_SPEC.md section 8, PR W2b1).
+  const groups = useAssignmentGroups(assignment);
   // The ungraded-work reminder (S28): its time is fixed when the page opens, and the list's counts refresh after a
   // grade or a Return.
   const [nowMs] = useState(() => Date.now());
@@ -307,13 +311,27 @@ const AssignmentDetailPage = () => {
             role={role}
             nowMs={nowMs}
           />
-          <RosterTable
-            roster={rosterInOrder}
-            rosterLoading={rosterLoading}
-            submissionsByStudent={submissionsByStudent}
-            role={role}
-            openGradingModal={openGradingModal}
-          />
+          {groups.isGroup ? (
+            <GroupRosterTable
+              set={groups.set}
+              setLoading={groups.setLoading}
+              roster={rosterInOrder}
+              rosterLoading={rosterLoading}
+              groupSubmissions={groups.submissions}
+              submissionsByStudent={submissionsByStudent}
+              role={role}
+              openGradingModal={openGradingModal}
+              updateParents={groups.updateParents}
+            />
+          ) : (
+            <RosterTable
+              roster={rosterInOrder}
+              rosterLoading={rosterLoading}
+              submissionsByStudent={submissionsByStudent}
+              role={role}
+              openGradingModal={openGradingModal}
+            />
+          )}
         </div>
       ) : role === "student" ? (
         <div id="tour-assignment-work">
