@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.112.1 · **Last updated:** 2026-12-16
+**Current version:** v2.113.0 · **Last updated:** 2026-12-17
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.112.1"></a>
+<a id="v2.113.0"></a>
 <details open>
+<summary><strong>v2.113.0</strong> · 2026-12-17 · Group Work Staff Screens (Group Work W2b1)</summary>
+
+- **Added** The staff side of group assignments is built but stays hidden until group grading is ready: a Group work box on the assignment form, a set made just for one assignment, and the assignment page listing each group with who handed in the work.
+- **Changed** A group set that an assignment uses can't be deleted, and its card says how many assignments use it. Deleting a class, subject or term whose group sets are in use is refused with the reason.
+- **Changed** The Student Groups editor won't move a student into a group after they handed in alone, or out of a group that has handed in, and deleting an assignment counts groups' submissions in its warning.
+- **Deploy notes** Deploy the Firestore rules before this build goes live: `firebase deploy --only firestore:rules` (the deploy strips the comments first). New build-time variable `VITE_GROUP_ASSIGNMENTS`: leave it unset on Vercel; set it to `true` only for a local preview build. No index, script or backfill is needed.
+
+</details>
+
+<a id="v2.112.1"></a>
+<details>
 <summary><strong>v2.112.1</strong> · 2026-12-16 · Group Submissions Back End (Group Work W2a)</summary>
 
 - **Added** Groups' submissions are ready behind the scenes: the database rules, indexes and upload code for one shared hand-in per group. Teachers can't make group assignments yet; that comes with the screens in a later update.
