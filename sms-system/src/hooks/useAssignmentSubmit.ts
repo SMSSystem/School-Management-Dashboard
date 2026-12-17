@@ -12,6 +12,28 @@ import {
   type TeacherMeta,
 } from "@/lib/assignmentFormLogic";
 import { saveAssignment } from "@/lib/assignmentFormSave";
+import { keepLockedPlace } from "@/lib/examFormLogic";
+import { groupWorkProblem } from "@/lib/assignmentGroupWork";
+import type { Actor } from "@/lib/groupSets/saveGroupSet";
+import type { GroupWorkSave } from "@/lib/assignmentFormSave";
+
+/** The form's Group assignment choice and where its set belongs, when the form offers it (PR W2b1). */
+function groupSaveFor(
+  formData: AssignmentFormOutput,
+  group: { actor: Actor; departmentId: string } | undefined,
+): GroupWorkSave | undefined {
+  if (!group) return undefined;
+  return {
+    choice: { on: !!formData.groupWork, setId: formData.groupSetId ?? "", gradeMode: formData.gradeMode ?? "shared" },
+    actor: group.actor,
+    scope: {
+      classId: formData.classId,
+      subjectId: formData.subjectId,
+      termId: formData.termId,
+      departmentId: group.departmentId,
+    },
+  };
+}
 import { dueChoiceProblem } from "@/lib/assignmentDates";
 import { todayIso } from "@/lib/isoDate";
 
@@ -29,6 +51,8 @@ export function useAssignmentSubmit(p: {
   type: "create" | "update";
   data: AssignmentFormRecord | undefined;
   isTeacherRole: boolean;
+  /** A saved group assignment: its stored class, subject and term are saved, whatever the locked fields hold. */
+  lockPlace?: boolean;
   lockedTeacherId: string;
   lockedTeacherName: string;
   teacherOptions: { id: string; name: string }[];
@@ -43,8 +67,12 @@ export function useAssignmentSubmit(p: {
   setSubmitError: (message: string | null) => void;
   showMissingId: () => void;
   onSaved: () => void;
+  /** Set when the form offers Group assignment and its settings aren't locked (PR W2b1). */
+  group?: { actor: Actor; departmentId: string };
 }): (formData: AssignmentFormOutput) => Promise<void> {
-  return async (formData) => {
+  return async (formInput) => {
+    // A saved group assignment keeps its class, subject and term (PR W2b1); its locked fields send nothing.
+    const formData = keepLockedPlace(formInput, p.data, !!p.lockPlace);
     p.setSubmitError(null);
     if (!p.institutionId) return;
     // The due date must be inside the term, the closing date from the due day to the term's end, and neither can
@@ -92,6 +120,12 @@ export function useAssignmentSubmit(p: {
       termEndDate: term?.endDate,
       teacher: { teacherId, teacherName, departmentId, teacherRole },
     });
+    const group = groupSaveFor(formData, p.group);
+    const groupProblem = group ? groupWorkProblem(group.choice, payload.gradingMode) : null;
+    if (groupProblem) {
+      p.setSubmitError(groupProblem);
+      return;
+    }
     const updateId = updateIdFor(p.type, p.data);
     if (updateId === null) return p.showMissingId();
     try {
@@ -106,6 +140,7 @@ export function useAssignmentSubmit(p: {
         attachment: p.attachment,
         attachmentChanged: p.attachmentChanged,
         setUploading: p.setUploading,
+        group,
       });
       p.onSaved();
     } catch (err) {

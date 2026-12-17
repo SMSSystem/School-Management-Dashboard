@@ -16,6 +16,7 @@ import {
 } from "@/lib/formTables";
 import { deleteRecord } from "@/lib/deleteRecord";
 import { ExamDeleteBlockedError } from "@/lib/examDelete";
+import { GroupSetsInUseError } from "@/lib/groupSets/setUseLogic";
 import { useExamDeletePreflight } from "@/hooks/useExamDeletePreflight";
 import ExamDeleteNotice from "./exam/ExamDeleteNotice";
 import AssignmentDeleteNotice from "./AssignmentDeleteNotice";
@@ -168,6 +169,7 @@ function DeleteConfirm({
         table={table}
         institutionId={institutionId}
         assignmentId={String(id)}
+        groupSetId={(data?.groupWork as { setId?: string } | undefined)?.setId}
       />
       {deleteError && (
         <p className="text-red-500 text-center text-sm">{deleteError}</p>
@@ -199,7 +201,8 @@ function DeleteConfirm({
               closeModal();
             } catch (err) {
               setDeleteError(
-                err instanceof ExamDeleteBlockedError
+                err instanceof ExamDeleteBlockedError ||
+                  err instanceof GroupSetsInUseError
                   ? err.message
                   : "Failed to delete. Please try again.",
               );

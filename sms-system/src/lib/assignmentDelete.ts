@@ -20,7 +20,8 @@ import {
 import { chunkOperations } from "./deleteUserData";
 import { deleteBlob } from "./blobStore";
 import { removeSubmissionUploads } from "./submissionUpload/uploadCleanup";
-import { removeAssignmentOnlySet, removeGroupWork } from "./assignmentDeleteGroups";
+import { removeAssignmentOnlySet, removeGroupWork, setFollowUp } from "./assignmentDeleteGroups";
+import { addSetUse } from "./groupSets/setUse";
 import { assignmentDeleteDetail } from "./teacherAudit";
 import type { AssignmentDeleteCounts } from "./assignmentDeleteLogic";
 import type { ExamActor } from "./examContent";
@@ -71,13 +72,17 @@ const tombstonesOf = (institutionId: string, assignmentId: string) =>
     "submissionTombstones",
   );
 
-/** What the confirmation shows: how many submissions go with the assignment and how many grades stay. Two aggregate reads. */
+/** What the confirmation shows: how many submissions (a student's or a group's) go with the assignment and how many grades stay. Three aggregate reads. */
 export async function loadAssignmentDeletePreflight(
   institutionId: string,
   assignmentId: string,
 ): Promise<AssignmentDeleteCounts> {
-  const [submissions, grades] = await Promise.all([
+  const [submissions, groups, grades] = await Promise.all([
     getCountFromServer(submissionsOf(institutionId, assignmentId)),
+    // Groups' submissions (GROUP_WORK_SPEC.md, PR W2b1): none unless it is a group assignment.
+    getCountFromServer(
+      institutionSubcollection(institutionId, "assignments", assignmentId, "groupSubmissions"),
+    ),
     getCountFromServer(
       query(
         institutionCollection(institutionId, "results"),
@@ -87,6 +92,7 @@ export async function loadAssignmentDeletePreflight(
   ]);
   return {
     submissions: submissions.data().count,
+    groups: groups.data().count,
     results: grades.data().count,
   };
 }
@@ -147,12 +153,7 @@ export async function deleteAssignmentCascade(p: {
     await batch.commit();
   }
   if (!snap.exists()) return; // a delete finished earlier: only leftovers were cleared
-  await removeAssignmentOnlySet({
-    institutionId: p.institutionId,
-    assignmentId: p.assignmentId,
-    setId,
-    actor: p.actor,
-  });
+  const follow = setFollowUp(p.assignmentId, groups.set);
 
   const assignment = snap.data() as {
     title?: string;
@@ -162,6 +163,7 @@ export async function deleteAssignmentCascade(p: {
   };
   const last = writeBatch(db);
   last.delete(assignmentRef);
+  if (follow.unlist) addSetUse(last, p.institutionId, follow.unlist, p.assignmentId, false);
   last.set(
     doc(institutionCollection(p.institutionId, "audit_log")),
     buildAuditEntry({
@@ -180,6 +182,7 @@ export async function deleteAssignmentCascade(p: {
     }),
   );
   await last.commit();
+  await removeAssignmentOnlySet({ institutionId: p.institutionId, ownSet: follow.ownSet, actor: p.actor });
   if (typeof assignment.attachmentBlobKey === "string")
     void deleteBlob(p.institutionId, assignment.attachmentBlobKey);
 }

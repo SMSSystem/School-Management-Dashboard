@@ -25,6 +25,7 @@ export function AssignmentScopeFields({
   values,
   dueLimits,
   closing,
+  lockPlace = false,
 }: {
   register: UseFormRegister<AssignmentFormValues>;
   errors: FieldErrors<AssignmentFormValues>;
@@ -40,6 +41,8 @@ export function AssignmentScopeFields({
   dueLimits: { min?: string; max?: string };
   /** The due date and closing date chosen, and the chosen term's last day, for the closing date's limits and notes. */
   closing: { dueDate?: string; closeOn?: string; termEndDate?: string };
+  /** A saved group assignment keeps its term, subject and class: its group set belongs to them (PR W2b1). */
+  lockPlace?: boolean;
 }) {
   return (
     <>
@@ -54,7 +57,13 @@ export function AssignmentScopeFields({
       form={{ register, setValue, errors, values }}
       options={{ terms, subjects, classes: classOptions, teachers: teacherOptions }}
       lockedTeacher={isTeacherRole ? lockedTeacherName : null}
+      lockPlace={lockPlace}
     />
+    {lockPlace && (
+      <p role="note" className="w-full text-xs text-amber-700 dark:text-amber-300">
+        A group assignment keeps its class, subject and term. Turn off Group assignment and save to change them.
+      </p>
+    )}
 
     <InputField
       label="Due Date"

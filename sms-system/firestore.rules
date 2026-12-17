@@ -2568,7 +2568,10 @@ service cloud.firestore {
         && set != null
         && set.data.classId == d.classId && set.data.subjectId == d.get('subjectId', '')
         && set.data.termId == d.get('termId', '')
-        && (set.data.kind == 'reusable' || set.data.get('assignmentId', '') == assignmentId);
+        && (set.data.kind == 'reusable'
+            // A reusable set lists the assignments that use it (PR W2b1), changed in this same batch.
+            ? assignmentId in set.data.get('assignmentIds', [])
+            : set.data.get('assignmentId', '') == assignmentId);
     }
 
     // The rubric's grid frozen at the first grade (FrozenRubric in src/types/assessment.ts). Read by whoever may read
@@ -3435,7 +3438,8 @@ service cloud.firestore {
     function groupSetShapeOk(institutionId, d) {
       return d.keys().hasOnly([
                'institutionId','classId','subjectId','termId','departmentId','kind','name','groups','memberGroup',
-               'createdBy','createdAt','updatedBy','updatedByName','updatedAt','copiedFromSetId','assignmentId'
+               'createdBy','createdAt','updatedBy','updatedByName','updatedAt','copiedFromSetId','assignmentId',
+               'assignmentIds','lastAssignmentChange'
              ])
         && d.keys().hasAll([
              'institutionId','classId','subjectId','termId','departmentId','kind','name','groups','memberGroup',
@@ -3456,6 +3460,25 @@ service cloud.firestore {
         && (!('copiedFromSetId' in d) || (d.copiedFromSetId is string && d.copiedFromSetId.size() > 0 && d.copiedFromSetId.size() <= 40));
     }
 
+    // The set an assignment uses once this write lands ('' for none, or once it is deleted). One call: getAfter.
+    function groupWorkSetAfter(institutionId, assignmentId) {
+      let a = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/assignments/$(assignmentId));
+      return a == null ? '' : a.data.get('groupWork', {}).get('setId', '');
+    }
+
+    // A reusable set's assignmentIds (PR W2b1): the assignments that use it, so a set in use can't be deleted and
+    // the editor can check GW21. The batch that saves or deletes a group assignment adds or removes one id, and names
+    // it in lastAssignmentChange, as rules can't pick the changed id out of a list. An added assignment must now use
+    // this set; a removed one must not. One call.
+    function groupSetUseChangeValid(institutionId, setId, before, after, id) {
+      return id is string && id.size() > 0 && id.size() <= 40
+        && after is list && after.size() <= 100
+        && ((!(id in before) && after == before.concat([id])
+             && groupWorkSetAfter(institutionId, id) == setId)
+            || (id in before && after == before.removeAll([id])
+             && groupWorkSetAfter(institutionId, id) != setId));
+    }
+
     match /institutions/{institutionId}/groupSets/{setId} {
       // A list query must filter on classId, subjectId and termId (and departmentId for a senior teacher) so
       // these checks can be proved from the query.
@@ -3466,6 +3489,8 @@ service cloud.firestore {
         && groupSetShapeOk(institutionId, request.resource.data)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time
+        // No assignment uses a new set yet: the assignment's own batch lists it (PR W2b1).
+        && !request.resource.data.keys().hasAny(['assignmentIds', 'lastAssignmentChange'])
         // The department is the subject's, so a senior teacher's check above can't be steered.
         && request.resource.data.departmentId == groupSubjectData(institutionId, request.resource.data.subjectId).get('departmentId', '');
 
@@ -3475,10 +3500,22 @@ service cloud.firestore {
         && groupSetShapeOk(institutionId, request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
              'institutionId','classId','subjectId','termId','departmentId','kind','createdBy','createdAt',
-             'copiedFromSetId','assignmentId'
+             'copiedFromSetId','assignmentId','assignmentIds','lastAssignmentChange'
            ]);
 
-      allow delete: if mayManageGroupSet(institutionId, resource.data);
+      // A reusable set's list of the assignments that use it, without updatedAt, so an open editor sees no conflict.
+      allow update: if mayManageGroupSet(institutionId, resource.data)
+        && resource.data.kind == 'reusable'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['assignmentIds', 'lastAssignmentChange'])
+        && groupSetUseChangeValid(institutionId, setId, resource.data.get('assignmentIds', []),
+                                  request.resource.data.assignmentIds, request.resource.data.lastAssignmentChange);
+
+      // Never a set in use (GW24): a reusable set only once no assignment lists it, and a set for one assignment only
+      // once that assignment is gone or no longer uses it (one call).
+      allow delete: if mayManageGroupSet(institutionId, resource.data)
+        && (resource.data.kind == 'reusable'
+            ? resource.data.get('assignmentIds', []).size() == 0
+            : groupWorkSetAfter(institutionId, resource.data.assignmentId) != setId);
     }
 
     // A group's members' names, for the group's members and staff. parentIds feeds the group submission

@@ -16,6 +16,12 @@ import { buildAuditEntry } from "@/lib/auditEntry";
 import { chunkOperations } from "@/lib/deleteUserData";
 import { cleanBody, movedCount } from "./setPlanner";
 import { planViews, withParents, type ViewPlan } from "./views";
+import {
+  GroupSetsInUseError,
+  ONE_OFF_CANT_CHECK_MESSAGE,
+  ONE_OFF_IN_USE_MESSAGE,
+  setInUseMessage,
+} from "./setUseLogic";
 import type {
   GroupSetBody,
   GroupSetRecord,
@@ -95,7 +101,16 @@ export function groupSetAuditDetail(
   return `Group set "${setName}" saved: ${groups} groups, ${students}`;
 }
 
-const auditFor = (
+/** Who made a new set and when, also its first change (setUse.ts makes the set for one assignment the same way). */
+export const newSetStamps = (actor: Actor) => ({
+  createdBy: actor.uid,
+  createdAt: serverTimestamp(),
+  updatedBy: actor.uid,
+  updatedByName: actor.name,
+  updatedAt: serverTimestamp(),
+});
+
+export const auditFor = (
   institutionId: string,
   setId: string,
   setName: string,
@@ -199,11 +214,7 @@ export async function createGroupSet(p: {
     groups: copy?.groups ?? [],
     memberGroup: copy?.memberGroup ?? {},
     ...(copy ? { copiedFromSetId: copy.fromId } : {}),
-    createdBy: p.actor.uid,
-    createdAt: serverTimestamp(),
-    updatedBy: p.actor.uid,
-    updatedByName: p.actor.name,
-    updatedAt: serverTimestamp(),
+    ...newSetStamps(p.actor),
   });
   batch.set(
     doc(institutionCollection(p.institutionId, "audit_log")),
@@ -342,6 +353,27 @@ export async function saveGroupSet(p: {
  * Deletes a set: its views first (while the set still proves who may delete them), then the set and the audit entry.
  * The set is read again first, so groups and members added since the list loaded lose their views too.
  */
+/**
+ * Whether a set made for one assignment is still that assignment's set (PR W2b1): one read of the assignment. The
+ * rules refuse deleting it until then.
+ */
+export async function oneOffSetInUse(
+  institutionId: string,
+  set: Pick<GroupSetRecord, "id" | "kind" | "assignmentId">,
+): Promise<boolean> {
+  if (set.kind !== "assignment" || !set.assignmentId) return false;
+  try {
+    const a = await getDoc(institutionDoc(institutionId, "assignments", set.assignmentId));
+    return a.exists() && a.get("groupWork.setId") === set.id;
+  } catch (err) {
+    // A teacher can't read an assignment that is gone or another teacher's; an admin always can. Any other failure is
+    // a lost connection, and the delete says so.
+    if ((err as { code?: string } | null)?.code === "permission-denied")
+      throw new GroupSetsInUseError(ONE_OFF_CANT_CHECK_MESSAGE);
+    throw err;
+  }
+}
+
 export async function deleteGroupSet(p: {
   institutionId: string;
   set: GroupSetRecord;
@@ -354,6 +386,11 @@ export async function deleteGroupSet(p: {
     );
   });
   if (!fresh) return; // someone already deleted it
+  // A reusable set in use can't go (GW24, PR W2b1): checked before any view is removed, so nothing is left half done.
+  const using =
+    fresh.kind === "reusable" ? (fresh.assignmentIds ?? []).length : 0;
+  if (using > 0) throw new GroupSetsInUseError(setInUseMessage(using));
+  if (await oneOffSetInUse(institutionId, fresh)) throw new GroupSetsInUseError(ONE_OFF_IN_USE_MESSAGE);
   const set = fresh;
   const groupIds = new Set([
     ...p.set.groups.map((g) => g.id),

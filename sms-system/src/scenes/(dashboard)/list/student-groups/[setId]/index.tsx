@@ -12,6 +12,7 @@ import {
 } from "@/lib/groupSets/setPlanner";
 import { GROUP_SET_LIMITS, type GroupEntry } from "@/lib/groupSets/types";
 import { useGroupRoster, useGroupSet } from "@/hooks/useStudentGroups";
+import SubmittedGroupsNote from "./SubmittedGroupsNote";
 import { useNavigationGuard } from "@/hooks/useNavigationGuard";
 import { useFlip } from "@/hooks/useFlip";
 import NameDialog from "../NameDialog";
@@ -224,6 +225,7 @@ export default function GroupSetEditorPage() {
           rosterQuery.isSuccess
         }
       />
+      <SubmittedGroupsNote set={set} />
       {warnings
         .filter((w) => w.kind === "unassigned")
         .map((w) => (

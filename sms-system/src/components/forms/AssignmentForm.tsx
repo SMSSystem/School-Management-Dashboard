@@ -28,6 +28,10 @@ import { AttachmentField } from "./assignment/AttachmentField";
 import { DescriptionField } from "./assignment/DescriptionField";
 import { AssignmentFormFooter } from "./assignment/AssignmentFormFooter";
 import { useAssignmentAttachment } from "./assignment/useAssignmentAttachment";
+import { AssignmentGroupFields } from "./assignment/AssignmentGroupFields";
+import { useAssignmentGroupWork } from "@/hooks/useAssignmentGroupWork";
+import { useGroupActor } from "@/hooks/useStudentGroups";
+import type { SubjectDoc } from "@/lib/gradebookLogic";
 
 const AssignmentForm = ({
   type,
@@ -106,6 +110,22 @@ const AssignmentForm = ({
     setTeacherId: (id) => setValue("teacherId", id, { shouldValidate: true }),
   });
 
+  // Group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1): offered only while the switch is on.
+  const watchedGroupWork = !!watch("groupWork");
+  const watchedGroupSetId = watch("groupSetId") ?? "";
+  const group = useAssignmentGroupWork({
+    assignmentId: data?.id as string | undefined,
+    classId: watchedClassId,
+    subject: selectedSubject as SubjectDoc | undefined,
+    termId: watchedTermId,
+    groupWork: watchedGroupWork,
+    groupSetId: watchedGroupSetId,
+    setValue,
+  });
+  const actor = useGroupActor();
+  // A saved group assignment keeps its place: its set belongs to that class, subject and term (PR W2b1).
+  const lockPlace = type === "update" && !!data?.groupWork;
+
   const classOptions = classOptionsFor(selectedSubject, classes);
 
   const teacherOptions = teacherOptionsFor(selectedSubject);
@@ -119,6 +139,7 @@ const AssignmentForm = ({
       type,
       data,
       isTeacherRole,
+      lockPlace,
       lockedTeacherId,
       lockedTeacherName,
       teacherOptions,
@@ -131,6 +152,9 @@ const AssignmentForm = ({
       attachmentChanged,
       setUploading,
       setSubmitError,
+      group: group.offered && !group.locked && !group.lockLoading
+        ? { actor, departmentId: (selectedSubject as SubjectDoc | undefined)?.departmentId ?? "" }
+        : undefined,
       showMissingId: () => {
         missingId.show();
       },
@@ -161,6 +185,7 @@ const AssignmentForm = ({
           values={{ termId: watchedTermId, subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") }}
           dueLimits={dueDateLimits(selectedTerm, data?.dueDate)}
           closing={{ dueDate: watch("dueDate"), closeOn: watch("submissionsCloseOn"), termEndDate: selectedTerm?.endDate }}
+          lockPlace={lockPlace}
         />
         <AssignmentTypeFields
           register={register}
@@ -178,7 +203,21 @@ const AssignmentForm = ({
           rubricsLoading={rubricsLoading}
           currentRubricId={watch("rubricId")}
           frozenRubricTitle={frozenRubricTitle(data)}
+          groupWork={group.offered && watchedGroupWork}
         />
+        {group.offered && (
+          <AssignmentGroupFields
+            register={register}
+            groupWork={watchedGroupWork}
+            groupSetId={watchedGroupSetId}
+            gradebookAllowed={type === "create" || data?.gradingMode === "gradebook"}
+            options={group.options}
+            setsLoading={group.setsLoading}
+            scopeChosen={!!(watchedClassId && watchedSubjectId && watchedTermId)}
+            locked={group.locked || group.lockLoading}
+            error={errors.groupSetId?.message}
+          />
+        )}
         <AttachmentField
           attachment={attachment}
           setAttachment={setAttachment}

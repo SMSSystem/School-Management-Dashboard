@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-16): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a is built (section 16). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
+> **Status (2026-12-16): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 is built (section 16.2). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -126,6 +126,7 @@ Paths start at `institutions/{institutionId}/`.
 | `name`                                             | string                         | For example "Science pairs". At most 80 characters.                                                                                                                                                                                                            |
 | `groups`                                           | array                          | `[{ id, name, order }]`: names and order only, no members. At most 60 groups. Names at most 40 characters. `id` is a short random id made in the browser.                                                                                                      |
 | `memberGroup`                                      | map                            | `{ studentUid: groupId }`, **the only record of membership**. A map key is unique, so each student is in at most one group by construction (GW5). Firestore rules have no loops, so they could never check a member list inside `groups`. At most 100 entries. |
+| `assignmentIds`, `lastAssignmentChange`            | string[]?, string?             | A reusable set's assignments that use it (W2b1), at most 100, kept by each assignment's save and delete in the same batch. `lastAssignmentChange` names the one id added or removed, because the rules can't pick it out of the list; they check that the assignment, after the batch, uses the set (added) or doesn't (removed). The editor's save and Copy to next term can't change either field. A reusable set with any id here can't be deleted (GW24). |
 | `copiedFromSetId`                                  | string?                        | Set by Copy to next term, and never changed after. The rules allow it as an optional string of up to 40 characters (W1b).                                                                                                                                     |
 | `createdBy`, `createdAt`, `updatedBy`, `updatedAt` | string, Timestamp              | `updatedAt == request.time`.                                                                                                                                                                                                                                   |
 
@@ -341,6 +342,15 @@ Net effect: neutral to slightly better than every student submitting alone.
 
 **As built in W2a (2026-12-16).** Nothing reads more until W2b turns the form's option on. Then: Free space now runs one more query, an admin's Home reminder one more `count()` per ending term (cached for 5 minutes), a teacher's reminder one more `count()` per group assignment, and deleting any assignment two more list queries (at least 2 reads), plus one per group of the set for a group assignment. If the group query fails (say, its index is still building), it counts as nothing and the students' parts work as before. The deployed rules are a copy without comments (`docs/firebase/firebase-rules.md`, Deploying), which changes no cost.
 
+**As built in W2b1 (2026-12-16).** With the switch off (production), only the assignment delete dialog's one more `count()` (1 read) runs. With it on:
+
+- the form reads the class, subject and term's sets, and one `limit(1)` of `groupSubmissions` when editing; a save writes one or two more documents (a set's list, a new set);
+- the assignment page reads the set and listens to its group submissions; Update parents is 1 read and 1 write;
+- the editor counts each using assignment's group submissions on opening, and a save reads one submission per moved student and one group submission per group someone left, per assignment;
+- deleting a set for one assignment reads that assignment once.
+
+No new index.
+
 ## 11. UX and accessibility
 
 ### 11.1 Layout
@@ -465,7 +475,9 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 | W1a  | Group sets, views, the Student Groups page (list and editor, saving with a conflict check and an audit entry), rules, the sidebar item, the `NameCheckList` rename, and taking a deleted student or school out of their sets (section 12). | minor |
 | W1b  | Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets (and their views) of a deleted class, subject or term (owner, 2026-12-15). | minor |
 | W2a  | The back end of group assignments (owner, 2026-12-16): the assignment's `groupWork` and sets for one assignment in the rules, group submissions with uploads, chunks and gates (rules, the two collection-group indexes, the client's write path), deletion with the assignment and the school, the sweep and counter scripts, Free space now, and the reminder counts (GW22). Nothing on screen changes. | patch |
-| W2b  | The screens: the form option (hidden behind a code switch until W3 adds grading, owner 2026-12-16) and its locked Gradebook mode, the roster grouped by group, the student and parent group panels and the submit flow, GW21 in the editor, and the delete confirmation's wording for groups. | minor |
+| W2b1 | The staff screens (owner, 2026-12-16): the form option behind the build-time switch `VITE_GROUP_ASSIGNMENTS` (off on Vercel until W3) with its locked Gradebook mode, the set's `assignmentIds` list and its rules, the roster grouped by group with Update parents, GW21 in the editor, refusing to delete a set in use, and the delete confirmation's wording for groups. | minor |
+| W2b2 | The student and parent group panels and the submit flow, GW23's wording, and the mobile app notes (section 13.1). | minor |
+| ~~W2b~~ | Split into W2b1 and W2b2 above. Was: the screens: the form option (hidden behind a code switch until W3 adds grading, owner 2026-12-16) and its locked Gradebook mode, the roster grouped by group, the student and parent group panels and the submit flow, GW21 in the editor, and the delete confirmation's wording for groups. | minor |
 | W3   | Group grading (shared or individual, rubric copy), `upsertResult` and `gradebookIdOf` clean-up, Return for groups, the results delete rule.                                  | minor          |
 | W4   | Tours, USER_GUIDE, the walkthrough spec and the compliance wording.                                                                                                          | minor          |
 
@@ -483,13 +495,26 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **Reads.** A missing group submission (or tombstone) may be read by anyone in the school, so a member's page can find the group hasn't submitted without a refusal. Members also read the attempts, which name who sent each version (section 12).
 - **Staff updates** are limited to refreshing `parentIds`, only to the group view's list, and marking due files removed. Grading and Return come with W3.
 - **Set for one assignment.** The form (W2b) makes an empty `kind: 'assignment'` set, with `assignmentId`, in the batch that saves the assignment, then offers "Set up groups" to open it in the editor (owner, 2026-12-16). The rules let a set carry `assignmentId` only with that kind, and the assignment's rule refuses another assignment's set.
-- **Deleting an assignment** removes every group's uploads (each group of the set is checked, since a first upload has no submission until it commits), the group submissions with their attempts, the group tombstones, and a set made for it alone (`src/lib/assignmentDeleteGroups.ts`). The confirmation's count and wording for groups come in W2b.
+- **Deleting an assignment** removes every group's uploads (each group of the set is checked, since a first upload has no submission until it commits), the group submissions with their attempts, the group tombstones, and a set made for it alone (`src/lib/assignmentDeleteGroups.ts`). The confirmation's count and wording for groups came in W2b1 (16.2).
 - **Not in W2a:** a student in a group submitting alone is not refused by the rules (it would cost a lookup on every student's submission); W2b's page doesn't offer it, and GW21 stops moves after a submission. `prune-orphan-submissions.mjs` is unchanged: it clears leftovers of assignments deleted before the app removed submissions, which no group work can be.
-- **Left for W2b** (found in the pre-PR review, 2026-12-16):
+- **Left for W2b** (found in the pre-PR review, 2026-12-16; all three done in W2b1, section 16.2):
   - refuse deleting a set that an assignment uses, on the Student Groups page and in `removeGroupSetsOf` when a class, subject or term is deleted. Once its set is gone, every save of a group assignment fails `groupWorkValid` until the teacher picks another set or turns group work off;
   - the delete confirmation's count and wording for groups;
   - the staff button that refreshes a submission's `parentIds` from the group view.
 - **Rules size.** W2a took `firestore.rules` past Firebase's 256 KB source limit, so the deploy now strips the comments first (`docs/firebase/firebase-rules.md`, Deploying).
+
+### 16.2 As built in W2b1 (2026-12-16)
+
+- **The switch.** `groupAssignmentsEnabled()` (`src/lib/groupWorkFlag.ts`) reads `VITE_GROUP_ASSIGNMENTS === "true"` at build time. Off, the form shows nothing new and reads nothing more. W3 removes it.
+- **The form.** A "Group work" box: the Group assignment checkbox, the set (the class, subject and term's reusable sets, this assignment's own set, or "New set for this assignment only") and Default grade (Shared or Individual). Ticking it on a new assignment sets Grading to Add to Gradebook and locks it (GW11); a saved assignment outside the Gradebook can't become one. One `limit(1)` read of `groupSubmissions` locks the box once a group has handed in work: "A group has handed in work, so these can't change."
+- **Saving** is one batch: the assignment, the new set for it alone (id `a_{assignmentId}`, named after the title), and the reusable sets' lists (`src/lib/groupSets/setUse.ts`). An own set no longer used is deleted after the batch. A saved group assignment keeps its class, subject and term, which its set belongs to: the fields are locked with "A group assignment keeps its class, subject and term. Turn off Group assignment and save to change them."
+- **The assignment page** shows staff one row per group: the members (frozen once it has handed in), the status, "Submitted by", "Not graded yet" until W3, and "Joined after the group submitted" for a student moved in later, who hands in alone. Students in no group follow in the usual roster. A set with no groups shows "Set up groups". Update parents reads the group view only when pressed. The spectator gets no buttons.
+- **Deleting an assignment** takes it off its reusable set's list in its last batch, and deletes a set made for it alone only after the assignment is gone, as the rules need. The confirmation counts groups' submissions beside students' and says "Its group set goes with it."
+- **Deleting a set.** The card shows "Used by {n} assignments" and turns Delete off with "Used by {n} assignments. Remove it from them first."; a set for one assignment says "Made for one assignment; deleted with it." and keeps Delete on, so a set left behind by a failed clean-up can still go. `deleteGroupSet` checks the list, or reads a one-off set's assignment once, before removing any view, and refuses a one-off set its assignment still uses with "This set belongs to an assignment that still uses it. It goes when that assignment is deleted." A teacher can't read an assignment that is gone or another teacher's, so for them a refused read says "This set's assignment can't be checked from your account. Ask an admin to delete it."; an admin can always delete it. Deleting a class, subject or term with a set in use deletes nothing and says "This {class} has group sets used by {n} assignments. Delete those assignments first."
+- **GW21 in the editor** (`src/lib/groupSets/frozenMoves.ts`): a save reads, for each assignment using the set, the submission of each student moved into a group (from no group or from another, since a student who joined after their group submitted hands in alone) and the group submission of each group someone left, and refuses with the spec's messages. A read the viewer isn't allowed (another teacher's assignment) refuses with "This set is used by an assignment you can't check. Ask its teacher or an admin to make this change." Opening a set in use counts its groups' submissions for the warning.
+- **Known gaps until W2b2 and W3:**
+  - the lock on a group assignment's settings is the form's: the rules can't list `groupSubmissions`, so they don't refuse turning group work off after a group has handed in. The form reads the lock afresh each time it opens;
+  - with the switch on, the student's page is unchanged until W2b2, so a student in a group can still hand in alone. Only the local preview has the switch on.
 
 ## 17. Open items
 
@@ -520,6 +545,9 @@ Ask the owner for a version bump before each pull request. Build only after GW18
   - group Return result deletes;
   - Gradebook mode required for group assignments;
   - a 30-member group's grading batches within the rule-call limit (a gate for W3).
+- **As built in W2b1:**
+  - unit (`src/lib/__tests__/groupWorkAssignment.test.ts`): planning the form's save, GW11, set-use messages, GW21 moves (into a group from none or from another, out of a submitted group), the roster by group, `parentsDiffer`, the scope lock, which sets keep Delete on and the one-off set's check before any view is removed;
+  - rules (`rules-tests/groupSetUse.rules.test.ts`): listing in the same batch (an update and a new assignment), moving between sets, unlisting, an admin's last delete batch with its audit entry, deleting a set in use, list changes refused at create or in the editor's save, a one-off set deleted only after its assignment.
 - **e2e** (production quota, so only these): a new spec for one pair: set up, submit by one member, grade, check both results in the Gradebook, Return and resubmit by the other member.
 - **By hand:** NVDA and VoiceOver on the editor; keyboard-only editing; reduced motion; light and dark contrast; phone, tablet and very wide layouts; a class of 30 in Make groups of 2.
 

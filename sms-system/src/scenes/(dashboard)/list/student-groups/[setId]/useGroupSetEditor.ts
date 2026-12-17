@@ -22,6 +22,7 @@ import type {
   RosterStudent,
 } from "@/lib/groupSets/types";
 import { useGroupActor } from "@/hooks/useStudentGroups";
+import { checkFrozenMoves } from "@/lib/groupSets/frozenMovesRead";
 
 const bodyOf = (set: GroupSetRecord): GroupSetBody => ({
   name: set.name,
@@ -141,6 +142,18 @@ export function useGroupSetEditor(
     setSaving(true);
     setError("");
     try {
+      // GW21: no joining a group after handing in alone, and no leaving a group that has handed in (PR W2b1).
+      const frozen = await checkFrozenMoves({
+        institutionId,
+        loaded: baseline,
+        next: body,
+        studentName: (uid) =>
+          roster.find((s) => s.uid === uid)?.name ?? "A student",
+      });
+      if (frozen) {
+        setError(frozen);
+        return;
+      }
       const result = await saveGroupSet({
         institutionId,
         loaded: baseline,

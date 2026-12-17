@@ -38,6 +38,8 @@ export type GroupSet = GroupSetBody & {
   departmentId: string;
   kind: GroupSetKind;
   assignmentId?: string;
+  /** A reusable set's assignments that use it (PR W2b1), kept by their saves and deletes (setUse.ts). */
+  assignmentIds?: string[];
   copiedFromSetId?: string;
   createdBy: string;
   createdAt: Timestamp;

@@ -242,7 +242,6 @@ export type SubmissionDocument = {
 // 4.4 (PR W2a). One per group per assignment, with the same file fields, status and retention as a SubmissionDocument
 // (attempts, uploads, chunks and the upload gate sit under it the same way). memberIds and parentIds are copied from
 // the group view at the first commit and never change (GW7); every commit names the member who sent it.
-/** @expected-unused -- records this Firestore document's shape until PR W2b reads it */
 export type GroupSubmissionDocument = Omit<
   SubmissionDocument,
   "studentId" | "studentName"

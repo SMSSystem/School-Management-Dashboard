@@ -14,6 +14,7 @@ export function AssignmentGradingFields({
   rubricsLoading,
   currentRubricId,
   frozenRubricTitle,
+  groupWork = false,
 }: {
   register: UseFormRegister<AssignmentFormValues>;
   errors: FieldErrors<AssignmentFormValues>;
@@ -26,6 +27,8 @@ export function AssignmentGradingFields({
   currentRubricId: string | undefined;
   // Set once grading started: the rubric is then fixed (rubricFreeze.ts), shown as text, and kept by a hidden field.
   frozenRubricTitle: string | undefined;
+  /** A group assignment always goes into the Gradebook (GROUP_WORK_SPEC.md GW11): the choice is locked. */
+  groupWork?: boolean;
 }) {
   return (
     <>
@@ -33,12 +36,15 @@ export function AssignmentGradingFields({
       <label className={LABEL_CLS}>Grading</label>
       <select
         className={SELECT_CLS}
-        disabled={type === "update"}
+        disabled={type === "update" || groupWork}
         {...register("gradingMode")}
       >
         <option value="gradebook">Add to Gradebook</option>
         <option value="standalone">Standalone (not in Gradebook)</option>
       </select>
+      {groupWork && type === "create" && (
+        <p className="text-xs text-gray-400">Group assignments always go into the Gradebook.</p>
+      )}
       {type === "update" && (
         // Locked post-creation — ASSIGNMENTS_FEATURE_SPEC.md §4.5/§3
         // decision 21: standalone -> gradebook is one-way and only

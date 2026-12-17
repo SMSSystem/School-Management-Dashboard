@@ -116,16 +116,24 @@ describe("deleteAssignmentCascade", () => {
       flatBody.indexOf(flat("for (const group of chunkOperations(refs))")),
     );
     expect(flatBody).toContain(flat("...groups.refs,"));
+    // Since PR W2b1 the set made for this assignment alone goes once the assignment is gone (the rules refuse it
+    // before), and a reusable set's list loses the assignment in the assignment's own batch.
     const set = flatBody.indexOf(flat("await removeAssignmentOnlySet({"));
-    expect(set).toBeGreaterThan(flatBody.indexOf(flat("if (!snap.exists()) return;")));
-    expect(set).toBeLessThan(flatBody.indexOf(flat("last.delete(assignmentRef);")));
+    // The set read with the groups' work is passed on, not read again.
+    expect(flatBody.indexOf(flat("const follow = setFollowUp(p.assignmentId, groups.set);"))).toBeGreaterThan(
+      flatBody.indexOf(flat("if (!snap.exists()) return;")),
+    );
+    expect(set).toBeGreaterThan(flatBody.indexOf(flat("await last.commit();")));
+    expect(flatBody).toContain(
+      flat("if (follow.unlist) addSetUse(last, p.institutionId, follow.unlist, p.assignmentId, false);"),
+    );
     // Every group of the set is checked, since a group's first upload has no submission until it commits.
     expect(groups).toContain(flat("...(set?.groups ?? []).map((g) => g.id)"));
     expect(groups).toContain(flat('getDocs(collection(s.ref, "attempts"))'));
     expect(groups).toContain(flat('"groupSubmissionTombstones"'));
     // A reusable set stays; only this assignment's own set goes.
     expect(groups).toContain(
-      flat('if (set?.kind !== "assignment" || set.assignmentId !== p.assignmentId) return;'),
+      flat('return { unlist: null, ownSet: set.assignmentId === assignmentId ? set : null };'),
     );
     expect(groups).not.toMatch(/results/);
   });
@@ -154,7 +162,7 @@ describe("the delete path and the dialog", () => {
   it("shows the counts in the delete dialog", () => {
     expect(flat(formModalSource)).toContain(
       flat(
-        "<AssignmentDeleteNotice table={table} institutionId={institutionId} assignmentId={String(id)} />",
+        "<AssignmentDeleteNotice table={table} institutionId={institutionId} assignmentId={String(id)} groupSetId={(data?.groupWork as { setId?: string } | undefined)?.setId} />",
       ),
     );
   });
