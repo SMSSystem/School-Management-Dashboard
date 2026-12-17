@@ -15,8 +15,7 @@ _Nothing yet._
 <summary><strong>v2.114.1</strong> · 2026-12-17 · Group Grading Back End (Group Work W3a)</summary>
 
 - **Added** The groundwork for grading group assignments: teachers will grade a group once for every member, or give each member their own grade, and return the group's work for resubmission. It has no screen yet and stays off until the next Group Work release.
-- **Changed** Grading a submission and saving the Gradebook now share one way of writing a student's result, so each student keeps exactly one result per Gradebook column.
-- **Deploy notes** Deploy the Firestore rules (`npm run firebase:deploy:rules`) before this build goes live. No index, script or new environment variable; leave `VITE_GROUP_ASSIGNMENTS` unset on Vercel.
+- **Deploy notes** Deploy the Firestore rules (`npm run firebase:deploy:rules`) before this build goes live (deployed 2026-12-17). No index, script or new environment variable; leave `VITE_GROUP_ASSIGNMENTS` unset on Vercel.
 
 </details>
 
