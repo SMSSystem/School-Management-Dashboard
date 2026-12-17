@@ -6,6 +6,7 @@ import {
 import { db } from "./firebase";
 import { institutionSubcollection } from "./paths";
 import { deleteGroupSet, readSet, type Actor } from "./groupSets/saveGroupSet";
+import type { GroupSetRecord } from "./groupSets/types";
 import { removeSubmissionUploads } from "./submissionUpload/uploadCleanup";
 
 // The group side of deleting an assignment (GROUP_WORK_SPEC.md sections 4.4 and 14, PR W2a), run by
@@ -64,15 +65,45 @@ export async function removeGroupWork(p: {
   };
 }
 
-/** Deletes the assignment's set when it was made for this assignment only, with its views and an audit entry. */
-export async function removeAssignmentOnlySet(p: {
+/** The assignment's set, read before the assignment is deleted: what that delete must do to it (PR W2b1). */
+export type SetFollowUp = {
+  unlist: string | null;
+  ownSet: GroupSetRecord | null;
+};
+
+export async function setFollowUp(p: {
   institutionId: string;
   assignmentId: string;
   setId?: string;
+}): Promise<SetFollowUp> {
+  const set = p.setId ? await readSet(p.institutionId, p.setId) : null;
+  if (!set) return { unlist: null, ownSet: null };
+  if (set.kind === "assignment")
+    return {
+      unlist: null,
+      ownSet: set.assignmentId === p.assignmentId ? set : null,
+    };
+  // A reusable set lists the assignments that use it; the assignment's own delete batch takes it off.
+  const listed = set.assignmentIds ?? [];
+  return {
+    unlist: listed.includes(p.assignmentId) ? set.id : null,
+    ownSet: null,
+  };
+}
+
+/**
+ * Deletes the assignment's set when it was made for this assignment only, with its views and an audit entry. It runs
+ * once the assignment is gone: the rules refuse deleting such a set while its assignment still uses it.
+ */
+export async function removeAssignmentOnlySet(p: {
+  institutionId: string;
+  ownSet: GroupSetRecord | null;
   actor: Actor;
 }): Promise<void> {
-  if (!p.setId) return;
-  const set = await readSet(p.institutionId, p.setId);
-  if (set?.kind !== "assignment" || set.assignmentId !== p.assignmentId) return;
-  await deleteGroupSet({ institutionId: p.institutionId, set, actor: p.actor });
+  if (p.ownSet)
+    await deleteGroupSet({
+      institutionId: p.institutionId,
+      set: p.ownSet,
+      actor: p.actor,
+    });
 }

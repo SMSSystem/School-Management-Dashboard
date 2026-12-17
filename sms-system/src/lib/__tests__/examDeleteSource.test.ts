@@ -96,7 +96,9 @@ describe("the delete path and the dialog", () => {
     expect(formModal).toContain("examDelete.sitting > 0");
     expect(formModal).toContain("<ExamDeleteNotice preflight={examDelete} />");
     expect(flat(formModal)).toContain(
-      flat("err instanceof ExamDeleteBlockedError ? err.message"),
+      flat(
+        "err instanceof ExamDeleteBlockedError || err instanceof GroupSetsInUseError ? err.message",
+      ),
     );
   });
 

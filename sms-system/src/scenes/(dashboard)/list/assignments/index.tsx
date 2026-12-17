@@ -417,7 +417,7 @@ const AssignmentListPage = () => {
             <FormModal table="assignment" type="update" data={item} />
           )}
           {(role === "institution_admin" || role === "super_admin") && (
-            <FormModal table="assignment" type="delete" id={item.id} />
+            <FormModal table="assignment" type="delete" id={item.id} data={item} />
           )}
         </div>
       </td>
@@ -475,7 +475,7 @@ const AssignmentListPage = () => {
               <FormModal table="assignment" type="update" data={item} />
             )}
             {canDelete && (
-              <FormModal table="assignment" type="delete" id={item.id} />
+              <FormModal table="assignment" type="delete" id={item.id} data={item} />
             )}
           </div>
         )}
