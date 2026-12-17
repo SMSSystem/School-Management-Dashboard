@@ -23,6 +23,9 @@ import {
   type GroupSubmission,
 } from "@/lib/groupRoster";
 import { assignmentDeleteWarning } from "@/lib/assignmentDeleteLogic";
+import formRaw from "@/components/forms/AssignmentForm.tsx?raw";
+import submitRaw from "@/hooks/useAssignmentSubmit.ts?raw";
+import { flat } from "./sourceText";
 
 // PR W2b1 (GROUP_WORK_SPEC.md sections 5, 7 and 8): the form's choice, the set's list, GW21 and the staff roster.
 
@@ -243,5 +246,12 @@ describe("the assignment delete warning", () => {
     expect(text).toContain(
       "1 student's submission and 2 groups' submissions, with every attempt and file",
     );
+  });
+});
+
+describe("a saved group assignment keeps its class, subject and term", () => {
+  it("locks the fields and saves the stored ones", () => {
+    expect(flat(formRaw)).toContain(flat('const lockPlace = type === "update" && !!data?.groupWork;'));
+    expect(flat(submitRaw)).toContain(flat("const formData = keepLockedPlace(formInput, p.data, !!p.lockPlace);"));
   });
 });

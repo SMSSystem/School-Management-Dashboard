@@ -12,6 +12,7 @@ import {
   type TeacherMeta,
 } from "@/lib/assignmentFormLogic";
 import { saveAssignment } from "@/lib/assignmentFormSave";
+import { keepLockedPlace } from "@/lib/examFormLogic";
 import { groupWorkProblem } from "@/lib/assignmentGroupWork";
 import type { Actor } from "@/lib/groupSets/saveGroupSet";
 import type { GroupWorkSave } from "@/lib/assignmentFormSave";
@@ -50,6 +51,8 @@ export function useAssignmentSubmit(p: {
   type: "create" | "update";
   data: AssignmentFormRecord | undefined;
   isTeacherRole: boolean;
+  /** A saved group assignment: its stored class, subject and term are saved, whatever the locked fields hold. */
+  lockPlace?: boolean;
   lockedTeacherId: string;
   lockedTeacherName: string;
   teacherOptions: { id: string; name: string }[];
@@ -67,7 +70,9 @@ export function useAssignmentSubmit(p: {
   /** Set when the form offers Group assignment and its settings aren't locked (PR W2b1). */
   group?: { actor: Actor; departmentId: string };
 }): (formData: AssignmentFormOutput) => Promise<void> {
-  return async (formData) => {
+  return async (formInput) => {
+    // A saved group assignment keeps its class, subject and term (PR W2b1); its locked fields send nothing.
+    const formData = keepLockedPlace(formInput, p.data, !!p.lockPlace);
     p.setSubmitError(null);
     if (!p.institutionId) return;
     // The due date must be inside the term, the closing date from the due day to the term's end, and neither can

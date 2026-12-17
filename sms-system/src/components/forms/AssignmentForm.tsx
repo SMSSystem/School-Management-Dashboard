@@ -123,6 +123,8 @@ const AssignmentForm = ({
     setValue,
   });
   const actor = useGroupActor();
+  // A saved group assignment keeps its place: its set belongs to that class, subject and term (PR W2b1).
+  const lockPlace = type === "update" && !!data?.groupWork;
 
   const classOptions = classOptionsFor(selectedSubject, classes);
 
@@ -137,6 +139,7 @@ const AssignmentForm = ({
       type,
       data,
       isTeacherRole,
+      lockPlace,
       lockedTeacherId,
       lockedTeacherName,
       teacherOptions,
@@ -182,6 +185,7 @@ const AssignmentForm = ({
           values={{ termId: watchedTermId, subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") }}
           dueLimits={dueDateLimits(selectedTerm, data?.dueDate)}
           closing={{ dueDate: watch("dueDate"), closeOn: watch("submissionsCloseOn"), termEndDate: selectedTerm?.endDate }}
+          lockPlace={lockPlace}
         />
         <AssignmentTypeFields
           register={register}
