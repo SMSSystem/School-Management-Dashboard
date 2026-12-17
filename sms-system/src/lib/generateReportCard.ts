@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { leadTeacher } from './subjectTeachers';
+import { gradebookIdOf } from './gradebookLogic';
 import type { DisciplinaryActionType, GradingSystem, ReportCardDocument, ReportCardSubjectRow } from './firebase';
 import {
   computeCWGrade,
@@ -153,7 +154,7 @@ export async function generateReportCard(opts: GenerateOptions): Promise<Generat
     const isGradebook = subjectResults.some((r) => r.source === 'gradebook');
 
     if (isGradebook) {
-      const gradebookId = `${student.classId}_${sid}_${opts.termId}`;
+      const gradebookId = gradebookIdOf(student.classId, sid, opts.termId) ?? '';
       const columnsSnap = await getDocs(institutionSubcollection(opts.institutionId, 'gradebooks', gradebookId, 'columns'));
       const weightSum = columnsSnap.docs.reduce(
         (sum, d) => sum + (d.data().columnWeight as number),

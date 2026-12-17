@@ -1,5 +1,7 @@
 import { collection, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { upsertResult } from '@/lib/resultUpsert';
+import { findColumnResult } from '@/lib/gradebookLogic';
 import type { GradebookColumnDocument } from '@/types/assessment';
 import type { Role } from '@/types/people';
 import {
@@ -230,14 +232,12 @@ export async function saveGradebookChanges({
       const rawScore = dirtyScores[studentId][colId];
       const score = rawScore === '' ? 0 : Number(rawScore);
       const student = students.find((s) => s.id === studentId);
-      const existingResult = results.find(
-        (r) => r.gradebookColumnId === colId && r.studentId === studentId,
-      );
+      const existingResult = findColumnResult(results, colId, studentId);
 
       operations++;
       scoresChanged++;
       if (existingResult) {
-        batch.update(institutionDoc(institutionId, 'results', existingResult.id), {
+        upsertResult(batch, db, institutionId, existingResult.id, {
           score,
           maxScore: effectiveCol.maxScore,
           assessmentType: effectiveCol.assessmentType,
@@ -245,8 +245,7 @@ export async function saveGradebookChanges({
           weight: effectiveCol.columnWeight,
         });
       } else {
-        const newResultRef = doc(institutionCollection(institutionId, 'results'));
-        batch.set(newResultRef, {
+        upsertResult(batch, db, institutionId, null, {
           studentId,
           studentName: student?.name ?? '',
           classId: selectedClassId,
@@ -266,7 +265,6 @@ export async function saveGradebookChanges({
           teacherId,
           teacherName,
           departmentId,
-          createdAt: serverTimestamp(),
         });
       }
     }

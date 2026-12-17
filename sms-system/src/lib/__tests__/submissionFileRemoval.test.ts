@@ -100,7 +100,7 @@ describe("wiring", () => {
       flat("if (errorCode(err) !== 'permission-denied') throw err;"),
     );
     expect(flat(gradingRaw)).toContain(
-      flat("await (filesRemoved ? save(false) : saveGradeKeepingDate(save));"),
+      flat("await (p.filesRemoved ? save(false) : saveGradeKeepingDate(save));"),
     );
   });
 

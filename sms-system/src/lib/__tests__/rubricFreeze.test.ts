@@ -120,7 +120,7 @@ describe("the wiring", () => {
   it("freezes in the grading batch: the grid in rubric/frozen, and only a marker on the assignment", () => {
     const src = flat(gradingRaw);
     const freeze = src.indexOf(
-      flat("const freeze = rubricToFreeze(assignment, rubric);"),
+      flat("const freeze = rubricToFreeze(assignment, p.rubric);"),
     );
     expect(freeze).toBeGreaterThan(-1);
     const grid = src.indexOf(
@@ -143,7 +143,7 @@ describe("the wiring", () => {
       flat("const save = (withDate: boolean) => saveWithFreezeRetry("),
     );
     expect(flat(gradingRaw)).toContain(
-      flat("await (filesRemoved ? save(false) : saveGradeKeepingDate(save));"),
+      flat("await (p.filesRemoved ? save(false) : saveGradeKeepingDate(save));"),
     );
   });
 

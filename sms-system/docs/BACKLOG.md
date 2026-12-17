@@ -316,6 +316,12 @@ These follow the Lesson Plans feature (`docs/miscellaneous-specs/LESSON_PLANS_FE
 
 Found while planning Group Work ([GROUP_WORK_SPEC.md](miscellaneous-specs/GROUP_WORK_SPEC.md)).
 
+### Use `gradebookIdOf` in the exam code
+
+- **What:** seven places in the exam code still build the Gradebook id by hand (`${classId}_${subjectId}_${termId}`): `useExamGradebookSection.ts` (2), `useExamGradebookOptions.ts`, `examContent.ts`, `examGradebookChoice.ts` (2), `examGradebookMoveRun.ts`, `examResultsData.ts` and `examsAverageSync.ts`. Use `gradebookIdOf()` (`src/lib/gradebookLogic.ts`), as Group Work W3a did for the assignment code.
+- **Why it waits:** the owner kept W3a to the spec's four places (2026-12-17), so the exam code isn't touched by group work.
+- **Starts when:** the next change to the exam code's Gradebook link.
+
 ### A lookup table for Gradebook cells
 
 - **What:** `scoreOf` in `list/gradebook/index.tsx` scans every result for each cell. Build a `Map` keyed by column and student once per load.
