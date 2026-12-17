@@ -146,6 +146,8 @@ export type AssignmentDocument = {
 };
 ```
 
+A group assignment (GROUP_WORK_SPEC.md sections 4.3 and 8) adds `groupWork: { setId, gradeMode }` and always goes into the Gradebook. The form's Group work box is built (PR W2b1) but shows only on a build with `VITE_GROUP_ASSIGNMENTS=true`, until group grading ships (W3).
+
 The column picker never offers an online exam's column (one with `examId` or `examsAverage`), except the one the assignment already uses, and the exam form never offers a column an assignment is graded into ([EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) EG14, PR EG-A2).
 
 ### 4.2 Submissions — new nested collection
