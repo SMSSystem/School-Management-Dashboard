@@ -47,6 +47,10 @@ export const ONE_OFF_SET_NOTE = "Made for one assignment; deleted with it.";
 export const ONE_OFF_IN_USE_MESSAGE =
   "This set belongs to an assignment that still uses it. It goes when that assignment is deleted.";
 
+/** Why a teacher can't delete a set for one assignment whose assignment they can't read (gone, or another teacher's). */
+export const ONE_OFF_CANT_CHECK_MESSAGE =
+  "This set's assignment can't be checked from your account. Ask an admin to delete it.";
+
 /** A delete refused because group sets are in use; its message is shown as it is. */
 export class GroupSetsInUseError extends Error {
   constructor(message: string) {

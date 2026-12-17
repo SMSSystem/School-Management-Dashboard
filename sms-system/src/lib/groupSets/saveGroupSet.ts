@@ -18,6 +18,7 @@ import { cleanBody, movedCount } from "./setPlanner";
 import { planViews, withParents, type ViewPlan } from "./views";
 import {
   GroupSetsInUseError,
+  ONE_OFF_CANT_CHECK_MESSAGE,
   ONE_OFF_IN_USE_MESSAGE,
   setInUseMessage,
 } from "./setUseLogic";
@@ -361,8 +362,16 @@ export async function oneOffSetInUse(
   set: Pick<GroupSetRecord, "id" | "kind" | "assignmentId">,
 ): Promise<boolean> {
   if (set.kind !== "assignment" || !set.assignmentId) return false;
-  const a = await getDoc(institutionDoc(institutionId, "assignments", set.assignmentId));
-  return a.exists() && a.get("groupWork.setId") === set.id;
+  try {
+    const a = await getDoc(institutionDoc(institutionId, "assignments", set.assignmentId));
+    return a.exists() && a.get("groupWork.setId") === set.id;
+  } catch (err) {
+    // A teacher can't read an assignment that is gone or another teacher's; an admin always can. Any other failure is
+    // a lost connection, and the delete says so.
+    if ((err as { code?: string } | null)?.code === "permission-denied")
+      throw new GroupSetsInUseError(ONE_OFF_CANT_CHECK_MESSAGE);
+    throw err;
+  }
 }
 
 export async function deleteGroupSet(p: {

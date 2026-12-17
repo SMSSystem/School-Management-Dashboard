@@ -9,6 +9,7 @@ import {
   oneOffSetId,
   scopeInUseMessage,
   setAssignmentIds,
+  setDeleteNote,
   setInUseMessage,
   usedByText,
 } from "@/lib/groupSets/setUseLogic";
@@ -25,6 +26,7 @@ import {
 import { assignmentDeleteWarning } from "@/lib/assignmentDeleteLogic";
 import formRaw from "@/components/forms/AssignmentForm.tsx?raw";
 import submitRaw from "@/hooks/useAssignmentSubmit.ts?raw";
+import saveSetRaw from "@/lib/groupSets/saveGroupSet.ts?raw";
 import { flat } from "./sourceText";
 
 // PR W2b1 (GROUP_WORK_SPEC.md sections 5, 7 and 8): the form's choice, the set's list, GW21 and the staff roster.
@@ -253,5 +255,22 @@ describe("a saved group assignment keeps its class, subject and term", () => {
   it("locks the fields and saves the stored ones", () => {
     expect(flat(formRaw)).toContain(flat('const lockPlace = type === "update" && !!data?.groupWork;'));
     expect(flat(submitRaw)).toContain(flat("const formData = keepLockedPlace(formInput, p.data, !!p.lockPlace);"));
+  });
+});
+
+describe("deleting a set", () => {
+  it("turns Delete off only for a reusable set in use", () => {
+    expect(setDeleteNote({ kind: "reusable", assignmentIds: ["a1", "a2"] })).toBe(setInUseMessage(2));
+    expect(setDeleteNote({ kind: "reusable", assignmentIds: [] })).toBeNull();
+    // A set for one assignment keeps Delete on: the delete reads its assignment first.
+    expect(setDeleteNote({ kind: "assignment", assignmentId: "a1" })).toBeNull();
+  });
+  it("checks a set for one assignment before removing any view, and names a refused read", () => {
+    const body = flat(saveSetRaw.slice(saveSetRaw.indexOf("export async function deleteGroupSet")));
+    expect(body.indexOf(flat("if (await oneOffSetInUse(institutionId, fresh))"))).toBeGreaterThan(-1);
+    expect(body.indexOf(flat("if (await oneOffSetInUse(institutionId, fresh))"))).toBeLessThan(
+      body.indexOf(flat("await writeViewBatches(")),
+    );
+    expect(flat(saveSetRaw)).toContain(flat("throw new GroupSetsInUseError(ONE_OFF_CANT_CHECK_MESSAGE);"));
   });
 });
