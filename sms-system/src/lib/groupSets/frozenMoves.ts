@@ -2,7 +2,10 @@
 // has handed in an assignment's work alone can't join a group for it, and a member of a group that has handed it in
 // can't leave. frozenMovesRead.ts reads the submissions for the moves found here.
 
-/** The moves that may break GW21: students who join a group from none, and students who leave a group. */
+/**
+ * The moves that may break GW21: students who join a group (from none or from another group: a student who joined a
+ * group after it submitted hands in alone, and still can't be moved into another), and students who leave a group.
+ */
 export type FrozenMoves = {
   joined: string[];
   left: { uid: string; groupId: string }[];
@@ -19,7 +22,7 @@ export function frozenMoves(
     const from = before[uid];
     const to = after[uid];
     if (from === to) continue;
-    if (!from && to) joined.push(uid);
+    if (to) joined.push(uid);
     if (from) left.push({ uid, groupId: from });
   }
   return { joined, left };

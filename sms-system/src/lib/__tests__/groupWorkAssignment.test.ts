@@ -147,7 +147,7 @@ describe("GW21 in the editor", () => {
   it("finds students who join a group and students who leave one", () => {
     expect(frozenMoves({ s1: "g1", s2: "g1" }, { s1: "g2", s3: "g1" })).toEqual(
       {
-        joined: ["s3"],
+        joined: ["s1", "s3"],
         left: [
           { uid: "s1", groupId: "g1" },
           { uid: "s2", groupId: "g1" },
@@ -160,6 +160,14 @@ describe("GW21 in the editor", () => {
     const found = { alone: new Set(["s1"]), groupMembers: new Map() };
     expect(frozenMoveProblem(moves, found, names, groupName)).toBe(
       "Ana has already handed in this work alone, so they can't join a group for it.",
+    );
+  });
+  it("refuses moving a student who handed in alone from one group to another", () => {
+    // They joined Group 1 after it submitted, so they handed in alone (spec section 5).
+    const moves = frozenMoves({ s2: "g1" }, { s2: "g2" });
+    const found = { alone: new Set(["s2"]), groupMembers: new Map([["g1", ["s1"]]]) };
+    expect(frozenMoveProblem(moves, found, names, groupName)).toBe(
+      "Ben has already handed in this work alone, so they can't join a group for it.",
     );
   });
   it("refuses a frozen member leaving, but not a student who joined after", () => {
