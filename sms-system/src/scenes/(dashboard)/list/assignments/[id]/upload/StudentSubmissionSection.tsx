@@ -25,6 +25,8 @@ import { FilePicker } from "./FilePicker";
 import { PickedFileList } from "./PickedFileList";
 import { UploadMessages, UploadProgress } from "./UploadStatus";
 import { BUTTON, PRIMARY_BUTTON } from "./uploadStyles";
+import { GroupWorkHeader } from "./GroupWorkHeader";
+import { studentPanelView, type StudentGroupPanel } from "@/lib/groupWorkPanel";
 
 // The size of everything handed in, in either shape (the spec's e2e 08 reads "Attempt N ·" from this line).
 const submittedBytes = (submission: Submission): number =>
@@ -43,11 +45,15 @@ export default function StudentSubmissionSection({
   mySubmission,
   closeAtMs,
   upload,
+  group = null,
 }: {
+  /** The student's own submission, or their group's when they hand in with it. */
   mySubmission: Submission | null;
   /** The assignment's closing time (submissionsCloseAt), when stored. */
   closeAtMs: number | undefined;
   upload: SubmissionUploadState;
+  /** On a group assignment (GROUP_WORK_SPEC.md section 8, PR W2b2): the student's group, or why they hand in alone. */
+  group?: StudentGroupPanel | null;
 }) {
   const offline = useOffline();
   const picked = usePickedSubmissionFiles();
@@ -83,16 +89,21 @@ export default function StudentSubmissionSection({
     void upload.start(active.map((f) => f.file)).then(handedIn);
   };
 
+  const view = studentPanelView(group);
   return (
     <div className="bg-white dark:bg-gray-800 p-4 rounded-md flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Your Submission</h2>
+      <h2 className="text-lg font-semibold">{view.heading}</h2>
+      <GroupWorkHeader group={group} />
       <SubmittedWork
         mySubmission={mySubmission}
         canResubmit={!blocked}
         closeLabel={closeLabel}
+        loading={view.loading}
+        submittedText={view.submittedText}
+        nobody={view.nobody}
       />
 
-      {blocked ? (
+      {view.waiting ? null : blocked ? (
         <p className="text-xs text-gray-600 dark:text-gray-300">{blocked}</p>
       ) : (
         <div className="flex flex-col gap-3">
@@ -168,15 +179,29 @@ function SubmittedWork({
   mySubmission,
   canResubmit,
   closeLabel,
+  loading,
+  submittedText,
+  nobody,
 }: {
+  /** The student's group is still loading. */
+  loading: boolean;
   mySubmission: Submission | null;
   canResubmit: boolean;
   closeLabel: string | null;
+  /** A group's work: "Submitted by {name} for {group} on {date}." (section 11.7). */
+  submittedText: string | null;
+  nobody: string;
 }) {
+  if (loading)
+    return (
+      <p className="text-sm text-gray-600 dark:text-gray-300 italic">
+        Loading…
+      </p>
+    );
   if (!mySubmission) {
     return (
       <p className="text-sm text-gray-600 dark:text-gray-300 italic">
-        You haven't submitted anything yet.
+        {nobody}
       </p>
     );
   }
@@ -189,6 +214,11 @@ function SubmittedWork({
         </span>
         <StatusBadge status={mySubmission.status} />
       </div>
+      {submittedText && (
+        <p className="text-xs text-gray-600 dark:text-gray-300">
+          {submittedText}
+        </p>
+      )}
       <SubmissionFiles submission={mySubmission} canDownload />
       {mySubmission.status === "graded" && (
         <div className="text-sm rounded-md bg-gray-50 dark:bg-gray-900 p-3">

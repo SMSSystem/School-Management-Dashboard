@@ -24,6 +24,7 @@ import { RubricSection } from "./RubricSection";
 import { RosterTable } from "./RosterTable";
 import { GroupRosterTable } from "./GroupRosterTable";
 import { useAssignmentGroups } from "@/hooks/useAssignmentGroups";
+import { useChildrenGroupWork, useStudentGroupHandIn } from "@/hooks/useGroupWorkPanel";
 import { AssignmentUngradedBanner } from "./AssignmentUngradedBanner";
 import { useRefreshUngradedCounts } from "@/hooks/useUngradedCounts";
 import { inReminderWindow, ungradedFirst } from "@/lib/ungradedReminder";
@@ -82,7 +83,10 @@ const AssignmentDetailPage = () => {
     ? ungradedFirst(roster, (uid) => submissionsByStudent[uid]?.status)
     : roster;
 
-  const upload = useSubmissionUpload(uploadTarget(institutionId, assignment, user, displayName));
+  // A student's and a parent's view of a group assignment (GROUP_WORK_SPEC.md section 8, PR W2b2).
+  const handIn = useStudentGroupHandIn(assignment, mySubmission);
+  const childGroups = useChildrenGroupWork(assignment, children);
+  const upload = useSubmissionUpload(uploadTarget(institutionId, assignment, user, displayName, handIn.commit));
 
   const [gradingTarget, setGradingTarget] = useState<RosterStudent | null>(
     null,
@@ -322,6 +326,7 @@ const AssignmentDetailPage = () => {
               role={role}
               openGradingModal={openGradingModal}
               updateParents={groups.updateParents}
+              assignmentTitle={assignment.title}
             />
           ) : (
             <RosterTable
@@ -337,7 +342,8 @@ const AssignmentDetailPage = () => {
         <div id="tour-assignment-work">
           <Suspense fallback={null}>
             <StudentSubmissionSection
-              mySubmission={mySubmission}
+              mySubmission={handIn.submission}
+              group={handIn.panel}
               closeAtMs={assignment.submissionsCloseAt?.toMillis()}
               upload={upload}
             />
@@ -347,6 +353,7 @@ const AssignmentDetailPage = () => {
         <div id="tour-assignment-work">
           <ParentSubmissionSection
             linkedChildren={children}
+            childGroups={childGroups}
             loading={childrenLoading}
             assignmentTitle={assignment.title}
           />
