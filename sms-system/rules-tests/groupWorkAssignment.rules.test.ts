@@ -24,9 +24,13 @@ import { groupSet, setPath } from "./groupSubmissionFixtures";
 const column = `institutions/${INST}/gradebooks/classA_subj1_term1/columns/col1`;
 const groupWork = { setId: "set1", gradeMode: "shared" };
 
+// A new set lists no assignments: only a reusable set does, from the assignments' own batches (PR W2b1).
+const { assignmentIds: _listed, ...unlisted } = groupSet;
+void _listed;
+
 function oneOffSet(assignmentId: string) {
   return {
-    ...groupSet,
+    ...unlisted,
     kind: "assignment",
     assignmentId,
     name: "Essay groups",

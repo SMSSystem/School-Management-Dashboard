@@ -48,6 +48,8 @@ export const groupSet = {
   name: "Pairs",
   groups: [{ id: GROUP, name: "Group 1", order: 0 }],
   memberGroup: { studentA: GROUP, studentA2: GROUP },
+  // The assignments that use it (PR W2b1): the chunk tests' assignment.
+  assignmentIds: [AID],
 };
 
 /** The assignment as a group assignment on set1, the set and g1's view. */
