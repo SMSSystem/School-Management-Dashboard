@@ -16,7 +16,11 @@ import { buildAuditEntry } from "@/lib/auditEntry";
 import { chunkOperations } from "@/lib/deleteUserData";
 import { cleanBody, movedCount } from "./setPlanner";
 import { planViews, withParents, type ViewPlan } from "./views";
-import { GroupSetsInUseError, setInUseMessage } from "./setUseLogic";
+import {
+  GroupSetsInUseError,
+  ONE_OFF_IN_USE_MESSAGE,
+  setInUseMessage,
+} from "./setUseLogic";
 import type {
   GroupSetBody,
   GroupSetRecord,
@@ -348,6 +352,19 @@ export async function saveGroupSet(p: {
  * Deletes a set: its views first (while the set still proves who may delete them), then the set and the audit entry.
  * The set is read again first, so groups and members added since the list loaded lose their views too.
  */
+/**
+ * Whether a set made for one assignment is still that assignment's set (PR W2b1): one read of the assignment. The
+ * rules refuse deleting it until then.
+ */
+export async function oneOffSetInUse(
+  institutionId: string,
+  set: Pick<GroupSetRecord, "id" | "kind" | "assignmentId">,
+): Promise<boolean> {
+  if (set.kind !== "assignment" || !set.assignmentId) return false;
+  const a = await getDoc(institutionDoc(institutionId, "assignments", set.assignmentId));
+  return a.exists() && a.get("groupWork.setId") === set.id;
+}
+
 export async function deleteGroupSet(p: {
   institutionId: string;
   set: GroupSetRecord;
@@ -364,6 +381,7 @@ export async function deleteGroupSet(p: {
   const using =
     fresh.kind === "reusable" ? (fresh.assignmentIds ?? []).length : 0;
   if (using > 0) throw new GroupSetsInUseError(setInUseMessage(using));
+  if (await oneOffSetInUse(institutionId, fresh)) throw new GroupSetsInUseError(ONE_OFF_IN_USE_MESSAGE);
   const set = fresh;
   const groupIds = new Set([
     ...p.set.groups.map((g) => g.id),

@@ -33,10 +33,19 @@ export function setInUseMessage(n: number): string {
 export function setDeleteNote(
   set: Pick<GroupSet, "kind" | "assignmentId" | "assignmentIds">,
 ): string | null {
-  if (set.kind === "assignment") return "Deleted with its assignment.";
+  // A set for one assignment may be deleted once its assignment no longer uses it (deleteGroupSet checks), so a set
+  // left behind by a failed clean-up can still go.
+  if (set.kind === "assignment") return null;
   const using = setAssignmentIds(set).length;
   return using > 0 ? setInUseMessage(using) : null;
 }
+
+/** A set for one assignment, on its card. */
+export const ONE_OFF_SET_NOTE = "Made for one assignment; deleted with it.";
+
+/** Why a set for one assignment can't be deleted yet. */
+export const ONE_OFF_IN_USE_MESSAGE =
+  "This set belongs to an assignment that still uses it. It goes when that assignment is deleted.";
 
 /** A delete refused because group sets are in use; its message is shown as it is. */
 export class GroupSetsInUseError extends Error {

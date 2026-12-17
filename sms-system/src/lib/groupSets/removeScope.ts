@@ -1,7 +1,7 @@
-import { getDoc, getDocs, query, where } from "firebase/firestore";
-import { institutionCollection, institutionDoc } from "@/lib/paths";
+import { getDocs, query, where } from "firebase/firestore";
+import { institutionCollection } from "@/lib/paths";
 import { queryClient } from "@/lib/queryClient";
-import { deleteGroupSet, type Actor } from "./saveGroupSet";
+import { deleteGroupSet, oneOffSetInUse, type Actor } from "./saveGroupSet";
 import type { GroupSetRecord } from "./types";
 import { GroupSetsInUseError, scopeInUseMessage } from "./setUseLogic";
 
@@ -29,13 +29,8 @@ async function assignmentsUsing(
   for (const set of sets) {
     if (set.kind === "reusable")
       (set.assignmentIds ?? []).forEach((id) => ids.add(id));
-    else if (set.assignmentId) {
-      const a = await getDoc(
-        institutionDoc(institutionId, "assignments", set.assignmentId),
-      );
-      if (a.exists() && a.get("groupWork.setId") === set.id)
-        ids.add(set.assignmentId);
-    }
+    else if (set.assignmentId && (await oneOffSetInUse(institutionId, set)))
+      ids.add(set.assignmentId);
   }
   return ids.size;
 }

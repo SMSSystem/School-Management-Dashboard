@@ -3,6 +3,7 @@ import { AlertTriangle, Copy, Pencil, Trash2, Users } from "lucide-react";
 import { unassigned } from "@/lib/groupSets/setPlanner";
 import {
   setAssignmentIds,
+  ONE_OFF_SET_NOTE,
   setDeleteNote,
   usedByText,
 } from "@/lib/groupSets/setUseLogic";
@@ -35,7 +36,7 @@ export default function SetCard({
   const groups = set.groups.length;
   // Which assignments use it (PR W2b1): a set in use can't be deleted, and a set for one assignment goes with it.
   const oneOff = set.kind === "assignment";
-  const usedBy = oneOff ? null : usedByText(setAssignmentIds(set).length);
+  const usedBy = oneOff ? ONE_OFF_SET_NOTE : usedByText(setAssignmentIds(set).length);
   const deleteBlocked = setDeleteNote(set);
   const blockId = `set-${set.id}-delete-note`;
   return (
