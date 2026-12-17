@@ -14,7 +14,7 @@ _Nothing yet._
 <details open>
 <summary><strong>v2.113.0</strong> · 2026-12-17 · Group Work Staff Screens (Group Work W2b1)</summary>
 
-- **Added** The staff side of group assignments is built but stays hidden until group grading is ready: a Group work box on the assignment form, a set made just for one assignment, and the assignment page listing each group with who handed in the work.
+- **Added** The staff side of group assignments is built but stays hidden until group grading is ready: a Group work box on the assignment form, a set made just for one assignment, and the assignment page listing each group with who handed in the work. A saved group assignment keeps its class, subject and term.
 - **Changed** A group set that an assignment uses can't be deleted, and its card says how many assignments use it. Deleting a class, subject or term whose group sets are in use is refused with the reason.
 - **Changed** The Student Groups editor won't move a student into a group after they handed in alone, or out of a group that has handed in, and deleting an assignment counts groups' submissions in its warning.
 - **Deploy notes** Deploy the Firestore rules before this build goes live: `firebase deploy --only firestore:rules` (the deploy strips the comments first). New build-time variable `VITE_GROUP_ASSIGNMENTS`: leave it unset on Vercel; set it to `true` only for a local preview build. No index, script or backfill is needed.

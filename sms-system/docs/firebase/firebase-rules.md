@@ -128,7 +128,7 @@ Design: `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` (sections 4, 5 and 9
 
 **Since C2 (v2.97.0)** the chunked shape is the only one: a submission or attempt create with the old inline fields (`fileDataUrl`, `fileName`, `mimeType`, `fileSize`) is refused, so web tabs from before v2.96.0 and a mobile app without the chunked flow can no longer submit. A resubmission may still delete those fields from a document the one-time conversion missed (it ran on 2026-12-13 and left none). An admin may delete an upload gate, so deleting an assignment removes its uploads, chunks, gates and counted bytes (`docs/ISSUES_AND_GAPS.md` item 92).
 
-## Student group sets (`groupSets/{setId}`, `groupViews/{groupId}`, `memberViews/{uid}`, Group Work W1a and W1b)
+## Student group sets (`groupSets/{setId}`, `groupViews/{groupId}`, `memberViews/{uid}`, Group Work W1a, W1b and W2b1)
 
 Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4 and 9). A set splits one class's students, for one subject and term, into groups; its `memberGroup` map (`uid → groupId`) is the only record of who is in which group.
 
@@ -144,9 +144,9 @@ Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4 and 9). A set 
 - **Audit:** `group_set_edit` is on the admins' and teachers' `audit_log` lists.
 - **Deletion:** deleting a student takes them out of every set and its views; deleting a class, subject or term (on its list page or, for a term, by the calendar wizard) deletes its sets and their views first (W1b); deleting a school removes `groupSets` and both view subcollections.
 
-## Group assignments and group submissions (Group Work W2a)
+## Group assignments and group submissions (Group Work W2a and W2b1)
 
-Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4.4, 5 and 9). The form option that makes a group assignment stays hidden until W3 adds grading, so nothing writes these yet.
+Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4.4, 5 and 9). Since W2b1 the form offers group assignments only in a build with `VITE_GROUP_ASSIGNMENTS` set (the local preview); production leaves it unset until W3 adds grading, so nothing writes these there yet. The rules don't refuse turning group work off after a group has handed in (they can't list `groupSubmissions`); the form's lock stops it.
 
 - **The assignment** may carry `groupWork: { setId, gradeMode }` (`groupWorkValid`): only those two keys, `gradeMode` `'shared'` or `'individual'`, `gradingMode == 'gradebook'` (GW11), and a set (read with `getAfter`, so a set for this assignment only can be made in the same batch) of the assignment's class, subject and term. A set of kind `'assignment'` must name this assignment. Locking the settings once a group has submitted is the form's job: rules can't count.
 - **`assignments/{a}/groupSubmissions/{groupId}`:** one per group. **Create** (the first commit) by a student in the group view of the assignment's set, copying its `memberIds`, `parentIds` and `name` exactly; `submittedBy` is the writer. **Update** by a member frozen in `memberIds` (even one since moved out of the group view): one attempt more, at most 20, never over graded work; `memberIds`, `parentIds`, `setId` and `groupId` can't change. Both run the same file, time, class, open and retention checks as a student's own submission. **Staff** (admin, the assignment's teacher, a senior teacher who may act on it) may only refresh `parentIds`, to exactly the group view's list so no other parent can be let in, or mark due files removed; grading and Return come in W3. **Read:** members, parents in `parentIds`, staff and the spectator; a missing document may be read by anyone in the school, so a member can see the group hasn't submitted.
