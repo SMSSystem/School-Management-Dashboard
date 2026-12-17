@@ -6,12 +6,15 @@
 // coursework result (picked up automatically by generateReportCard.ts's
 // computeCWGrade() path) when 'standalone'.
 
-import { deleteField, doc, getDoc, getDocs, query, serverTimestamp, Timestamp, where, writeBatch } from 'firebase/firestore';
+import { getDoc, getDocs, query, serverTimestamp, Timestamp, where, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import type { AssignmentDocument } from './firebase';
 import { institutionCollection, institutionDoc, institutionSubdoc } from './paths';
 import { rubricToFreeze, saveWithFreezeRetry } from './rubricFreeze';
 import { errorCode } from './reportError';
+import { upsertResult } from './resultUpsert';
+import { feedbackAndRubricFields } from './gradeFields';
+import { gradebookIdOf } from './gradebookLogic';
 import { submittedAtMs } from './submissionChecks';
 import { gradeFilesDeleteAtMs } from './submissionUpload/fileRemoval';
 import type { RubricScoring } from './rubricScoring';
@@ -76,7 +79,7 @@ export async function gradeSubmission(params: GradeSubmissionParams): Promise<vo
   let gradebookExtraFields: { weight: number; columnWeight: number; gradebookColumnId: string; source: 'gradebook' } | null = null;
 
   if (assignment.gradingMode === 'gradebook' && assignment.gradebookColumnId) {
-    const gradebookId = `${assignment.classId}_${assignment.subjectId}_${assignment.termId}`;
+    const gradebookId = gradebookIdOf(assignment.classId, assignment.subjectId, assignment.termId) ?? '';
     const columnSnap = await getDoc(
       institutionSubdoc(institutionId, 'gradebooks', gradebookId, 'columns', assignment.gradebookColumnId),
     );
@@ -111,13 +114,37 @@ export async function gradeSubmission(params: GradeSubmissionParams): Promise<vo
     ? { ...baseResultFields, ...gradebookExtraFields }
     : baseResultFields;
 
-  // The first grade keeps the rubric's grid in the assignment's rubric/frozen document and marks the assignment, in
-  // the same batch, so later edits to the shared rubric don't change how this work was marked (firestore.rules
-  // allows it once). Another grader may have frozen it first: then the grade is saved again without the freeze.
-  const freeze = rubricToFreeze(assignment, rubric);
-  const assignmentRef = institutionDoc(institutionId, 'assignments', assignment.id);
-  // The files go 14 days after this grade, or at the term's end if sooner (S9, S12). The rules check the date against
-  // the server's time, so it comes from the device's clock corrected by the server's offset, worked out at the commit.
+  await saveGradeWithRubricAndDate({
+    institutionId,
+    assignment,
+    rubric,
+    filesRemoved,
+    commit: (frozen, filesDeleteAt) =>
+      commitGrade({
+        institutionId, assignmentId: assignment.id, studentId, score, maxScore, feedback, rubricScoring, graderId,
+        graderName, frozen, existingResultId, resultFields, filesDeleteAt,
+      }),
+  });
+}
+
+/**
+ * Saves a grade's batch (a student's, or a group's, groupGrading.ts) with the rubric's freeze and the files' date.
+ * The first grade keeps the rubric's grid in the assignment's rubric/frozen document and marks the assignment, in
+ * the same batch, so later edits to the shared rubric don't change how this work was marked (firestore.rules
+ * allows it once). Another grader may have frozen it first: then the grade is saved again without the freeze.
+ * The files go 14 days after this grade, or at the term's end if sooner (S9, S12). The rules check the date against
+ * the server's time, so it comes from the device's clock corrected by the server's offset, worked out at the commit.
+ */
+export async function saveGradeWithRubricAndDate(p: {
+  institutionId: string;
+  assignment: AssignmentDocument & { id: string };
+  rubric?: { title?: string; description?: string; criteria?: RubricCriterion[] } | null;
+  filesRemoved?: boolean;
+  commit: (frozen: Omit<FrozenRubric, 'frozenAt'> | null, filesDeleteAt: Timestamp | null) => Promise<void>;
+}): Promise<void> {
+  const { assignment } = p;
+  const freeze = rubricToFreeze(assignment, p.rubric);
+  const assignmentRef = institutionDoc(p.institutionId, 'assignments', assignment.id);
   const { fetchServerOffset } = await import('./examAttemptSession');
   const offset = await fetchServerOffset();
   const termEndAtMs = assignment.termEndAt ? assignment.termEndAt.toMillis() : null;
@@ -125,16 +152,13 @@ export async function gradeSubmission(params: GradeSubmissionParams): Promise<vo
     saveWithFreezeRetry(
       freeze,
       (frozen) =>
-        commitGrade({
-          institutionId, assignmentId: assignment.id, studentId, score, maxScore, feedback, rubricScoring, graderId,
-          graderName, frozen, existingResultId, resultFields,
-          filesDeleteAt: withDate
-            ? Timestamp.fromMillis(gradeFilesDeleteAtMs(submittedAtMs(Date.now(), offset), termEndAtMs))
-            : null,
-        }),
+        p.commit(
+          frozen,
+          withDate ? Timestamp.fromMillis(gradeFilesDeleteAtMs(submittedAtMs(Date.now(), offset), termEndAtMs)) : null,
+        ),
       async () => Boolean((await getDoc(assignmentRef)).data()?.rubricFrozenAt),
     );
-  await (filesRemoved ? save(false) : saveGradeKeepingDate(save));
+  await (p.filesRemoved ? save(false) : saveGradeKeepingDate(save));
 }
 
 /**
@@ -151,20 +175,6 @@ async function saveGradeKeepingDate(save: (withDate: boolean) => Promise<void>):
   }
 }
 
-/**
- * The submission's feedback and rubric fields at a grade. Feedback is written, or removed when empty, so clearing it on
- * a re-grade doesn't leave the old text. Rubric scores are written, removed when null, or left alone when undefined, so
- * a grade saved before the grid loaded doesn't remove the saved scores.
- */
-function feedbackAndRubricFields(feedback: string | undefined, scoring: RubricScoring | null | undefined) {
-  const rubric =
-    scoring === undefined
-      ? {}
-      : scoring
-        ? { rubricScores: scoring.scores, rubricTotal: scoring.total, rubricMax: scoring.max }
-        : { rubricScores: deleteField(), rubricTotal: deleteField(), rubricMax: deleteField() };
-  return { feedback: feedback ? feedback : deleteField(), ...rubric };
-}
 
 // One grade's batch: the submission's grade, the tombstone, the result, and (at the first grade) the frozen rubric.
 async function commitGrade(p: {
@@ -211,14 +221,7 @@ async function commitGrade(p: {
     batch.update(assignmentRef, { rubricFrozenAt: serverTimestamp(), rubricFrozenTitle: frozen.title });
   }
 
-  if (existingResultId) {
-    batch.update(institutionDoc(institutionId, 'results', existingResultId), resultFields);
-  } else {
-    batch.set(doc(institutionCollection(institutionId, 'results')), {
-      ...resultFields,
-      createdAt: serverTimestamp(),
-    });
-  }
+  upsertResult(batch, db, institutionId, existingResultId, resultFields);
 
   await batch.commit();
 }

@@ -13,6 +13,7 @@ import { db } from './firebase';
 import type { AssignmentDocument } from './firebase';
 import { institutionCollection, institutionDoc, institutionSubdoc } from './paths';
 import { rescaleScore } from './gradebookRescale';
+import { gradebookIdOf } from './gradebookLogic';
 
 export type ConvertAssignmentToGradebookParams = {
   institutionId: string;
@@ -26,7 +27,7 @@ export async function convertAssignmentToGradebook(params: ConvertAssignmentToGr
   // All reads happen before any batch.update is queued below — a batch
   // can't interleave reads with its own pending writes (same discipline as
   // src/lib/grading.ts's gradeSubmission()).
-  const gradebookId = `${assignment.classId}_${assignment.subjectId}_${assignment.termId}`;
+  const gradebookId = gradebookIdOf(assignment.classId, assignment.subjectId, assignment.termId) ?? '';
   const columnSnap = await getDoc(
     institutionSubdoc(institutionId, 'gradebooks', gradebookId, 'columns', gradebookColumnId),
   );

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RubricScorePicker } from "../../scenes/(dashboard)/list/assignments/[id]/RubricScorePicker";
 import gradingRaw from "../grading.ts?raw";
+import gradeFieldsRaw from "../gradeFields.ts?raw";
 import rulesRaw from "../../../firestore.rules?raw";
 import dialogRaw from "../../scenes/(dashboard)/list/assignments/[id]/GradeDialog.tsx?raw";
 import sectionRaw from "../../scenes/(dashboard)/list/assignments/[id]/RubricSection.tsx?raw";
@@ -182,7 +183,11 @@ describe("the Grade dialog's picker", () => {
 
 describe("the wiring", () => {
   it("writes the scores with the grade, or removes them, and removes cleared feedback", () => {
-    const src = flat(gradingRaw);
+    // The fields live in gradeFields.ts since PR W3a, which group grading shares; grading.ts still writes them.
+    const src = flat(gradeFieldsRaw);
+    expect(flat(gradingRaw)).toContain(
+      flat("...feedbackAndRubricFields(feedback, rubricScoring),"),
+    );
     expect(src).toContain(
       flat("feedback: feedback ? feedback : deleteField(),"),
     );
@@ -196,10 +201,9 @@ describe("the wiring", () => {
         "{ rubricScores: deleteField(), rubricTotal: deleteField(), rubricMax: deleteField() }",
       ),
     );
-    expect(src).toContain(
-      flat("...feedbackAndRubricFields(feedback, rubricScoring),"),
+    expect(flat(gradingRaw)).not.toContain(
+      flat("...(feedback ? { feedback } : {}),"),
     );
-    expect(src).not.toContain(flat("...(feedback ? { feedback } : {}),"));
     // Left alone when no grid was shown, so a grade saved before the grid loaded keeps the saved scores.
     expect(src).toContain(flat("scoring === undefined ? {} : scoring ?"));
   });

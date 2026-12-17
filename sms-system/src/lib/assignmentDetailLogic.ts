@@ -8,6 +8,7 @@ import type {
 import { ASSIGNMENT_VALUE_TYPE_LABELS } from "@/types/assessment";
 import type { Role } from "@/types/people";
 import { hasStaffView } from "@/lib/roleCapabilities";
+import { gradebookIdOf } from "@/lib/gradebookLogic";
 import { isInClass, readClassSubjects, takesSubject } from "@/lib/studentClasses";
 import {
   partialScoreError,
@@ -67,7 +68,7 @@ export function assignmentGradebookId(assignment: {
   subjectId: string;
   termId: string;
 }): string {
-  return `${assignment.classId}_${assignment.subjectId}_${assignment.termId}`;
+  return gradebookIdOf(assignment.classId, assignment.subjectId, assignment.termId) ?? "";
 }
 
 /** The type badge's text: the type's label, "Other" or the typed label, and a dash for a legacy assignment with none. */

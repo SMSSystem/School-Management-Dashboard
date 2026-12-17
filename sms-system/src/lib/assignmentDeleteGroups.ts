@@ -11,7 +11,7 @@ import { removeSubmissionUploads } from "./submissionUpload/uploadCleanup";
 
 // The group side of deleting an assignment (GROUP_WORK_SPEC.md sections 4.4 and 14, PR W2a), run by
 // assignmentDelete.ts before its own batches: every group's uploads (with the bytes off the space counters, one group
-// at a time) and gate, then the group submissions, their attempts and the group tombstones go in its batches. A
+// at a time) and gate, then the group submissions, their attempts, their members' grades and the group tombstones go in its batches. A
 // group's first upload has no submission until it commits, so every group of the assignment's set is checked too. A
 // set made for this assignment only goes with it; a reusable set stays.
 
@@ -44,8 +44,12 @@ export async function removeGroupWork(p: {
     ),
     p.setId ? readSet(p.institutionId, p.setId) : Promise.resolve(null),
   ]);
+  // Each group's attempts, and its members' own grades (individual mode, PR W3a).
   const attempts = await Promise.all(
-    submissions.docs.map((s) => getDocs(collection(s.ref, "attempts"))),
+    submissions.docs.flatMap((s) => [
+      getDocs(collection(s.ref, "attempts")),
+      getDocs(collection(s.ref, "memberGrades")),
+    ]),
   );
   const groupIds = new Set([
     ...submissions.docs.map((s) => s.id),

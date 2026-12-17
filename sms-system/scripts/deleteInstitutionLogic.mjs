@@ -57,8 +57,9 @@ export const INSTITUTION_TREE = {
     submissions: { attempts: {}, uploads: { chunks: {} }, uploadGate: {} },
     submissionTombstones: {},
     rubric: {},
-    // A group's submission, laid out as a student's (GROUP_WORK_SPEC.md section 4.4, PR W2a).
-    groupSubmissions: { attempts: {}, uploads: { chunks: {} }, uploadGate: {} },
+    // A group's submission, laid out as a student's (GROUP_WORK_SPEC.md section 4.4, PR W2a), with its members' own
+    // grades in individual mode (PR W3a).
+    groupSubmissions: { attempts: {}, uploads: { chunks: {} }, uploadGate: {}, memberGrades: {} },
     groupSubmissionTombstones: {},
   },
   submissionUploadGates: {},

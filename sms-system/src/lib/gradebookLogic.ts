@@ -71,9 +71,7 @@ export function scoreOf(
 ): number | "" {
   const dirty = dirtyScores[studentId]?.[colId];
   if (dirty !== undefined) return dirty;
-  const saved = results.find(
-    (r) => r.gradebookColumnId === colId && r.studentId === studentId,
-  );
+  const saved = findColumnResult(results, colId, studentId);
   return saved?.score ?? "";
 }
 
@@ -253,6 +251,18 @@ export function sharedTeacherNamesOf(
         : tid !== uid,
     )
     .map(({ name }) => name);
+}
+
+/**
+ * A student's result in a Gradebook column, among results already read (GROUP_WORK_SPEC.md section 14, PR W3a). A
+ * student has one result per column (GW12): report cards count duplicates twice.
+ */
+export function findColumnResult<
+  R extends { gradebookColumnId?: string; studentId: string },
+>(results: readonly R[], colId: string, studentId: string): R | undefined {
+  return results.find(
+    (r) => r.gradebookColumnId === colId && r.studentId === studentId,
+  );
 }
 
 /** The id a gradebook document goes by, or null until a class, subject and term are all chosen. */

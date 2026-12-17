@@ -252,6 +252,17 @@ export type GroupSubmissionDocument = Omit<
   memberIds: string[];
   parentIds: string[];
   submittedBy: string;
+  // Set by grading (PR W3a, GW9): shared keeps the grade here; individual keeps each member's in memberGrades.
+  gradeMode?: "shared" | "individual";
+};
+
+// .../groupSubmissions/{groupId}/memberGrades/{studentUid}: a member's own grade in individual mode (GW9, PR W3a),
+// read only by that student, their parents and staff.
+/** @expected-unused -- records this Firestore document's shape */
+export type MemberGradeDocument = {
+  grade: number;
+  maxGrade: number;
+  feedback?: string;
 };
 
 // institutions/{institutionId}/assignments/{assignmentId}/submissions/{studentId}/attempts/{attemptNumber}

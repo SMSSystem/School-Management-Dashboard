@@ -3670,15 +3670,49 @@ service cloud.firestore {
         && groupCommitValid(institutionId, assignmentId, groupId, request.resource.data);
 
       // Staff: refreshing the parents to the group view's (when a member's parents change; the view is what staff
-      // manage, so no other parent can be let in), or marking the files removed once their date has passed (PR E1).
-      // The grade fields and Return come in PR W3.
+      // manage, so no other parent can be let in), marking the files removed once their date has passed (PR E1), or
+      // a grade or a Return (PR W3a, spec section 6): the same checks as a student's submission, plus the group's
+      // grade mode (GW9). In individual mode the grades are in memberGrades; the group keeps the rubric (GW10). The
+      // members' results go in later batches (the rule-call limit), so they are not checked here.
       allow update: if staffOfAssignment(institutionId, assignmentId)
         && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parentIds'])
              && request.resource.data.parentIds == groupViewOf(institutionId, assignmentId, groupId).data.parentIds)
-            || filesRemovedNow());
+            || filesRemovedNow()
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  'grade','maxGrade','feedback','gradedBy','gradedByName','gradedAt','status','gradeMode',
+                  'rubricScores','rubricTotal','rubricMax','returnedAt','returnedBy','filesDeleteAt'
+                ])
+                && (request.resource.data.status != 'graded'
+                    || request.resource.data.get('gradeMode', '') in ['shared', 'individual'])
+                && validRubricScores(request.resource.data)
+                && validGradeOrReturn(institutionId, assignmentId)
+                && filesDeleteAtValid(institutionId, assignmentId)));
 
       // Admin only, with the assignment (src/lib/assignmentDelete.ts).
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
+    }
+
+    // A member's own grade in individual mode (GW9, spec section 4.4, PR W3a): read only by that student, their
+    // parents and staff (the spectator too, who reads results, GW15), so members don't see each other's grades. Written by the grading staff, for a frozen member
+    // only. Calls: the assignment and me() (staffOfAssignment), and the group submission; a parent's link check.
+    match /institutions/{institutionId}/assignments/{assignmentId}/groupSubmissions/{groupId}/memberGrades/{studentUid} {
+      allow read: if isSignedIn() && inMyInstitution(institutionId)
+        && (request.auth.uid == studentUid
+            || (isParent() && exists(/databases/$(database)/documents/student_parents/$(request.auth.uid + '_' + studentUid)))
+            || canReadAdminData()
+            || staffOfAssignment(institutionId, assignmentId));
+      allow create, update: if staffOfAssignment(institutionId, assignmentId)
+        && request.resource.data.keys().hasOnly(['grade','maxGrade','feedback'])
+        && request.resource.data.keys().hasAll(['grade','maxGrade'])
+        && request.resource.data.grade is number && request.resource.data.maxGrade is number
+        && request.resource.data.grade >= 0 && request.resource.data.maxGrade > 0
+        && request.resource.data.grade <= request.resource.data.maxGrade
+        && (!('feedback' in request.resource.data)
+            || (request.resource.data.feedback is string && request.resource.data.feedback.size() <= 2000))
+        && studentUid in get(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.memberIds;
+      // Staff at a Return; admins when the assignment is deleted (src/lib/assignmentDeleteGroups.ts).
+      allow delete: if (isAdminOrAbove() && inMyInstitution(institutionId))
+        || staffOfAssignment(institutionId, assignmentId);
     }
 
     // Each attempt, with the member who sent it. Read by the group and staff (spec section 12): the group sees who
@@ -3730,6 +3764,10 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSubmittedAt','attemptCount'])
         && request.resource.data.attemptCount == resource.data.attemptCount + 1
         && getAfter(groupSubmissionDoc(institutionId, assignmentId, groupId)).data.submittedBy == request.auth.uid;
+      // Staff mark the work graded in the grade's batch (PR W3a), as for a student's tombstone.
+      allow update: if staffOfAssignment(institutionId, assignmentId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wasGraded'])
+        && request.resource.data.wasGraded == true;
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
     }
 
