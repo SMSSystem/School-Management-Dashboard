@@ -6,6 +6,7 @@ import {
   deleteField,
   doc,
   serverTimestamp,
+  Timestamp,
   updateDoc,
   writeBatch,
 } from "firebase/firestore";
@@ -20,6 +21,8 @@ import {
   stopEnv,
 } from "./helpers";
 import { assignment, assignmentPath, AID } from "./submissionUploadFixtures";
+import { buildAuditEntry } from "../src/lib/auditEntry";
+import { assignmentDateFields } from "../src/lib/assignmentDates";
 import { groupSet, setPath, SET } from "./groupSubmissionFixtures";
 
 // Which assignments use a reusable set (GROUP_WORK_SPEC.md GW24, PR W2b1): the set's assignmentIds, changed by the
@@ -112,6 +115,56 @@ describe("group sets in use (PR W2b1)", () => {
       groupWork: { setId: "set2", gradeMode: "shared" },
     });
     batch.update(doc(db, set2Path), useChange(AID, true));
+    batch.update(doc(db, setPath), useChange(AID, false));
+    await assertSucceeds(batch.commit());
+  });
+
+  it("lists a new assignment in the batch that creates it", async () => {
+    // A new assignment's dates are checked against its term (validAssignmentDates), so they are the form's.
+    await seedDoc(`institutions/${INST}/terms/term1`, {
+      institutionId: INST,
+      name: "Term",
+      startDate: "2026-09-07",
+      endDate: "2027-01-15",
+      status: "active",
+    });
+    const dates = assignmentDateFields("2026-12-31", undefined, "2027-01-15")!;
+    const db = as("teacherA");
+    const newPath = `institutions/${INST}/assignments/newA`;
+    const batch = writeBatch(db);
+    batch.set(doc(db, newPath), {
+      ...gradebookAssignment,
+      dueDate: "2026-12-31",
+      dueDateTimestamp: Timestamp.fromDate(dates.dueDateTimestamp),
+      termEndAt: Timestamp.fromDate(dates.termEndAt),
+      submissionsCloseAt: Timestamp.fromDate(dates.submissionsCloseAt),
+      groupWork: { setId: SET, gradeMode: "individual" },
+    });
+    batch.update(doc(db, setPath), useChange("newA", true));
+    await assertSucceeds(batch.commit());
+  });
+
+  it("lets an admin delete a group assignment and take it off its set in the last batch", async () => {
+    await seedDoc(assignmentPath, {
+      ...gradebookAssignment,
+      groupWork: { setId: SET, gradeMode: "shared" },
+    });
+    await seedDoc(setPath, listed([AID]));
+    const db = as("admin");
+    const batch = writeBatch(db);
+    batch.delete(doc(db, assignmentPath));
+    batch.set(
+      doc(db, `institutions/${INST}/audit_log/del1`),
+      buildAuditEntry({
+        institutionId: INST,
+        eventType: "assignment_delete",
+        detail: "Deleted assignment Essay",
+        targetUid: AID,
+        targetName: "Essay",
+        performedBy: "admin",
+        performedByName: "admin",
+      }),
+    );
     batch.update(doc(db, setPath), useChange(AID, false));
     await assertSucceeds(batch.commit());
   });
