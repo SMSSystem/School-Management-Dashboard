@@ -57,7 +57,7 @@ const readMemberView = async (
   return snap.exists() ? (snap.data() as MemberView) : null;
 };
 
-export type MyGroupWork = {
+type MyGroupWork = {
   loading: boolean;
   /** A view couldn't be read (as opposed to missing): the panel offers nothing to hand in. */
   failed: boolean;
@@ -68,7 +68,7 @@ export type MyGroupWork = {
 };
 
 /** The signed-in student's group on this assignment, or null when it isn't a group assignment or they aren't a student. */
-export function useMyGroupWork(
+function useMyGroupWork(
   assignment: Assignment | null,
 ): MyGroupWork | null {
   const { role, institutionId, user } = useAuth();
