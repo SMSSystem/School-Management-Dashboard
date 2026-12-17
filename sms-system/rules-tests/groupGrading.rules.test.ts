@@ -73,14 +73,18 @@ async function seedHandedIn(
 
 const shared: MemberGrade = { score: 8, maxScore: 10, feedback: "Good" };
 
-function grade(db: Firestore, mode: "shared" | "individual" = "shared") {
+function grade(
+  db: Firestore,
+  mode: "shared" | "individual" = "shared",
+  filesDeleteAt: Timestamp | null = null,
+) {
   const batch = writeBatch(db);
   addGroupGrade(batch, db, r, {
     mode,
     shared: mode === "shared" ? shared : null,
     graderId: "teacherA",
     graderName: "Teacher A",
-    filesDeleteAt: null,
+    filesDeleteAt,
   });
   return batch.commit();
 }
@@ -164,6 +168,29 @@ describe("grading a group's work (PR W3a)", () => {
       groupSetId: SET,
       source: "gradebook",
     });
+  });
+
+  it("lets a senior teacher of the department grade the group (staffOfAssignment)", async () => {
+    await seedHandedIn();
+    await assertSucceeds(grade(as("seniorSame")));
+    await assertFails(grade(as("seniorOther")));
+  });
+
+  it("moves the files' removal date to 14 days after the grade, and refuses a later one (PR E1)", async () => {
+    await seedHandedIn();
+    const fortnight = Date.now() + 14 * 24 * 3600_000;
+    await assertFails(
+      grade(
+        as("teacherA"),
+        "shared",
+        Timestamp.fromMillis(fortnight + 3_600_000),
+      ),
+    );
+    await assertSucceeds(
+      grade(as("teacherA"), "shared", Timestamp.fromMillis(fortnight - 30_000)),
+    );
+    const data = (await getDoc(doc(as("teacherA"), sub))).data();
+    expect(data?.filesDeleteAt.toMillis()).toBe(fortnight - 30_000);
   });
 
   it("refuses grading by a student, a member, the spectator or another teacher", async () => {
