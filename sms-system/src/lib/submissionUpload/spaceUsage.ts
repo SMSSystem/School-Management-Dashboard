@@ -126,7 +126,10 @@ async function findDueSchoolFiles(
   // A failed group query (say, its index still building) finds no groups rather than stopping the students' clean-up.
   const [students, groups] = await Promise.all([
     dueIn("submissions"),
-    dueIn("groupSubmissions").catch(() => ({ docs: [] })),
+    dueIn("groupSubmissions").catch((err) => {
+      console.warn("Group submissions query failed; finding none", err);
+      return { docs: [] };
+    }),
   ]);
   return groupDue([...students.docs, ...groups.docs], nowMs);
 }
