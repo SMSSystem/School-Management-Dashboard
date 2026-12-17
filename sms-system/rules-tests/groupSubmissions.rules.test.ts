@@ -105,6 +105,18 @@ describe("group submissions (PR W2a)", () => {
     );
   });
 
+  it("refuses reading the group's work to a student who joined after it submitted (PR W2b2)", async () => {
+    // The student page reads this refusal as "joined after": that student hands in alone (spec section 5).
+    await gsubmit("studentA", "up1", one);
+    await seedDoc(viewPath, {
+      ...view,
+      memberIds: ["studentA", "studentA2", "studentBplusA"],
+      memberNames: ["Student A", "Student A2", "Student B+A"],
+    });
+    await assertFails(getDoc(doc(as("studentBplusA"), sub)));
+    await assertSucceeds(getDoc(doc(as("studentA2"), sub)));
+  });
+
   it("refuses a change to the frozen members, by a member or by staff", async () => {
     await gsubmit("studentA", "up1", one);
     await assertFails(

@@ -6,6 +6,7 @@ import { UPLOAD_FAILED_MESSAGE } from "@/lib/submissionUpload/uploadPlan";
 import {
   submitAssignmentWork,
   UploadCancelledError,
+  type SubmitAssignmentWorkParams,
   type UploadProgress,
 } from "@/lib/submissionUpload/uploadWrites";
 
@@ -18,6 +19,8 @@ export type UploadTarget = {
   assignment: Assignment;
   studentId: string;
   studentName: string;
+  /** Handing in for the student's group (GROUP_WORK_SPEC.md section 5, PR W2b2): its view's members and parents. */
+  group?: SubmitAssignmentWorkParams["group"];
 };
 
 /** The target for the signed-in student, or null while the page is loading or no school is chosen ("*"). */
@@ -26,6 +29,7 @@ export function uploadTarget(
   assignment: Assignment | null | undefined,
   user: { uid: string } | null | undefined,
   displayName: string | null | undefined,
+  group?: UploadTarget["group"],
 ): UploadTarget | null {
   if (!assignment || !institutionId || institutionId === "*" || !user)
     return null;
@@ -34,6 +38,7 @@ export function uploadTarget(
     assignment,
     studentId: user.uid,
     studentName: displayName || user.uid,
+    ...(group ? { group } : {}),
   };
 }
 
@@ -97,6 +102,7 @@ export function useSubmissionUpload(
         dueDateTimestamp: assignment.dueDateTimestamp,
         submissionsCloseAt: assignment.submissionsCloseAt,
         files,
+        ...(target.group ? { group: target.group } : {}),
         signal: abort.signal,
         onProgress: setProgress,
       });

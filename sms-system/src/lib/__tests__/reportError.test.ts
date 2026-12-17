@@ -114,6 +114,11 @@ describe('reportError', () => {
     expect(shown).toEqual(["You don't have access to classes. If you think you should, tell your administrator."]);
   });
 
+  it("shows the caller's own words for a failure that isn't a load", () => {
+    reportError(fbError('unavailable'), { what: "the assignment's group set", message: 'The set was not deleted.' });
+    expect(shown).toEqual(['The set was not deleted.']);
+  });
+
   it('reports one error object once, however many handlers see it', () => {
     // A cached read (queryClient.fetchQuery) is reported by the query cache and then rejects its
     // caller with that same object: the caller's own handler, or the unhandled-rejection listener,

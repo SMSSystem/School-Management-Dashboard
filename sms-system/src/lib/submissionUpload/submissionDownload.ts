@@ -28,6 +28,8 @@ export type SubmissionOwner = {
   institutionId: string;
   assignmentId: string;
   studentId: string;
+  /** A group's work (GROUP_WORK_SPEC.md section 4.4): its files sit under groupSubmissions/{groupId} (PR W2b2). */
+  groupId?: string;
   uploadId?: string;
   // When the school removes the files (S9): the device's copy goes no later.
   filesDeleteAt?: { toMillis(): number };

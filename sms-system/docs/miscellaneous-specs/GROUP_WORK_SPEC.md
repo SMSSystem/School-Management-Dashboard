@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-16): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 is built (section 16.2). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
+> **Status (2026-12-17): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 merged (v2.113.0, section 16.2), and W2b2 is built (v2.114.0, section 16.3). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -351,6 +351,15 @@ Net effect: neutral to slightly better than every student submitting alone.
 
 No new index.
 
+**As built in W2b2 (2026-12-17).** The student and parent panels follow the assignment, not the switch, but nothing in production has `groupWork` while the form's option is off, so production reads nothing more. On a group assignment:
+
+- a student reads their member view and their group's view (2 reads) and listens to the group's submission (one document);
+- a parent reads each child's member view (1 read) and listens to that group's submission;
+- staff read nothing more: the group rows' file lists come from the submissions already listened to;
+- files are read only when someone presses Download, from this device's copy when it has one; a group hand-in writes as one student's does (W2a).
+
+No new index or script.
+
 ## 11. UX and accessibility
 
 ### 11.1 Layout
@@ -445,7 +454,7 @@ The Flutter app (students and parents) reads `submissions/{uid}` only, so group 
 - read and submit through `groupSubmissions/{groupId}`, with the SMS-084 upload flow and gates;
 - show parents the group name, member count and GW23's submitter wording.
 
-The mobile handoff docs must say this when W2 ships.
+The mobile handoff docs must say this when W2 ships. The note was written in W2b2 (2026-12-17): `internal/regarding-mobile-app/NOTE_TO_MOBILE_DEV_GROUP_WORK.md`, with pointers in `DATA_MODEL.md` and `BUSINESS_RULES.md`. That folder is not in git; the owner sends it.
 
 ## 14. Clean-up done along the way
 
@@ -476,7 +485,7 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 | W1b  | Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets (and their views) of a deleted class, subject or term (owner, 2026-12-15). | minor |
 | W2a  | The back end of group assignments (owner, 2026-12-16): the assignment's `groupWork` and sets for one assignment in the rules, group submissions with uploads, chunks and gates (rules, the two collection-group indexes, the client's write path), deletion with the assignment and the school, the sweep and counter scripts, Free space now, and the reminder counts (GW22). Nothing on screen changes. | patch |
 | W2b1 | The staff screens (owner, 2026-12-16): the form option behind the build-time switch `VITE_GROUP_ASSIGNMENTS` (off on Vercel until W3) with its locked Gradebook mode, the set's `assignmentIds` list and its rules, the roster grouped by group with Update parents, GW21 in the editor, refusing to delete a set in use, and the delete confirmation's wording for groups. | minor |
-| W2b2 | The student and parent group panels and the submit flow, GW23's wording, and the mobile app notes (section 13.1). | minor |
+| W2b2 | The student and parent group panels and the submit flow, GW23's wording, and the mobile app notes (section 13.1); also the staff group rows' files (owner, 2026-12-17) and the message when an assignment's own set is left behind (16.3). | minor |
 | ~~W2b~~ | Split into W2b1 and W2b2 above. Was: the screens: the form option (hidden behind a code switch until W3 adds grading, owner 2026-12-16) and its locked Gradebook mode, the roster grouped by group, the student and parent group panels and the submit flow, GW21 in the editor, and the delete confirmation's wording for groups. | minor |
 | W3   | Group grading (shared or individual, rubric copy), `upsertResult` and `gradebookIdOf` clean-up, Return for groups, the results delete rule.                                  | minor          |
 | W4   | Tours, USER_GUIDE, the walkthrough spec and the compliance wording.                                                                                                          | minor          |
@@ -514,7 +523,26 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **GW21 in the editor** (`src/lib/groupSets/frozenMoves.ts`): a save reads, for each assignment using the set, the submission of each student moved into a group (from no group or from another, since a student who joined after their group submitted hands in alone) and the group submission of each group someone left, and refuses with the spec's messages. A read the viewer isn't allowed (another teacher's assignment) refuses with "This set is used by an assignment you can't check. Ask its teacher or an admin to make this change." Opening a set in use counts its groups' submissions for the warning.
 - **Known gaps until W2b2 and W3:**
   - the lock on a group assignment's settings is the form's: the rules can't list `groupSubmissions`, so they don't refuse turning group work off after a group has handed in. The form reads the lock afresh each time it opens;
-  - with the switch on, the student's page is unchanged until W2b2, so a student in a group can still hand in alone. Only the local preview has the switch on.
+  - with the switch on, the student's page is unchanged until W2b2, so a student in a group can still hand in alone. Only the local preview has the switch on. Closed in W2b2 (16.3).
+
+### 16.3 As built in W2b2 (2026-12-17)
+
+- **The switch** still gates only the form's option. The student and parent panels follow the assignment (`assignment.groupWork`), so an assignment made while the switch was on keeps working if it goes off (owner, 2026-12-17).
+- **The student's panel** (`src/lib/groupWorkPanel.ts`, `src/hooks/useGroupWorkPanel.ts`, `upload/GroupWorkHeader.tsx`):
+  - in a group, it reads "Your Group's Submission" and "Your group: {name}" with the members' names, shows the group's work with "Submitted by {name} for {group} on {date}." (11.7), and Submit and Resubmit hand in for the group with the group view's members and parents (W2a's `submitAssignmentWork` with `group`). The group's status and attempt count drive the usual checks (closed, graded, attempts used);
+  - in no group (GW13), or with their own submission already, it is the usual panel;
+  - moved into a group after it submitted, the rules refuse the group's work, and the panel says "Your group: {name}. Your group handed in this work before you joined, so you hand in your own." and the student hands in alone;
+  - nothing can be handed in while the group loads, or if its details didn't load ("Your group's details couldn't be loaded. Reload the page to try again."). A failed read (a lost connection) is kept apart from a missing member view, so it is never taken for "in no group": the rules don't refuse a group member handing in alone (16.1), and a member who did would stay on their own work.
+- **The parent's panel**, per child: "Group: {name} ({n} members)" without the other members' names (GW14), the group's work and its files, and "Submitted by {child} on {date}." or "Submitted by a group member on {date}." (GW23). The app shows no attempt history, so GW23's wording there waits for one. A parent left off the group submission's `parentIds` (a child moved in later, or a newly linked parent) gets "Your child's group has handed in work. To see it, ask the teacher to update the group's parents." (owner, 2026-12-17); the teacher's Update parents fixes it. A child who hands in alone shows their own work as before.
+- **Staff group rows** list the group's files; staff download them, and Download all names the zip "{group} - {title}". The spectator sees the names only (GW16). A group's files sit under `groupSubmissions/{groupId}`, which the download code takes from the submission's `groupId`; the device copies are keyed by upload id, so nothing else changed.
+- **A failed set clean-up is reported.** Deleting an assignment removes its own set after the assignment, when the list row and its Delete dialog have already gone. Before W2b2 a failure there was lost; once in the local preview a set was left behind with no message. Now a toast says "The assignment was deleted, but its group set wasn't. Delete the set on the Student Groups page." (`src/lib/assignmentDelete.ts`; `reportError` takes the toast's own words), and the attachment clean-up still runs.
+- **Rules:** unchanged. A late joiner's refused read of the group's work is now tested.
+- **Mobile app:** the note for the mobile developer (section 13.1) is in `internal/regarding-mobile-app/` (not in git); the owner sends it.
+- **Known gaps:**
+  - the student's member and group views are read once per page open. If staff change the group while it is open, a hand-in is refused by the rules (the members and parents must match the group view) with the usual failure message; reloading the page fixes it;
+  - a parent whose child's group work fails to load sees "Your child's group work couldn't be loaded. Reload the page to try again.", not the child's own, empty submission;
+  - group files past their removal date are removed by Free space now and the monthly sweep (W2a), not when staff open the assignment page (`useDueFileRemoval` covers students' submissions only). Left for W3.
+- **Still to come:** grading groups (W3), when the switch goes; the tours (W4).
 
 ## 17. Open items
 
@@ -548,6 +576,9 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **As built in W2b1:**
   - unit (`src/lib/__tests__/groupWorkAssignment.test.ts`): planning the form's save, GW11, set-use messages, GW21 moves (into a group from none or from another, out of a submitted group), the roster by group, `parentsDiffer`, the scope lock, which sets keep Delete on and the one-off set's check before any view is removed;
   - rules (`rules-tests/groupSetUse.rules.test.ts`): listing in the same batch (an update and a new assignment), moving between sets, unlisting, an admin's last delete batch with its audit entry, deleting a set in use, list changes refused at create or in the editor's save, a one-off set deleted only after its assignment.
+- **As built in W2b2:**
+  - unit (`src/lib/__tests__/groupWorkPanel.test.ts`): how a student hands in (alone, with the group, joined after), the members' and the parents' "Submitted by" lines (GW23), the parent's group line (GW14), the upload's group from the view, the panel's states (a failed read is never "in no group"; a parent sees that the group's work couldn't load), and source pins on the page's upload target and the spectator's group downloads;
+  - rules (`rules-tests/groupSubmissions.rules.test.ts`): a student who joined after the group submitted can't read its work.
 - **e2e** (production quota, so only these): a new spec for one pair: set up, submit by one member, grade, check both results in the Gradebook, Return and resubmit by the other member.
 - **By hand:** NVDA and VoiceOver on the editor; keyboard-only editing; reduced motion; light and dark contrast; phone, tablet and very wide layouts; a class of 30 in Make groups of 2.
 

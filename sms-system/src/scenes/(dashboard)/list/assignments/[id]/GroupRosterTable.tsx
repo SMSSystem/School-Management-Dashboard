@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusBadge } from "./StatusBadge";
 import { RosterTable } from "./RosterTable";
+import { SubmissionFiles } from "./SubmissionFiles";
+import { asSubmission } from "@/lib/groupWorkPanel";
 import {
   canEditAssignment,
   type RosterStudent,
@@ -19,7 +21,8 @@ const BTN =
 
 // The staff roster of a group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1): one row per group with its members
 // (frozen once it has handed in, GW7), its status and who sent it, then the students in no group, who hand in alone
-// (GW13) in the usual roster. Grading groups comes in W3; a spectator sees the rows and no buttons.
+// (GW13) in the usual roster. Grading groups comes in W3; a spectator sees the rows and no buttons. Since PR W2b2
+// each group that handed in lists its files, which staff may download; the spectator sees only their names (GW16).
 export function GroupRosterTable(p: {
   set: GroupSetRecord | null;
   setLoading: boolean;
@@ -30,6 +33,8 @@ export function GroupRosterTable(p: {
   role: string | null;
   openGradingModal: (student: RosterStudent) => void;
   updateParents: (groupId: string) => Promise<boolean>;
+  /** For Download all's file name: "{group} - {title}". */
+  assignmentTitle: string;
 }) {
   const editor = canEditAssignment(p.role);
   if (p.setLoading || p.rosterLoading)
@@ -71,6 +76,7 @@ export function GroupRosterTable(p: {
               row={g}
               editor={editor}
               updateParents={p.updateParents}
+              assignmentTitle={p.assignmentTitle}
             />
           ))}
         </ul>
@@ -103,10 +109,12 @@ function GroupRowItem({
   row,
   editor,
   updateParents,
+  assignmentTitle,
 }: {
   row: GroupRow;
   editor: boolean;
   updateParents: (groupId: string) => Promise<boolean>;
+  assignmentTitle: string;
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -157,6 +165,13 @@ function GroupRowItem({
           {row.joinedAfter.map((m) => m.name).join(", ")}. They hand in their
           own work.
         </p>
+      )}
+      {s && (
+        <SubmissionFiles
+          submission={asSubmission(s)}
+          canDownload={editor}
+          downloadAllName={`${row.name} - ${assignmentTitle}`}
+        />
       )}
       {s && editor && (
         <div className="flex flex-wrap items-center gap-2">
