@@ -25,6 +25,10 @@ describe("assignmentDefaultValues", () => {
       type: "homework",
       status: "draft",
       gradingMode: "gradebook",
+      // Group assignment (PR W2b1): off, with a shared grade.
+      groupWork: false,
+      groupSetId: "",
+      gradeMode: "shared",
     });
   });
 

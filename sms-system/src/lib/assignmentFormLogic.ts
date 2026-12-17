@@ -5,6 +5,7 @@ import type { ProcessedDocument } from "@/lib/documentUpload";
 import type { AssignmentFile } from "@/lib/assignmentFile";
 import { assignmentGradebookId } from "@/lib/assignmentDetailLogic";
 import { assignmentDateFields, dueMoment, isDueTime } from "@/lib/assignmentDates";
+import { groupWorkDefaults, type StoredGroupWork } from "@/lib/assignmentGroupWork";
 
 // The assignment form's rules that need no screen or database (components/forms/AssignmentForm): the form's
 // validation, the attachment it starts with, the gradebook it points at, which classes and teachers it offers
@@ -40,6 +41,10 @@ export const schema = z
     gradingMode: z.enum(["standalone", "gradebook"]),
     gradebookColumnId: z.string().optional(),
     rubricId: z.string().optional(),
+    // Group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1), offered only when the switch is on (groupWorkFlag.ts).
+    groupWork: z.boolean().optional(),
+    groupSetId: z.string().optional(),
+    gradeMode: z.enum(["shared", "individual"]).optional(),
   })
   .superRefine((val, ctx) => {
     if (val.type === "other" && !val.otherTypeLabel?.trim()) {
@@ -47,6 +52,13 @@ export const schema = z
         code: z.ZodIssueCode.custom,
         path: ["otherTypeLabel"],
         message: "Required when type is \"Other\".",
+      });
+    }
+    if (val.groupWork && !val.groupSetId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["groupSetId"],
+        message: "Choose a group set, or a new set for this assignment only.",
       });
     }
     if (val.gradingMode === "gradebook" && !val.gradebookColumnId) {
@@ -343,6 +355,7 @@ export function assignmentDefaultValues(data?: AssignmentFormRecord): Assignment
     type: (data?.type as AssignmentFormValues["type"] | undefined) ?? "homework",
     status: (data?.status as "draft" | "published" | undefined) ?? "draft",
     gradingMode: (data?.gradingMode as "standalone" | "gradebook" | undefined) ?? "gradebook",
+    ...groupWorkDefaults(data?.groupWork as StoredGroupWork),
   };
 }
 

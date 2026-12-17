@@ -64,13 +64,16 @@ describe("AssignmentForm", () => {
   });
 
   it("uploads before the save and removes the old file only after it", () => {
+    // One batch since PR W2b1: the assignment, with its group set's list or a new set for it alone.
     const save = at(form, "await commitWithBlob(");
-    const addDocAt = at(form, "await addDoc(");
-    const updateDocAt = at(form, "await updateDoc(");
+    const createAt = at(form, "batch.set(ref, {");
+    const updateAt = at(form, "batch.update(ref, {");
+    const commitAt = at(form, "await batch.commit();");
     const removeOld = at(form, "void deleteBlob(institutionId, oldBlobKey)");
-    expect(save).toBeLessThan(addDocAt);
-    expect(save).toBeLessThan(updateDocAt);
-    expect(updateDocAt).toBeLessThan(removeOld);
+    expect(save).toBeLessThan(createAt);
+    expect(save).toBeLessThan(updateAt);
+    expect(updateAt).toBeLessThan(commitAt);
+    expect(commitAt).toBeLessThan(removeOld);
     expect(removeOld).toBeLessThan(at(form, "onClose?.();"));
     // the old key is taken from the assignment's own data (no extra read), and only when the file changed
     expect(form).toContain('type === "update" && attachmentChanged');
