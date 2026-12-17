@@ -9,12 +9,16 @@ import { closingDayLabel } from "@/lib/submissionChecks";
 // they joined the group after it handed in (spec section 5). Parents see the group's name and size, never the other
 // members' names (GW14), and the submitter as their own child or "a group member" (GW23).
 
-/** The group's submission as the page reads it: missing, readable, or refused (it exists and the reader isn't on it). */
+/**
+ * The group's submission as the page reads it: missing, readable, refused (it exists and the reader isn't on it), or
+ * failed (a lost connection, say: nothing is known, so nothing may be handed in).
+ */
 export type GroupWorkRead =
   | { kind: "loading" }
   | { kind: "none" }
   | { kind: "found"; submission: GroupSubmission }
-  | { kind: "refused" };
+  | { kind: "refused" }
+  | { kind: "failed" };
 
 export type StudentGroupMode = "alone" | "group" | "joinedAfter";
 
@@ -82,6 +86,9 @@ export const parentGroupLine = (
 export const JOINED_AFTER_MESSAGE =
   "Your group handed in this work before you joined, so you hand in your own.";
 
+export const PARENT_GROUP_FAILED_MESSAGE =
+  "Your child's group work couldn't be loaded. Reload the page to try again.";
+
 export const PARENT_NOT_LISTED_MESSAGE =
   "Your child's group has handed in work. To see it, ask the teacher to update the group's parents.";
 
@@ -129,6 +136,8 @@ export type StudentGroupPanel =
 export function studentGroupPanel(
   read: {
     loading: boolean;
+    /** The member or group view couldn't be read: never taken as "in no group" (that would let them hand in alone). */
+    failed: boolean;
     setId: string;
     memberView: MemberView | null;
     groupView: GroupView | null;
@@ -139,6 +148,8 @@ export function studentGroupPanel(
 ): StudentGroupPanel | null {
   if (!read) return null;
   if (read.loading) return { mode: "loading" };
+  if (read.failed || read.groupWork.kind === "failed")
+    return { mode: "unavailable" };
   const mode = studentGroupMode({
     uid,
     mine,
@@ -191,4 +202,24 @@ export function groupHandIn(
 ): { commit: StudentGroupCommit | undefined; submission: Submission | null } {
   if (group?.mode !== "group") return { commit: undefined, submission: mine };
   return { commit: group.commit, submission: group.submission };
+}
+
+/**
+ * Which work a parent's panel shows for one child on a group assignment: their own (in no group, handed in alone, or
+ * joined after the group handed in), the group's, or that the group's couldn't be loaded. A failed read never falls
+ * back to the child's own, empty submission, which would say nothing was handed in.
+ */
+export function parentChildView(
+  child: { id: string; submission: unknown },
+  group:
+    | { memberView: MemberView | null; groupWork: GroupWorkRead }
+    | undefined,
+): "own" | "group" | "failed" {
+  if (child.submission) return "own";
+  if (group?.groupWork.kind === "failed") return "failed";
+  if (!group?.memberView) return "own";
+  const work = group.groupWork;
+  return work.kind !== "found" || work.submission.memberIds.includes(child.id)
+    ? "group"
+    : "own";
 }

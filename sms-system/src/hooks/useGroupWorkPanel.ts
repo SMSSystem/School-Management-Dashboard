@@ -42,7 +42,7 @@ function watchGroupWork(
             }
           : { kind: "none" },
       ),
-    (err) => onRead(isRefused(err) ? { kind: "refused" } : { kind: "none" }),
+    (err) => onRead(isRefused(err) ? { kind: "refused" } : { kind: "failed" }),
   );
 }
 
@@ -59,6 +59,8 @@ const readMemberView = async (
 
 export type MyGroupWork = {
   loading: boolean;
+  /** A view couldn't be read (as opposed to missing): the panel offers nothing to hand in. */
+  failed: boolean;
   setId: string;
   memberView: MemberView | null;
   groupView: GroupView | null;
@@ -81,6 +83,7 @@ export function useMyGroupWork(
     institutionId !== "*";
   const [views, setViews] = useState<{
     key: string;
+    failed: boolean;
     memberView: MemberView | null;
     groupView: GroupView | null;
   } | null>(null);
@@ -93,24 +96,36 @@ export function useMyGroupWork(
     if (!ready || !setId || !uid || !institutionId) return;
     let cancelled = false;
     void (async () => {
-      const memberView = await readMemberView(institutionId, setId, uid).catch(
-        () => null,
-      );
-      const groupView = memberView
-        ? await getDoc(
-            institutionSubdoc(
-              institutionId,
-              "groupSets",
-              setId,
-              "groupViews",
-              memberView.groupId,
-            ),
-          )
-            .then((s) => (s.exists() ? (s.data() as GroupView) : null))
-            .catch(() => null)
-        : null;
-      if (!cancelled)
-        setViews({ key: `${setId}/${uid}`, memberView, groupView });
+      // A missing document is null; a failed read throws and is kept apart, so a lost connection is never "no group".
+      try {
+        const memberView = await readMemberView(institutionId, setId, uid);
+        const groupView = memberView
+          ? await getDoc(
+              institutionSubdoc(
+                institutionId,
+                "groupSets",
+                setId,
+                "groupViews",
+                memberView.groupId,
+              ),
+            ).then((s) => (s.exists() ? (s.data() as GroupView) : null))
+          : null;
+        if (!cancelled)
+          setViews({
+            key: `${setId}/${uid}`,
+            failed: false,
+            memberView,
+            groupView,
+          });
+      } catch {
+        if (!cancelled)
+          setViews({
+            key: `${setId}/${uid}`,
+            failed: true,
+            memberView: null,
+            groupView: null,
+          });
+      }
     })();
     return () => {
       cancelled = true;
@@ -130,6 +145,7 @@ export function useMyGroupWork(
   return {
     loading:
       !viewsReady || (memberView !== null && groupWork.kind === "loading"),
+    failed: viewsReady && views.failed,
     setId,
     memberView,
     groupView: viewsReady ? views.groupView : null,
@@ -166,9 +182,8 @@ export function useChildrenGroupWork(
     let cancelled = false;
     const unsubs: (() => void)[] = [];
     for (const child of idsKey.split(",")) {
-      void readMemberView(institutionId, setId, child)
-        .catch(() => null)
-        .then((memberView) => {
+      void readMemberView(institutionId, setId, child).then(
+        (memberView) => {
           if (cancelled) return;
           const put = (groupWork: GroupWorkRead) =>
             setByChild((prev) => ({
@@ -185,7 +200,16 @@ export function useChildrenGroupWork(
               put,
             ),
           );
-        });
+        },
+        // Not "in no group": the panel says the group's work couldn't be loaded.
+        () => {
+          if (!cancelled)
+            setByChild((prev) => ({
+              ...prev,
+              [child]: { memberView: null, groupWork: { kind: "failed" } },
+            }));
+        },
+      );
     }
     return () => {
       cancelled = true;

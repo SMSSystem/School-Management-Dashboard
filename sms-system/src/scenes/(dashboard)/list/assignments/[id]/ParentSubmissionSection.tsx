@@ -5,6 +5,8 @@ import { SubmissionFiles } from "./SubmissionFiles";
 import type { ChildGroupWork } from "@/hooks/useGroupWorkPanel";
 import {
   asSubmission,
+  PARENT_GROUP_FAILED_MESSAGE,
+  parentChildView,
   PARENT_NOT_LISTED_MESSAGE,
   parentGroupLine,
   parentSubmittedText,
@@ -58,7 +60,7 @@ export function ParentSubmissionSection({
               several={several}
             />
             <ChildSubmission
-              hidden={showsGroupWork(child, childGroups?.[child.id])}
+              hidden={parentChildView(child, childGroups?.[child.id]) !== "own"}
               submission={child.submission}
               downloadAllName={`${child.submission?.studentName ?? child.name} - ${assignmentTitle}`}
               nobody={
@@ -74,16 +76,6 @@ export function ParentSubmissionSection({
   );
 }
 
-/** The child hands in with their group: they're in one, haven't handed in alone, and aren't a late joiner. */
-function showsGroupWork(
-  child: ParentChild,
-  group: ChildGroupWork | undefined,
-): boolean {
-  if (!group?.memberView || child.submission) return false;
-  const work = group.groupWork;
-  return work.kind !== "found" || work.submission.memberIds.includes(child.id);
-}
-
 // The child's group and its work. A group that handed in without the parent on its list is refused to them: the note
 // says to ask the teacher (Update parents on the assignment page).
 function ChildGroupWork({
@@ -97,11 +89,20 @@ function ChildGroupWork({
   assignmentTitle: string;
   several: boolean;
 }) {
-  if (!group?.memberView) return null;
-  const line = (
+  const view = parentChildView(child, group);
+  const line = group?.memberView ? (
     <p className="text-sm font-medium">{parentGroupLine(group.memberView)}</p>
-  );
-  if (!showsGroupWork(child, group)) return line;
+  ) : null;
+  if (view === "failed")
+    return (
+      <>
+        {line}
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          {PARENT_GROUP_FAILED_MESSAGE}
+        </p>
+      </>
+    );
+  if (view !== "group" || !group) return line;
   const work = group.groupWork;
   if (work.kind === "loading")
     return (
@@ -130,6 +131,8 @@ function ChildGroupWork({
         </p>
       </>
     );
+  // "failed" is shown above (parentChildView); this is the group's work.
+  if (work.kind !== "found") return line;
   return (
     <>
       {line}

@@ -3,6 +3,9 @@ import { Timestamp } from "firebase/firestore";
 import {
   asSubmission,
   GROUP_UNAVAILABLE_MESSAGE,
+  PARENT_GROUP_FAILED_MESSAGE,
+  parentChildView,
+  studentPanelView,
   groupCommitFor,
   JOINED_AFTER_MESSAGE,
   memberSubmittedText,
@@ -165,6 +168,7 @@ describe("the student's panel", () => {
     over: Partial<Parameters<typeof studentGroupPanel>[0] & object> = {},
   ) => ({
     loading: false,
+    failed: false,
     setId: "set1",
     memberView,
     groupView: view,
@@ -205,6 +209,74 @@ describe("the student's panel", () => {
       mode: "unavailable",
     });
     expect(GROUP_UNAVAILABLE_MESSAGE).toContain("Reload the page");
+  });
+  it('never takes a failed read for "in no group", so a lost connection can\'t make a member hand in alone', () => {
+    // A failed member-view read leaves memberView null, as a missing one does: only `failed` tells them apart.
+    expect(
+      studentGroupPanel(
+        read({ failed: true, memberView: null, groupView: null }),
+        null,
+        "s1",
+      ),
+    ).toEqual({ mode: "unavailable" });
+    expect(
+      studentGroupPanel(read({ groupWork: { kind: "failed" } }), null, "s1"),
+    ).toEqual({
+      mode: "unavailable",
+    });
+    expect(studentPanelView({ mode: "unavailable" })).toMatchObject({
+      waiting: true,
+    });
+    // A student really in no group still hands in alone (GW13).
+    expect(
+      studentGroupPanel(
+        read({ memberView: null, groupView: null }),
+        null,
+        "s1",
+      ),
+    ).toEqual({ mode: "alone" });
+  });
+});
+
+describe("the parent's view of each child", () => {
+  const child = { id: "s2", submission: null };
+  it("shows the group's work, the child's own, or that the group's couldn't load", () => {
+    expect(
+      parentChildView(child, { memberView, groupWork: { kind: "none" } }),
+    ).toBe("group");
+    expect(
+      parentChildView(child, { memberView, groupWork: found(gsub()) }),
+    ).toBe("group");
+    expect(
+      parentChildView(
+        { id: "s3", submission: null },
+        { memberView, groupWork: found(gsub()) },
+      ),
+    ).toBe("own");
+    expect(
+      parentChildView(child, { memberView: null, groupWork: { kind: "none" } }),
+    ).toBe("own");
+    expect(parentChildView(child, undefined)).toBe("own");
+    expect(
+      parentChildView(
+        { id: "s2", submission: {} },
+        { memberView, groupWork: { kind: "none" } },
+      ),
+    ).toBe("own");
+  });
+  it("says the group's work couldn't load rather than that nothing was handed in", () => {
+    expect(
+      parentChildView(child, {
+        memberView: null,
+        groupWork: { kind: "failed" },
+      }),
+    ).toBe("failed");
+    expect(
+      parentChildView(child, { memberView, groupWork: { kind: "failed" } }),
+    ).toBe("failed");
+    expect(PARENT_GROUP_FAILED_MESSAGE).toBe(
+      "Your child's group work couldn't be loaded. Reload the page to try again.",
+    );
   });
 });
 
