@@ -26,7 +26,11 @@ export async function removeGroupWork(p: {
   institutionId: string;
   assignmentId: string;
   setId?: string;
-}): Promise<{ refs: DocumentReference[]; submitted: number }> {
+}): Promise<{
+  refs: DocumentReference[];
+  submitted: number;
+  set: GroupSetRecord | null;
+}> {
   const [submissions, tombstones, set] = await Promise.all([
     getDocs(
       groupCollection(p.institutionId, p.assignmentId, "groupSubmissions"),
@@ -62,6 +66,8 @@ export async function removeGroupWork(p: {
       ...tombstones.docs.map((d) => d.ref),
     ],
     submitted: submissions.size,
+    // Read once here, and passed on to setFollowUp (PR W2b1).
+    set,
   };
 }
 
@@ -71,22 +77,20 @@ export type SetFollowUp = {
   ownSet: GroupSetRecord | null;
 };
 
-export async function setFollowUp(p: {
-  institutionId: string;
-  assignmentId: string;
-  setId?: string;
-}): Promise<SetFollowUp> {
-  const set = p.setId ? await readSet(p.institutionId, p.setId) : null;
+export function setFollowUp(
+  assignmentId: string,
+  set: GroupSetRecord | null,
+): SetFollowUp {
   if (!set) return { unlist: null, ownSet: null };
   if (set.kind === "assignment")
     return {
       unlist: null,
-      ownSet: set.assignmentId === p.assignmentId ? set : null,
+      ownSet: set.assignmentId === assignmentId ? set : null,
     };
   // A reusable set lists the assignments that use it; the assignment's own delete batch takes it off.
   const listed = set.assignmentIds ?? [];
   return {
-    unlist: listed.includes(p.assignmentId) ? set.id : null,
+    unlist: listed.includes(assignmentId) ? set.id : null,
     ownSet: null,
   };
 }

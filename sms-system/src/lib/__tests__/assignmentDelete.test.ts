@@ -119,7 +119,8 @@ describe("deleteAssignmentCascade", () => {
     // Since PR W2b1 the set made for this assignment alone goes once the assignment is gone (the rules refuse it
     // before), and a reusable set's list loses the assignment in the assignment's own batch.
     const set = flatBody.indexOf(flat("await removeAssignmentOnlySet({"));
-    expect(flatBody.indexOf(flat("const follow = await setFollowUp({"))).toBeGreaterThan(
+    // The set read with the groups' work is passed on, not read again.
+    expect(flatBody.indexOf(flat("const follow = setFollowUp(p.assignmentId, groups.set);"))).toBeGreaterThan(
       flatBody.indexOf(flat("if (!snap.exists()) return;")),
     );
     expect(set).toBeGreaterThan(flatBody.indexOf(flat("await last.commit();")));
@@ -132,7 +133,7 @@ describe("deleteAssignmentCascade", () => {
     expect(groups).toContain(flat('"groupSubmissionTombstones"'));
     // A reusable set stays; only this assignment's own set goes.
     expect(groups).toContain(
-      flat('return { unlist: null, ownSet: set.assignmentId === p.assignmentId ? set : null };'),
+      flat('return { unlist: null, ownSet: set.assignmentId === assignmentId ? set : null };'),
     );
     expect(groups).not.toMatch(/results/);
   });

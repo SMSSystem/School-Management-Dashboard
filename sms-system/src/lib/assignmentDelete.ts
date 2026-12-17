@@ -153,11 +153,7 @@ export async function deleteAssignmentCascade(p: {
     await batch.commit();
   }
   if (!snap.exists()) return; // a delete finished earlier: only leftovers were cleared
-  const follow = await setFollowUp({
-    institutionId: p.institutionId,
-    assignmentId: p.assignmentId,
-    setId,
-  });
+  const follow = setFollowUp(p.assignmentId, groups.set);
 
   const assignment = snap.data() as {
     title?: string;

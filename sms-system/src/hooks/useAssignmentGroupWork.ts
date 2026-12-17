@@ -36,6 +36,8 @@ export function useAssignmentGroupWork(p: {
   // One read: a group that has handed in work locks the settings (spec section 8).
   const locked = useQuery({
     queryKey: ["groupWorkLocked", institutionId ?? "", p.assignmentId ?? ""],
+    // Read afresh each time the form opens: the rules can't stop a change once a group has handed in.
+    staleTime: 0,
     enabled:
       offered && !!institutionId && institutionId !== "*" && !!p.assignmentId,
     queryFn: async () => {
