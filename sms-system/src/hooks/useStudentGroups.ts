@@ -27,6 +27,8 @@ import {
 } from "@/lib/groupSets/scope";
 import type { GroupSetRecord, RosterStudent } from "@/lib/groupSets/types";
 import type { Actor } from "@/lib/groupSets/saveGroupSet";
+import { setAssignmentIds } from "@/lib/groupSets/setUseLogic";
+import { submittedGroupCount } from "@/lib/groupSets/frozenMovesRead";
 import { actorName, staffFallback } from "@/lib/auditEntry";
 import { useInstitutionTerms } from "@/hooks/useInstitutionTerms";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
@@ -253,6 +255,26 @@ export function useGroupRoster(
         subjectId as string,
       ).map((s) => ({ uid: s.uid, name: s.name }));
     },
+  });
+}
+
+/**
+ * How many groups have handed in work for the assignments using the set (GW21's note, PR W2b1): one count per
+ * assignment, none for a set no assignment uses.
+ */
+export function useSubmittedGroupCount(set: GroupSetRecord | null | undefined) {
+  const { institutionId } = useAuth();
+  const using = set ? setAssignmentIds(set) : [];
+  return useQuery({
+    queryKey: [
+      "submittedGroups",
+      institutionId ?? "",
+      set?.id ?? "",
+      using.join(","),
+    ],
+    enabled: live(institutionId) && using.length > 0,
+    queryFn: () =>
+      submittedGroupCount(institutionId as string, set as GroupSetRecord),
   });
 }
 
