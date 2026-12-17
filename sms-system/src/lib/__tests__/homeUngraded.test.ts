@@ -140,21 +140,33 @@ describe("the Home reminder's reads", () => {
     expect(flat(homeHookRaw)).toContain(flat('where("termId", "==", termId)'));
   });
 
-  it("counts the school with one collection-group count per term, on an index that exists", () => {
+  it("counts the school with one collection-group count per term for students' and groups' work, on indexes that exist", () => {
     expect(flat(homeHookRaw)).toContain(
-      flat('collectionGroup(db, "submissions")'),
+      flat("collectionGroup(db, collectionId)"),
+    );
+    expect(flat(homeHookRaw)).toContain(flat('count("submissions")'));
+    // A failed group count (an index still building) counts no groups, never hiding the students' count.
+    expect(flat(homeHookRaw)).toContain(
+      flat('count("groupSubmissions").catch((err) => {'),
+    );
+    expect(flat(homeHookRaw)).toContain(
+      flat(
+        'console.warn("Group submissions count failed; counting none", err); return 0;',
+      ),
     );
     expect(flat(homeHookRaw)).toContain(
       flat('where("institutionId", "==", institutionId)'),
     );
-    const index = indexes.indexes.find(
-      (i) =>
-        i.collectionGroup === "submissions" &&
-        i.queryScope === "COLLECTION_GROUP" &&
-        i.fields.map((f) => f.fieldPath).join(",") ===
-          "institutionId,termId,status",
-    );
-    expect(index).toBeDefined();
+    for (const group of ["submissions", "groupSubmissions"]) {
+      const index = indexes.indexes.find(
+        (i) =>
+          i.collectionGroup === group &&
+          i.queryScope === "COLLECTION_GROUP" &&
+          i.fields.map((f) => f.fieldPath).join(",") ===
+            "institutionId,termId,status",
+      );
+      expect(index).toBeDefined();
+    }
   });
 
   it("is refreshed with the list's counts after a grade or a Return", () => {

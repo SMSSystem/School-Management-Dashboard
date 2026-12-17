@@ -5,6 +5,7 @@ import { assignmentDeleteDetail } from "../teacherAudit";
 import cascadeRaw from "../assignmentDelete.ts?raw";
 import deleteRecordRaw from "../deleteRecord.ts?raw";
 import cleanupRaw from "../submissionUpload/uploadCleanup.ts?raw";
+import groupsRaw from "../assignmentDeleteGroups.ts?raw";
 import { formModalSource } from "./formModalSource";
 
 // Deleting an assignment takes its students' submissions, their attempts and the submission tombstones with it, and
@@ -104,6 +105,29 @@ describe("deleteAssignmentCascade", () => {
   it("reads every attempt of every submission, and the tombstones", () => {
     expect(body).toContain('getDocs(collection(s.ref, "attempts"))');
     expect(cascade).toContain('"submissionTombstones"');
+  });
+
+  it("removes the groups' uploads and documents, and a set made for this assignment only (PR W2a)", () => {
+    const groups = flat(groupsRaw);
+    const flatBody = flat(body);
+    const remove = flatBody.indexOf(flat("const groups = await removeGroupWork({"));
+    expect(remove).toBeGreaterThan(-1);
+    expect(remove).toBeLessThan(
+      flatBody.indexOf(flat("for (const group of chunkOperations(refs))")),
+    );
+    expect(flatBody).toContain(flat("...groups.refs,"));
+    const set = flatBody.indexOf(flat("await removeAssignmentOnlySet({"));
+    expect(set).toBeGreaterThan(flatBody.indexOf(flat("if (!snap.exists()) return;")));
+    expect(set).toBeLessThan(flatBody.indexOf(flat("last.delete(assignmentRef);")));
+    // Every group of the set is checked, since a group's first upload has no submission until it commits.
+    expect(groups).toContain(flat("...(set?.groups ?? []).map((g) => g.id)"));
+    expect(groups).toContain(flat('getDocs(collection(s.ref, "attempts"))'));
+    expect(groups).toContain(flat('"groupSubmissionTombstones"'));
+    // A reusable set stays; only this assignment's own set goes.
+    expect(groups).toContain(
+      flat('if (set?.kind !== "assignment" || set.assignmentId !== p.assignmentId) return;'),
+    );
+    expect(groups).not.toMatch(/results/);
   });
 
   it("never touches the grades: results are only counted for the confirmation", () => {

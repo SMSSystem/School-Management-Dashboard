@@ -85,7 +85,11 @@ export function groupDue(
     const assignmentId = d.ref.parent.parent?.id;
     if (!assignmentId) continue;
     const data = d.data();
-    const found = dueForRemoval({ [d.id]: data }, nowMs);
+    // A group's submission (PR W2a) keeps its files under groupSubmissions/{groupId}.
+    const groupId = d.ref.parent.id === "groupSubmissions" ? d.id : undefined;
+    const found = dueForRemoval({ [d.id]: data }, nowMs).map((item) =>
+      groupId ? { ...item, groupId } : item,
+    );
     if (found.length > 0) {
       (due[assignmentId] ??= []).push(...found);
       count += found.length;
@@ -100,22 +104,34 @@ export function groupDue(
   return { due, noFiles, count, more: docs.length > max };
 }
 
-/** One query: the school's submissions whose files are past their date and not yet removed, one more than a batch. */
+/**
+ * Two queries, students' submissions and groups' (PR W2a): the school's work whose files are past their date and not
+ * yet removed, one more than a batch of each.
+ */
 async function findDueSchoolFiles(
   db: Firestore,
   institutionId: string,
   nowMs: number,
 ): Promise<DueGroups> {
-  const snap = await getDocs(
-    query(
-      collectionGroup(db, "submissions"),
-      where("institutionId", "==", institutionId),
-      where("filesRemoved", "==", false),
-      where("filesDeleteAt", "<=", Timestamp.fromMillis(nowMs)),
-      limit(FREE_SPACE_BATCH + 1),
-    ),
-  );
-  return groupDue(snap.docs, nowMs);
+  const dueIn = (collectionId: string) =>
+    getDocs(
+      query(
+        collectionGroup(db, collectionId),
+        where("institutionId", "==", institutionId),
+        where("filesRemoved", "==", false),
+        where("filesDeleteAt", "<=", Timestamp.fromMillis(nowMs)),
+        limit(FREE_SPACE_BATCH + 1),
+      ),
+    );
+  // A failed group query (say, its index still building) finds no groups rather than stopping the students' clean-up.
+  const [students, groups] = await Promise.all([
+    dueIn("submissions"),
+    dueIn("groupSubmissions").catch((err) => {
+      console.warn("Group submissions query failed; finding none", err);
+      return { docs: [] };
+    }),
+  ]);
+  return groupDue([...students.docs, ...groups.docs], nowMs);
 }
 
 /** Free space now: removes the files of up to FREE_SPACE_BATCH due submissions. Says how many went, and if more wait. */

@@ -30,13 +30,14 @@ import {
 //  - a senior teacher: the same over their own assignments and their department's regular teachers' (the list
 //    page's two queries, plus the term);
 //  - an institution admin: one collection-group count() of the school's ungraded submissions in that term (index on
-//    institutionId, termId, status; the rules admit admins only).
+//    institutionId, termId, status; the rules admit admins only), and one of its groups' submissions (PR W2a, GW22:
+//    a group's work counts once).
 // Everything is kept five minutes (COUNT_STALE_MS) and not persisted. A super_admin's institutionId is "*", so their
 // platform Home never shows it; spectators, students and parents never do (owner, 2026-12-14).
 
 const HOME_ASSIGNMENTS_ROOT = "ungradedHomeAssignments";
 
-export type HomeAssignment = { id: string; title: string };
+export type HomeAssignment = { id: string; title: string; group?: boolean };
 
 export type HomeUngradedTerm = {
   term: EndingTerm;
@@ -86,6 +87,7 @@ async function fetchTermAssignments(
         byId.set(d.id, {
           id: d.id,
           title: String(d.data().title ?? "Assignment"),
+          ...(d.data().groupWork ? { group: true } : {}),
         });
   return [...byId.values()];
 }
@@ -94,15 +96,24 @@ async function countSchoolUngraded(
   institutionId: string,
   termId: string,
 ): Promise<number> {
-  const snap = await getCountFromServer(
-    query(
-      collectionGroup(db, "submissions"),
-      where("institutionId", "==", institutionId),
-      where("termId", "==", termId),
-      where("status", "in", [...UNGRADED_STATUSES]),
-    ),
-  );
-  return snap.data().count;
+  const count = (collectionId: string) =>
+    getCountFromServer(
+      query(
+        collectionGroup(db, collectionId),
+        where("institutionId", "==", institutionId),
+        where("termId", "==", termId),
+        where("status", "in", [...UNGRADED_STATUSES]),
+      ),
+    ).then((snap) => snap.data().count);
+  // A failed group count (say, its index still building) counts no groups rather than hiding the students' count.
+  const [students, groups] = await Promise.all([
+    count("submissions"),
+    count("groupSubmissions").catch((err) => {
+      console.warn("Group submissions count failed; counting none", err);
+      return 0;
+    }),
+  ]);
+  return students + groups;
 }
 
 /** One entry per term in its last 14 days that has ungraded work, for the signed-in person's Home. */
@@ -142,7 +153,13 @@ export function useHomeUngraded(): { kind: Kind; terms: HomeUngradedTerm[] } {
     })),
   });
   const termAssignments = assignmentResults.map((r) => r.data ?? []);
-  const counts = useUngradedCounts(termAssignments.flat().map((a) => a.id));
+  const counts = useUngradedCounts(
+    termAssignments.flat().map((a) => a.id),
+    termAssignments
+      .flat()
+      .filter((a) => a.group)
+      .map((a) => a.id),
+  );
 
   const schoolResults = useQueries({
     queries: (kind === "admin" ? ending : []).map((t) => ({

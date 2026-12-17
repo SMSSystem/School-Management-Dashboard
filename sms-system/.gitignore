@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 dist
+# The deployed copy of firestore.rules (scripts/build-deploy-rules.mjs)
+rules-build
 dist-ssr
 *.local
 

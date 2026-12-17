@@ -20,6 +20,7 @@ import {
 import { chunkOperations } from "./deleteUserData";
 import { deleteBlob } from "./blobStore";
 import { removeSubmissionUploads } from "./submissionUpload/uploadCleanup";
+import { removeAssignmentOnlySet, removeGroupWork } from "./assignmentDeleteGroups";
 import { assignmentDeleteDetail } from "./teacherAudit";
 import type { AssignmentDeleteCounts } from "./assignmentDeleteLogic";
 import type { ExamActor } from "./examContent";
@@ -34,7 +35,8 @@ import type { ExamActor } from "./examContent";
 // here. A large teacher file in the Realtime Database is removed once the assignment is gone; if that fails,
 // scripts/sweep-orphan-blobs.mjs finds it. A student's first upload has no submission document until it commits, so
 // the class's other students are checked for an unfinished one too. A student who left the class, or a re-press once
-// the assignment is gone, is left to scripts/prune-orphan-submissions.mjs.
+// the assignment is gone, is left to scripts/prune-orphan-submissions.mjs. A group assignment's group work, and a set
+// made for it alone, go the same way (assignmentDeleteGroups.ts, PR W2a).
 
 /** The students of the assignment's class who have no submission: one of them may have an unfinished first upload. */
 async function studentsWithoutSubmission(
@@ -122,7 +124,17 @@ export async function deleteAssignmentCascade(p: {
     });
   }
 
+  const setId = snap.exists()
+    ? (snap.get("groupWork.setId") as string | undefined)
+    : undefined;
+  const groups = await removeGroupWork({
+    institutionId: p.institutionId,
+    assignmentId: p.assignmentId,
+    setId,
+  });
+
   const refs: DocumentReference[] = [
+    ...groups.refs,
     ...attemptDocs.flatMap((a) => a.docs.map((d) => d.ref)),
     ...submissionDocs.docs.map((d) => d.ref),
     ...tombstoneDocs.docs.map((d) => d.ref),
@@ -135,6 +147,12 @@ export async function deleteAssignmentCascade(p: {
     await batch.commit();
   }
   if (!snap.exists()) return; // a delete finished earlier: only leftovers were cleared
+  await removeAssignmentOnlySet({
+    institutionId: p.institutionId,
+    assignmentId: p.assignmentId,
+    setId,
+    actor: p.actor,
+  });
 
   const assignment = snap.data() as {
     title?: string;
@@ -153,7 +171,7 @@ export async function deleteAssignmentCascade(p: {
         title: assignment.title ?? "",
         className: assignment.className,
         subjectName: assignment.subjectName,
-        submissions: submissionDocs.size,
+        submissions: submissionDocs.size + groups.submitted,
       }),
       targetUid: p.assignmentId,
       targetName: assignment.title ?? "",

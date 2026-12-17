@@ -2,8 +2,9 @@ import { useState } from "react";
 import { inReminderWindow, ungradedCountScope } from "@/lib/ungradedReminder";
 import { useUngradedCounts } from "@/hooks/useUngradedCounts";
 
-// Rows are assignment documents; their termEndAt is read by ungradedReminder.ts.
-type Row = { id: string };
+// Rows are assignment documents; their termEndAt is read by ungradedReminder.ts, and groupWork marks a group
+// assignment, whose groups' work is counted too (PR W2a).
+type Row = { id: string; groupWork?: unknown };
 
 // The Assignments list's part of the ungraded-work reminder (SUBMISSION_FILES_SPEC.md S28, section 8.1): which rows
 // are counted, the counts, and the "Has ungraded work" filter. Only assignments whose term is in its last 14 days are
@@ -38,7 +39,10 @@ export function useAssignmentUngraded<T extends Row>({
     scope === "page"
       ? pageRows(rows).filter((a) => inReminderWindow(a, nowMs))
       : inWindow;
-  const counts = useUngradedCounts(counted.map((a) => a.id));
+  const counts = useUngradedCounts(
+    counted.map((a) => a.id),
+    counted.filter((a) => !!a.groupWork).map((a) => a.id),
+  );
   const shown = active ? rows.filter((a) => (counts[a.id] ?? 0) > 0) : rows;
   return {
     /** Each counted assignment's ungraded count. */

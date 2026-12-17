@@ -107,6 +107,27 @@ export const UPLOAD_CANCELLED_MESSAGE =
   "Upload cancelled. Nothing was submitted.";
 export const UPLOAD_FAILED_MESSAGE =
   "The upload didn't finish. Check your connection, then try again. Nothing was submitted.";
+// A group's work (GROUP_WORK_SPEC.md sections 5 and 11.7, PR W2a).
+export const GROUP_UPLOADING_MESSAGE =
+  "Another member of your group is uploading. Try again when they've finished.";
+export const groupUpdatedMessage = (name: string): string =>
+  `Your group's work was just updated by ${name}. Check it before submitting again.`;
+/** Another member's unfinished upload stops blocking the group after this long (firestore.rules groupUploadRemovable). */
+const GROUP_UPLOAD_ABANDONED_MS = 60 * 60 * 1000;
+
+/** True while the group's gate holds another member's unfinished upload made within the last hour. */
+export function otherMemberUploading(
+  upload: { status?: unknown; createdBy?: unknown; createdAtMs?: number },
+  studentId: string,
+  nowMs: number,
+): boolean {
+  return (
+    upload.status === "pending" &&
+    upload.createdBy !== studentId &&
+    nowMs - (upload.createdAtMs ?? 0) <= GROUP_UPLOAD_ABANDONED_MS
+  );
+}
+
 /** A file whose first bytes are not one of the six allowed types. */
 export const wrongTypeMessage = (name: string): string =>
   `"${name}" must be a PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG or WEBP file.`;

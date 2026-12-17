@@ -35,15 +35,20 @@ import {
   hourlyGatePath,
   schoolCounterPath,
   submissionPath,
+  tombstonePath,
   TOTAL_COUNTER_PATH,
   uploadGatePath,
   uploadPath,
+  type GroupCommit,
   type UploadRef,
 } from "./uploadBatches";
 import {
   cleanFileName,
   filesProblem,
+  GROUP_UPLOADING_MESSAGE,
+  groupUpdatedMessage,
   hourlyGateStep,
+  otherMemberUploading,
   planChunks,
   spaceProblem,
   totalBytesOf,
@@ -76,6 +81,11 @@ export type SubmitAssignmentWorkParams = {
   files: File[];
   signal?: AbortSignal;
   onProgress?: (progress: UploadProgress) => void;
+  /**
+   * A group's work (GROUP_WORK_SPEC.md section 5, PR W2a): studentId is the member sending it. The group's members,
+   * parents and name come from its group view; memberNames (uid to name, from the view too) names who updated it.
+   */
+  group?: GroupCommit & { groupId: string; memberNames: Record<string, string> };
 };
 
 /** Each chunk batch is tried this many times (blobStore.ts's MAX_PUT_ATTEMPTS), each within BLOB_UPLOAD_TIMEOUT_MS. */
@@ -196,15 +206,30 @@ async function removeUpload(
   }
 }
 
-/** An unfinished upload of this student on this assignment (a closed tab, a lost signal) is removed first (step 1). */
+/**
+ * An unfinished upload of this student on this assignment (a closed tab, a lost signal) is removed first (step 1). In
+ * a group, another member's upload of the last hour is left alone: they may still be sending it.
+ */
 async function clearAbandonedUpload(
   base: Omit<UploadRef, "uploadId">,
   gate: DocumentData | null,
+  nowMs: number,
 ): Promise<void> {
   const pendingId = gate?.pendingUploadId as string | null | undefined;
   if (!pendingId) return;
   const r = { ...base, uploadId: pendingId };
   const upload = await read(uploadPath(r));
+  if (
+    base.groupId &&
+    upload &&
+    otherMemberUploading(
+      { ...upload, createdAtMs: msOf(upload.createdAt) },
+      base.studentId,
+      nowMs,
+    )
+  ) {
+    throw new DocumentValidationError(GROUP_UPLOADING_MESSAGE);
+  }
   if (upload?.status === "pending") {
     if (await removeUpload(r, upload.fileSizes as number[], true)) return;
     throw new DocumentValidationError(UPLOAD_FAILED_MESSAGE);
@@ -253,9 +278,7 @@ async function prepare(
   const [submission, tombstone, gate, hourly, school, total, config, offset] =
     await Promise.all([
       read(submissionPath(base)),
-      read(
-        `institutions/${p.institutionId}/assignments/${p.assignmentId}/submissionTombstones/${p.studentId}`,
-      ),
+      read(tombstonePath(base)),
       read(uploadGatePath(base)),
       read(hourlyGatePath(p.institutionId, p.studentId)),
       read(schoolCounterPath(p.institutionId)),
@@ -328,6 +351,7 @@ async function commitAndTidy(
       attemptNumber: Number(submission?.currentAttemptNumber ?? 0) + 1,
       previousUploadId,
       tombstoneAttempts: tombstone ? Number(tombstone.attemptCount ?? 0) : null,
+      group: p.group,
     }),
   );
   if (previousUploadId && previousUploadId !== r.uploadId) {
@@ -380,7 +404,14 @@ async function start(
       withTimeout(prepare(p, base, totalBytesOf(files)), PREPARE_TIMEOUT_MS),
       p.signal,
     );
-    await abortable(clearAbandonedUpload(base, prepared.gate), p.signal);
+    await abortable(
+      clearAbandonedUpload(
+        base,
+        prepared.gate,
+        Date.now() + (prepared.offset ?? 0),
+      ),
+      p.signal,
+    );
     reserveSent = true;
     // Cancel stops the wait, not the batch: a reserve that lands anyway is removed below, or by the next upload
     // through the gate.
@@ -397,6 +428,24 @@ async function start(
   }
 }
 
+/**
+ * A group's commit refused because another member's landed first (the attempt number moved on since the reads): says
+ * who, so the student checks the work before sending theirs. Null for any other refusal.
+ */
+async function groupRaceMessage(
+  p: SubmitAssignmentWorkParams,
+  base: Base,
+  prepared: Prepared,
+): Promise<string | null> {
+  if (!p.group) return null;
+  const now = await read(submissionPath(base)).catch(() => null);
+  const before = Number(prepared.submission?.currentAttemptNumber ?? 0);
+  if (!now || Number(now.currentAttemptNumber ?? 0) <= before) return null;
+  const by = String(now.submittedBy ?? "");
+  return groupUpdatedMessage(p.group.memberNames[by] ?? "another member");
+}
+
+/** Hands in a student's work, or (with p.group) their group's (PR W2a). */
 export async function submitAssignmentWork(
   p: SubmitAssignmentWorkParams,
 ): Promise<void> {
@@ -405,6 +454,7 @@ export async function submitAssignmentWork(
     institutionId: p.institutionId,
     assignmentId: p.assignmentId,
     studentId: p.studentId,
+    ...(p.group ? { groupId: p.group.groupId } : {}),
   };
   const r: UploadRef = {
     ...base,
@@ -425,10 +475,10 @@ export async function submitAssignmentWork(
     // The student is told at once; the removal runs on, and the next upload waits for it (offline it can take minutes).
     queueRemoval(r, meta);
     if (error instanceof UploadCancelledError) throw error;
+    const refused = errorCode(error) === "permission-denied";
+    const race = refused ? await groupRaceMessage(p, base, prepared) : null;
     throw new DocumentValidationError(
-      errorCode(error) === "permission-denied"
-        ? submitErrorMessage(error)
-        : UPLOAD_FAILED_MESSAGE,
+      race ?? (refused ? submitErrorMessage(error) : UPLOAD_FAILED_MESSAGE),
     );
   }
 }

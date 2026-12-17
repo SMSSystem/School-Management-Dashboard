@@ -6,6 +6,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import { doc, setDoc, Timestamp, type Firestore } from 'firebase/firestore';
+import { stripRuleComments } from '../scripts/stripRulesLogic.mjs';
 
 // Shared setup for the Firestore security-rules tests. They run against the Firestore emulator with the real
 // firestore.rules (`npm run test:rules`). Rules compare against `request.time`, the server's clock, so every time
@@ -57,7 +58,8 @@ const clients = new Map<string, Firestore>();
 export async function startEnv(): Promise<RulesTestEnvironment> {
   env = await initializeTestEnvironment({
     projectId: 'demo-sms-rules',
-    firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
+    // The deployed text: firestore.rules without its whole-line comments (scripts/stripRulesLogic.mjs).
+    firestore: { rules: stripRuleComments(readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')) },
   });
   return env;
 }

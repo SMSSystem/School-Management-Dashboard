@@ -9,6 +9,7 @@ import {
   doc,
   increment,
   serverTimestamp,
+  type DocumentData,
   type Firestore,
   type Timestamp,
   type WriteBatch,
@@ -20,16 +21,28 @@ import {
   type SubmissionFileMeta,
 } from "./uploadPlan";
 
-/** Where one upload lives: the student's submission in an assignment, and the upload's random id. */
+/**
+ * Where one upload lives: the student's submission in an assignment, and the upload's random id. With groupId
+ * (GROUP_WORK_SPEC.md section 5, PR W2a) it is the group's submission instead, and studentId is the member sending it:
+ * the hourly gate stays theirs (S39), and the upload record names them as createdBy.
+ */
 export type UploadRef = {
   institutionId: string;
   assignmentId: string;
   studentId: string;
   uploadId: string;
+  groupId?: string;
 };
 
 export const submissionPath = (r: Omit<UploadRef, "uploadId">): string =>
-  `institutions/${r.institutionId}/assignments/${r.assignmentId}/submissions/${r.studentId}`;
+  r.groupId
+    ? `institutions/${r.institutionId}/assignments/${r.assignmentId}/groupSubmissions/${r.groupId}`
+    : `institutions/${r.institutionId}/assignments/${r.assignmentId}/submissions/${r.studentId}`;
+/** The record of every attempt, kept for as long as the assignment: one per student, or one per group. */
+export const tombstonePath = (r: Omit<UploadRef, "uploadId">): string =>
+  r.groupId
+    ? `institutions/${r.institutionId}/assignments/${r.assignmentId}/groupSubmissionTombstones/${r.groupId}`
+    : `institutions/${r.institutionId}/assignments/${r.assignmentId}/submissionTombstones/${r.studentId}`;
 /** The upload record's path, as the counters' lastUploadPath stores it. */
 export const uploadPath = (r: UploadRef): string =>
   `${submissionPath(r)}/uploads/${r.uploadId}`;
@@ -82,6 +95,8 @@ export function addReserve(
     totalBytes,
     large: isLargeSubmission(totalBytes),
     createdAt: serverTimestamp(),
+    // A group's gate may hold another member's upload: who made it decides who may send its chunks (W2a).
+    ...(r.groupId ? { createdBy: r.studentId } : {}),
   });
   batch.set(doc(db, uploadGatePath(r)), { pendingUploadId: r.uploadId });
   const gate = doc(db, hourlyGatePath(r.institutionId, r.studentId));
@@ -127,6 +142,14 @@ export function fileLists(files: readonly SubmissionFileMeta[]): {
   };
 }
 
+/** A group's submission (GROUP_WORK_SPEC.md section 4.4): its members and their parents, frozen at the first commit. */
+export type GroupCommit = {
+  setId: string;
+  groupName: string;
+  memberIds: readonly string[];
+  parentIds: readonly string[];
+};
+
 export type CommitArgs = {
   files: readonly SubmissionFileMeta[];
   studentName: string;
@@ -141,7 +164,30 @@ export type CommitArgs = {
   previousUploadId?: string;
   /** The tombstone's attempt count before this one, or null when it has none yet. */
   tombstoneAttempts: number | null;
+  /** Set when r.groupId is: the group's details, copied from its group view on the first commit. */
+  group?: GroupCommit;
 };
+
+/** The fields a submission is made with: a student's own, or a group's with who sent it (GW7, GW8). */
+function firstSubmissionFields(r: UploadRef, a: CommitArgs): DocumentData {
+  const common = {
+    institutionId: r.institutionId,
+    assignmentId: r.assignmentId,
+    classId: a.classId,
+    assignmentDueDate: a.assignmentDueDate,
+  };
+  if (!r.groupId || !a.group) {
+    return { ...common, studentId: r.studentId, studentName: a.studentName };
+  }
+  return {
+    ...common,
+    setId: a.group.setId,
+    groupId: r.groupId,
+    groupName: a.group.groupName,
+    memberIds: [...a.group.memberIds],
+    parentIds: [...a.group.parentIds],
+  };
+}
 
 /**
  * Commit (section 5, step 4): the upload committed, the submission pointing at it (the old inline fields removed),
@@ -168,20 +214,17 @@ export function addCommit(
     submittedAt: a.submittedAt,
     status: computeStatus(a.dueDateTimestamp, a.submittedAt),
     deleteAt,
+    // Each commit of a group's work says which member sent it (GW7).
+    ...(r.groupId ? { submittedBy: r.studentId } : {}),
   };
   const submission = doc(db, submissionPath(r));
 
   batch.update(doc(db, uploadPath(r)), { status: "committed" });
   if (a.attemptNumber === 1) {
-    batch.set(submission, {
-      institutionId: r.institutionId,
-      assignmentId: r.assignmentId,
-      studentId: r.studentId,
-      studentName: a.studentName,
-      classId: a.classId,
-      assignmentDueDate: a.assignmentDueDate,
-      ...current,
-    });
+    batch.set(submission, { ...firstSubmissionFields(r, a), ...current });
+  } else if (r.groupId) {
+    // A group's submission never had the inline fields of builds before v2.96.0.
+    batch.update(submission, current);
   } else {
     batch.update(submission, {
       ...current,
@@ -198,14 +241,12 @@ export function addCommit(
     submittedAt: a.submittedAt,
     assignmentDueDate: a.assignmentDueDate,
     deleteAt,
+    ...(r.groupId ? { submittedBy: r.studentId } : {}),
   });
-  const tombstone = doc(
-    db,
-    `institutions/${r.institutionId}/assignments/${r.assignmentId}/submissionTombstones/${r.studentId}`,
-  );
+  const tombstone = doc(db, tombstonePath(r));
   if (a.tombstoneAttempts === null) {
     batch.set(tombstone, {
-      studentId: r.studentId,
+      ...(r.groupId ? { groupId: r.groupId } : { studentId: r.studentId }),
       firstSubmittedAt: a.submittedAt,
       lastSubmittedAt: a.submittedAt,
       attemptCount: 1,
