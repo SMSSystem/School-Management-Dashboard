@@ -17,6 +17,7 @@ import hookRaw from "../../hooks/useGroupGrading.ts?raw";
 import dialogRaw from "../../scenes/(dashboard)/list/assignments/[id]/GroupGradeDialog.tsx?raw";
 import rosterRaw from "../../scenes/(dashboard)/list/assignments/[id]/GroupRosterTable.tsx?raw";
 import dueHookRaw from "../../hooks/useDueFileRemoval.ts?raw";
+import gradeDialogRaw from "../../scenes/(dashboard)/list/assignments/[id]/GradeDialog.tsx?raw";
 
 // The group grade dialog (GROUP_WORK_SPEC.md section 6, PR W3b1).
 
@@ -303,6 +304,31 @@ describe("the wiring", () => {
     );
     expect(flat(rosterRaw)).toContain(
       flat('{s.status === "graded" ? "Re-grade" : "Grade"}'),
+    );
+  });
+});
+
+describe("the members' own grades read", () => {
+  it("keeps Save off when it fails, so the shared score can't overwrite them", () => {
+    expect(flat(hookRaw)).toContain(
+      flat("if (!t || !form || loadFailed) return;"),
+    );
+    expect(hookRaw).toContain("setLoadFailed(true);");
+    expect(flat(dialogRaw)).toContain(flat("saveDisabled={g.loadFailed}"));
+    expect(flat(gradeDialogRaw)).toContain(
+      flat("disabled={gradingLoading || offline || saveDisabled}"),
+    );
+  });
+
+  it("ignores a read that lands after the dialog closed or opened another group", () => {
+    expect(hookRaw).toContain("const seq = ++openSeq.current;");
+    expect(hookRaw).toContain("openSeq.current += 1;");
+    // Both the success and the failure path check the dialog is still the one that asked.
+    expect(hookRaw.split("if (seq !== openSeq.current) return;").length).toBe(
+      3,
+    );
+    expect(hookRaw).toContain(
+      "if (seq === openSeq.current) setLoadingOwn(false);",
     );
   });
 });

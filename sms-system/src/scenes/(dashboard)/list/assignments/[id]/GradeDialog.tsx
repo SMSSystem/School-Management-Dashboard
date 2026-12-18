@@ -82,12 +82,15 @@ export function GradeActions({
   onCancel,
   onSave,
   saveLabel = "Save Grade",
+  saveDisabled = false,
 }: {
   gradingError: string | null;
   gradingLoading: boolean;
   onCancel: () => void;
   onSave: () => Promise<void>;
   saveLabel?: string;
+  /** Save stays off, Cancel on: the group dialog when the members' own grades didn't load. */
+  saveDisabled?: boolean;
 }) {
   const offline = useOffline();
   return (
@@ -109,7 +112,7 @@ export function GradeActions({
         </button>
         <button
           type="button"
-          disabled={gradingLoading || offline}
+          disabled={gradingLoading || offline || saveDisabled}
           className={DIALOG_PRIMARY_CLS}
           style={DIALOG_PRIMARY_STYLE}
           onClick={onSave}

@@ -17,6 +17,7 @@ _Nothing yet._
 - **Added** Group grading for staff, still switched off in production: grade a group's work once for everyone or give each member their own grade, with the rubric scored once, and return the work for resubmission from the same dialog. The group's row shows its grade.
 - **Fixed** Group work's files past their removal date are now removed when staff open the assignment, as students' own files already were.
 - **Fixed** Grading a group in a Gradebook column that already held two results for one student now updates the one the Gradebook shows, and returning the work removes both.
+- **Fixed** In the group grade dialog, Save stays off when the members' own grades fail to load, so the shared score can't replace them, and a slow load no longer fills in another group's dialog.
 - **Deploy notes** No deploy, index, script or environment variable. Leave `VITE_GROUP_ASSIGNMENTS` unset on Vercel.
 
 </details>

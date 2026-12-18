@@ -120,6 +120,7 @@ export function GroupGradeDialog({
         onCancel={g.close}
         onSave={g.save}
         saveLabel={g.retry ? "Try again" : "Save Grade"}
+        saveDisabled={g.loadFailed}
       />
 
       {submission && (submission.status === "graded" || g.returnUnfinished) && (
