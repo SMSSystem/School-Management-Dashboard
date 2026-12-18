@@ -31,6 +31,8 @@ import { inReminderWindow, ungradedFirst } from "@/lib/ungradedReminder";
 import { ParentSubmissionSection } from "./ParentSubmissionSection";
 import TourButton from "@/components/TourButton";
 import { GradeDialog } from "./GradeDialog";
+import { GroupGradeDialog } from "./GroupGradeDialog";
+import { useGroupGrading } from "@/hooks/useGroupGrading";
 import { ConversionDialog } from "./ConversionDialog";
 
 // The student's upload controls and the photo compression behind them are their own chunk, loaded for students only
@@ -79,6 +81,14 @@ const AssignmentDetailPage = () => {
   // grade or a Return.
   const [nowMs] = useState(() => Date.now());
   const refreshUngradedCounts = useRefreshUngradedCounts();
+  // Grading a group (GROUP_WORK_SPEC.md section 6, PR W3b1).
+  const groupGrading = useGroupGrading({
+    assignment,
+    rubric,
+    columnMaxScore: gradebookColumnMaxScore,
+    submissions: groups.submissions,
+    onChanged: refreshUngradedCounts,
+  });
   const rosterInOrder = inReminderWindow(assignment, nowMs)
     ? ungradedFirst(roster, (uid) => submissionsByStudent[uid]?.status)
     : roster;
@@ -326,6 +336,7 @@ const AssignmentDetailPage = () => {
               role={role}
               openGradingModal={openGradingModal}
               updateParents={groups.updateParents}
+              openGroupGrading={(row) => void groupGrading.open(row)}
               assignmentTitle={assignment.title}
             />
           ) : (
@@ -360,6 +371,13 @@ const AssignmentDetailPage = () => {
         </div>
       ) : null}
 
+      {assignment && groupGrading.row && (
+        <GroupGradeDialog
+          g={groupGrading}
+          assignment={assignment}
+          columnMaxScore={gradebookColumnMaxScore}
+        />
+      )}
       {gradingTarget && (
         <GradeDialog
           assignment={assignment}

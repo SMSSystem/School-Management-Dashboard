@@ -7,37 +7,12 @@ import {
   DIALOG_PRIMARY_STYLE,
   DIALOG_SECONDARY_CLS,
 } from "@/components/dialogStyles";
-import { rubricFill, scoreState, type RubricPicks } from "@/lib/rubricScoring";
+import type { RubricPicks } from "@/lib/rubricScoring";
+import { fillWhen, INPUT_CLS } from "./gradeFill";
 import type { RubricCriterion } from "@/types/assessment";
 import { RubricScorePicker } from "./RubricScorePicker";
 import { ReturnForResubmission } from "./ReturnForResubmission";
 import { SubmissionFiles } from "./SubmissionFiles";
-
-// What the rubric's picks put in Score and Max Score: in gradebook mode the total scaled to the column, whose max stays.
-function fillFor(
-  assignment: Assignment,
-  criteria: RubricCriterion[],
-  picks: RubricPicks,
-  columnMax: number | null,
-  maxScoreText: string,
-) {
-  const gradebookMax =
-    assignment.gradingMode === "gradebook" ? (columnMax ?? Number(maxScoreText)) : null;
-  return rubricFill(criteria, picks, gradebookMax);
-}
-
-// The picks' fill, once at least one criterion is scored (all of them, with `complete`), or null.
-function fillWhen(
-  scored: "any" | "complete",
-  ...args: Parameters<typeof fillFor>
-): { score: string; maxScore: string } | null {
-  const kind = scoreState(args[1], args[2]).kind;
-  const ok = scored === "complete" ? kind === "complete" : kind !== "none";
-  return ok ? fillFor(...args) : null;
-}
-
-const INPUT_CLS =
-  "ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm w-full dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100 disabled:opacity-60";
 
 // Score and Max Score (fixed to the linked column in gradebook mode), and a note when the score was changed from the
 // rubric's total.
@@ -100,16 +75,19 @@ function ScoreFields({
 }
 
 // The error, the offline note, and Cancel and Save Grade. Saving needs the server, so Save Grade waits while offline.
-function GradeActions({
+// The group grade dialog (GroupGradeDialog.tsx) uses it too, with "Try again" after a partial save.
+export function GradeActions({
   gradingError,
   gradingLoading,
   onCancel,
   onSave,
+  saveLabel = "Save Grade",
 }: {
   gradingError: string | null;
   gradingLoading: boolean;
   onCancel: () => void;
   onSave: () => Promise<void>;
+  saveLabel?: string;
 }) {
   const offline = useOffline();
   return (
@@ -136,7 +114,7 @@ function GradeActions({
           style={DIALOG_PRIMARY_STYLE}
           onClick={onSave}
         >
-          {gradingLoading ? "Saving…" : "Save Grade"}
+          {gradingLoading ? "Saving…" : saveLabel}
         </button>
       </div>
     </>
@@ -165,8 +143,9 @@ type GradeDialogProps = {
   handleReturn: () => Promise<void>;
 };
 
-// The rubric's levels, when it has a grid, and Score and Max Score, which each pick fills in.
-function RubricAndScore(
+// The rubric's levels, when it has a grid, and Score and Max Score, which each pick fills in. Shared by the group
+// grade dialog's Shared mode.
+export function RubricAndScore(
   props: Pick<
     GradeDialogProps,
     | "assignment"

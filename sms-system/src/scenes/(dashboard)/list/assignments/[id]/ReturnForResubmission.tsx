@@ -12,11 +12,14 @@ export function ReturnForResubmission({
   closeAtMs,
   onReturn,
   disabled,
+  who = "the student",
 }: {
   submission: Submission;
   closeAtMs: number | undefined;
   onReturn: () => Promise<void>;
   disabled: boolean;
+  /** Who may resubmit: "the group" in the group grade dialog (PR W3b1). */
+  who?: string;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,7 +65,7 @@ export function ReturnForResubmission({
         <>
           <p className="text-sm text-gray-700 dark:text-gray-200">
             Return this work? The grade, feedback and rubric scores are removed,
-            and the student can resubmit
+            and {who} can resubmit
             {closeAtMs !== undefined
               ? ` until ${closingDayLabel(closeAtMs)}`
               : ""}

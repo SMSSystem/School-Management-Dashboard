@@ -105,7 +105,6 @@ type GradeGroupParams = {
  * individual mode needs one for each (GW9). Throws GroupGradePartialError when a members' batch fails after the
  * group's grade was saved; calling again writes only the results still missing or different.
  */
-// fallow-ignore-next-line unused-export -- the group grade dialog calls it in PR W3b (GROUP_WORK_SPEC.md section 16)
 export async function gradeGroupSubmission(p: GradeGroupParams): Promise<void> {
   const { institutionId, assignment, group } = p;
   const columnId = assignment.gradebookColumnId;
@@ -212,7 +211,6 @@ function saveGroupGrade(p: GradeGroupParams, r: GroupRef): Promise<void> {
  * assignment and their own grade deleted, in batches. Calling again after a failure finishes the deletes: a group
  * already returned isn't returned twice.
  */
-// fallow-ignore-next-line unused-export -- Return on the group row calls it in PR W3b (GROUP_WORK_SPEC.md section 16)
 export async function returnGroupSubmission(p: {
   institutionId: string;
   assignment: Pick<AssignmentDocument, "gradebookColumnId" | "termEndAt"> & {
