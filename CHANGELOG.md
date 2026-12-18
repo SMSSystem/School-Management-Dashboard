@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.114.1 · **Last updated:** 2026-12-17
+**Current version:** v2.115.0 · **Last updated:** 2026-12-18
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.114.1"></a>
+<a id="v2.115.0"></a>
 <details open>
+<summary><strong>v2.115.0</strong> · 2026-12-18 · Group Grading for Staff (Group Work W3b1)</summary>
+
+- **Added** Group grading for staff, still switched off in production: grade a group's work once for everyone or give each member their own grade, with the rubric scored once, and return the work for resubmission from the same dialog. The group's row shows its grade.
+- **Fixed** Group work's files past their removal date are now removed when staff open the assignment, as students' own files already were.
+- **Fixed** Grading a group in a Gradebook column that already held two results for one student now updates the one the Gradebook shows, and returning the work removes both.
+- **Deploy notes** No deploy, index, script or environment variable. Leave `VITE_GROUP_ASSIGNMENTS` unset on Vercel.
+
+</details>
+
+<a id="v2.114.1"></a>
+<details>
 <summary><strong>v2.114.1</strong> · 2026-12-17 · Group Grading Back End (Group Work W3a)</summary>
 
 - **Added** The groundwork for grading group assignments: teachers will grade a group once for every member, or give each member their own grade, and return the group's work for resubmission. It has no screen yet and stays off until the next Group Work release.
