@@ -380,6 +380,8 @@ No new index or script.
 | Student row              | in a group, not in a group, moved (unsaved), joined after submission                               |
 | Grade dialog member rows | shared, individual, saving, saved, failed (with Try again)                                         |
 
+As built in W3b1, the member rows show no status of their own: one message covers the group, "Grades saved for {n} of {m} members. Try again." (16.5, "Not per member"; accepted by the owner, 2026-12-18).
+
 ### 11.3 Screen readers and keyboard
 
 - Each group is a `<fieldset>` with a `<legend>`, and its members are a `<ul>`.
@@ -571,7 +573,7 @@ Ask the owner for a version bump before each pull request. Build only after GW18
   - a Shared / Individual radio group, opening in the mode the group was last graded in, else the assignment's default (GW9);
   - Shared: the rubric, Score, Max Score (fixed to the column) and Feedback, as for a student;
   - Individual: the rubric once (GW10), whose score fills every member's; then a Score and optional Feedback per member. Saving needs every member's score; the first missing one is named ("Enter a grade for {name}."). Switching to Individual copies the shared score into members without one;
-  - the members' own grades are read (one query of `memberGrades`) only when the group was last graded individually (16.4);
+  - the members' own grades are read (one query of `memberGrades`) only when the group was last graded individually (16.4). If the read fails, Save stays off until the dialog is closed, so the shared score can't replace them; a read that lands after the dialog closed or opened another group is ignored (review fixes, 2026-12-18);
   - a failed members' batch keeps the dialog open with "Grades saved for {n} of {m} members. Try again." and Save Grade becomes Try again;
   - **Return** is in the dialog, as for a student (owner, 2026-12-17): "the group can resubmit", off after closing (S40) or at attempt 20 (S27). A partial Return keeps the button so pressing it again finishes.
 - **Due files:** `useDueFileRemoval` also removes groups' files past their date when staff open the assignment, from the group submissions the page already listens to (no extra read).
