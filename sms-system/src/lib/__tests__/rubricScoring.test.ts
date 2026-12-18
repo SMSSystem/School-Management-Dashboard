@@ -240,7 +240,7 @@ describe("the wiring", () => {
   it("disables Save Grade while offline, keeping the picks", () => {
     const dialog = flat(dialogRaw);
     expect(dialog).toContain(flat("const offline = useOffline();"));
-    expect(dialog).toContain(flat("disabled={gradingLoading || offline}"));
+    expect(dialog).toContain(flat("disabled={gradingLoading || offline || saveDisabled}"));
     expect(dialogRaw).toContain(
       "You're offline. Your picks stay here; save when you're back online.",
     );

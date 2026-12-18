@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-17): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 merged (v2.113.0, section 16.2), and W2b2 merged (v2.114.0, section 16.3). On 2026-12-17 the owner split W3 into W3a (the back end of grading and Return) and W3b (the screens, and removing the switch); W3a is built (section 16.4). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
+> **Status (2026-12-17): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 merged (v2.113.0, section 16.2), and W2b2 merged (v2.114.0, section 16.3). On 2026-12-17 the owner split W3 into W3a (the back end of grading and Return) and W3b (the screens, and removing the switch); W3a merged (v2.114.1, section 16.4). On 2026-12-17 the owner split W3b into W3b1 (the staff grade dialog) and W3b2 (students and parents, removing the switch, the e2e test); W3b1 is built (section 16.5). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -380,6 +380,8 @@ No new index or script.
 | Student row              | in a group, not in a group, moved (unsaved), joined after submission                               |
 | Grade dialog member rows | shared, individual, saving, saved, failed (with Try again)                                         |
 
+As built in W3b1, the member rows show no status of their own: one message covers the group, "Grades saved for {n} of {m} members. Try again." (16.5, "Not per member"; accepted by the owner, 2026-12-18).
+
 ### 11.3 Screen readers and keyboard
 
 - Each group is a `<fieldset>` with a `<legend>`, and its members are a `<ul>`.
@@ -490,7 +492,9 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 | W2b2 | The student and parent group panels and the submit flow, GW23's wording, and the mobile app notes (section 13.1); also the staff group rows' files (owner, 2026-12-17) and the message when an assignment's own set is left behind (16.3). | minor |
 | ~~W2b~~ | Split into W2b1 and W2b2 above. Was: the screens: the form option (hidden behind a code switch until W3 adds grading, owner 2026-12-16) and its locked Gradebook mode, the roster grouped by group, the student and parent group panels and the submit flow, GW21 in the editor, and the delete confirmation's wording for groups. | minor |
 | W3a  | The back end of grading (owner, 2026-12-17): the rules for staff grading and Return of a group submission, `memberGrades`, the grading and Return code (results in batches of 8, with a retry), `upsertResult` and `gradebookIdOf` (the 4 places in section 14), and the 30-member rules test. | patch |
-| W3b  | The screens: the group grade dialog (Shared or Individual, the rubric), Return on the group row, students' and parents' grades, removing `VITE_GROUP_ASSIGNMENTS`, the e2e pair test. | minor |
+| W3b1 | The staff side (owner, 2026-12-17), still behind the switch: the group grade dialog (Shared or Individual, the rubric scored once, Return inside it), Grade and Re-grade on the group row with its grade, and removing groups' due files when staff open the assignment (16.3). | minor |
+| W3b2 | Students' and parents' grades (the group's, or their own in individual mode), removing `VITE_GROUP_ASSIGNMENTS`, the e2e pair test and section 19's docs. | minor |
+| ~~W3b~~ | Split into W3b1 and W3b2 above. Was: the group grade dialog (Shared or Individual, the rubric), Return on the group row, students' and parents' grades, removing `VITE_GROUP_ASSIGNMENTS`, the e2e pair test. | — |
 | ~~W3~~ | Split into W3a and W3b above. Was: group grading (shared or individual, rubric copy), `upsertResult` and `gradebookIdOf` clean-up, Return for groups, the results delete rule. | — |
 | W4   | Tours, USER_GUIDE, the walkthrough spec and the compliance wording.                                                                                                          | minor          |
 
@@ -545,7 +549,7 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **Known gaps:**
   - the student's member and group views are read once per page open. If staff change the group while it is open, a hand-in is refused by the rules (the members and parents must match the group view) with the usual failure message; reloading the page fixes it;
   - a parent whose child's group work fails to load sees "Your child's group work couldn't be loaded. Reload the page to try again.", not the child's own, empty submission;
-  - group files past their removal date are removed by Free space now and the monthly sweep (W2a), not when staff open the assignment page (`useDueFileRemoval` covers students' submissions only). Left for W3.
+  - group files past their removal date are removed by Free space now and the monthly sweep (W2a), not when staff open the assignment page (`useDueFileRemoval` covers students' submissions only). Left for W3; done in W3b1 (16.5).
 - **Still to come:** grading groups (W3), when the switch goes; the tours (W4).
 
 ### 16.4 As built in W3a (2026-12-17)
@@ -559,6 +563,23 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **The rubric (GW10)** is scored once and kept on the group's submission, as a student's stays on their own submission: a result holds the score only, in this app as before. Each member's result carries the group's score (or their own), and W3b shows the group's rubric scores to every member.
 - **Deleting** an assignment or a school also removes each group's `memberGrades`.
 - **For W3b:** switching a graded group from individual to shared leaves the old `memberGrades` in place, so the student's page reads them only in individual mode. Individual mode writes every member's result and own grade on each save, since the own grades aren't read back.
+
+### 16.5 As built in W3b1 (2026-12-17)
+
+- **The switch** still gates the form's option; W3b2 removes it. Everything below works on any group assignment.
+- **The group row** (`GroupRosterTable.tsx`) shows "Not graded yet", "Grade: {g} / {max}" or "Graded individually", and gives staff (not the spectator, GW16) **Grade**, or **Re-grade** once graded, for a group that handed in.
+- **The group grade dialog** (`GroupGradeDialog.tsx`, with `src/hooks/useGroupGrading.ts` and `src/lib/groupGradeForm.ts`):
+  - the members, who sent it, and the files (staff download);
+  - a Shared / Individual radio group, opening in the mode the group was last graded in, else the assignment's default (GW9);
+  - Shared: the rubric, Score, Max Score (fixed to the column) and Feedback, as for a student;
+  - Individual: the rubric once (GW10), whose score fills every member's; then a Score and optional Feedback per member. Saving needs every member's score; the first missing one is named ("Enter a grade for {name}."). Switching to Individual copies the shared score into members without one;
+  - the members' own grades are read (one query of `memberGrades`) only when the group was last graded individually (16.4). If the read fails, Save stays off until the dialog is closed, so the shared score can't replace them; a read that lands after the dialog closed or opened another group is ignored (review fixes, 2026-12-18);
+  - a failed members' batch keeps the dialog open with "Grades saved for {n} of {m} members. Try again." and Save Grade becomes Try again;
+  - **Return** is in the dialog, as for a student (owner, 2026-12-17): "the group can resubmit", off after closing (S40) or at attempt 20 (S27). A partial Return keeps the button so pressing it again finishes.
+- **Due files:** `useDueFileRemoval` also removes groups' files past their date when staff open the assignment, from the group submissions the page already listens to (no extra read).
+- **Two results for one student in the column** (older data; found in the W3b1 browser check, 2026-12-18): grading now updates the first, the one the Gradebook shows (`firstResultByStudent`), and a Return deletes every result this assignment wrote for a member (`resultIdsByStudent`), as a student's own Return does. Before, grading updated the last and a Return deleted only one.
+- **Not per member:** a failed batch says how many members were saved, not which; the retry writes the rest.
+- **Still to come (W3b2):** students' and parents' grades, the switch's removal, the e2e test and section 19's docs; then the tours (W4).
 
 ## 17. Open items
 
@@ -598,6 +619,7 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **As built in W3a:**
   - unit (`src/lib/__tests__/groupGradingPlan.test.ts`, `resultUpsert.test.ts`): shared and individual grades (refused until every member has one), the starting grades when switching, the result fields, batches of 8, a retry's missing results, the messages, and the order of the writes;
   - rules (`rules-tests/groupGrading.rules.test.ts`): grading shared and individual, refused for students, the spectator and another teacher, and for an unknown mode; `memberGrades` reads and writes; a Return and its split deletes, refused for ungraded work, at attempt 20 and after closing; **a 30-member group graded and returned in batches of 8 within the rule-call limit** (the gate in section 9).
+- **As built in W3b1:** unit (`src/lib/__tests__/groupGradeForm.test.ts`): the opening mode, the starting values (old own grades ignored once graded shared), switching to Individual, the per-member check, the row's line, groups' due files, and the wiring (W3a's functions, own grades read only for individual grading, the radio group, Try again, no Grade button for the spectator).
 - **e2e** (production quota, so only these): a new spec for one pair: set up, submit by one member, grade, check both results in the Gradebook, Return and resubmit by the other member.
 - **By hand:** NVDA and VoiceOver on the editor; keyboard-only editing; reduced motion; light and dark contrast; phone, tablet and very wide layouts; a class of 30 in Make groups of 2.
 

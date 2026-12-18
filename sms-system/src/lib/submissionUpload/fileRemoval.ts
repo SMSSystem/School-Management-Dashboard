@@ -87,3 +87,17 @@ export function dueForRemoval(
     ];
   });
 }
+
+/**
+ * The groups' submissions whose files are due (GROUP_WORK_SPEC.md, PR W3b1), keyed by group id: the same check, each
+ * with its `groupId`, since a group's files sit under groupSubmissions/{groupId} (the shape Free space now uses).
+ */
+export function dueGroupRemovals(
+  submissions: Readonly<Record<string, FileRemovalFields>>,
+  nowMs: number,
+): DueRemoval[] {
+  return dueForRemoval(submissions, nowMs).map((d) => ({
+    ...d,
+    groupId: d.studentId,
+  }));
+}

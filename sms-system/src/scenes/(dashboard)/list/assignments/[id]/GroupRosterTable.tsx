@@ -15,14 +15,16 @@ import {
   type GroupSubmission,
 } from "@/lib/groupRoster";
 import type { GroupSetRecord } from "@/lib/groupSets/types";
+import { groupGradeLine } from "@/lib/groupGradeForm";
 
 const BTN =
   "text-xs font-medium min-h-11 px-3 rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50";
 
 // The staff roster of a group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1): one row per group with its members
 // (frozen once it has handed in, GW7), its status and who sent it, then the students in no group, who hand in alone
-// (GW13) in the usual roster. Grading groups comes in W3; a spectator sees the rows and no buttons. Since PR W2b2
-// each group that handed in lists its files, which staff may download; the spectator sees only their names (GW16).
+// (GW13) in the usual roster. A spectator sees the rows and no buttons. Since PR W2b2 each group that handed in lists
+// its files, which staff may download; the spectator sees only their names (GW16). Since PR W3b1 staff grade a group
+// that handed in (Grade, or Re-grade once graded), and the row shows its grade.
 export function GroupRosterTable(p: {
   set: GroupSetRecord | null;
   setLoading: boolean;
@@ -32,6 +34,7 @@ export function GroupRosterTable(p: {
   submissionsByStudent: Record<string, Submission>;
   role: string | null;
   openGradingModal: (student: RosterStudent) => void;
+  openGroupGrading: (row: GroupRow) => void;
   updateParents: (groupId: string) => Promise<boolean>;
   /** For Download all's file name: "{group} - {title}". */
   assignmentTitle: string;
@@ -75,6 +78,7 @@ export function GroupRosterTable(p: {
               key={g.groupId}
               row={g}
               editor={editor}
+              openGroupGrading={p.openGroupGrading}
               updateParents={p.updateParents}
               assignmentTitle={p.assignmentTitle}
             />
@@ -108,11 +112,13 @@ export function GroupRosterTable(p: {
 function GroupRowItem({
   row,
   editor,
+  openGroupGrading,
   updateParents,
   assignmentTitle,
 }: {
   row: GroupRow;
   editor: boolean;
+  openGroupGrading: (row: GroupRow) => void;
   updateParents: (groupId: string) => Promise<boolean>;
   assignmentTitle: string;
 }) {
@@ -143,9 +149,9 @@ function GroupRowItem({
         ) : (
           <span className="text-xs text-gray-400">Not submitted</span>
         )}
-        {s && s.status !== "graded" && (
-          <span className="text-xs text-gray-500 dark:text-gray-300">
-            Not graded yet
+        {s && (
+          <span className="text-xs text-gray-600 dark:text-gray-300">
+            {groupGradeLine(s)}
           </span>
         )}
       </div>
@@ -175,6 +181,13 @@ function GroupRowItem({
       )}
       {s && editor && (
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={BTN}
+            onClick={() => openGroupGrading(row)}
+          >
+            {s.status === "graded" ? "Re-grade" : "Grade"}
+          </button>
           <button
             type="button"
             className={BTN}
