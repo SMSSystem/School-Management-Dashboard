@@ -72,9 +72,9 @@ const AssignmentDetailPage = () => {
     childrenLoading,
     childSubmission,
   } = useAssignmentParticipants(id, assignment);
-  useDueFileRemoval(id, assignment, submissionsByStudent);
-  // A group assignment's staff roster (GROUP_WORK_SPEC.md section 8, PR W2b1).
+  // A group assignment's staff roster (GROUP_WORK_SPEC.md section 8, PR W2b1), and its groups' due files (PR W3b1).
   const groups = useAssignmentGroups(assignment);
+  useDueFileRemoval(id, assignment, submissionsByStudent, groups.submissions);
   // The ungraded-work reminder (S28): its time is fixed when the page opens, and the list's counts refresh after a
   // grade or a Return.
   const [nowMs] = useState(() => Date.now());

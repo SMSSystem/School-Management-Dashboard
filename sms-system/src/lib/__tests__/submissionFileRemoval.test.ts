@@ -114,7 +114,9 @@ describe("wiring", () => {
 
   it("the page runs the clean-up from the submissions it already has", () => {
     expect(flat(pageRaw)).toContain(
-      flat("useDueFileRemoval(id, assignment, submissionsByStudent);"),
+      flat(
+        "useDueFileRemoval(id, assignment, submissionsByStudent, groups.submissions);",
+      ),
     );
     expect(flat(hookRaw)).toContain(
       flat("void removeDueFiles(db, { institutionId, assignmentId }, due);"),
