@@ -135,12 +135,35 @@ type SavedResult = {
  * The members whose result still needs writing: missing, a different grade, or not yet marked as this group's. On a
  * retry after a later batch failed, only these are written ("Grades saved for {n} of {m} members. Try again.").
  */
+/**
+ * Each member's result in the column: the first found, as the Gradebook (`findColumnResult`) and a student's grade
+ * (`grading.ts`) take it, so a column holding two for one student (older data) has the one the Gradebook shows
+ * updated, never the other.
+ */
+export function firstResultByStudent<T extends { studentId: string }>(
+  saved: readonly T[],
+): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const r of saved) if (!out.has(r.studentId)) out.set(r.studentId, r);
+  return out;
+}
+
+/** Every result's id, by student: a Return deletes them all. */
+export function resultIdsByStudent(
+  saved: readonly { id: string; studentId: string }[],
+): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const r of saved)
+    out.set(r.studentId, [...(out.get(r.studentId) ?? []), r.id]);
+  return out;
+}
+
 export function membersToWrite(
   grades: Readonly<Record<string, MemberGrade>>,
   saved: readonly SavedResult[],
   groupId: string,
 ): string[] {
-  const byStudent = new Map(saved.map((r) => [r.studentId, r]));
+  const byStudent = firstResultByStudent(saved);
   return Object.keys(grades).filter((uid) => {
     const r = byStudent.get(uid);
     const g = grades[uid];

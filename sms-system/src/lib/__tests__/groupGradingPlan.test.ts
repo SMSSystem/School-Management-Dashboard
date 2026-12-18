@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   batchesOf,
+  firstResultByStudent,
+  resultIdsByStudent,
   GroupGradeIncompleteError,
   GroupGradePartialError,
   memberGradesFor,
@@ -191,6 +193,37 @@ describe("the wiring", () => {
       flat(
         "gradebookIdOf(assignment.classId, assignment.subjectId, assignment.termId)",
       ),
+    );
+  });
+});
+
+describe("a column with two results for one student (older data)", () => {
+  it("uses the first, as the Gradebook shows it, for the retry check and the write", () => {
+    const saved = [
+      { id: "r1", studentId: "s1", score: 85, maxScore: 100 },
+      { id: "r2", studentId: "s1", score: 72, maxScore: 100, groupId: "g1" },
+    ];
+    expect(firstResultByStudent(saved).get("s1")?.id).toBe("r1");
+    expect(
+      membersToWrite({ s1: { score: 72, maxScore: 100 } }, saved, "g1"),
+    ).toEqual(["s1"]);
+    expect(groupGradingRaw).toContain(
+      "existingResultId: existing.get(uid)?.id ?? null,",
+    );
+  });
+});
+
+describe("a group Return with two results for one student (older data)", () => {
+  it("deletes both, as a student's own Return does", () => {
+    const ids = resultIdsByStudent([
+      { id: "r1", studentId: "s1" },
+      { id: "r2", studentId: "s1" },
+      { id: "r3", studentId: "s2" },
+    ]);
+    expect(ids.get("s1")).toEqual(["r1", "r2"]);
+    expect(ids.get("s2")).toEqual(["r3"]);
+    expect(groupGradingRaw).toContain(
+      "resultIds: chunk.flatMap((uid) => own.get(uid) ?? []),",
     );
   });
 });

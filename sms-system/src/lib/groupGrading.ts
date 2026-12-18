@@ -21,6 +21,8 @@ import {
   type GroupRef,
 } from "./groupGradingBatches";
 import {
+  firstResultByStudent,
+  resultIdsByStudent,
   batchesOf,
   GroupGradePartialError,
   memberGradesFor,
@@ -146,7 +148,7 @@ export async function gradeGroupSubmission(p: GradeGroupParams): Promise<void> {
     p.mode === "individual"
       ? [...group.memberIds]
       : membersToWrite(grades, saved, group.groupId);
-  const existing = new Map(saved.map((s) => [s.studentId, s.id]));
+  const existing = firstResultByStudent(saved);
   const context = {
     assignment: { ...assignment, gradebookColumnId: columnId },
     institutionId,
@@ -164,7 +166,7 @@ export async function gradeGroupSubmission(p: GradeGroupParams): Promise<void> {
       r,
       chunk.map((uid) => ({
         uid,
-        existingResultId: existing.get(uid) ?? null,
+        existingResultId: existing.get(uid)?.id ?? null,
         fields: memberResultFields(
           context,
           { uid, name: p.memberNames[uid] ?? "" },
@@ -241,16 +243,16 @@ export async function returnGroupSubmission(p: {
     });
     await batch.commit();
   }
-  const own = new Map(
-    resultsOfAssignment(saved, assignment.id).map((s) => [s.studentId, s.id]),
-  );
+  // Every result this assignment wrote for a member, as a student's own Return deletes them: an older column may hold
+  // two for one student.
+  const own = resultIdsByStudent(resultsOfAssignment(saved, assignment.id));
   // Every member's own grade goes too, whatever the mode was: the group's mode is gone once it is returned, so a retry
   // can't tell, and deleting a grade that isn't there is harmless.
   let done = 0;
   for (const chunk of batchesOf(group.memberIds)) {
     const batch = writeBatch(db);
     addMemberReturns(batch, db, r, {
-      resultIds: chunk.flatMap((uid) => (own.has(uid) ? [own.get(uid)!] : [])),
+      resultIds: chunk.flatMap((uid) => own.get(uid) ?? []),
       memberGradeUids: chunk,
     });
     try {
