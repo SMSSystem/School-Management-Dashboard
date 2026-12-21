@@ -147,9 +147,7 @@ export function useAssignmentParticipants(id: string | undefined, assignment: As
     name: k.name,
     submission: kidSubmissions[k.uid] ?? null,
   }));
-  // The rubric's scores belong to one child, so they show only when exactly one child is on the assignment.
-  const childSubmission = children.length === 1 ? children[0].submission : null;
   const childrenLoading = role === "parent" && (linkedLoading || !assignment || kidsFor !== kidsKey);
 
-  return { roster, rosterLoading, submissionsByStudent, mySubmission, children, childrenLoading, childSubmission };
+  return { roster, rosterLoading, submissionsByStudent, mySubmission, children, childrenLoading };
 }

@@ -25,6 +25,7 @@ import { RosterTable } from "./RosterTable";
 import { GroupRosterTable } from "./GroupRosterTable";
 import { useAssignmentGroups } from "@/hooks/useAssignmentGroups";
 import { useChildrenGroupWork, useStudentGroupHandIn } from "@/hooks/useGroupWorkPanel";
+import { parentRubricWork } from "@/lib/groupWorkPanel";
 import { AssignmentUngradedBanner } from "./AssignmentUngradedBanner";
 import { useRefreshUngradedCounts } from "@/hooks/useUngradedCounts";
 import { inReminderWindow, ungradedFirst } from "@/lib/ungradedReminder";
@@ -72,7 +73,6 @@ const AssignmentDetailPage = () => {
     mySubmission,
     children,
     childrenLoading,
-    childSubmission,
   } = useAssignmentParticipants(id, assignment);
   // A group assignment's staff roster (GROUP_WORK_SPEC.md section 8, PR W2b1), and its groups' due files (PR W3b1).
   const groups = useAssignmentGroups(assignment);
@@ -310,7 +310,8 @@ const AssignmentDetailPage = () => {
         assignment={assignment}
         rubric={rubric}
         role={role}
-        submission={role === "parent" ? childSubmission : mySubmission}
+        // A group's rubric scores sit on its submission, for every member (GW10, PR W3b2).
+        submission={role === "parent" ? parentRubricWork(children, childGroups) : handIn.submission}
       />
 
       {/* Role-dependent area */}

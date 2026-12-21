@@ -3,6 +3,7 @@ import type { GroupSubmission } from "@/lib/groupRoster";
 import type { GroupView, MemberView } from "@/lib/groupSets/types";
 import type { GroupCommit } from "@/lib/submissionUpload/uploadBatches";
 import { closingDayLabel } from "@/lib/submissionChecks";
+import { readsMemberGrades } from "@/lib/groupGradeForm";
 
 // The student and parent group panels on a group assignment (GROUP_WORK_SPEC.md sections 5 and 8, GW13, GW14 and
 // GW23, PR W2b2), with no database. A student hands in with their group, alone (in no group, GW13), or alone because
@@ -47,6 +48,58 @@ export function asSubmission(
   g: GroupSubmission,
 ): Submission & { groupId: string } {
   return { ...g, studentId: "", studentName: g.groupName };
+}
+
+/**
+ * A member's own grade on a group graded Individually (`memberGrades/{uid}`, PR W3b2): not needed (Shared, or not
+ * graded), loading, read, missing, or failed. Only that student, their parents and staff may read it, so members never
+ * see each other's.
+ */
+export type OwnGradeRead =
+  | { kind: "notNeeded" }
+  | { kind: "loading" }
+  | { kind: "found"; grade: number; maxGrade: number; feedback?: string }
+  | { kind: "missing" }
+  | { kind: "failed" };
+
+export const OWN_GRADE_LOADING = "Loading the grade…";
+export const OWN_GRADE_MISSING = "The grade isn't ready yet.";
+export const OWN_GRADE_FAILED =
+  "The grade couldn't be loaded. Reload the page to try again.";
+
+/** Whether one member's own grade has to be read: the group was graded Individually and they are one of its members. */
+export function needsOwnGrade(
+  g: Pick<GroupSubmission, "status" | "gradeMode" | "memberIds"> | null,
+  uid: string | undefined,
+): boolean {
+  return !!g && !!uid && readsMemberGrades(g) && g.memberIds.includes(uid);
+}
+
+/**
+ * The group's work as one member, or their parent, is shown it. In Individual mode the group holds no grade (GW9), so
+ * the member's own grade takes its place, or `gradeNote` says it is loading, missing or couldn't be read. Shared mode
+ * shows the group's grade, as before.
+ */
+export function memberWork(
+  g: GroupSubmission,
+  own: OwnGradeRead,
+): Submission & { groupId: string; gradeNote?: string } {
+  const work = asSubmission(g);
+  if (!readsMemberGrades(g)) return work;
+  if (own.kind === "found")
+    return {
+      ...work,
+      grade: own.grade,
+      maxGrade: own.maxGrade,
+      feedback: own.feedback,
+    };
+  const gradeNote =
+    own.kind === "failed"
+      ? OWN_GRADE_FAILED
+      : own.kind === "missing"
+        ? OWN_GRADE_MISSING
+        : OWN_GRADE_LOADING;
+  return { ...work, gradeNote };
 }
 
 const submittedDay = (
@@ -127,7 +180,7 @@ export type StudentGroupPanel =
       mode: "group";
       name: string;
       memberNames: string[];
-      submission: (Submission & { groupId: string }) | null;
+      submission: (Submission & { groupId: string; gradeNote?: string }) | null;
       submittedText: string | null;
       commit: StudentGroupCommit;
     };
@@ -145,6 +198,7 @@ export function studentGroupPanel(
   } | null,
   mine: Submission | null,
   uid: string,
+  own: OwnGradeRead = { kind: "notNeeded" },
 ): StudentGroupPanel | null {
   if (!read) return null;
   if (read.loading) return { mode: "loading" };
@@ -169,7 +223,7 @@ export function studentGroupPanel(
     memberNames: [...read.groupView.memberNames].sort((a, b) =>
       a.localeCompare(b),
     ),
-    submission: g ? asSubmission(g) : null,
+    submission: g ? memberWork(g, own) : null,
     submittedText: g ? memberSubmittedText(g, read.groupView) : null,
     commit: groupCommitFor(read.setId, memberView.groupId, read.groupView),
   };
@@ -224,4 +278,26 @@ export function parentChildView(
   return work.kind !== "found" || work.submission.memberIds.includes(child.id)
     ? "group"
     : "own";
+}
+
+/**
+ * The work whose rubric scores a parent's page shows. The scores belong to one child, so only when exactly one child
+ * is on the assignment (as before): the child's group's when they hand in with it (GW10: the rubric is scored once for
+ * the group), else their own.
+ */
+export function parentRubricWork(
+  children: readonly { id: string; submission: Submission | null }[],
+  groups: Readonly<
+    Record<string, { memberView: MemberView | null; groupWork: GroupWorkRead }>
+  > | null,
+): Submission | null {
+  if (children.length !== 1) return null;
+  const [child] = children;
+  const group = groups?.[child.id];
+  if (
+    parentChildView(child, group) === "group" &&
+    group?.groupWork.kind === "found"
+  )
+    return asSubmission(group.groupWork.submission);
+  return child.submission;
 }

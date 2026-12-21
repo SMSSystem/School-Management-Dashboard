@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getDoc, onSnapshot } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { institutionSubdoc } from "@/lib/paths";
 import type { Assignment, Submission } from "@/lib/assignmentDetailLogic";
@@ -7,13 +8,16 @@ import type { GroupSubmission } from "@/lib/groupRoster";
 import type { GroupView, MemberView } from "@/lib/groupSets/types";
 import {
   groupHandIn,
+  needsOwnGrade,
   studentGroupPanel,
   type GroupWorkRead,
+  type OwnGradeRead,
 } from "@/lib/groupWorkPanel";
 
 // What the student and parent group panels read on a group assignment (GROUP_WORK_SPEC.md sections 5 and 8, PR
 // W2b2): the member view (1 read), a student's group view (1 read) and a listener on the group's submission (one
-// document), so members see each other's hand-ins as they land. Nothing for an ordinary assignment.
+// document), so members see each other's hand-ins as they land. Nothing for an ordinary assignment. On a group graded
+// Individually, each member's own grade is one more read (PR W3b2), again whenever the group is re-graded.
 
 const isRefused = (err: unknown) =>
   (err as { code?: string } | null)?.code === "permission-denied";
@@ -56,6 +60,65 @@ const readMemberView = async (
   );
   return snap.exists() ? (snap.data() as MemberView) : null;
 };
+
+/** One member's own grade (`memberGrades/{uid}`): 1 read. A failed read is kept apart from a missing grade. */
+async function readOwnGrade(
+  institutionId: string,
+  assignmentId: string,
+  groupId: string,
+  uid: string,
+): Promise<OwnGradeRead> {
+  try {
+    const snap = await getDoc(
+      doc(
+        db,
+        `institutions/${institutionId}/assignments/${assignmentId}/groupSubmissions/${groupId}/memberGrades/${uid}`,
+      ),
+    );
+    if (!snap.exists()) return { kind: "missing" };
+    const d = snap.data();
+    return {
+      kind: "found",
+      grade: Number(d.grade),
+      maxGrade: Number(d.maxGrade),
+      ...(typeof d.feedback === "string" ? { feedback: d.feedback } : {}),
+    };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
+/** What identifies one own-grade read: the group, the member and when it was graded, so a re-grade reads again. */
+const ownGradeKey = (g: GroupSubmission, uid: string): string =>
+  `${g.id}|${uid}|${g.gradedAt?.toMillis?.() ?? ""}`;
+
+/** The student's own grade on their group's work, when it was graded Individually; else "notNeeded". */
+function useOwnGroupGrade(
+  assignmentId: string | undefined,
+  g: GroupSubmission | null,
+  uid: string | undefined,
+): OwnGradeRead {
+  const { institutionId } = useAuth();
+  const ready =
+    !!assignmentId && !!institutionId && institutionId !== "*" && !!uid;
+  const key = ready && g && needsOwnGrade(g, uid) ? ownGradeKey(g, uid) : "";
+  const groupId = g?.id;
+  const [read, setRead] = useState<{ key: string; own: OwnGradeRead } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!key || !institutionId || !assignmentId || !groupId || !uid) return;
+    let cancelled = false;
+    void readOwnGrade(institutionId, assignmentId, groupId, uid).then((own) => {
+      if (!cancelled) setRead({ key, own });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, institutionId, assignmentId, groupId, uid]);
+  if (!key) return { kind: "notNeeded" };
+  return read?.key === key ? read.own : { kind: "loading" };
+}
 
 type MyGroupWork = {
   loading: boolean;
@@ -156,6 +219,8 @@ function useMyGroupWork(
 export type ChildGroupWork = {
   memberView: MemberView | null;
   groupWork: GroupWorkRead;
+  /** The child's own grade when the group was graded Individually (PR W3b2). */
+  own: OwnGradeRead;
 };
 
 /** Each of a parent's children on a group assignment: their group's name and size, and the group's work. */
@@ -167,7 +232,9 @@ export function useChildrenGroupWork(
   const setId = role === "parent" ? assignment?.groupWork?.setId : undefined;
   const assignmentId = assignment?.id;
   const idsKey = children.map((c) => c.id).join(",");
-  const [byChild, setByChild] = useState<Record<string, ChildGroupWork>>({});
+  const [byChild, setByChild] = useState<
+    Record<string, Omit<ChildGroupWork, "own">>
+  >({});
 
   useEffect(() => {
     setByChild({});
@@ -217,7 +284,54 @@ export function useChildrenGroupWork(
     };
   }, [setId, assignmentId, institutionId, idsKey]);
 
-  return setId ? byChild : null;
+  const own = useChildrenOwnGrades(assignmentId, byChild);
+  if (!setId) return null;
+  return Object.fromEntries(
+    Object.entries(byChild).map(([child, w]) => [
+      child,
+      { ...w, own: own[child] ?? { kind: "notNeeded" } },
+    ]),
+  );
+}
+
+/** Each child's own grade on a group graded Individually (1 read each), read again after a re-grade. */
+function useChildrenOwnGrades(
+  assignmentId: string | undefined,
+  byChild: Readonly<Record<string, { groupWork: GroupWorkRead }>>,
+): Record<string, OwnGradeRead> {
+  const { institutionId } = useAuth();
+  const wanted = Object.entries(byChild).flatMap(([child, w]) =>
+    w.groupWork.kind === "found" && needsOwnGrade(w.groupWork.submission, child)
+      ? [{ child, key: ownGradeKey(w.groupWork.submission, child) }]
+      : [],
+  );
+  const keys = wanted.map((w) => w.key).join(",");
+  const [reads, setReads] = useState<
+    Record<string, { key: string; own: OwnGradeRead }>
+  >({});
+  useEffect(() => {
+    if (!keys || !institutionId || institutionId === "*" || !assignmentId)
+      return;
+    let cancelled = false;
+    for (const key of keys.split(",")) {
+      const [groupId, child] = key.split("|");
+      void readOwnGrade(institutionId, assignmentId, groupId, child).then(
+        (own) => {
+          if (!cancelled)
+            setReads((prev) => ({ ...prev, [child]: { key, own } }));
+        },
+      );
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [keys, institutionId, assignmentId]);
+  return Object.fromEntries(
+    wanted.map(({ child, key }) => [
+      child,
+      reads[child]?.key === key ? reads[child].own : { kind: "loading" },
+    ]),
+  );
 }
 
 /** The student's panel on this assignment, and what the upload and the panel hand in: the group's, or their own. */
@@ -226,10 +340,9 @@ export function useStudentGroupHandIn(
   mine: Submission | null,
 ) {
   const { user } = useAuth();
-  const panel = studentGroupPanel(
-    useMyGroupWork(assignment),
-    mine,
-    user?.uid ?? "",
-  );
+  const read = useMyGroupWork(assignment);
+  const g = read?.groupWork.kind === "found" ? read.groupWork.submission : null;
+  const own = useOwnGroupGrade(assignment?.id, g, user?.uid);
+  const panel = studentGroupPanel(read, mine, user?.uid ?? "", own);
   return { panel, ...groupHandIn(panel, mine) };
 }

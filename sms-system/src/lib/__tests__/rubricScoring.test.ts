@@ -253,7 +253,7 @@ describe("the wiring", () => {
     );
     expect(section).toContain(flat("scores={scored?.rubricScores}"));
     expect(flat(pageRaw)).toContain(
-      flat('submission={role === "parent" ? childSubmission : mySubmission}'),
+      flat('submission={role === "parent" ? parentRubricWork(children, childGroups) : handIn.submission}'),
     );
   });
 });
