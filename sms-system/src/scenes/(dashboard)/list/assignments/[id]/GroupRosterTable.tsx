@@ -15,7 +15,7 @@ import {
   type GroupSubmission,
 } from "@/lib/groupRoster";
 import type { GroupSetRecord } from "@/lib/groupSets/types";
-import { groupGradeLine } from "@/lib/groupGradeForm";
+import { groupGradeLine, type MemberGradesRead } from "@/lib/groupGradeForm";
 
 const BTN =
   "text-xs font-medium min-h-11 px-3 rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50";
@@ -24,13 +24,16 @@ const BTN =
 // (frozen once it has handed in, GW7), its status and who sent it, then the students in no group, who hand in alone
 // (GW13) in the usual roster. A spectator sees the rows and no buttons. Since PR W2b2 each group that handed in lists
 // its files, which staff may download; the spectator sees only their names (GW16). Since PR W3b1 staff grade a group
-// that handed in (Grade, or Re-grade once graded), and the row shows its grade.
+// that handed in (Grade, or Re-grade once graded), and the row shows its grade; since PR W3b2, for a group graded
+// Individually, each member's own grade, which the spectator sees too (GW16).
 export function GroupRosterTable(p: {
   set: GroupSetRecord | null;
   setLoading: boolean;
   roster: RosterStudent[];
   rosterLoading: boolean;
   groupSubmissions: Record<string, GroupSubmission>;
+  /** The members' own grades of each group graded Individually, by group. */
+  memberGrades: Readonly<Record<string, MemberGradesRead>>;
   submissionsByStudent: Record<string, Submission>;
   role: string | null;
   openGradingModal: (student: RosterStudent) => void;
@@ -77,6 +80,7 @@ export function GroupRosterTable(p: {
             <GroupRowItem
               key={g.groupId}
               row={g}
+              own={p.memberGrades[g.groupId] ?? null}
               editor={editor}
               openGroupGrading={p.openGroupGrading}
               updateParents={p.updateParents}
@@ -111,12 +115,14 @@ export function GroupRosterTable(p: {
 
 function GroupRowItem({
   row,
+  own,
   editor,
   openGroupGrading,
   updateParents,
   assignmentTitle,
 }: {
   row: GroupRow;
+  own: MemberGradesRead | null;
   editor: boolean;
   openGroupGrading: (row: GroupRow) => void;
   updateParents: (groupId: string) => Promise<boolean>;
@@ -151,7 +157,7 @@ function GroupRowItem({
         )}
         {s && (
           <span className="text-xs text-gray-600 dark:text-gray-300">
-            {groupGradeLine(s)}
+            {groupGradeLine(s, row.members, own)}
           </span>
         )}
       </div>

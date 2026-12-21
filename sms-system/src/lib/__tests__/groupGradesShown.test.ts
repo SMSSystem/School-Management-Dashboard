@@ -8,15 +8,18 @@ import {
   parentRubricWork,
   studentGroupPanel,
 } from "../groupWorkPanel";
+import { groupGradeLine } from "../groupGradeForm";
 import type { GroupSubmission } from "../groupRoster";
 import type { Submission } from "../assignmentDetailLogic";
 import { flat } from "./sourceText";
 import panelHookRaw from "../../hooks/useGroupWorkPanel.ts?raw";
+import groupsHookRaw from "../../hooks/useAssignmentGroups.ts?raw";
 import pageRaw from "../../scenes/(dashboard)/list/assignments/[id]/index.tsx?raw";
 import studentRaw from "../../scenes/(dashboard)/list/assignments/[id]/upload/StudentSubmissionSection.tsx?raw";
 import parentRaw from "../../scenes/(dashboard)/list/assignments/[id]/ParentSubmissionSection.tsx?raw";
+import rosterRaw from "../../scenes/(dashboard)/list/assignments/[id]/GroupRosterTable.tsx?raw";
 
-// Students' and parents' group grades (GROUP_WORK_SPEC.md section 8, PR W3b2).
+// Students', parents' and the staff row's group grades (GROUP_WORK_SPEC.md section 8, PR W3b2).
 
 function sub(over: Partial<GroupSubmission> = {}): GroupSubmission {
   return {
@@ -143,6 +146,32 @@ describe("the rubric scores a parent sees (GW10)", () => {
   });
 });
 
+describe("the staff row's grade line", () => {
+  const members = [
+    { uid: "s1", name: "Ana" },
+    { uid: "s2", name: "Ben" },
+  ];
+
+  it("lists each member's own grade once read", () => {
+    expect(
+      groupGradeLine(individual, members, {
+        s1: { grade: 72, maxGrade: 100 },
+        s2: { grade: 80, maxGrade: 100 },
+      }),
+    ).toBe("Ana: 72 / 100 · Ben: 80 / 100");
+    expect(
+      groupGradeLine(individual, members, { s1: { grade: 72, maxGrade: 100 } }),
+    ).toBe("Ana: 72 / 100 · Ben: —");
+  });
+
+  it("says Graded individually until they are read, or if they couldn't be", () => {
+    expect(groupGradeLine(individual, members, null)).toBe(
+      "Graded individually",
+    );
+    expect(groupGradeLine(shared, members, null)).toBe("Grade: 85 / 100");
+  });
+});
+
 describe("the wiring", () => {
   it("reads own grades only when needed, and again after a re-grade", () => {
     expect(flat(panelHookRaw)).toContain(
@@ -150,9 +179,11 @@ describe("the wiring", () => {
     );
     expect(panelHookRaw).toContain("g.gradedAt?.toMillis?.()");
     expect(panelHookRaw).toContain("/memberGrades/${uid}`");
+    expect(groupsHookRaw).toContain(".filter(readsMemberGrades)");
+    expect(groupsHookRaw).toContain("if (asked.current.has(key)) continue;");
   });
 
-  it("shows grades through GradeBox, and the group's rubric scores", () => {
+  it("shows grades through GradeBox, the group's rubric scores, and member grades on the row", () => {
     expect(studentRaw).toContain("<GradeBox submission={mySubmission} />");
     expect(parentRaw).toContain("<GradeBox submission={submission} />");
     expect(flat(parentRaw)).toContain(
@@ -162,6 +193,10 @@ describe("the wiring", () => {
       flat(
         'submission={role === "parent" ? parentRubricWork(children, childGroups) : handIn.submission}',
       ),
+    );
+    expect(flat(pageRaw)).toContain(flat("memberGrades={groups.memberGrades}"));
+    expect(flat(rosterRaw)).toContain(
+      flat("groupGradeLine(s, row.members, own)"),
     );
   });
 });

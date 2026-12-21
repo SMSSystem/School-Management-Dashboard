@@ -333,6 +333,7 @@ const AssignmentDetailPage = () => {
               roster={rosterInOrder}
               rosterLoading={rosterLoading}
               groupSubmissions={groups.submissions}
+              memberGrades={groups.memberGrades}
               submissionsByStudent={submissionsByStudent}
               role={role}
               openGradingModal={openGradingModal}
