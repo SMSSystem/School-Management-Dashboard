@@ -2,9 +2,17 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.117.0 · **Last updated:** 2026-12-21
+**Current version:** v2.117.1 · **Last updated:** 2026-12-22
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.117.1"></a>
+<details open>
+<summary><strong>v2.117.1</strong> · 2026-12-22 · Large-File Counters Tied to Real Files and Downloads (RTDB R1)</summary>
 
 - **Security** The space and download counters for large files can no longer be changed on their own: they move only when a file is saved or deleted, or downloaded.
 - **Security** Each account can download at most 500 MB of large files an hour, so no one account can use up the month's download allowance for every school. Past that, the app asks to try again later; files under 500KB still work.
@@ -12,10 +20,10 @@ All notable changes to the School Management System, newest first. Versions foll
 - **Changed** Deleting a school with the owner script also clears its large-file download counts, and the monthly large-file sweep removes download records older than last month.
 - **Deploy notes** After merging, wait for Vercel to deploy, then run `firebase deploy --only database` straight away: until it runs, the new version can't save large files. Afterwards, tabs still open on an older version can't save or count large-file downloads until they reload. The phone app's large-file downloads need the matching change.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.117.0"></a>
-<details open>
+<details>
 <summary><strong>v2.117.0</strong> · 2026-12-21 · Group Work Tours and User Guide (Group Work W4)</summary>
 
 - **Added** Take a tour on the Student Groups page and in each set: making sets, moving students, making groups of a chosen size, the warnings and copying a set to the next term. The spectator gets a view-only tour.
