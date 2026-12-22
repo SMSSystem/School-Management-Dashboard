@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Security** Large lesson-note and assignment files can now be opened, saved, deleted and counted only by members of their own school.
+- **Added** Each account now has a small membership record that the large-file rules check. The app adds it when an administrator creates, imports or reactivates an account, and removes it when the account is deactivated or deleted.
+- **Added** An owner script, `sync-rtdb-members.mjs`, writes and repairs the membership records. Run it monthly, with the files sweep.
+- **Changed** An account without a membership record sees "Large files aren't available to this account yet. Ask your school administrator." instead of a general error.
+- **Deploy notes** Before merging, run `node scripts/sync-rtdb-members.mjs --key=<path> --project=<id> --apply` so every account has its record. After Vercel deploys, run `firebase deploy --only database`, then the sync script with `--apply` again to catch accounts made in between. No phone-app change is needed: its students and parents get records from the script.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

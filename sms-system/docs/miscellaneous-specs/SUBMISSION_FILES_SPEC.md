@@ -148,7 +148,7 @@ Teachers already have 5 MB per file (see [LARGE_ATTACHMENTS_RTDB_SPEC.md](LARGE_
 The project must stay on the **Spark plan**:
 
 - Since 3 February 2026, Cloud Storage for Firebase needs the Blaze plan, even for its default bucket. A Spark project has no Storage access at all, so Storage is ruled out.
-- The Realtime Database (RTDB) has no per-role read rules in this app (BACKLOG: "Tighten access to large-file storage and its usage counters"). Students' work belongs to minors, so it must not go there.
+- The Realtime Database (RTDB) has no per-role read rules in this app (since v2.118.0 it checks only school membership; ISSUES_AND_GAPS item 46). Students' work belongs to minors, so it must not go there.
 - That leaves **Cloud Firestore**, whose 1 MiB document limit is why submissions are capped today.
 
 While planning, five more gaps turned up. All five are fixed in this feature (S13, S14, S20, S30, S38):
