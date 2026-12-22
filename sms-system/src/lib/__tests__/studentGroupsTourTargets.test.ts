@@ -111,6 +111,8 @@ describe("the Student Groups tours", () => {
     ])
       expect([...selectors(list), ...selectors(editor)]).not.toContain(sel);
     expect(text(list)).toContain("you can't change anything");
+    // The card shows every role whether the set is reusable or for one assignment.
+    expect(text(list)).toContain("reusable or made for one assignment");
     expect(text(editor)).not.toContain("Save groups");
     expect(text(editor)).not.toContain("Make groups");
     expect(text(studentGroupsTourSteps("regular_teacher"))).toContain(

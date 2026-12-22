@@ -72,7 +72,7 @@ const SET_CARD: Record<"editor" | "spectator", Step> = {
   ),
   spectator: step(
     "A set",
-    "Each set shows how many groups it has, how many assignments use it, and how many students aren't in a group yet. View groups opens it to show who is in each group.",
+    "Each set shows how many groups it has, whether it is reusable or made for one assignment, how many assignments use it, and how many students aren't in a group yet. View groups opens it to show who is in each group.",
   ),
 };
 

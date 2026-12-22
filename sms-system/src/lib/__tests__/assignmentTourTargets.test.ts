@@ -179,5 +179,7 @@ describe("the Assignments tours", () => {
     expect(parent).toContain("how many members it has");
     expect(parent).toContain("Submitted by your child, or by a group member");
     expect(parent).not.toContain("members' names");
+    // A child in no group, or who joined after it handed in, sees their own work (parentChildView gives "own").
+    expect(parent).toContain("isn't in a group");
   });
 });

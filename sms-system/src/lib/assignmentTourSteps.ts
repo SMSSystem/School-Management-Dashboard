@@ -273,7 +273,7 @@ const GROUP_HAND_IN = step(
 
 const CHILD_GROUP = step(
   "Your child's group",
-  "On a group assignment you see the name of your child's group and how many members it has, the group's work and your child's own grade. It says Submitted by your child, or by a group member. Download saves a file, kept on this device, encrypted, for up to 14 days.",
+  "On a group assignment you see the name of your child's group and how many members it has, the group's work and your child's own grade. It says Submitted by your child, or by a group member. If your child isn't in a group, or joined after the group handed in, you see their own work as usual. Download saves a file, kept on this device, encrypted, for up to 14 days.",
   "#tour-assignment-work",
   "top",
 );
