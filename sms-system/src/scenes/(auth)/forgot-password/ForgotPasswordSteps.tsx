@@ -1,11 +1,13 @@
 import { useId, useState, type FormEvent, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
 import {
+  PUBLIC_ERROR_CLS,
   PUBLIC_INPUT_CLS,
+  PUBLIC_LABEL_CLS,
   PUBLIC_PRIMARY_CLS,
   PUBLIC_SECONDARY_CLS,
 } from "@/components/PublicCard";
+import { InstitutionSelect } from "@/components/InstitutionSelect";
 import {
   CHANGE_LINK_SENDER,
   CHANGE_LINK_SENDER_NAME,
@@ -21,8 +23,6 @@ import type { DirectoryOption } from "@/lib/registrationDirectory";
 /** The value of the "My school isn't listed" option. */
 export const NOT_LISTED = "__not_listed__";
 
-const LABEL_CLS = "block text-sm font-semibold text-slate-700 mb-1.5";
-const ERROR_CLS = "mt-1.5 text-xs text-red-600";
 const LINK_CLS =
   "rounded-sm font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2";
 
@@ -74,46 +74,24 @@ function InstitutionField({
   onChange,
 }: InstitutionFieldProps) {
   return (
-    <div>
-      <label className={LABEL_CLS} htmlFor="forgot-institution">
-        Institution
-      </label>
-      <div className="relative">
-        <select
-          id="forgot-institution"
-          ref={institutionRef}
-          required
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "forgot-institution-error" : undefined}
-          className={`${PUBLIC_INPUT_CLS} h-11 appearance-none pr-10 ${error ? "border-red-400" : "border-slate-300"}`}
-        >
-          <option value="">Select your institution</option>
-          {institutions.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name}
-            </option>
-          ))}
-          <option value={NOT_LISTED}>My school isn&apos;t listed</option>
-        </select>
-        <ChevronDown
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4 pointer-events-none"
-          aria-hidden="true"
-        />
-      </div>
-      {error && (
-        <p id="forgot-institution-error" role="alert" className={ERROR_CLS}>
-          {error}
-        </p>
-      )}
+    <InstitutionSelect
+      id="forgot-institution"
+      selectRef={institutionRef}
+      value={value}
+      onChange={onChange}
+      institutions={institutions}
+      error={error}
+      trailingOptions={
+        <option value={NOT_LISTED}>My school isn&apos;t listed</option>
+      }
+    >
       {loadFailed && (
-        <p role="alert" className={ERROR_CLS}>
+        <p role="alert" className={PUBLIC_ERROR_CLS}>
           The list of schools could not be loaded. Check your connection and
           reload the page.
         </p>
       )}
-    </div>
+    </InstitutionSelect>
   );
 }
 
@@ -127,7 +105,7 @@ type EmailFieldProps = {
 function EmailField({ emailRef, value, error, onChange }: EmailFieldProps) {
   return (
     <div>
-      <label className={LABEL_CLS} htmlFor="forgot-email">
+      <label className={PUBLIC_LABEL_CLS} htmlFor="forgot-email">
         Email Address
       </label>
       <input
@@ -147,7 +125,7 @@ function EmailField({ emailRef, value, error, onChange }: EmailFieldProps) {
         className={`${PUBLIC_INPUT_CLS} ${error ? "border-red-400" : "border-slate-300"}`}
       />
       {error && (
-        <p id="forgot-email-error" role="alert" className={ERROR_CLS}>
+        <p id="forgot-email-error" role="alert" className={PUBLIC_ERROR_CLS}>
           {error}
         </p>
       )}
@@ -167,7 +145,7 @@ function NoteField({
   return (
     <>
       <div>
-        <label className={LABEL_CLS} htmlFor="forgot-note">
+        <label className={PUBLIC_LABEL_CLS} htmlFor="forgot-note">
           Message to your administrator{" "}
           <span className="font-normal text-slate-600">(optional)</span>
         </label>
