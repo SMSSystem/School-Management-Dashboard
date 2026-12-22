@@ -140,16 +140,34 @@ export function checkIndividualGrades(
   return { grades };
 }
 
-/** The group row's grade line on the staff roster. */
+/** The members' own grades of a group graded Individually, by member, as the staff roster read them (PR W3b2). */
+export type MemberGradesRead = Readonly<
+  Record<string, { grade: number; maxGrade: number }>
+>;
+
+/**
+ * The group row's grade line on the staff roster. In Individual mode it lists each member's own grade, "{name}: {g} /
+ * {max}" (PR W3b2), once they have been read; until then, or if they couldn't be, "Graded individually".
+ */
 export function groupGradeLine(
   submission: Pick<
     GroupSubmission,
     "status" | "gradeMode" | "grade" | "maxGrade"
   > | null,
+  members: readonly Person[] = [],
+  own: MemberGradesRead | null = null,
 ): string | null {
   if (!submission) return null;
   if (submission.status !== "graded") return "Not graded yet";
-  if (submission.gradeMode === "individual") return "Graded individually";
+  if (submission.gradeMode === "individual") {
+    if (!own || members.length === 0) return "Graded individually";
+    return members
+      .map((m) => {
+        const g = own[m.uid];
+        return `${m.name}: ${g ? `${g.grade} / ${g.maxGrade}` : "—"}`;
+      })
+      .join(" · ");
+  }
   return `Grade: ${submission.grade} / ${submission.maxGrade}`;
 }
 

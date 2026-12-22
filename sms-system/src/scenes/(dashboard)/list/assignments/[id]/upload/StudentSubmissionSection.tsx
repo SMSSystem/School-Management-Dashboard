@@ -1,3 +1,4 @@
+import { GradeBox } from "../GradeBox";
 import { useEffect, useRef, useState } from "react";
 import { StatusBadge } from "../StatusBadge";
 import { SubmissionFiles } from "../SubmissionFiles";
@@ -220,18 +221,7 @@ function SubmittedWork({
         </p>
       )}
       <SubmissionFiles submission={mySubmission} canDownload />
-      {mySubmission.status === "graded" && (
-        <div className="text-sm rounded-md bg-gray-50 dark:bg-gray-900 p-3">
-          <p className="font-medium">
-            Grade: {mySubmission.grade} / {mySubmission.maxGrade}
-          </p>
-          {mySubmission.feedback && (
-            <p className="text-gray-600 dark:text-gray-300 mt-1">
-              {mySubmission.feedback}
-            </p>
-          )}
-        </div>
-      )}
+      <GradeBox submission={mySubmission} />
       {mySubmission.status === "returned" && canResubmit && closeLabel && (
         <p className="text-sm text-gray-700 dark:text-gray-200">
           Your teacher returned this work. You can resubmit until {closeLabel}.

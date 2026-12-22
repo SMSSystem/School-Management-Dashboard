@@ -110,7 +110,7 @@ const AssignmentForm = ({
     setTeacherId: (id) => setValue("teacherId", id, { shouldValidate: true }),
   });
 
-  // Group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1): offered only while the switch is on.
+  // Group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1), offered to staff since PR W3b2.
   const watchedGroupWork = !!watch("groupWork");
   const watchedGroupSetId = watch("groupSetId") ?? "";
   const group = useAssignmentGroupWork({
@@ -152,7 +152,7 @@ const AssignmentForm = ({
       attachmentChanged,
       setUploading,
       setSubmitError,
-      group: group.offered && !group.locked && !group.lockLoading
+      group: !group.locked && !group.lockLoading
         ? { actor, departmentId: (selectedSubject as SubjectDoc | undefined)?.departmentId ?? "" }
         : undefined,
       showMissingId: () => {
@@ -203,21 +203,19 @@ const AssignmentForm = ({
           rubricsLoading={rubricsLoading}
           currentRubricId={watch("rubricId")}
           frozenRubricTitle={frozenRubricTitle(data)}
-          groupWork={group.offered && watchedGroupWork}
+          groupWork={watchedGroupWork}
         />
-        {group.offered && (
-          <AssignmentGroupFields
-            register={register}
-            groupWork={watchedGroupWork}
-            groupSetId={watchedGroupSetId}
-            gradebookAllowed={type === "create" || data?.gradingMode === "gradebook"}
-            options={group.options}
-            setsLoading={group.setsLoading}
-            scopeChosen={!!(watchedClassId && watchedSubjectId && watchedTermId)}
-            locked={group.locked || group.lockLoading}
-            error={errors.groupSetId?.message}
-          />
-        )}
+        <AssignmentGroupFields
+          register={register}
+          groupWork={watchedGroupWork}
+          groupSetId={watchedGroupSetId}
+          gradebookAllowed={type === "create" || data?.gradingMode === "gradebook"}
+          options={group.options}
+          setsLoading={group.setsLoading}
+          scopeChosen={!!(watchedClassId && watchedSubjectId && watchedTermId)}
+          locked={group.locked || group.lockLoading}
+          error={errors.groupSetId?.message}
+        />
         <AttachmentField
           attachment={attachment}
           setAttachment={setAttachment}

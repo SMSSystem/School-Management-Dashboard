@@ -133,6 +133,8 @@
 >
 > **Scope of this document:** how large a student's submitted work may be, where the files are kept on the Spark (free) plan, when they are removed, when submissions open and close, how term and due dates are checked, the Firebase cost, the rules, each role's view, the accessibility contract and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
+> **Group submissions** ([GROUP_WORK_SPEC.md](GROUP_WORK_SPEC.md), since Group Work W2a; live for every school since W3b2): a group hands in once, under `groupSubmissions/{groupId}`, with the same files, limits, space counters, closing date, attempts and retention as one student's submission here.
+
 ## 1. Context
 
 A student can hand in **one file of at most 500 KB** today. That is too small for the work students actually send:

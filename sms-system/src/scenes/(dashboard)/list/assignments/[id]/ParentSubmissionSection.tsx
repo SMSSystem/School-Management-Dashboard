@@ -1,10 +1,11 @@
+import { GradeBox } from "./GradeBox";
 import { StatusBadge } from "./StatusBadge";
 import type { Submission } from "@/lib/assignmentDetailLogic";
 import type { ParentChild } from "@/hooks/useAssignmentParticipants";
 import { SubmissionFiles } from "./SubmissionFiles";
 import type { ChildGroupWork } from "@/hooks/useGroupWorkPanel";
 import {
-  asSubmission,
+  memberWork,
   PARENT_GROUP_FAILED_MESSAGE,
   parentChildView,
   PARENT_NOT_LISTED_MESSAGE,
@@ -140,7 +141,7 @@ function ChildGroupWork({
         {parentSubmittedText(work.submission, child)}
       </p>
       <ChildSubmission
-        submission={asSubmission(work.submission)}
+        submission={memberWork(work.submission, group.own)}
         downloadAllName={`${work.submission.groupName} - ${assignmentTitle}`}
         nobody=""
       />
@@ -173,18 +174,7 @@ function ChildSubmission({
         canDownload
         downloadAllName={downloadAllName}
       />
-      {submission.status === "graded" && (
-        <div className="text-sm rounded-md bg-gray-50 dark:bg-gray-900 p-3">
-          <p className="font-medium">
-            Grade: {submission.grade} / {submission.maxGrade}
-          </p>
-          {submission.feedback && (
-            <p className="text-gray-600 dark:text-gray-300 mt-1">
-              {submission.feedback}
-            </p>
-          )}
-        </div>
-      )}
+      <GradeBox submission={submission} />
     </div>
   );
 }

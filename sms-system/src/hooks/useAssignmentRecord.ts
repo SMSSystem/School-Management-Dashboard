@@ -3,7 +3,7 @@ import { getDoc, onSnapshot } from "firebase/firestore";
 import { useAuth } from "@/lib/AuthContext";
 import { onLoadError } from "@/lib/reportError";
 import { institutionDoc, institutionSubdoc } from "@/lib/paths";
-import { assignmentGradebookId, type Assignment, type Rubric } from "@/lib/assignmentDetailLogic";
+import { assignmentGradebookId, canViewRoster, type Assignment, type Rubric } from "@/lib/assignmentDetailLogic";
 import { rubricFromFrozen } from "@/lib/rubricFreeze";
 import type { FrozenRubric } from "@/types/assessment";
 
@@ -11,7 +11,7 @@ import type { FrozenRubric } from "@/types/assessment";
 // the document, its rubric, and the max score of the gradebook column it is linked to. Moved from the page as
 // it was.
 export function useAssignmentRecord(id: string | undefined) {
-  const { institutionId } = useAuth();
+  const { institutionId, role } = useAuth();
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [assignmentLoading, setAssignmentLoading] = useState(true);
@@ -28,7 +28,10 @@ export function useAssignmentRecord(id: string | undefined) {
   // gradingMode === 'gradebook' only — the linked column's own maxScore,
   // locked in the grading form rather than left freely editable (§4.3
   // mirrors performSave(), which always writes maxScore: effectiveCol.maxScore,
-  // never a per-result value).
+  // never a per-result value). Only staff grade, and only staff and the spectator may read a column
+  // (canReadStaffData in firestore.rules), so a student's or parent's page doesn't ask: it was refused on every
+  // Gradebook assignment and logged an error (found by the group-work e2e spec, 2026-12-21).
+  const readsColumn = canViewRoster(role);
   const [gradebookColumnMaxScore, setGradebookColumnMaxScore] = useState<number | null>(null);
 
   useEffect(() => {
@@ -75,6 +78,7 @@ export function useAssignmentRecord(id: string | undefined) {
     if (
       !institutionId ||
       institutionId === "*" ||
+      !readsColumn ||
       assignment?.gradingMode !== "gradebook" ||
       !assignment.gradebookColumnId
     ) {
@@ -88,7 +92,7 @@ export function useAssignmentRecord(id: string | undefined) {
       (snap) => setGradebookColumnMaxScore((snap.data()?.maxScore as number | undefined) ?? null),
       onLoadError("the gradebook column", () => setGradebookColumnMaxScore(null)),
     );
-  }, [institutionId, assignment?.gradingMode, assignment?.gradebookColumnId, assignment?.classId, assignment?.subjectId, assignment?.termId]);
+  }, [institutionId, readsColumn, assignment?.gradingMode, assignment?.gradebookColumnId, assignment?.classId, assignment?.subjectId, assignment?.termId]);
 
   return { assignment, assignmentLoading, denied, rubric, gradebookColumnMaxScore };
 }

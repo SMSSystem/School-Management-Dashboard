@@ -146,7 +146,7 @@ export type AssignmentDocument = {
 };
 ```
 
-A group assignment (GROUP_WORK_SPEC.md sections 4.3 and 8) adds `groupWork: { setId, gradeMode }` and always goes into the Gradebook. The form's Group work box is built (PR W2b1) but shows only on a build with `VITE_GROUP_ASSIGNMENTS=true`, until group grading ships (W3).
+A group assignment (GROUP_WORK_SPEC.md sections 4.3 and 8) adds `groupWork: { setId, gradeMode }` and always goes into the Gradebook. Since PR W3b2 the form's Group work box shows to every teacher and admin: a set of the assignment's class, subject and term (or a new one for this assignment only) and the default grade, Shared or Individual. One member hands in for the group (a `groupSubmissions/{groupId}` document in place of each member's own), staff grade the group once in its own dialog, and each member gets their own result in the column, marked with `groupId`. In Individual mode each member's grade is in `memberGrades/{uid}`, which only that student, their parents and staff can read. A Return reopens the work for the whole group and removes every member's result.
 
 The column picker never offers an online exam's column (one with `examId` or `examsAverage`), except the one the assignment already uses, and the exam form never offers a column an assignment is graded into ([EXAMS_IN_GRADEBOOK_SPEC.md](EXAMS_IN_GRADEBOOK_SPEC.md) EG14, PR EG-A2).
 
