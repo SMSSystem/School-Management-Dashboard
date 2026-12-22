@@ -3,11 +3,11 @@ import raw from '../../../database.rules.json?raw';
 
 // database.rules.json guards two things: the single-session lock (/sessions) and
 // the large-attachment store (/files, /usage, /config; docs/miscellaneous-specs/
-// LARGE_ATTACHMENTS_RTDB_SPEC.md sections 4 and 6, LESSON_NOTE_12_FILES_SPEC.md sections 6 and 7). There is no rules emulator in
-// this project, so this reads the file as data and pins the properties the design
-// depends on. It cannot prove how the Realtime Database evaluates a multi-path
-// write; that needs a real write against the deployed rules (spec Phase 1/7).
-// When you deliberately change these rules, update this test too.
+// LARGE_ATTACHMENTS_RTDB_SPEC.md sections 4 and 6, LESSON_NOTE_12_FILES_SPEC.md sections 6 and 7). This reads the file as data
+// and pins the properties the design depends on, in the normal `npm test`. How the
+// database evaluates a multi-path write is tested against the emulator in
+// rules-tests/rtdbFiles.rules.test.ts (`npm run test:rules`).
+// When you deliberately change these rules, update both.
 
 type Node = Record<string, unknown>;
 const rules = (JSON.parse(raw) as { rules: Node }).rules;
@@ -77,7 +77,16 @@ describe('files: no listing', () => {
 
 describe('files: create or delete only', () => {
   it('requires sign-in', () => {
-    expect(blobWrite.startsWith('auth != null && (')).toBe(true);
+    expect(blobWrite.startsWith('auth != null && ')).toBe(true);
+  });
+
+  it('changes one file per write: both change markers must name this file, written now', () => {
+    const root = 'newData.parent().parent().parent()';
+    expect(blobWrite).toContain(`${root}.child('usage/changes/' + $institutionId + '/key').val() === $blobKey`);
+    expect(blobWrite).toContain(`${root}.child('usage/changes/' + $institutionId + '/at').val() === now`);
+    expect(blobWrite).toContain(`${root}.child('usage/totalChange/key').val() === $blobKey`);
+    expect(blobWrite).toContain(`${root}.child('usage/totalChange/institutionId').val() === $institutionId`);
+    expect(blobWrite).toContain(`${root}.child('usage/totalChange/at').val() === now`);
   });
 
   it('allows creating a blob that does not exist and deleting one that does', () => {
@@ -195,7 +204,29 @@ describe('usage counters', () => {
   it('are readable by signed-in users and never deleted', () => {
     for (const c of [instCounter, totalCounter]) {
       expect(c['.read']).toBe('auth != null');
-      expect(c['.write']).toBe('auth != null && newData.exists()');
+      expect(c['.write']).toMatch(/^auth != null && newData\.exists\(\) && /);
+    }
+  });
+
+  it('move only with a change marker from the same write, naming a file that write creates or deletes', () => {
+    const inst = instCounter['.write'] as string;
+    expect(inst).toContain("child('usage/changes/' + $institutionId + '/at').val() === now");
+    expect(inst).toContain('.exists() !== ');
+    const total = totalCounter['.write'] as string;
+    expect(total).toContain("child('usage/totalChange/at').val() === now");
+    expect(total).toContain('.exists() !== ');
+  });
+
+  it('check each change marker: written now, a valid key, and a file whose existence flips', () => {
+    const change = (usage.changes as Node).$institutionId as Node;
+    const totalChange = usage.totalChange as Node;
+    for (const m of [change, totalChange]) {
+      expect(m['.write']).toBe('auth != null && newData.exists()');
+      const v = m['.validate'] as string;
+      expect(v).toContain("newData.child('at').val() === now");
+      expect(regexAfter(v, ".matches(").source).toBe(UUID_RE.source);
+      expect(v).toContain('.exists() !== ');
+      expect(m.$other).toEqual({ '.validate': false });
     }
   });
 
@@ -209,24 +240,43 @@ describe('usage counters', () => {
   });
 
   it('use separate branches so a wildcard never applies to the global counter', () => {
-    expect(Object.keys(usage).sort()).toEqual(['downloads', 'institutions', 'total']);
+    expect(Object.keys(usage).sort()).toEqual(['changes', 'downloads', 'institutions', 'total', 'totalChange']);
     expect(Object.keys(usage.institutions as Node)).toEqual(['$institutionId']);
   });
 });
 
 describe('monthly download counters', () => {
-  const RISES = 'newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 7100000';
+  const RISES = "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + ";
+  const reader = (downloads.readers as Node).$uid as Node;
 
   it('are readable by signed-in users and never deleted', () => {
     for (const c of [schoolDownloads, totalDownloads]) {
       expect(c['.read']).toBe('auth != null');
-      expect(c['.write']).toBe('auth != null && newData.exists()');
+      expect(c['.write']).toMatch(/^auth != null && newData\.exists\(\) && /);
     }
   });
 
-  it('only rise, and by at most one maximum-size file at a time', () => {
-    for (const c of [schoolDownloads, totalDownloads]) expect(c['.validate']).toContain(RISES);
+  it("rise only by the step in this account's reader record, written in the same update", () => {
+    for (const c of [schoolDownloads, totalDownloads]) {
+      expect(c['.validate']).toContain(RISES);
+      expect(c['.validate']).toContain("'/readers/' + auth.uid + '/step').val()");
+      expect(c['.write']).toContain("'/readers/' + auth.uid + '/at').val() === now");
+    }
+    expect(schoolDownloads['.write']).toContain("+ '/institutionId').val() === $institutionId");
     expect(Math.ceil((5 * 1024 * 1024 * 4) / 3) + 100).toBeLessThanOrEqual(7_100_000);
+  });
+
+  it("keep each account's reader record its own, tied to a stored file and capped at 500 MB an hour", () => {
+    expect(reader['.read']).toBe('auth != null && auth.uid === $uid');
+    expect(reader['.write']).toBe('auth != null && auth.uid === $uid && newData.exists()');
+    const v = reader['.validate'] as string;
+    expect(v).toContain("newData.child('at').val() === now");
+    expect(v).toContain("+ '/size').isNumber()");
+    expect(v).toContain('* 4 / 3 + 100');
+    expect(v).toContain('=== 7100000');
+    expect(v).toContain('>= 3600000');
+    expect(v).toContain('<= 500000000');
+    expect(reader.$other).toEqual({ '.validate': false });
   });
 
   it('check the month on the counters themselves, since a parent .validate does not run for a child write', () => {

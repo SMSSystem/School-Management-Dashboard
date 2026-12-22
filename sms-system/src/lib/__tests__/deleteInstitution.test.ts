@@ -582,6 +582,17 @@ describe("the script (source checks)", () => {
     expect(script).toContain("`sessions/${uid}`");
   });
 
+  it("removes the school's change marker and its line in every month's download counters, and checks they are gone", () => {
+    expect(script).toContain("`usage/changes/${institutionId}`");
+    expect(script).toContain(
+      "`usage/downloads/${month}/institutions/${institutionId}`",
+    );
+    expect(script).toContain(
+      "shallowKeys(databaseUrl, token, 'usage/downloads')",
+    );
+    expect(script).toContain("the Realtime Database change marker remains");
+  });
+
   it("has a verify mode that cannot be combined with --live", () => {
     expect(script).toContain("if (opts.verify) {");
     expect(script).toContain("Verified: nothing of this institution remains.");

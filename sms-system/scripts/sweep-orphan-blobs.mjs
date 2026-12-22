@@ -25,7 +25,10 @@
  *      its way), unknown age (kept and reported), or orphan (unreferenced and older
  *      than the grace period);
  *   4. reports, and with --apply deletes the orphans and corrects any counter that
- *      differs from the sum of the remaining files.
+ *      differs from the sum of the remaining files;
+ *   5. removes the monthly download counters and readers' records older than the
+ *      previous month (usage/downloads/{YYYY-MM}), listed shallowly. Not in a run
+ *      limited to one institution.
  * It also reports "dangling" references (a record whose file is gone). It only
  * reports those: it never edits Firestore.
  *
@@ -73,6 +76,7 @@ import {
   pairKey,
   parseGraceDays,
   shortKey,
+  staleDownloadMonths,
   sumByInstitution,
   withBadSize,
 } from './sweepOrphanBlobsLogic.mjs';
@@ -161,6 +165,21 @@ async function shallowKeys(databaseUrl, token, path) {
 }
 
 const mb = (bytes) => `${(bytes / 1_000_000).toFixed(2)} MB`;
+
+/** The download months the run would remove, reported; none in a run limited to one institution. */
+async function reportStaleMonths(opts, databaseUrl, token) {
+  if (opts.institution) return [];
+  const months = staleDownloadMonths(await shallowKeys(databaseUrl, token, 'usage/downloads'));
+  console.log(months.length ? `Old download months to remove: ${months.join(', ')}.` : 'Old download months: none to remove.');
+  return months;
+}
+
+/** Removes the old download months, readers' records included (Admin SDK: not subject to the rules). */
+async function removeStaleMonths(rtdb, months) {
+  if (months.length === 0) return;
+  await rtdb.ref().update(Object.fromEntries(months.map((m) => [`usage/downloads/${m}`, null])));
+  console.log(`Removed ${months.length} old download month(s).`);
+}
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
@@ -269,12 +288,13 @@ async function main() {
   // 4. Counters, from the files that will remain.
   const orphanSet = new Set(result.orphans.map((b) => pairKey(b.institutionId, b.key)));
   const remaining = blobs.filter((b) => !orphanSet.has(pairKey(b.institutionId, b.key)));
-  const usage = (await rtdb.ref('usage').get()).val() ?? {};
+  // Only the storage counters: reading all of usage would download every month's readers' records too.
+  const [institutionsSnap, totalSnap] = await Promise.all([rtdb.ref('usage/institutions').get(), rtdb.ref('usage/total').get()]);
   const stored = {
     institutions: Object.fromEntries(
-      Object.entries(usage.institutions ?? {}).map(([id, v]) => [id, Number(v?.bytes ?? 0)]),
+      Object.entries(institutionsSnap.val() ?? {}).map(([id, v]) => [id, Number(v?.bytes ?? 0)]),
     ),
-    total: Number(usage.total?.bytes ?? 0),
+    total: Number(totalSnap.val()?.bytes ?? 0),
   };
   const plan = counterPlan({ stored, actual: sumByInstitution(remaining), institutionId: opts.institution });
   console.log('');
@@ -283,10 +303,13 @@ async function main() {
     console.log('Counters that differ from the files that remain:');
     for (const c of plan) console.log(`  - ${c.label}: ${mb(c.from)} -> ${mb(c.to)}`);
   }
+  const staleMonths = await reportStaleMonths(opts, databaseUrl, token);
 
   if (!opts.apply) {
     console.log('');
-    console.log('Dry run: nothing was changed. Re-run with --apply to delete the orphans and correct the counters.');
+    console.log(
+      'Dry run: nothing was changed. Re-run with --apply to delete the orphans, correct the counters and remove old download months.',
+    );
     return;
   }
 
@@ -321,6 +344,9 @@ async function main() {
     else console.log(`  - ${c.label}: changed while the script ran, left alone (run it again).`);
   }
   console.log(`Corrected ${corrected} of ${plan.length} counter(s).`);
+
+  // 7. Remove the old download months (the current and previous month stay).
+  await removeStaleMonths(rtdb, staleMonths);
 }
 
 // The Realtime Database connection stays open after the work is done, so exit explicitly or the process never ends.

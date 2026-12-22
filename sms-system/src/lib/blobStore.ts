@@ -1,17 +1,23 @@
 import type { Database } from 'firebase/database';
-import { app, databaseUrl, type Role } from './firebase';
+import { app, auth, databaseUrl, type Role } from './firebase';
 import type { LargeUploadPolicy, ProcessedDocument } from './documentUpload';
 import { needsBlobStore } from './documentUpload';
 import {
   DOWNLOADS_STOPPED_MESSAGE,
+  HOURLY_DOWNLOAD_CAP_MESSAGE,
   LARGE_FILE_READS_PAUSED_MESSAGE,
   LARGE_FILE_WRITES_PAUSED_MESSAGE,
   READS_PAUSED_PATH,
   WRITES_PAUSED_PATH,
+  buildDownloadCountUpdate,
   downloadLevel,
   downloadMonth,
+  nextReaderWindow,
+  readerPath,
+  readerWindowFrom,
   schoolDownloadsPath,
   totalDownloadsPath,
+  windowExpired,
   wireBytes,
   type DownloadLevel,
 } from './downloadGate';
@@ -47,7 +53,8 @@ import {
 //    never refers to a missing file. If the Firestore write then fails, call
 //    deleteBlob; an orphan left behind is removed by the owner-run sweep script.
 //  - every download goes through getBlobDataUrl, which refuses past the monthly
-//    limit and raises the download counters first (downloadGate.ts).
+//    limit and raises the download counters first (downloadGate.ts). The rules
+//    accept a counter change only with a marker naming the file in the same write.
 //
 // Unlike the session lock this FAILS CLOSED: an unreachable database is an error
 // the user sees, never a silent skip.
@@ -173,16 +180,75 @@ async function readFailure(mod: Rtdb, database: Database, error: unknown): Promi
 }
 
 /**
+ * Counts one download: this account's window and both counters, in one update the rules check
+ * against the stored file's size. The first try trusts this device's clock about whether a new
+ * hour has started; a refused write is retried on the other side of the hour (the clock may be
+ * off) and then once more after re-reading (another tab may have counted). Throws
+ * BlobStoppedError past the hourly limit, and the last refusal otherwise.
+ */
+async function countDownload(
+  mod: Rtdb,
+  database: Database,
+  institutionId: string,
+  key: string,
+  step: number,
+  month: string,
+): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new BlobStoreError('Sign in again to download this file.');
+  const path = readerPath(month, uid);
+  let capped = false;
+  let lastError: unknown = new Error('PERMISSION_DENIED');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const snap = await withTimeout(mod.get(mod.ref(database, path)), BLOB_USAGE_READ_TIMEOUT_MS);
+    const prev = readerWindowFrom(snap.val());
+    const local = windowExpired(prev, Date.now());
+    const next = nextReaderWindow(prev, step, attempt === 1 ? !local : local);
+    if (next === 'capped') {
+      capped = true;
+      continue;
+    }
+    try {
+      await withTimeout(
+        mod.update(
+          mod.ref(database),
+          buildDownloadCountUpdate({
+            month,
+            institutionId,
+            uid,
+            key,
+            step,
+            prev,
+            next,
+            now: mod.serverTimestamp(),
+            increment: mod.increment(step),
+          }),
+        ),
+        BLOB_USAGE_READ_TIMEOUT_MS,
+      );
+      return;
+    } catch (error) {
+      if (!isPermissionDenied(error)) throw error;
+      lastError = error;
+    }
+  }
+  if (capped) throw new BlobStoppedError(HOURLY_DOWNLOAD_CAP_MESSAGE);
+  throw lastError;
+}
+
+/**
  * Fetches a file's data URL by its exact path, on demand. It refuses once the month's
- * downloads reach the hard limit, and raises both download counters before reading, so a
- * failed read may count slightly high, which is the safe direction. `size` is the file's
- * recorded size; with 0 (older records) the file's own size is read first. A counter write
- * that fails is let through unless `strictCounter` is set, since the read would likely fail too.
+ * downloads reach the hard limit or this account's hourly limit, and raises both download
+ * counters before reading, so a failed read may count slightly high, which is the safe
+ * direction. The file's stored size is read first, since the rules check the count against it
+ * (`_size`, the record's copy, is kept for callers but no longer trusted). A counter write that
+ * fails is let through unless `strictCounter` is set, since the read would likely fail too; the
+ * hourly limit always stops it.
  */
 export async function getBlobDataUrl(
   institutionId: string,
   key: string,
-  size: number,
+  _size: number,
   options: { strictCounter?: boolean } = {},
 ): Promise<string> {
   const { mod, database } = await load();
@@ -193,22 +259,12 @@ export async function getBlobDataUrl(
     if (downloadLevel({ school: 0, total: Number(total.val() ?? 0) }) === 'hard') {
       throw new BlobStoppedError(DOWNLOADS_STOPPED_MESSAGE);
     }
-    let bytes = size;
-    if (bytes <= 0) {
-      const stored = await withTimeout(mod.get(mod.ref(database, `${blobPath(institutionId, key)}/size`)), BLOB_USAGE_READ_TIMEOUT_MS);
-      if (!stored.exists()) throw new BlobMissingError(FILE_GONE_MESSAGE);
-      bytes = Number(stored.val());
-    }
+    const stored = await withTimeout(mod.get(mod.ref(database, `${blobPath(institutionId, key)}/size`)), BLOB_USAGE_READ_TIMEOUT_MS);
+    if (!stored.exists()) throw new BlobMissingError(FILE_GONE_MESSAGE);
     try {
-      await withTimeout(
-        mod.update(mod.ref(database), {
-          [totalDownloadsPath(month)]: mod.increment(wireBytes(bytes)),
-          [schoolDownloadsPath(month, institutionId)]: mod.increment(wireBytes(bytes)),
-        }),
-        BLOB_USAGE_READ_TIMEOUT_MS,
-      );
+      await countDownload(mod, database, institutionId, key, wireBytes(Number(stored.val())), month);
     } catch (error) {
-      if (options.strictCounter) throw error;
+      if (error instanceof BlobStoppedError || options.strictCounter) throw error;
     }
     snap = await withTimeout(mod.get(mod.ref(database, blobPath(institutionId, key))), BLOB_DOWNLOAD_TIMEOUT_MS);
   } catch (error) {
@@ -259,7 +315,7 @@ export async function deleteBlob(institutionId: string, key: string): Promise<bo
       try {
         await mod.update(
           mod.ref(database),
-          buildDeleteUpdate({ institutionId, key, size: Number(sizeSnap.val()), usage }),
+          buildDeleteUpdate({ institutionId, key, size: Number(sizeSnap.val()), usage, at: mod.serverTimestamp() }),
         );
         return true;
       } catch (error) {

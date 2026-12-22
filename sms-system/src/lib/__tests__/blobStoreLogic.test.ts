@@ -111,7 +111,15 @@ describe('buildPutUpdate', () => {
 
   it('writes the file and BOTH counters in one multi-path update', () => {
     const u = buildPutUpdate(base);
-    expect(Object.keys(u).sort()).toEqual([`files/inst1/${KEY}`, 'usage/institutions/inst1/bytes', 'usage/total/bytes'].sort());
+    expect(Object.keys(u).sort()).toEqual(
+      [`files/inst1/${KEY}`, 'usage/institutions/inst1/bytes', 'usage/total/bytes', 'usage/changes/inst1', 'usage/totalChange'].sort(),
+    );
+  });
+
+  it('names the new file in both change markers, at the server time', () => {
+    const u = buildPutUpdate(base);
+    expect(u['usage/changes/inst1']).toEqual({ key: KEY, at: stamp });
+    expect(u['usage/totalChange']).toEqual({ institutionId: 'inst1', key: KEY, at: stamp });
   });
 
   it('raises each counter by exactly the file size (what the rules require)', () => {
@@ -136,15 +144,19 @@ describe('buildPutUpdate', () => {
 });
 
 describe('buildDeleteUpdate', () => {
+  const stamp = { '.sv': 'timestamp' };
+
   it('removes the file and lowers both counters by its size', () => {
-    const u = buildDeleteUpdate({ institutionId: 'inst1', key: KEY, size: 1000, usage: { institution: 1500, total: 10000 } });
+    const u = buildDeleteUpdate({ institutionId: 'inst1', key: KEY, size: 1000, usage: { institution: 1500, total: 10000 }, at: stamp });
     expect(u[`files/inst1/${KEY}`]).toBeNull();
+    expect(u['usage/changes/inst1']).toEqual({ key: KEY, at: stamp });
+    expect(u['usage/totalChange']).toEqual({ institutionId: 'inst1', key: KEY, at: stamp });
     expect(u['usage/institutions/inst1/bytes']).toBe(500);
     expect(u['usage/total/bytes']).toBe(9000);
   });
 
   it('never takes a counter below zero (the rules floor it the same way)', () => {
-    const u = buildDeleteUpdate({ institutionId: 'inst1', key: KEY, size: 1000, usage: { institution: 200, total: 0 } });
+    const u = buildDeleteUpdate({ institutionId: 'inst1', key: KEY, size: 1000, usage: { institution: 200, total: 0 }, at: stamp });
     expect(u['usage/institutions/inst1/bytes']).toBe(0);
     expect(u['usage/total/bytes']).toBe(0);
   });

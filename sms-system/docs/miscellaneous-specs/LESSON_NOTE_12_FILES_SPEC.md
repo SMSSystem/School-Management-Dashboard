@@ -74,7 +74,9 @@ After the first release, a note can have 12 files and they download one at a tim
 | `DOWNLOAD_ALL_OFF_TOTAL_BYTES`  | `6_000_000_000`                | `src/lib/downloadGate.ts`                                  |
 | `DOWNLOAD_ALL_OFF_SCHOOL_BYTES` | `3_000_000_000`                | `src/lib/downloadGate.ts`                                  |
 | `DOWNLOADS_STOP_TOTAL_BYTES`    | `8_500_000_000`                | `src/lib/downloadGate.ts`                                  |
-| `MAX_DOWNLOAD_STEP_BYTES`       | `7_100_000`                    | `src/lib/downloadGate.ts`; mirrors `database.rules.json`   |
+| `MAX_DOWNLOAD_STEP_BYTES`       | `7_100_000`, the largest step a reader record accepts | `src/lib/downloadGate.ts`; mirrors `database.rules.json`   |
+| `READER_HOURLY_CAP_BYTES`       | `500_000_000` (v2.117.1)       | `src/lib/downloadGate.ts`; mirrors `database.rules.json`   |
+| `READER_WINDOW_MS`              | `3_600_000` (v2.117.1)         | `src/lib/downloadGate.ts`; mirrors `database.rules.json`   |
 | `SEQUENTIAL_GAP_MS`             | `1500`, tuned in step 0.4      | `src/lib/lessonNoteBulkDownload.ts`                        |
 | `LOCAL_STORE_MAX_BYTES`         | `50 * 1024 * 1024`             | `src/lib/noteFileStore.ts`                                 |
 
@@ -207,8 +209,9 @@ The margin allows for protocol overhead, session-lock traffic, reads the counter
 /usage/downloads/{yyyy-mm}/institutions/{institutionId}/bytes
 ```
 
-- `{yyyy-mm}` is the UTC month. A new month starts at zero on its own, and old month nodes are a few bytes each.
+- `{yyyy-mm}` is the UTC month. A new month starts at zero on its own, and old month nodes are a few bytes each; since v2.117.1 `scripts/sweep-orphan-blobs.mjs --apply` removes months older than the previous one, readers' records included.
 - The counters measure bytes on the wire: `Math.ceil(size * 4 / 3) + 100`.
+- Since v2.117.1 each download writes the account's own record, `/usage/downloads/{yyyy-mm}/readers/{uid}`, in the same update as the counters. The rules check that it names a stored file, that the counters rise by exactly that file's size on the wire, and that the account has counted at most 500 MB in a rolling hour. Past that, the app says to try again later; files under 500KB still work.
 - Every Realtime Database file read counts, including assignments.
 - A read served from the local store counts nothing.
 - Firestore's inline files are not counted, since they use a separate allowance and are small.
