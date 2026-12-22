@@ -119,6 +119,7 @@ export function InstitutionProfileWizard() {
         institutionId: institutionId!,
         uid: user?.uid ?? null,
         currentName: institution?.name,
+        currentLogoUrl: institution?.logoUrl,
         data,
       });
       await refreshProfile();

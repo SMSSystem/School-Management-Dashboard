@@ -54,7 +54,11 @@ export type EnrollmentRegistrationDocument = {
 // found while planning" #1.
 export type RegistrationDirectoryEntry = {
   name: string;
+  // A copy of the school's logo at most 128 px across (WebP, or PNG), not the full logo (lib/directoryLogo.ts).
   logoUrl?: string;
+  // The fingerprint of the full logo the copy was made from, so a writer can tell when it is out of date.
+  // Absent on entries written before the copies existed; null when the school has no logo.
+  logoSource?: string | null;
   acceptingRegistrations: boolean;
   activeAcademicYearId?: string;
   activeAcademicYearName?: string;
