@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { directoryLogo, logoCopyStale } from '@/lib/directoryLogo';
+import { directoryLogo, keepFreshPlan, logoFingerprint } from '@/lib/directoryLogo';
 import { useAuth } from '@/lib/AuthContext';
-import { onLoadError } from '@/lib/reportError';
+import { onLoadError, reportError } from '@/lib/reportError';
 import { institutionCollection } from '@/lib/paths';
 import type { RegistrationDirectoryEntry } from '@/lib/firebase';
 
@@ -82,13 +82,14 @@ export default function RegistrationDirectoryToggle() {
     if (!institutionId || institutionId === '*' || !user || !institution) return;
     if (!entry?.acceptingRegistrations || !hasActiveCalendar) return;
     let cancelled = false;
-    void (async () => {
-      const logoStale = await logoCopyStale(entry, institution.logoUrl);
-      const calendarStale = isCustomMode
-        ? !sameOpenBlocks(entry.openTimeBlocks ?? [], openBlocks)
-        : entry.activeAcademicYearId !== activeYear!.id;
-      if (cancelled || !(logoStale || calendarStale || entry.name !== institution.name)) return;
-      const logo = logoStale ? await directoryLogo(institution.logoUrl) : {};
+    const calendarStale = isCustomMode
+      ? !sameOpenBlocks(entry.openTimeBlocks ?? [], openBlocks)
+      : entry.activeAcademicYearId !== activeYear!.id;
+    const sync = async () => {
+      const logoSourceNow = await logoFingerprint(institution.logoUrl);
+      const plan = keepFreshPlan({ entry, name: institution.name, logoSourceNow, calendarStale });
+      if (cancelled || !plan.write) return;
+      const logo = plan.logo ? await directoryLogo(institution.logoUrl) : {};
       if (cancelled) return;
       await setDoc(
         doc(db, 'registration_directory', institutionId),
@@ -104,7 +105,9 @@ export default function RegistrationDirectoryToggle() {
         },
         { merge: true },
       );
-    })();
+    };
+    // A background sync: a refused write is logged, not shown as a toast.
+    sync().catch((err) => reportError(err, { what: 'the registration directory', quiet: true }));
     return () => { cancelled = true; };
   }, [entry, activeYear, openBlocks, isCustomMode, hasActiveCalendar, institution, institutionId, user]);
 
@@ -123,23 +126,23 @@ export default function RegistrationDirectoryToggle() {
     }
     setSaving(true);
     try {
+      const fields = {
+        name: institution?.name ?? '',
+        ...(await directoryLogo(institution?.logoUrl)),
+        acceptingRegistrations: next,
+        ...(next && hasActiveCalendar
+          ? isCustomMode
+            ? { openTimeBlocks: openBlocks }
+            : { activeAcademicYearId: activeYear!.id, activeAcademicYearName: activeYear!.name }
+          : {}),
+      };
       await setDoc(
         doc(db, 'registration_directory', institutionId),
-        {
-          name: institution?.name ?? '',
-          ...(await directoryLogo(institution?.logoUrl)),
-          acceptingRegistrations: next,
-          ...(next && hasActiveCalendar
-            ? isCustomMode
-              ? { openTimeBlocks: openBlocks }
-              : { activeAcademicYearId: activeYear!.id, activeAcademicYearName: activeYear!.name }
-            : {}),
-          updatedAt: serverTimestamp(),
-          updatedBy: user.uid,
-        },
+        { ...fields, updatedAt: serverTimestamp(), updatedBy: user.uid },
         { merge: true },
       );
-      setEntry((prev) => ({ ...(prev ?? ({} as RegistrationDirectoryEntry)), acceptingRegistrations: next }));
+      // The local copy gets every field just written, so keep-fresh does not find it stale and write it again.
+      setEntry((prev) => ({ ...(prev ?? ({} as RegistrationDirectoryEntry)), ...fields }) as RegistrationDirectoryEntry);
     } catch {
       setError('Failed to save. Please try again.');
     } finally {

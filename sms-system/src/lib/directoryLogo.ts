@@ -48,12 +48,23 @@ export async function logoFingerprint(
     .slice(0, 16);
 }
 
-/** Whether the entry's logo copy was made from a different logo than the school's current one. */
-export async function logoCopyStale(
-  entry: { logoSource?: string | null },
-  logoUrl: string | null | undefined,
-): Promise<boolean> {
-  return (entry.logoSource ?? null) !== (await logoFingerprint(logoUrl));
+/**
+ * What the registration switch's keep-fresh check must rewrite (components/RegistrationDirectoryToggle.tsx): the
+ * logo when the entry's logoSource is not the current logo's fingerprint (an entry from before the copies has
+ * none, so it gets one), and whether anything at all is out of date. `logoSourceNow` is
+ * logoFingerprint(the school's current logo).
+ */
+export function keepFreshPlan(args: {
+  entry: { name?: string; logoSource?: string | null };
+  name: string;
+  logoSourceNow: string | null;
+  calendarStale: boolean;
+}): { write: boolean; logo: boolean } {
+  const logo = (args.entry.logoSource ?? null) !== args.logoSourceNow;
+  return {
+    logo,
+    write: logo || args.calendarStale || args.entry.name !== args.name,
+  };
 }
 
 function shrink(logoUrl: string): Promise<string> {

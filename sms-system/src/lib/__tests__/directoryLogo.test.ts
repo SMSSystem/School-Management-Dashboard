@@ -4,7 +4,7 @@ import {
   DIRECTORY_LOGO_QUALITY,
   directoryLogo,
   fitWithin,
-  logoCopyStale,
+  keepFreshPlan,
   logoFingerprint,
 } from "../directoryLogo";
 
@@ -71,26 +71,58 @@ describe("copy settings", () => {
   });
 });
 
-describe("logoCopyStale", () => {
-  it("is stale when the entry has no fingerprint but the school has a logo (an entry from before the copies)", async () => {
-    expect(await logoCopyStale({}, FULL)).toBe(true);
+describe("keepFreshPlan", () => {
+  const plan = (
+    entry: { name?: string; logoSource?: string | null },
+    logoSourceNow: string | null,
+    calendarStale = false,
+  ) => keepFreshPlan({ entry, name: "School", logoSourceNow, calendarStale });
+
+  it("rewrites the logo of an entry from before the copies (no fingerprint) when the school has a logo", () => {
+    expect(plan({ name: "School" }, "0123456789abcdef")).toEqual({
+      write: true,
+      logo: true,
+    });
   });
 
-  it("is fresh when the fingerprints match, or when neither side has a logo", async () => {
+  it("writes nothing when the fingerprints, name and calendar all match, or neither side has a logo", () => {
     expect(
-      await logoCopyStale({ logoSource: await logoFingerprint(FULL) }, FULL),
-    ).toBe(false);
-    expect(await logoCopyStale({}, undefined)).toBe(false);
-    expect(await logoCopyStale({ logoSource: null }, null)).toBe(false);
+      plan(
+        { name: "School", logoSource: "0123456789abcdef" },
+        "0123456789abcdef",
+      ),
+    ).toEqual({ write: false, logo: false });
+    expect(plan({ name: "School" }, null)).toEqual({
+      write: false,
+      logo: false,
+    });
+    expect(plan({ name: "School", logoSource: null }, null)).toEqual({
+      write: false,
+      logo: false,
+    });
   });
 
-  it("is stale when the logo was removed or replaced", async () => {
-    expect(await logoCopyStale({ logoSource: "0123456789abcdef" }, null)).toBe(
-      true,
-    );
-    expect(await logoCopyStale({ logoSource: "0123456789abcdef" }, FULL)).toBe(
-      true,
-    );
+  it("rewrites the logo when it was removed or replaced", () => {
+    expect(
+      plan({ name: "School", logoSource: "0123456789abcdef" }, null),
+    ).toEqual({ write: true, logo: true });
+    expect(
+      plan(
+        { name: "School", logoSource: "0123456789abcdef" },
+        "fedcba9876543210",
+      ),
+    ).toEqual({ write: true, logo: true });
+  });
+
+  it("writes without a new logo copy when only the name or the calendar is out of date", () => {
+    expect(plan({ name: "Old", logoSource: null }, null)).toEqual({
+      write: true,
+      logo: false,
+    });
+    expect(plan({ name: "School", logoSource: null }, null, true)).toEqual({
+      write: true,
+      logo: false,
+    });
   });
 });
 
