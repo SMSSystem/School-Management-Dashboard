@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Fixed** A school logo or name saved in Brand Settings or on the Institution Profile page now shows on the login page straight away. Before, it appeared only after someone used the school's student registration switch.
+- **Changed** The login and registration pages now load a small copy of each school's logo (at most 128 px) instead of the full image, so they open faster and use less of the free Firebase plan.
+- **Added** An owner script, `backfill-directory-logos.mjs`, makes the small logo copies for schools saved before this change, and adds any school missing from the login list.
+- **Deploy notes** Run `npm install` (adds the `sharp` dev dependency). After the deploy, run `node scripts/backfill-directory-logos.mjs --key=<key> --project=<id>` as a dry run, check the list, then run it again with `--apply`. No Firebase rules or index deploy is needed.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
