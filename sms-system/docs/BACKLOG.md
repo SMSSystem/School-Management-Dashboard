@@ -135,6 +135,12 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** the sign-in pages are getting a dark mode together (forgot-password decision D17), and the icon colours should be chosen once for both themes.
 - **Starts when:** the dark-mode pass for the sign-in, register and forgot-password pages.
 
+### Register pages on the shared card
+
+- **What:** the register pages (`src/scenes/(auth)/register/index.tsx`, `register/[institutionId]/index.tsx` and `register/[institutionId]/RegistrationReceived.tsx`) still draw their own card instead of `src/components/PublicCard.tsx`, which the login and password pages share since v2.118.1. Move them onto it, with its `media` slot for the school logo, so the proportional scaling and dark mode of the sign-in pages reach them.
+- **Why it waits:** PR 1 of the login page redesign covered the login and password pages only.
+- **Starts when:** PR 3 (wide card and scaling) of the login page redesign.
+
 ### Feature list tab stop on desktop
 
 - **What:** on the landing page the feature list (`src/landing/components/FeatureStory.tsx`) is always focusable (`tabIndex={0}`) so touch-phone users can scroll it sideways with the arrow keys. On desktop it does not scroll, so it is an extra, empty tab stop. Make it focusable only in the swipe layout.
