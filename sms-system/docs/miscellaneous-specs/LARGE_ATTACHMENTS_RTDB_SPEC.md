@@ -1,5 +1,7 @@
 # Large Attachments (5 MiB) via Realtime Database — Spec
 
+> **Update 2026-12-22 (v2.117.1):** the counters are tied to file changes. A storage counter moves only in the same write as a file create or delete, named by a change marker (`/usage/changes/{institutionId}`, `/usage/totalChange`), and a download counter only with the downloading account's reader record, capped at 500 MB an hour per account (`LESSON_NOTE_12_FILES_SPEC.md` section 6). The rules have emulator tests (`rules-tests/rtdbFiles.rules.test.ts`). Sections 6.2 and 6.3 are updated; D12 is to be revisited for membership only in a follow-up.
+
 > **Update 2026-12-12 (v2.96.0):** owner decision 4 (section 13) and the "Submissions" row of section 2 are replaced by `SUBMISSION_FILES_SPEC.md` PR C1: a student's submission may now be up to 5 MB, stored in Firestore chunks (`src/lib/submissionUpload/`), never in the Realtime Database. `src/lib/submissions.ts` is gone.
 
 > **Update 2026-12-11:** the file-size limits and the size formatter now live in `src/lib/fileLimits.ts` (`SUBMISSION_FILES_SPEC.md`, PR A). `MAX_SOURCE_FILE_BYTES` in `documentUpload.ts` is now `INLINE_FILE_BYTES`, the 5 MB limit is `LARGE_FILE_BYTES`, the photo limit is `PHOTO_SOURCE_BYTES`, and `formatFileSize` is `formatBytes`. Names below are as they were when this was written.
@@ -54,7 +56,7 @@ External limits (verify before relying; see §12): RTDB string 10 MB, SDK write 
 | D9  | **Who may upload large files:** `senior_teacher`, `regular_teacher`, `institution_admin`. `super_admin` is not listed and is treated as excluded (assumption, §13). `student` stays at 500 KiB; `parent` and `spectator` are read-only. | Owner choice. **UI-enforced only:** RTDB rules cannot tell roles apart (§6.2), so this is a client check, not a security boundary.              |
 | D10 | **Fail closed on upload:** the RTDB write is acknowledged **before** the Firestore write; if RTDB is unreachable the upload fails with a clear message. (The session lock fails open; this must not.)                                   | Never create a Firestore pointer to a missing file.                                                                                             |
 | D11 | **`VITE_FIREBASE_DATABASE_URL` is required in every environment** (dev, e2e, production) so large files are never silently disabled. Without it a >500 KiB upload shows a clear configuration error; ≤ 500 KiB uploads are unaffected.  | Owner choice (large files must not be disabled). Dev/e2e must point at an RTDB instance (a dev/QA one is preferable to production).             |
-| D12 | No role mirror in RTDB (rejected).                                                                                                                                                                                                      | Second source of truth, drift = security bug.                                                                                                   |
+| D12 | No role mirror in RTDB (rejected). _2026-12-22: to be revisited for membership only (no roles) in a follow-up._                                                                                                                                                                                                      | Second source of truth, drift = security bug.                                                                                                   |
 | D13 | **Orphan grace period = 7 days**, measured from a server-set `uploadedAt` stored on every blob (§6, §8).                                                                                                                                | Owner choice. See §8 for why a grace period exists.                                                                                             |
 
 ---
@@ -164,11 +166,12 @@ Known edge: two uploads to the same institution at the same moment both read the
 ### 6.2 What these rules do and do not give
 
 - Give: no listing, no overwrite, MIME and size validation, key format, `uploadedBy` = the caller, a hard upper bound on the per-institution and global counters.
+- Give (since v2.117.1): counters that move only with a matching file create or delete, or a counted download of a stored file, within an hourly cap per account.
 - Do **not** give: any check of the caller's role, class, parent link or institution. Any signed-in account (including a student with the web config) that learns a key can read the file, and any signed-in account can create blobs under any `institutionId`. D9's role limit is therefore UI-only.
 
 ### 6.3 Budgets — what they really are
 
-The blob write and the two counter updates are one multi-path `update()`, so rules can compare each post-write counter with its pre-write value plus the blob `size` (via `root` / `newData.parent()…`). This makes honest clients accountable and stops accidental overuse, and the global ceiling keeps all schools together under the 1 GB limit. It does **not** stop a hostile signed-in user: the `institutionId` in the path is self-declared and the counter nodes are client-writable. True enforcement would need a mirrored `users/{uid}/institutionId` tree (rejected, D12) or Blaze/Cloud Functions.
+The blob write and the two counter updates are one multi-path `update()`, so rules can compare each post-write counter with its pre-write value plus the blob `size` (via `root` / `newData.parent()…`). This makes honest clients accountable and stops accidental overuse, and the global ceiling keeps all schools together under the 1 GB limit. Since v2.117.1 the counter nodes can't be written on their own: each change needs a change marker naming a file that the same write creates or deletes, so the counters always match the stored files. The `institutionId` in the path is still self-declared, so a signed-in user can still spend a budget with real files; the orphan sweep removes files nothing refers to. Checking the institution needs a membership record the rules can read (D12, to be revisited for membership only) or a server.
 
 ---
 

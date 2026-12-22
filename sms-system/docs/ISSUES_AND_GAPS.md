@@ -786,6 +786,8 @@ _(2026-12-14: the Maintenance reminders workflow opens a `maintenance` issue on 
 
 _(2026-12-14, PR F1: **the submission part of this item is resolved** (SUBMISSION_FILES_SPEC PRs A to E4b, v2.93.1 to v2.103.0; the user guide and Privacy Notice describe it). What stays open is the rest of this item: teacher and admin files over 500 KB in the Realtime Database have no automatic expiry, and leftovers go only through `scripts/sweep-orphan-blobs.mjs`.)_
 
+_(2026-12-22, v2.117.1: the space and download counters move only with a matching file save or delete, or a counted download of a stored file, and each account may download at most 500 MB of these files an hour. The rules have emulator tests. Checking which school a caller belongs to is the planned follow-up; see `docs/BACKLOG.md`.)_
+
 **Limits:**
 
 - **No per-role access control on the file.** The database rules cannot read Firestore or check roles. Anyone signed in who learns a file's key (an unguessable UUID that only the protected Firestore records contain) can read it until it is deleted, and any signed-in account can write files within the budgets. Upload by role is a UI rule only.

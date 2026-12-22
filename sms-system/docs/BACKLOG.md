@@ -395,9 +395,10 @@ Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_S
   1. copy a small membership marker into the Realtime Database at sign-in, and check it in the rules;
   2. move the usage counters behind a server, so browsers can't write them;
   3. tie each file to its school when it's saved, and check who uploaded it.
-- **Needs:** a choice between the options, Realtime Database rules tests, and `firebase deploy --only database`. Probably a patch, or a minor if the upload flow changes. The details are in the internal security notes.
-- **Why it waits:** the right option depends on how sign-in and uploads should change, and it hasn't been designed yet.
-- **Starts when:** the owner picks an option.
+- **Progress:** in v2.117.1 the counters can only change with a matching file change or a counted download, and the Realtime Database rules have emulator tests. What's left is checking which school a person belongs to: option 1, as a membership record only (no roles), kept by the app and a reconcile script.
+- **Needs:** the membership record and its rules, a backfill and reconcile script, the account create and delete flows writing it, and `firebase deploy --only database`. The details are in the internal security notes.
+- **Why it waits:** it is the second of two pull requests, after the counters.
+- **Starts when:** the counters pull request is merged and its rules are deployed.
 
 ### Limit who can read timetable slots
 

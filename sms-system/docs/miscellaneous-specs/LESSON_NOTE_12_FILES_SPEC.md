@@ -209,6 +209,7 @@ The margin allows for protocol overhead, session-lock traffic, reads the counter
 
 - `{yyyy-mm}` is the UTC month. A new month starts at zero on its own, and old month nodes are a few bytes each.
 - The counters measure bytes on the wire: `Math.ceil(size * 4 / 3) + 100`.
+- Since v2.117.1 each download writes the account's own record, `/usage/downloads/{yyyy-mm}/readers/{uid}`, in the same update as the counters. The rules check that it names a stored file, that the counters rise by exactly that file's size on the wire, and that the account has counted at most 500 MB in a rolling hour. Past that, the app says to try again later; files under 500KB still work.
 - Every Realtime Database file read counts, including assignments.
 - A read served from the local store counts nothing.
 - Firestore's inline files are not counted, since they use a separate allowance and are small.
