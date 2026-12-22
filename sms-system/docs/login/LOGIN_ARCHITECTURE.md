@@ -729,9 +729,10 @@ scripts:
       visible; Email/Password are not present until an institution is
       chosen.
 - [ ] Selecting a real institution reveals Email/Password; the card's logo
-      swaps to that institution's logo.
+      swaps to that institution's logo, and a screen reader names it
+      "<school> logo".
 - [ ] Selecting Platform Administration reveals Email/Password; the logo
-      falls back to the default.
+      falls back to the default ("Platform logo").
 - [ ] Deselecting back to the placeholder hides Email/Password again.
 - [ ] **Matching credentials:** sign in with an account that belongs to
       the selected institution — lands on `/dashboard` normally.
@@ -761,6 +762,14 @@ scripts:
       nothing picked.
 - [ ] `/register`'s own institution picker is unaffected — still lists
       only institutions with `acceptingRegistrations: true`.
+- [ ] **Accessibility:** Sign In with an empty email: the error is
+      announced and read again when the Email Address box takes focus
+      (it is linked to the box). Tab to "← Back": it shows a focus ring.
+      The show/hide password button is a 44 px target with a name that
+      says what it will do.
+- [ ] **Small screens:** at 320 px wide the login page and Set a new
+      password have no sideways scroll, and every box is 44 px tall.
+- [ ] **Set a new password** shows the same footer as the login page.
 
 ---
 
