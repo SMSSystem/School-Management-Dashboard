@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { directoryLogo, logoCopyStale } from '@/lib/directoryLogo';
 import { useAuth } from '@/lib/AuthContext';
 import { onLoadError } from '@/lib/reportError';
 import { institutionCollection } from '@/lib/paths';
@@ -72,38 +73,39 @@ export default function RegistrationDirectoryToggle() {
   // active calendar data has since changed (or the institution's name/logo
   // changed), silently re-sync on every visit to this settings section —
   // closes the staleness gap a stale registration_directory entry would
-  // otherwise create without needing a Cloud Function trigger.
+  // otherwise create without needing a Cloud Function trigger. The entry holds
+  // a small copy of the logo, so the logo is compared by the fingerprint of the
+  // full logo it was made from (lib/directoryLogo.ts), and a new copy is made
+  // only when that differs. An entry written before the copies existed has no
+  // fingerprint, so its full-size logo is replaced by a copy on the next visit.
   useEffect(() => {
     if (!institutionId || institutionId === '*' || !user || !institution) return;
     if (!entry?.acceptingRegistrations || !hasActiveCalendar) return;
-    // Both sides normalized to the same null sentinel — matching what's
-    // actually written below (logoUrl: institution.logoUrl ?? null).
-    // entry.logoUrl is typed string | undefined, but a document written by
-    // this component always stores it as null when absent, so comparing it
-    // as-is against (institution.logoUrl ?? undefined) compared null against
-    // undefined and was always unequal, making "stale" always true for any
-    // institution with no logo (STUDENT_REGISTRATION_FORM_CODE_REVIEW_FINDINGS.md #8).
-    const baseStale =
-      entry.name !== institution.name ||
-      (entry.logoUrl ?? null) !== (institution.logoUrl ?? null);
-    const stale = isCustomMode
-      ? baseStale || !sameOpenBlocks(entry.openTimeBlocks ?? [], openBlocks)
-      : baseStale || entry.activeAcademicYearId !== activeYear!.id;
-    if (!stale) return;
-    setDoc(
-      doc(db, 'registration_directory', institutionId),
-      {
-        name: institution.name,
-        logoUrl: institution.logoUrl ?? null,
-        acceptingRegistrations: true,
-        ...(isCustomMode
-          ? { openTimeBlocks: openBlocks }
-          : { activeAcademicYearId: activeYear!.id, activeAcademicYearName: activeYear!.name }),
-        updatedAt: serverTimestamp(),
-        updatedBy: user.uid,
-      },
-      { merge: true },
-    );
+    let cancelled = false;
+    void (async () => {
+      const logoStale = await logoCopyStale(entry, institution.logoUrl);
+      const calendarStale = isCustomMode
+        ? !sameOpenBlocks(entry.openTimeBlocks ?? [], openBlocks)
+        : entry.activeAcademicYearId !== activeYear!.id;
+      if (cancelled || !(logoStale || calendarStale || entry.name !== institution.name)) return;
+      const logo = logoStale ? await directoryLogo(institution.logoUrl) : {};
+      if (cancelled) return;
+      await setDoc(
+        doc(db, 'registration_directory', institutionId),
+        {
+          name: institution.name,
+          ...logo,
+          acceptingRegistrations: true,
+          ...(isCustomMode
+            ? { openTimeBlocks: openBlocks }
+            : { activeAcademicYearId: activeYear!.id, activeAcademicYearName: activeYear!.name }),
+          updatedAt: serverTimestamp(),
+          updatedBy: user.uid,
+        },
+        { merge: true },
+      );
+    })();
+    return () => { cancelled = true; };
   }, [entry, activeYear, openBlocks, isCustomMode, hasActiveCalendar, institution, institutionId, user]);
 
   const isChecked = entry?.acceptingRegistrations ?? false;
@@ -125,7 +127,7 @@ export default function RegistrationDirectoryToggle() {
         doc(db, 'registration_directory', institutionId),
         {
           name: institution?.name ?? '',
-          logoUrl: institution?.logoUrl ?? null,
+          ...(await directoryLogo(institution?.logoUrl)),
           acceptingRegistrations: next,
           ...(next && hasActiveCalendar
             ? isCustomMode
