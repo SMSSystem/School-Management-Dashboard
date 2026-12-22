@@ -17,6 +17,7 @@ import {
   type Blob,
 } from '../../../scripts/sweepOrphanBlobsLogic.mjs';
 import scriptRaw from '../../../scripts/sweep-orphan-blobs.mjs?raw';
+import adminCliRaw from '../../../scripts/adminCli.mjs?raw';
 
 // scripts/sweep-orphan-blobs.mjs decides what to delete from a handful of pure
 // rules (sweepOrphanBlobsLogic.mjs). Deleting the wrong file loses someone's
@@ -269,7 +270,9 @@ describe('the script', () => {
   });
 
   it('refuses a project that is not the key’s, and stops before deleting if the references cannot be read', () => {
-    expect(script).toContain('serviceAccount.project_id !== opts.project');
+    // The check lives in adminCli.mjs, shared with sync-rtdb-members.mjs.
+    expect(script).toContain('projectKeyOrExit(opts)');
+    expect(adminCliRaw).toContain('serviceAccount.project_id !== project');
     expect(script).toContain('Could not read the Firestore references, so nothing was changed');
     expect(script.indexOf('Could not read the Firestore references')).toBeLessThan(script.indexOf('await rtdb.ref().update(updates);'));
   });

@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.117.1 · **Last updated:** 2026-12-22
+**Current version:** v2.118.0 · **Last updated:** 2026-12-22
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.117.1"></a>
+<a id="v2.118.0"></a>
 <details open>
+<summary><strong>v2.118.0</strong> · 2026-12-22 · Large Files Limited to School Members (RTDB R2)</summary>
+
+- **Security** Large lesson-note and assignment files can now be opened, saved, deleted and counted only by members of their own school.
+- **Added** Each account now has a small membership record that the large-file rules check. The app adds it when an administrator creates, imports or reactivates an account, and removes it when the account is deactivated or deleted.
+- **Added** An owner script, `sync-rtdb-members.mjs`, writes and repairs the membership records. Run it monthly, with the files sweep.
+- **Changed** An account without a membership record sees "Large files aren't available to this account yet. Ask your school administrator." instead of a general error.
+- **Deploy notes** Before merging, run `node scripts/sync-rtdb-members.mjs --key=<path> --project=<id> --apply` so every account has its record. After Vercel deploys, run `firebase deploy --only database`, then the sync script with `--apply` again to catch accounts made in between. No phone-app change is needed: its students and parents get records from the script.
+
+</details>
+
+<a id="v2.117.1"></a>
+<details>
 <summary><strong>v2.117.1</strong> · 2026-12-22 · Large-File Counters Tied to Real Files and Downloads (RTDB R1)</summary>
 
 - **Security** The space and download counters for large files can no longer be changed on their own: they move only when a file is saved or deleted, or downloaded.

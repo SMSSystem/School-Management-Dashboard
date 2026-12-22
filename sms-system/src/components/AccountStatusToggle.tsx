@@ -13,6 +13,7 @@ import { classIdsOf } from "@/lib/studentClasses";
 import { populationDelta } from "@/lib/classPopulationDelta";
 import { addPopulationDelta } from "@/lib/classPopulationWrite";
 import { fetchInstitutionClasses } from "@/hooks/useInstitutionClasses";
+import { membershipAfterStatus } from "@/lib/membership";
 
 // Deactivate / reactivate a teacher, student or parent account (admin only).
 // An inactive account can no longer use the app: firestore.rules stop matching
@@ -87,6 +88,8 @@ const AccountStatusToggle = ({
         }),
       );
       await batch.commit();
+      // Large files follow the status: an inactive account loses its membership record (lib/membership.ts, best effort).
+      await membershipAfterStatus(uid, next, institutionId);
       // Patch the one cached row instead of invalidating: a refetch would
       // re-read every user in the institution for a single status change.
       queryClient.setQueryData<InstitutionUserDoc[]>(["users", institutionId], (rows) =>

@@ -389,17 +389,6 @@ Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_S
 - **Needs:** a rules change, a check that `deleteInstitution.test.ts` still matches the rules, and `firebase deploy --only firestore:rules`. A patch.
 - **Starts when:** the Lessons brainstorm starts, or a security review asks for it.
 
-### Tighten access to large-file storage and its usage counters
-
-- **What:** large lesson-note and assignment files are kept in the Realtime Database, next to counters that track how much space each school uses. Their access rules need to check which school a person belongs to, and the Realtime Database's rules can't read that from Firestore. The options:
-  1. copy a small membership marker into the Realtime Database at sign-in, and check it in the rules;
-  2. move the usage counters behind a server, so browsers can't write them;
-  3. tie each file to its school when it's saved, and check who uploaded it.
-- **Progress:** in v2.117.1 the counters can only change with a matching file change or a counted download, and the Realtime Database rules have emulator tests. What's left is checking which school a person belongs to: option 1, as a membership record only (no roles), kept by the app and a reconcile script.
-- **Needs:** the membership record and its rules, a backfill and reconcile script, the account create and delete flows writing it, and `firebase deploy --only database`. The details are in the internal security notes.
-- **Why it waits:** it is the second of two pull requests, after the counters.
-- **Starts when:** the counters pull request is merged and its rules are deployed.
-
 ### Limit who can read timetable slots
 
 - **What:** today every signed-in member of a school can read all of its timetable slots, and the app limits students and parents to their own classes only in the browser (ISSUES_AND_GAPS #50). Tighten the rules so students read their own class's slots, parents their children's classes, and regular teachers their own.

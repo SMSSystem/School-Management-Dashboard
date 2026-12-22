@@ -235,6 +235,7 @@ The margin allows for protocol overhead, session-lock traffic, reads the counter
 
 - **It counts honest clients.** A modified client can skip the counter, as with the storage counters. The kill switches do bind that client, since the rules check them.
 - **A hostile user could raise the counters** and turn "Download all" off for everyone. Rules limit each step, not how many there are. The owner can correct the counter with the Admin SDK.
+- **Only members count (v2.118.0).** The reader record must name the school in the account's membership record (`members/{uid}`), so an account can count downloads only against its own school.
 - **The counter is not the bill.** The console stays the source of truth, and step 8.7 compares the two.
 
 ---

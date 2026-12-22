@@ -27,7 +27,8 @@ import {
 // The Realtime Database rules for large files and their counters (database.rules.json), run against the database
 // emulator (`npm run test:rules`). The updates are built with the app's own helpers, so these test what the app sends.
 // What they show: a counter moves only with a matching file change in the same write, and a download is counted only
-// against a stored file's size, by its own account, within the hourly cap.
+// against a stored file's size, by its own account, within the hourly cap. Since R2 only members of the school (by their
+// membership record, members/{uid}) may read, upload, delete or count its files.
 
 const INST = "inst1";
 const OTHER_INST = "inst2";
@@ -120,8 +121,16 @@ beforeAll(async () => {
 afterAll(async () => {
   await env?.cleanup();
 });
+/** The accounts these tests act as, all members of INST unless a test removes them. */
+const MEMBERS = ["teacher", "student", "anyone"];
+
 beforeEach(async () => {
   await env.clearDatabase();
+  await seed(
+    Object.fromEntries(
+      MEMBERS.map((uid) => [`members/${uid}`, { institutionId: INST }]),
+    ),
+  );
 });
 
 describe("storage counters", () => {
@@ -338,5 +347,57 @@ describe("download counters", () => {
         countUpdate("student", { prev, next: { reset: true, bytes: STEP } }),
       ),
     );
+  });
+});
+
+describe("membership", () => {
+  it("refuse every file action to an account with no membership record", async () => {
+    await seedStoredFile();
+    const stranger = as("stranger");
+    await assertFails(get(ref(stranger, `files/${INST}/${KEY}/size`)));
+    await assertFails(
+      update(
+        ref(stranger),
+        putUpdate(KEY2, { institution: SIZE, total: SIZE }),
+      ),
+    );
+    await assertFails(
+      update(
+        ref(stranger),
+        buildDeleteUpdate({
+          institutionId: INST,
+          key: KEY,
+          size: SIZE,
+          usage: { institution: SIZE, total: SIZE },
+          at: serverTimestamp(),
+        }),
+      ),
+    );
+    await assertFails(update(ref(stranger), countUpdate("stranger")));
+  });
+
+  it("refuse a member of another school", async () => {
+    await seedStoredFile();
+    await seed({ "members/other": { institutionId: OTHER_INST } });
+    const other = as("other");
+    await assertFails(get(ref(other, `files/${INST}/${KEY}/size`)));
+    await assertFails(
+      update(ref(other), putUpdate(KEY2, { institution: SIZE, total: SIZE })),
+    );
+    await assertFails(update(ref(other), countUpdate("other")));
+  });
+
+  it("let a member read and upload, and lose access once the record is removed", async () => {
+    await seedStoredFile();
+    await assertSucceeds(get(ref(as("student"), `files/${INST}/${KEY}/size`)));
+    await assertSucceeds(
+      update(
+        ref(as("teacher")),
+        putUpdate(KEY2, { institution: SIZE, total: SIZE }),
+      ),
+    );
+    await seed({ "members/student": null });
+    await assertFails(get(ref(as("student"), `files/${INST}/${KEY}/size`)));
+    await assertFails(update(ref(as("student")), countUpdate("student")));
   });
 });

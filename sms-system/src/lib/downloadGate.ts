@@ -12,6 +12,10 @@ export const MAX_DOWNLOAD_STEP_BYTES = 7_100_000;
 export const DOWNLOAD_ALL_OFF_MESSAGE = 'Download all is off for the rest of this month. You can still download each file.';
 export const DOWNLOADS_STOPPED_MESSAGE = 'Large files can’t be downloaded for the rest of this month. Files under 500KB still work.';
 export const LARGE_FILE_READS_PAUSED_MESSAGE = 'Large files are paused. Files under 500KB still work.';
+// Shown when a large file is refused because this account has no membership record (lib/membershipLogic.ts) yet.
+export const NO_MEMBERSHIP_MESSAGE =
+  'Large files aren’t available to this account yet. Ask your school administrator.';
+
 export const HOURLY_DOWNLOAD_CAP_MESSAGE =
   'You’ve downloaded a lot of large files this hour. Try again later. Files under 500KB still work.';
 export const LARGE_FILE_WRITES_PAUSED_MESSAGE = 'Large file uploads are paused. Files under 500KB can still be saved.';

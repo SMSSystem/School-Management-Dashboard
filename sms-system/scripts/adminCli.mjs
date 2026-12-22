@@ -1,6 +1,6 @@
 // Small helpers shared by the admin scripts. Each script keeps its own flag parsing, so its
 // dry-run and --live behaviour stays visible in that script.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 /** Returns a function that prints the usage text and exits with the code it is given. */
 export function usageExit(usage) {
@@ -39,4 +39,28 @@ export function writeRunLog(name, live, data) {
   const logPath = `scripts/logs/${name}-${live ? "live" : "dry"}-${stamp}.json`;
   writeFileSync(logPath, JSON.stringify({ live, ...data }, null, 2));
   console.log(`Log: ${logPath}`);
+}
+
+/**
+ * The service account in `keyPath`, refused unless it belongs to `project`, and the Realtime Database URL (`databaseUrl`
+ * or the project's default). Exits with a message when the key is missing or for another project.
+ */
+export function projectKeyOrExit({ keyPath, project, databaseUrl }) {
+  const stop = (message) => {
+    console.error(message);
+    process.exit(1);
+  };
+  if (!existsSync(keyPath)) stop(`Key file not found: ${keyPath}`);
+  const serviceAccount = JSON.parse(readFileSync(keyPath, "utf8"));
+  if (serviceAccount.project_id !== project) {
+    stop(
+      `Refusing to run: --project is "${project}" but the key belongs to "${serviceAccount.project_id}".`,
+    );
+  }
+  return {
+    serviceAccount,
+    databaseUrl: (
+      databaseUrl ?? `https://${project}-default-rtdb.firebaseio.com`
+    ).replace(/\/$/, ""),
+  };
 }

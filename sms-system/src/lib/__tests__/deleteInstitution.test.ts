@@ -593,6 +593,11 @@ describe("the script (source checks)", () => {
     expect(script).toContain("the Realtime Database change marker remains");
   });
 
+  it("removes the accounts' membership records and checks none names the school", () => {
+    expect(script).toContain("updates[`members/${uid}`] = null;");
+    expect(script).toContain("Realtime Database membership record(s) remain");
+  });
+
   it("has a verify mode that cannot be combined with --live", () => {
     expect(script).toContain("if (opts.verify) {");
     expect(script).toContain("Verified: nothing of this institution remains.");
