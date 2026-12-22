@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-17): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 merged (v2.113.0, section 16.2), and W2b2 merged (v2.114.0, section 16.3). On 2026-12-17 the owner split W3 into W3a (the back end of grading and Return) and W3b (the screens, and removing the switch); W3a merged (v2.114.1, section 16.4). On 2026-12-17 the owner split W3b into W3b1 (the staff grade dialog) and W3b2 (students and parents, removing the switch, the e2e test); W3b1 is built (section 16.5). The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
+> **Status (2026-12-21): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 merged (v2.113.0, section 16.2), and W2b2 merged (v2.114.0, section 16.3). On 2026-12-17 the owner split W3 into W3a (the back end of grading and Return) and W3b (the screens, and removing the switch); W3a merged (v2.114.1, section 16.4). On 2026-12-17 the owner split W3b into W3b1 (the staff grade dialog) and W3b2 (students and parents, removing the switch, the e2e test); W3b1 merged (v2.115.0, section 16.5), and W3b2 is built (section 16.6): group assignments are on for every school, with no switch. The tours and the user guide follow in W4. The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -362,6 +362,8 @@ No new index or script.
 
 **As built in W3a (2026-12-17).** Nothing calls the new code until W3b, so production reads and writes nothing more. Then, grading a group reads its column (1) and its members' results (one query per 30 members, the documents it finds), plus the rubric check; it writes the group, its tombstone and one result per member (and one own grade per member in individual mode), as grading each member alone would. A Return writes the group and deletes one result (and one own grade) per member. No new index: the members' query uses equality filters only.
 
+**As built in W3b2 (2026-12-21).** With the switch gone, the W2b1 costs above apply to every school: opening the assignment form reads the class, subject and term's sets once those are chosen (a few documents), plus one `limit(1)` when editing. On a group graded Individually, a student's page reads their own grade (1 read), a parent's page reads each child's (1 read each) and the staff page reads each such group's own grades (one query, a document per member). Each is read again only when that group is re-graded. No new index, rule or script.
+
 ## 11. UX and accessibility
 
 ### 11.1 Layout
@@ -417,6 +419,7 @@ As built in W3b1, the member rows show no status of their own: one message cover
 - "{student} has already handed in this work alone, so they can't join a group for it."
 - "{group} has already handed in this work, so {student} can't leave it."
 - "Grades saved for {n} of {m} members. Try again."
+- "Loading the grade…", "The grade isn't ready yet." and "The grade couldn't be loaded. Reload the page to try again." (a member's own grade, W3b2)
 - "{name} changed this set. Reload to see their changes."
 - "Used by {n} assignments. Remove it from them first."
 - "{n} groups have already submitted for an assignment using this set. Their members won't change."
@@ -581,6 +584,17 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **Not per member:** a failed batch says how many members were saved, not which; the retry writes the rest.
 - **Still to come (W3b2):** students' and parents' grades, the switch's removal, the e2e test and section 19's docs; then the tours (W4).
 
+### 16.6 As built in W3b2 (2026-12-21)
+
+- **No switch.** `src/lib/groupWorkFlag.ts` and `VITE_GROUP_ASSIGNMENTS` are gone. Staff who create assignments see **Group assignment** on the form, and its sets are read once a term, subject and class are chosen. Group assignments are live for every school once this ships.
+- **Students** (`upload/StudentSubmissionSection.tsx`) see the group's grade and feedback when it was graded Shared. When it was graded Individually, they see their own (`memberGrades/{uid}`, 1 read, read again when the group's `gradedAt` changes, so a re-grade shows without a reload). Until it arrives they see "Loading the grade…"; if it is missing, "The grade isn't ready yet."; if the read fails, "The grade couldn't be loaded. Reload the page to try again." Before, an Individual grade showed as "Grade: undefined / undefined" (found while planning; it could happen only with the switch on).
+- **Parents** (`ParentSubmissionSection.tsx`) see each child's own grade in the same way (1 read per child in Individual mode), never another member's. The rules allow both reads (16.4).
+- **The rubric** (GW10): a member's page, and a parent's page when one child is on the assignment, show the group's rubric scores (`parentRubricWork` in `src/lib/groupWorkPanel.ts`). `childSubmission` left `useAssignmentParticipants`, which nothing else used.
+- **The staff row** lists each member's own grade when the group was graded Individually: "{name}: {g} / {max}", with "—" for a member who has none. It is one `memberGrades` query per such group (`useAssignmentGroups`), read again only for a group that was re-graded. Until it lands, or if it fails, the row says "Graded individually". The spectator sees the row's grades too (GW16).
+- **Shared pieces:** `GradeBox.tsx` shows a grade, its feedback or the note above, for students and parents alike; `memberWork(g, own)` gives a group submission a member's grade.
+- **e2e:** `e2e/36-group-work-pair.spec.ts` (section 18). It passed on its first run (2026-12-21) and turned up an older waste: a student's or parent's page for any Gradebook assignment read the column's maximum score, which the rules let only staff and the spectator read, so each such page open cost one refused read and logged an error. `useAssignmentRecord` now reads it only for those roles.
+- **Still to come (W4):** the tours, the user guide and the walkthrough spec.
+
 ## 17. Open items
 
 1. ~~Defaults chosen while writing the spec~~: confirmed as GW24, 2026-12-10.
@@ -620,19 +634,22 @@ Ask the owner for a version bump before each pull request. Build only after GW18
   - unit (`src/lib/__tests__/groupGradingPlan.test.ts`, `resultUpsert.test.ts`): shared and individual grades (refused until every member has one), the starting grades when switching, the result fields, batches of 8, a retry's missing results, the messages, and the order of the writes;
   - rules (`rules-tests/groupGrading.rules.test.ts`): grading shared and individual, refused for students, the spectator and another teacher, and for an unknown mode; `memberGrades` reads and writes; a Return and its split deletes, refused for ungraded work, at attempt 20 and after closing; **a 30-member group graded and returned in batches of 8 within the rule-call limit** (the gate in section 9).
 - **As built in W3b1:** unit (`src/lib/__tests__/groupGradeForm.test.ts`): the opening mode, the starting values (old own grades ignored once graded shared), switching to Individual, the per-member check, the row's line, groups' due files, and the wiring (W3a's functions, own grades read only for individual grading, the radio group, Try again, no Grade button for the spectator).
-- **e2e** (production quota, so only these): a new spec for one pair: set up, submit by one member, grade, check both results in the Gradebook, Return and resubmit by the other member.
+- **As built in W3b2:** unit (`src/lib/__tests__/groupGradesShown.test.ts`): a member's own grade read only in Individual mode, shown in place of the group's, and the loading, missing and failed notes; the parent's rubric scores; the row's member grades; and the wiring (`GradeBox` on both panels, the group's rubric scores, no switch left).
+- **e2e** (production quota, so only these): `e2e/36-group-work-pair.spec.ts`, for one pair in its own column, "QA Group Work Column", with a second student, "QaGroups StudentTwo". A teacher makes the assignment with a set of its own and puts the pair in Group 1; one member hands in; the teacher grades them Individually, 72 and 80, and the row lists both; Firestore has one result each in the column, with `groupId`, and each own grade; each member sees only their own; a Return removes both results and own grades; the other member hands in again, as attempt 2; then the assignment, its set and its results are deleted.
 - **By hand:** NVDA and VoiceOver on the editor; keyboard-only editing; reduced motion; light and dark contrast; phone, tablet and very wide layouts; a class of 30 in Make groups of 2.
 
 ## 19. Docs to update when the code ships
 
-- `docs/miscellaneous-specs/ASSIGNMENTS_FEATURE_SPEC.md`: group assignments.
-- `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md`: a cross-reference to group submissions.
-- The Gradebook reference (`internal/gradebook-rebuild/GRADEBOOK_REBUILD_REFERENCE.md`): results with `groupId`.
-- `docs/miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md`: rubric scores copied to members.
-- `docs/miscellaneous-specs/WALKTHROUGH_TOUR_SPEC.md` and `docs/guides/USER_GUIDE.md`.
-- `docs/compliance/`: names shared within groups.
-- `README.md`: the feature line, once the code ships.
-- Code comments: why views exist (rules can't hide fields), why grading is batched (the rule-call limit), why results must be one per member (report cards count duplicates).
+Done in W3b2 unless marked otherwise.
+
+- [x] `docs/miscellaneous-specs/ASSIGNMENTS_FEATURE_SPEC.md`: group assignments.
+- [x] `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md`: a cross-reference to group submissions.
+- [x] The Gradebook reference (`internal/gradebook-rebuild/GRADEBOOK_REBUILD_REFERENCE.md`, not in git): results with `groupId`.
+- [x] `docs/miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md`: rubric scores copied to members.
+- [ ] `docs/miscellaneous-specs/WALKTHROUGH_TOUR_SPEC.md` and `docs/guides/USER_GUIDE.md`: W4.
+- [x] `docs/compliance/`: names shared within groups, and private own grades.
+- [x] `README.md`: the feature line.
+- [x] Code comments: why views exist (rules can't hide fields), why grading is batched (the rule-call limit), why results must be one per member (report cards count duplicates).
 
 ## Sources
 
