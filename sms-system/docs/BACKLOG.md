@@ -131,9 +131,15 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 ### Show/hide password icon contrast, with dark mode on the sign-in pages
 
-- **What:** the eye icon that shows or hides a password is `text-slate-400` on the `bg-slate-50` field, about 2.4:1, under the 3:1 that non-text contrast (WCAG 1.4.11) asks for. It is on the login page's Password field, the Set a new password page's Current Password field and the shared New Password fields (`src/components/NewPasswordFields.tsx`). Move all three to `text-slate-500` or darker.
+- **What:** the eye icon that shows or hides a password was `text-slate-400` on the `bg-slate-50` field, about 2.4:1, under the 3:1 that non-text contrast (WCAG 1.4.11) asks for. *Light theme done:* the login page's Password field, the Set a new password page's Current Password field and the New Password fields now share `src/components/PasswordField.tsx`, whose icon is `text-slate-500`. Left: choose its dark-theme colour.
 - **Why it waits:** the sign-in pages are getting a dark mode together (forgot-password decision D17), and the icon colours should be chosen once for both themes.
 - **Starts when:** the dark-mode pass for the sign-in, register and forgot-password pages.
+
+### Register pages on the shared card
+
+- **What:** the register pages (`src/scenes/(auth)/register/index.tsx`, `register/[institutionId]/index.tsx` and `register/[institutionId]/RegistrationReceived.tsx`) still draw their own card instead of `src/components/PublicCard.tsx`, which the login and password pages share since v2.118.1. Move them onto it, with its `media` slot for the school logo, so the proportional scaling and dark mode of the sign-in pages reach them.
+- **Why it waits:** PR 1 of the login page redesign covered the login and password pages only.
+- **Starts when:** PR 3 (wide card and scaling) of the login page redesign.
 
 ### Feature list tab stop on desktop
 

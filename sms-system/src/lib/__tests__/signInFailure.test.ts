@@ -5,7 +5,7 @@ import {
   describeSignInFailure,
   isUnexplainedSignInCode,
 } from "../signInFailure";
-import loginRaw from "../../scenes/(auth)/login/index.tsx?raw";
+import loginRaw from "../../scenes/(auth)/login/LoginFormView.tsx?raw";
 import authRaw from "../AuthContext.tsx?raw";
 import { flat } from "./sourceText";
 

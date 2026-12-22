@@ -259,7 +259,7 @@ Malware scanning (ClamAV needs ~1 GB RAM) — defer; bulk image optimisation —
 
 ### 11.2 Current gaps the shared package closes
 
-No username exists (login is by email); email has **three** variants (shared `emailPattern`, a local `EMAIL_RE` in `login/index.tsx`, zod `.email()`) plus a fourth spelling in rules; names are regex-checked in only 3 of ~7 forms and not in rules; password policy is hand-copied in two files; only phone is pinned to rules by a test; `fileName` has no sanitising; free-text control-character filtering exists only in the public registration form.
+No username exists (login is by email); email has **two** variants (shared `emailPattern`, which the login form also uses since the local `EMAIL_RE` was removed, and zod `.email()`) plus a fourth spelling in rules; names are regex-checked in only 3 of ~7 forms and not in rules; password policy is hand-copied in two files; only phone is pinned to rules by a test; `fileName` has no sanitising; free-text control-character filtering exists only in the public registration form.
 
 ### 11.3 Shared package contents (v0)
 

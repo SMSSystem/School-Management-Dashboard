@@ -62,7 +62,7 @@ export async function login(page: Page, creds: LoginAs): Promise<void> {
       break;
     } catch (err) {
       const errorText = await page
-        .locator('p.text-red-500, p.text-red-700')
+        .locator('p.text-red-600, p.text-red-700')
         .allTextContents()
         .catch(() => []);
       if (errorText.length > 0 && attempt < lockRetries && errorText.some((t) => /already signed in/i.test(t))) {
