@@ -186,6 +186,29 @@ describe("storage counters", () => {
     expect(await read(INST_COUNTER)).toBe(0);
   });
 
+  it("refuse two files in one write, which would count only one of them", async () => {
+    const twoFiles = {
+      ...putUpdate(KEY),
+      [`files/${INST}/${KEY2}`]: {
+        ...DOC,
+        uploadedAt: serverTimestamp(),
+        uploadedBy: "teacher",
+      },
+    };
+    await assertFails(update(ref(as("teacher")), twoFiles));
+  });
+
+  it("refuse a file whose change markers name another file", async () => {
+    const u = putUpdate(KEY);
+    u[`usage/changes/${INST}`] = { key: KEY2, at: serverTimestamp() };
+    u["usage/totalChange"] = {
+      institutionId: INST,
+      key: KEY2,
+      at: serverTimestamp(),
+    };
+    await assertFails(update(ref(as("teacher")), u));
+  });
+
   it("refuse a marker written without its file change", async () => {
     await assertFails(
       set(ref(as("anyone"), `usage/changes/${INST}`), {

@@ -5,7 +5,8 @@
 export const DOWNLOAD_ALL_OFF_TOTAL_BYTES = 6_000_000_000;
 export const DOWNLOAD_ALL_OFF_SCHOOL_BYTES = 3_000_000_000;
 export const DOWNLOADS_STOP_TOTAL_BYTES = 8_500_000_000;
-// Mirrors database.rules.json: a counter may rise by at most this much in one write.
+// The largest download step: what a 5 MB file costs on the wire, with room to spare. Mirrors database.rules.json, where
+// a reader record's step may be at most this.
 export const MAX_DOWNLOAD_STEP_BYTES = 7_100_000;
 
 export const DOWNLOAD_ALL_OFF_MESSAGE = 'Download all is off for the rest of this month. You can still download each file.';

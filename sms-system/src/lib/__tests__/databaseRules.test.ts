@@ -77,7 +77,16 @@ describe('files: no listing', () => {
 
 describe('files: create or delete only', () => {
   it('requires sign-in', () => {
-    expect(blobWrite.startsWith('auth != null && (')).toBe(true);
+    expect(blobWrite.startsWith('auth != null && ')).toBe(true);
+  });
+
+  it('changes one file per write: both change markers must name this file, written now', () => {
+    const root = 'newData.parent().parent().parent()';
+    expect(blobWrite).toContain(`${root}.child('usage/changes/' + $institutionId + '/key').val() === $blobKey`);
+    expect(blobWrite).toContain(`${root}.child('usage/changes/' + $institutionId + '/at').val() === now`);
+    expect(blobWrite).toContain(`${root}.child('usage/totalChange/key').val() === $blobKey`);
+    expect(blobWrite).toContain(`${root}.child('usage/totalChange/institutionId').val() === $institutionId`);
+    expect(blobWrite).toContain(`${root}.child('usage/totalChange/at').val() === now`);
   });
 
   it('allows creating a blob that does not exist and deleting one that does', () => {
