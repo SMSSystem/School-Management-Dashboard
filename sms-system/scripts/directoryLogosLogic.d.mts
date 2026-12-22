@@ -15,8 +15,10 @@ export interface PlannedLogo {
 export interface DirectoryLogosPlan {
   create: PlannedLogo[];
   update: PlannedLogo[];
+  missing: { id: string; name: string }[];
   unchanged: number;
   skipped: { id: string; reason: string }[];
+  unusedCreates: { id: string; reason: string }[];
 }
 export interface BackfillOpts {
   keyPath: string | null;
@@ -24,6 +26,7 @@ export interface BackfillOpts {
   apply: boolean;
   institutionId: string | null;
   maxReads: number;
+  create: string[];
 }
 export const DIRECTORY_LOGO_PX: number;
 export const DIRECTORY_LOGO_QUALITY: number;
@@ -44,6 +47,7 @@ export function chooseCopy(
 export function planDirectoryLogos(args: {
   institutions: InstitutionLogoFields[];
   entries: Map<string, DirectoryEntryFields>;
+  create?: string[];
 }): DirectoryLogosPlan;
 export function parseBackfillArgs(
   argv: string[],

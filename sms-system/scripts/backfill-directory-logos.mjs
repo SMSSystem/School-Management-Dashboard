@@ -11,16 +11,22 @@
  *   3. makes each copy on this computer with sharp, which costs no Firebase reads or writes;
  *   4. reports, and with --apply writes:
  *        - a new copy and fingerprint into each entry whose fingerprint does not match the school's logo;
- *        - a new entry, not taking registrations, for each school that has none, so it can be chosen on the login
- *          page (the same fields the New Institution form writes, plus the logo copy).
- * The documents _placeholder, _platform and master are not schools and are left out. A school with no name is
+ *        - a new entry, not taking registrations, ONLY for a school named with --create (the same fields the New
+ *          Institution form writes, plus the logo copy).
+ * A school without an entry is listed, never given one unasked: some lack one on purpose. disable-seed-accounts.mjs
+ * removed the bulk-seed school's entry to take it off the public login page, and delete-real-institution.mjs
+ * removes a school's entry first and the school last, over several days. Read the dry run's "No entry" list, then
+ * name with --create only the schools that should appear on the login page.
+ * The documents _placeholder, _platform and master are not schools and are left out. A named school with no name is
  * reported and skipped. Idempotent: a second run finds nothing to do.
+ *
+ * ONE-TIME: run it once after the logo copy is deployed; then delete it (scripts/README.md).
  *
  * DRY RUN BY DEFAULT: nothing is written without --apply. The report lists school ids and names (no people).
  *
  * Usage:
  *   node scripts/backfill-directory-logos.mjs --key=<path> --project=<id> [--apply] [--institution-id=<id>]
- *        [--max-reads=1000]
+ *        [--create=<id>[,<id>]] [--max-reads=1000]
  *
  * Never commit the key (see .gitignore).
  */
@@ -55,6 +61,9 @@ Usage: node scripts/backfill-directory-logos.mjs --key=<path> --project=<id> [op
                           the project_id inside the key file, or the script refuses.
   --apply                 Write the changes. Without it the script only reports (dry run).
   --institution-id=<id>   Only this school.
+  --create=<id>[,<id>]    Also create an entry, not taking registrations, for these
+                          schools if they have none. Without it, a school with no entry
+                          is only listed (some are hidden from the login page on purpose).
   --max-reads=<n>         Refuse when more institution documents than this would be read
                           (default 1000; each is one Firestore read, and so is each entry).
   --help                  Show this text.
@@ -126,7 +135,7 @@ async function readPlan(firestore, opts) {
   console.log(
     `Institution documents read: ${institutions.length}; directory entries read: ${entries.size}`,
   );
-  return planDirectoryLogos({ institutions, entries });
+  return planDirectoryLogos({ institutions, entries, create: opts.create });
 }
 
 /** Step 3: the copy for each change, made in the dry run too so the report shows their sizes. */
@@ -184,6 +193,12 @@ async function main() {
 
   const plan = await readPlan(firestore, opts);
   console.log(`Already right: ${plan.unchanged}`);
+  for (const m of plan.missing)
+    console.log(
+      `No entry (not created; name it with --create to add it): ${m.id} (${m.name})`,
+    );
+  for (const u of plan.unusedCreates)
+    console.log(`--create ${u.id} not used: ${u.reason}`);
   for (const s of plan.skipped) console.log(`Skipped ${s.id}: ${s.reason}`);
   const work = await makeCopies(plan);
   console.log(
@@ -194,6 +209,8 @@ async function main() {
   writeRunLog("backfill-directory-logos", opts.apply, {
     project: opts.project,
     unchanged: plan.unchanged,
+    missing: plan.missing,
+    unusedCreates: plan.unusedCreates,
     skipped: plan.skipped,
     work: work.map(({ id, name, action }) => ({ id, name, action })),
   });
@@ -204,9 +221,11 @@ async function main() {
   );
 }
 
-main()
-  .then(() => process.exit(0))
-  .catch((e) => {
+// Exit explicitly: the Firestore connection stays open after the work is done.
+main().then(
+  () => process.exit(0),
+  (e) => {
     console.error(`Failed: ${e.message}`);
     process.exit(1);
-  });
+  },
+);

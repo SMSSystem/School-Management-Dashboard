@@ -19,6 +19,16 @@ const VALUE_FLAGS = {
   "--project": "project",
   "--institution-id": "institutionId",
   "--max-reads": "maxReads",
+  "--create": "create",
+};
+/** How a flag's text becomes its value; flags not listed keep the text. */
+const FLAG_VALUES = {
+  maxReads: Number,
+  create: (text) =>
+    text
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean),
 };
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -57,8 +67,8 @@ const logoOf = (inst) =>
 /** A stored name trimmed, or "" when there is none. */
 const nameOf = (value) => (typeof value === "string" ? value.trim() : "");
 
-/** What to do for one school: "create", "update", "unchanged" or "skipped", with the item to record. */
-function planOne(inst, entry) {
+/** What to do for one school: "create", "update", "missing", "unchanged" or "skipped", with the item to record. */
+function planOne(inst, entry, create) {
   const logoUrl = logoOf(inst);
   if (entry) {
     if ((entry.logoSource ?? null) === logoFingerprint(logoUrl))
@@ -67,6 +77,8 @@ function planOne(inst, entry) {
     return { kind: "update", item: { id: inst.id, name, logoUrl } };
   }
   const name = nameOf(inst.name);
+  if (!create.has(inst.id))
+    return { kind: "missing", item: { id: inst.id, name: name || inst.id } };
   if (!name)
     return {
       kind: "skipped",
@@ -75,21 +87,47 @@ function planOne(inst, entry) {
   return { kind: "create", item: { id: inst.id, name, logoUrl } };
 }
 
+/** Why each id given to --create was not used: no such school, or it already has an entry. */
+function unusedCreates({ institutions, entries, create }) {
+  const known = new Set(institutions.map((i) => i.id));
+  return [...create]
+    .filter((id) => !known.has(id) || entries.has(id))
+    .map((id) => ({
+      id,
+      reason: known.has(id)
+        ? "it already has an entry"
+        : "no such institution was read",
+    }));
+}
+
 /**
  * What to write for each school.
- *  - create: a school with no entry gets one, not taking registrations, so it can be chosen on the login page;
  *  - update: an entry whose logoSource does not match the school's current logo gets a new copy;
- *  - skipped: a school without a usable name (the login list sorts by name), which needs fixing by hand.
+ *  - create: a school with no entry gets one, not taking registrations, ONLY when its id was given with
+ *    --create. A school can lack an entry on purpose: disable-seed-accounts.mjs removed the bulk-seed
+ *    school's to take it off the public login page, and delete-real-institution.mjs removes the entry first
+ *    and the school last, over several days. So a missing entry is reported, never created unasked;
+ *  - missing: a school with no entry that was not named, listed for the owner to decide;
+ *  - skipped: a named school without a usable name (the login list sorts by name), which needs fixing by hand;
+ *  - unusedCreates: ids given to --create that name no school read, or a school that already has an entry.
  * The documents in `institutions` that are not schools are left out.
  */
-export function planDirectoryLogos({ institutions, entries }) {
-  const plan = { create: [], update: [], unchanged: 0, skipped: [] };
+export function planDirectoryLogos({ institutions, entries, create = [] }) {
+  const wanted = new Set(create);
+  const plan = {
+    create: [],
+    update: [],
+    missing: [],
+    unchanged: 0,
+    skipped: [],
+  };
   for (const inst of institutions) {
     if (NON_INSTITUTION_IDS.includes(inst.id)) continue;
-    const { kind, item } = planOne(inst, entries.get(inst.id));
+    const { kind, item } = planOne(inst, entries.get(inst.id), wanted);
     if (kind === "unchanged") plan.unchanged += 1;
     else plan[kind].push(item);
   }
+  plan.unusedCreates = unusedCreates({ institutions, entries, create: wanted });
   return plan;
 }
 
@@ -104,20 +142,38 @@ function applyFlag(opts, arg) {
   const field = VALUE_FLAGS[flag];
   if (!field || rest.length === 0) return `Unrecognized argument: ${arg}`;
   const value = rest.join("=");
-  opts[field] = field === "maxReads" ? Number(value) : value;
+  opts[field] = (FLAG_VALUES[field] ?? String)(value);
   return null;
 }
 
+/** Each check on the parsed flags: when `bad` holds, the run stops with `message`. */
+const OPT_CHECKS = [
+  {
+    bad: (o) => !o.keyPath || !o.project,
+    message: "Both --key and --project are required.",
+  },
+  {
+    bad: (o) => o.institutionId !== null && !ID_RE.test(o.institutionId),
+    message: "--institution-id must be a single institution id.",
+  },
+  {
+    bad: (o) => !Number.isInteger(o.maxReads) || o.maxReads < 1,
+    message: "--max-reads must be a whole number of at least 1.",
+  },
+];
+
 /** What is wrong with parsed flags, or null. */
 function invalidOpts(opts) {
-  if (!opts.keyPath || !opts.project)
-    return "Both --key and --project are required.";
-  if (opts.institutionId !== null && !ID_RE.test(opts.institutionId)) {
-    return "--institution-id must be a single institution id.";
-  }
-  if (!Number.isInteger(opts.maxReads) || opts.maxReads < 1) {
-    return "--max-reads must be a whole number of at least 1.";
-  }
+  const failed = OPT_CHECKS.find((check) => check.bad(opts));
+  return failed ? failed.message : invalidCreate(opts.create);
+}
+
+/** What is wrong with the ids given to --create, or null. */
+function invalidCreate(create) {
+  const bad = create.find((id) => !ID_RE.test(id));
+  if (bad !== undefined) return `--create: "${bad}" is not an institution id.`;
+  const system = create.find((id) => NON_INSTITUTION_IDS.includes(id));
+  if (system) return `--create: "${system}" is not a school.`;
   return null;
 }
 
@@ -129,6 +185,7 @@ export function parseBackfillArgs(argv) {
     apply: false,
     institutionId: null,
     maxReads: DEFAULT_MAX_READS,
+    create: [],
   };
   for (const arg of argv) {
     const result = applyFlag(opts, arg);

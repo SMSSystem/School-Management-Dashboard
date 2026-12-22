@@ -58,16 +58,34 @@ describe("planDirectoryLogos", () => {
     expect(plan.create).toEqual([]);
   });
 
-  it("creates an entry for a school without one, skips one without a name, and leaves out the system documents", () => {
+  it("never creates an entry unasked: a school without one is only listed", () => {
+    // The bulk-seed school and a school part-way through deletion have no entry on purpose.
+    const plan = script.planDirectoryLogos({
+      institutions: [
+        { id: "seed", name: "Bulk (Seed Test Institution)", logoUrl: FULL },
+        { id: "half-deleted", name: "Leaving School" },
+      ],
+      entries: new Map(),
+    });
+    expect(plan.create).toEqual([]);
+    expect(plan.missing).toEqual([
+      { id: "seed", name: "Bulk (Seed Test Institution)" },
+      { id: "half-deleted", name: "Leaving School" },
+    ]);
+  });
+
+  it("creates an entry only for a school named with --create, and skips one without a name", () => {
     const plan = script.planDirectoryLogos({
       institutions: [
         { id: "new", name: "  New School ", logoUrl: FULL },
         { id: "bare" },
+        { id: "other", name: "Other" },
         { id: "_placeholder", name: "x" },
         { id: "_platform", name: "x" },
         { id: "master", name: "x" },
       ],
       entries: new Map(),
+      create: ["new", "bare"],
     });
     expect(plan.create).toEqual([
       { id: "new", name: "New School", logoUrl: FULL },
@@ -75,7 +93,22 @@ describe("planDirectoryLogos", () => {
     expect(plan.skipped).toEqual([
       { id: "bare", reason: "the institution has no name" },
     ]);
+    expect(plan.missing).toEqual([{ id: "other", name: "Other" }]);
     expect(plan.update).toEqual([]);
+    expect(plan.unusedCreates).toEqual([]);
+  });
+
+  it("reports ids given to --create that name no school, or one that already has an entry", () => {
+    const plan = script.planDirectoryLogos({
+      institutions: [{ id: "a", name: "A" }],
+      entries: new Map([["a", { name: "A", logoSource: null }]]),
+      create: ["a", "ghost"],
+    });
+    expect(plan.create).toEqual([]);
+    expect(plan.unusedCreates).toEqual([
+      { id: "a", reason: "it already has an entry" },
+      { id: "ghost", reason: "no such institution was read" },
+    ]);
   });
 });
 
@@ -103,6 +136,7 @@ describe("helpers and flags", () => {
         apply: false,
         institutionId: null,
         maxReads: script.DEFAULT_MAX_READS,
+        create: [],
       },
     });
     const applied = script.parseBackfillArgs([
@@ -132,6 +166,18 @@ describe("helpers and flags", () => {
       error: "Unrecognized argument: --live",
     });
     expect(script.parseBackfillArgs(["--help"])).toEqual({ help: true });
+  });
+
+  it("reads --create as a list of school ids, and refuses a bad id or a system document", () => {
+    expect(
+      script.parseBackfillArgs(["--key=k", "--project=p", "--create=a, b,,c"]),
+    ).toMatchObject({ opts: { create: ["a", "b", "c"] } });
+    expect(
+      script.parseBackfillArgs(["--key=k", "--project=p", "--create=a/b"]),
+    ).toEqual({ error: '--create: "a/b" is not an institution id.' });
+    expect(
+      script.parseBackfillArgs(["--key=k", "--project=p", "--create=master"]),
+    ).toEqual({ error: '--create: "master" is not a school.' });
   });
 
   it("refuses to read more institutions than --max-reads", () => {
