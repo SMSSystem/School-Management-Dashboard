@@ -12,16 +12,19 @@ import { flat } from "./sourceText";
 const h = vi.hoisted(() => ({
   writes: [] as { op: string; path: string; value?: unknown }[],
   fail: false,
+  hang: false,
 }));
 
 vi.mock("firebase/database", () => ({
   getDatabase: () => ({}),
   ref: (_db: unknown, path = "") => ({ path }),
   set: async (r: { path: string }, value: unknown) => {
+    if (h.hang) return new Promise(() => {});
     if (h.fail) throw new Error("PERMISSION_DENIED");
     h.writes.push({ op: "set", path: r.path, value });
   },
   remove: async (r: { path: string }) => {
+    if (h.hang) return new Promise(() => {});
     if (h.fail) throw new Error("PERMISSION_DENIED");
     h.writes.push({ op: "remove", path: r.path });
   },
@@ -38,6 +41,7 @@ import {
   isMemberAdminRole,
 } from "../membershipLogic";
 import {
+  MEMBERSHIP_WRITE_TIMEOUT_MS,
   membershipAfterStatus,
   removeMembership,
   writeMembership,
@@ -46,6 +50,7 @@ import {
 beforeEach(() => {
   h.writes = [];
   h.fail = false;
+  h.hang = false;
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
@@ -108,6 +113,20 @@ describe("writing and removing them", () => {
     h.fail = true;
     expect(await writeMembership("u1", "student", "inst1")).toBe(false);
     expect(await removeMembership("u1")).toBe(false);
+  });
+
+  it("gives up after 10 seconds when the database never answers, as offline", async () => {
+    vi.useFakeTimers();
+    try {
+      h.hang = true;
+      const write = writeMembership("u1", "student", "inst1");
+      const removal = removeMembership("u1");
+      await vi.advanceTimersByTimeAsync(MEMBERSHIP_WRITE_TIMEOUT_MS);
+      expect(await write).toBe(false);
+      expect(await removal).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

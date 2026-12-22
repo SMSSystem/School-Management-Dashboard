@@ -1,9 +1,14 @@
 import { app, databaseUrl, type Role } from "./firebase";
 import { memberPath, memberRecordFor } from "./membershipLogic";
+import { withTimeout } from "./blobStoreLogic";
 
 // Writes and removes membership records (membershipLogic.ts) from the admin's browser. Best effort by design: a failure is
 // logged and returns false, never thrown, so creating, deactivating or deleting an account never fails on it. The owner's
 // reconcile script (scripts/sync-rtdb-members.mjs) repairs any record that was missed.
+
+// A database write settles only when the server answers, so offline it would wait for good. Past this it counts as not
+// written (the queued write may still land once the device reconnects).
+export const MEMBERSHIP_WRITE_TIMEOUT_MS = 10_000;
 
 async function database() {
   if (!databaseUrl) return null;
@@ -21,9 +26,12 @@ export async function writeMembership(
   try {
     const rtdb = await database();
     if (!rtdb) return false;
-    await rtdb.mod.set(
-      rtdb.mod.ref(rtdb.db, memberPath(uid)),
-      memberRecordFor(role, institutionId),
+    await withTimeout(
+      rtdb.mod.set(
+        rtdb.mod.ref(rtdb.db, memberPath(uid)),
+        memberRecordFor(role, institutionId),
+      ),
+      MEMBERSHIP_WRITE_TIMEOUT_MS,
     );
     return true;
   } catch (e) {
@@ -55,7 +63,10 @@ export async function removeMembership(uid: string): Promise<boolean> {
   try {
     const rtdb = await database();
     if (!rtdb) return false;
-    await rtdb.mod.remove(rtdb.mod.ref(rtdb.db, memberPath(uid)));
+    await withTimeout(
+      rtdb.mod.remove(rtdb.mod.ref(rtdb.db, memberPath(uid))),
+      MEMBERSHIP_WRITE_TIMEOUT_MS,
+    );
     return true;
   } catch (e) {
     console.warn(
