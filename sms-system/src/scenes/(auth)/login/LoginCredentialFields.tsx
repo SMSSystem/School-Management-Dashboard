@@ -50,7 +50,7 @@ export default function LoginCredentialFields({
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}
-            className={iconInputClass(errors.email)}
+            className={iconInputClass(errors.email, { trailingButton: false })}
             placeholder="you@example.com"
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
