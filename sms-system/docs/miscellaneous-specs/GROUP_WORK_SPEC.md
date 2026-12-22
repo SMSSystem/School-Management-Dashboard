@@ -1,6 +1,6 @@
 # Group Work: Spec
 
-> **Status (2026-12-21): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 merged (v2.113.0, section 16.2), and W2b2 merged (v2.114.0, section 16.3). On 2026-12-17 the owner split W3 into W3a (the back end of grading and Return) and W3b (the screens, and removing the switch); W3a merged (v2.114.1, section 16.4). On 2026-12-17 the owner split W3b into W3b1 (the staff grade dialog) and W3b2 (students and parents, removing the switch, the e2e test); W3b1 merged (v2.115.0, section 16.5), and W3b2 is built (section 16.6): group assignments are on for every school, with no switch. The tours and the user guide follow in W4. The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
+> **Status (2026-12-21): W1a merged (v2.105.0); W1b merged (v2.106.0)** (Make groups of N, Copy to next term, Rebuild group details, the move animation, and removing the sets of a deleted class, subject or term); the parent-view fix merged (v2.106.1); the Exams in the Gradebook spec (GW19) shipped (v2.112.0). On 2026-12-16 the owner split W2 into W2a (the back end) and W2b (the screens); W2a merged (v2.112.1). The owner then split W2b into W2b1 (the staff screens) and W2b2 (the student and parent screens); W2b1 merged (v2.113.0, section 16.2), and W2b2 merged (v2.114.0, section 16.3). On 2026-12-17 the owner split W3 into W3a (the back end of grading and Return) and W3b (the screens, and removing the switch); W3a merged (v2.114.1, section 16.4). On 2026-12-17 the owner split W3b into W3b1 (the staff grade dialog) and W3b2 (students and parents, removing the switch, the e2e test); W3b1 merged (v2.115.0, section 16.5), and W3b2 merged (v2.116.0, section 16.6): group assignments are on for every school, with no switch. W4, the tours, the user guide and the walkthrough spec, is built (section 16.7); with it every pull request of this spec is done. The owner made decisions GW1–GW24 (section 2) on 2026-12-09 and 2026-12-10, including the defaults confirmed in review (GW24). Every pull request of [SUBMISSION_FILES_SPEC.md](SUBMISSION_FILES_SPEC.md) has merged (GW18). On 2026-12-15 the owner split W1 into W1a and W1b, and moved the exams spec (GW19) to before W3 (section 16).
 > **Base:** written against app v2.87.0 and the merged Larger Assignment Submissions spec (SMS-084).
 > **Review 2026-12-10:**
 >
@@ -480,6 +480,7 @@ Other clean-up found while planning is in [BACKLOG.md](../BACKLOG.md), under "Gr
 - **Grade dialog:** one step on **Shared / Individual**.
 - **Student and parent:** one step on the assignment page's group panel.
 - Built with `pageTourStep()` and `TourButton`, with a `*TourTargets.test.ts`. Only `institution_admin` gets tours that start on their own, as today. `WALKTHROUGH_TOUR_SPEC.md` and `USER_GUIDE.md` are updated.
+- **As built (W4, owner 2026-12-21):** two Student Groups tours, `studentGroups` on the list and `groupSetEditor` in a set, rather than one; the form's step sits in the Assignments list tour; and the grade dialog's and the group panel's steps sit in a separate `groupAssignmentPage` tour, which the assignment page's button starts on a group assignment, so an ordinary assignment's tour doesn't change (section 16.7).
 
 ## 16. Pull requests
 
@@ -593,7 +594,16 @@ Ask the owner for a version bump before each pull request. Build only after GW18
 - **The staff row** lists each member's own grade when the group was graded Individually: "{name}: {g} / {max}", with "—" for a member who has none. It is one `memberGrades` query per such group (`useAssignmentGroups`), read again only for a group that was re-graded. Each read is kept with its assignment, so moving straight to another assignment that uses the same set never shows the last one's grades. Until it lands, or if it fails, the row says "Graded individually". The spectator sees the row's grades too (GW16).
 - **Shared pieces:** `GradeBox.tsx` shows a grade, its feedback or the note above, for students and parents alike; `memberWork(g, own)` gives a group submission a member's grade.
 - **e2e:** `e2e/36-group-work-pair.spec.ts` (section 18). It passed on its first run (2026-12-21) and turned up an older waste: a student's or parent's page for any Gradebook assignment read the column's maximum score, which the rules let only staff and the spectator read, so each such page open cost one refused read and logged an error. `useAssignmentRecord` now reads it only for roles that grade: since SMS-131 not the spectator either, who may read it but never opens the Grade dialog, its only use.
-- **Still to come (W4):** the tours, the user guide and the walkthrough spec.
+- **Then (W4, section 16.7):** the tours, the user guide and the walkthrough spec.
+
+### 16.7 As built in W4 (2026-12-21)
+
+- **Student Groups tours** (`src/lib/studentGroupsTourSteps.ts`): `studentGroups` on the list (the filters, New set, a set's card with Rename, Copy to next term and Delete, and using a set) and `groupSetEditor` in a set (the groups, Move to, Save groups, Add group and Make groups, the warnings and frozen members, Rebuild group details). Teachers, senior teachers and admins get the editing steps; the spectator gets view-only ones; nobody else gets either, and a super_admin sees no button. The limits in the words come from `GROUP_SET_LIMITS`.
+- **Spotlights:** only what is always drawn: the filters, New set (`#tour-student-groups-new`), and in the editor the Save and Discard pair (`#tour-group-set-save`) and the Add group and Make groups row (`#tour-group-set-tools`). Set cards, warnings and notes are explained in centred steps, so the tours work on an empty page.
+- **Group assignments** (`src/lib/assignmentTourSteps.ts`): staff get a centred "Group assignments" step after the + in the Assignments list tour. The page's button starts `groupAssignmentPage` when the assignment has `groupWork`, for every role (`useAssignmentGroups` reads the set for staff only): it keeps the steps that don't change and adds the groups (on the roster's heading), grading a group (centred), the student's group (on the work area), handing in for the group, and the parent's view of the child's group (GW14, GW23).
+- **User guide:** new 2.15a and 3.5a, Student Groups; a "Group assignments" part in 2.15 and a note in 3.5; paragraphs in 4.3 for students and 5.3 for parents. `WALKTHROUGH_TOUR_SPEC.md` lists the three tours.
+- **Tests:** `studentGroupsTourTargets.test.ts` (new) and `assignmentTourTargets.test.ts` pin every selector to the source that draws it, keep the parts that show only sometimes centred, and check who gets which steps.
+- **Firebase:** tour text, ids and docs only: no reads or writes.
 
 ## 17. Open items
 
@@ -646,7 +656,7 @@ Done in W3b2 unless marked otherwise.
 - [x] `docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md`: a cross-reference to group submissions.
 - [x] The Gradebook reference (`internal/gradebook-rebuild/GRADEBOOK_REBUILD_REFERENCE.md`, not in git): results with `groupId`.
 - [x] `docs/miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md`: rubric scores copied to members.
-- [ ] `docs/miscellaneous-specs/WALKTHROUGH_TOUR_SPEC.md` and `docs/guides/USER_GUIDE.md`: W4.
+- [x] `docs/miscellaneous-specs/WALKTHROUGH_TOUR_SPEC.md` and `docs/guides/USER_GUIDE.md`: W4.
 - [x] `docs/compliance/`: names shared within groups, and private own grades.
 - [x] `README.md`: the feature line.
 - [x] Code comments: why views exist (rules can't hide fields), why grading is batched (the rule-call limit), why results must be one per member (report cards count duplicates).

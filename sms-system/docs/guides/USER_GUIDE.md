@@ -30,6 +30,7 @@
   - [2.13a Lesson Plans](#213a-lesson-plans)
   - [2.14 Exams](#214-exams)
   - [2.15 Assignments](#215-assignments)
+  - [2.15a Student Groups](#215a-student-groups)
   - [2.16 Results](#216-results)
   - [2.16a The Gradebook](#216a-the-gradebook)
   - [2.17 Feedback Comments](#217-feedback-comments)
@@ -47,6 +48,7 @@
   - [3.4 Lessons](#34-lessons)
   - [3.4a Lesson Plans](#34a-lesson-plans)
   - [3.5 Exams and Assignments](#35-exams-and-assignments)
+  - [3.5a Student Groups](#35a-student-groups)
   - [3.6 Recording Results](#36-recording-results)
   - [3.6a The Gradebook](#36a-the-gradebook)
   - [3.7 Submitting Feedback Comments](#37-submitting-feedback-comments)
@@ -530,6 +532,14 @@ Assignments are coursework tasks due by a specific date, visible to students and
 
 > **Deleting an assignment** also deletes every student's submission for it, with each attempt and file. The dialog says how many. Grades already given stay in Results, the gradebook and report cards.
 
+**Group assignments.** On the form, tick **Group assignment** (under **Group work**) to have each group of students hand in one piece of work. Ticking it puts the assignment in the Gradebook; an assignment saved outside the Gradebook can't become one. Pick a **Group set** of the assignment's class, subject and term (section 2.15a), or **New set for this assignment only**: after saving, **Set up groups** on the assignment's page opens it. Then choose the **Default grade**: **Shared: one grade for every member**, or **Individual: a grade for each member**. The group settings can't change once a group has handed in.
+
+- **The roster** lists each group with its members, its status and who handed it in, then the students **Not in any group**, who hand in their own work and are graded as usual. A student who joined a group after it handed in also hands in their own work.
+- **Handing in.** Any member can hand in, or hand in again, for the group; each time replaces the group's files. A group has 20 attempts in all, as a student does.
+- **Grading.** **Grade** on a group opens its files once. Choose **Shared** (one grade and feedback for everyone) or **Individual** (a grade each, starting from the same score). The rubric is scored once for the group. Each member gets their own result, so the Gradebook and report cards count everyone once.
+- **Return for resubmission** returns the work to the whole group and removes every member's grade.
+- **Update parents** on a group lets the members' parents see its work, if one says they can't.
+
 **Rubrics.** Click **Rubrics** (under **ASSESSMENT**) to see your school's shared rubrics. Any teacher can type a rubric with **+** or edit one's criteria. A rubric is shared, so editing its criteria changes every assignment using it that hasn't been graded yet; graded ones keep the criteria they were graded with. The Edit form says so when you change them. Click **Take a tour** for a short guide to the page.
 
 - **Finding a rubric.** Search by title or description, or choose a type: Grid, Grid + file or File only.
@@ -545,6 +555,27 @@ Assignments are coursework tasks due by a specific date, visible to students and
 - **Deleting.** Administrators can delete any rubric. A teacher can delete a rubric they uploaded: one that holds their own file, or one the app read from a file they uploaded. Assignments already graded keep the rubric they were graded with; others then show it as missing.
 - **Graded work keeps its rubric.** The first time a submission is graded, the assignment keeps a copy of its rubric's criteria. Later edits to the shared rubric, or deleting it, don't change that assignment, and its rubric can no longer be changed in Edit.
 - **Grading with a rubric.** When you grade a submission on an assignment whose rubric has criteria, the Grade dialog lists them: pick a level for each (or type the points for a criterion with no levels), and the Score fills in from the total. In a gradebook assignment the total is scaled to the column's max. You can still change the Score. Using the rubric is optional, but once you score one criterion you must score them all, or click **Clear rubric scores**. Opening Grade again shows the levels you picked. Save Grade waits while you're offline; your picks stay in the dialog. Clearing the feedback when you re-grade now removes it.
+
+---
+
+### 2.15a Student Groups
+
+In the sidebar, under **ASSESSMENT**, click **Student Groups**. Here teachers and administrators put a class's students into groups for group work. Groups live in **sets**: a set belongs to one class, subject and term, and any assignment in that class, subject and term can use it. Administrators can change every set; a regular teacher, the sets of the subjects they teach; a senior teacher, also those of their department's subjects. Spectators can open every set but change nothing. Students and parents don't see this page: they see their group only on a group assignment's page.
+
+1. Choose the **Term**, then the **Class**, then the **Subject**. Their sets show below.
+2. Click **New set**, give it a name (up to 80 characters) and click **Create set**. The set opens.
+3. Click **Add group** for each group, or **Make groups** to split the class for you: choose how many **Students in each group** and **Random** or **By name**, check the groups it shows, and click **Apply**. Students left over join the first groups. Make groups replaces the groups you have.
+4. Move a student with the **Move to** list beside their name: pick a group, or **Not in a group**. A moved student is marked until you save.
+5. Click **Save groups** to save every change at once, or **Discard changes** to undo them. If you leave with changes unsaved, the page asks first.
+
+- **Groups.** A set can have up to 60 groups. Each group has a pencil to rename it (up to 40 characters, and no two the same), arrows to move it up or down, and a button to remove it; its students go back to **Not in a group**.
+- **Warnings.** The page warns when students aren't in a group and when a group has only one member. Both are allowed: a student in no group hands in their own work.
+- **Once a group hands in.** When a group has handed in work for an assignment using the set, its members can't change, and a student who handed in alone can't join a group. The page says which; grade those students on their own.
+- **A set's card** shows how many groups it has, whether it is **Reusable** or **For one assignment**, how many assignments use it, and how many students aren't in a group yet. **Rename** changes its name. **Copy to next term** copies it to a class of a later term that takes the subject: you see who the copy keeps and who it drops, and the new set opens. **Delete** is off while an assignment uses the set; a set made for one assignment is deleted with it.
+- **Rebuild group details.** Students and parents see their group from details the set keeps for them. If those fall out of step, for example after a student leaves the class, the set offers **Rebuild group details** to put them right.
+- **Records.** Creating, changing and deleting a set is recorded in the Audit Log.
+
+The Student Groups page and each set have **Take a tour** for a short guide to the page. To use a set, see **Group assignments** in section 2.15.
 
 ---
 
@@ -905,7 +936,21 @@ The form's **Gradebook** section puts the exam's scores in a Gradebook column so
 
 > **Opening students' files safely.** Files are checked when they are handed in, but nothing scans them for viruses. Open them with up-to-date software, and never turn on macros or editing in a student's Word or PowerPoint file if asked to.
 
+> **Group assignments.** Tick **Group assignment** on the form to have each group hand in one piece of work, pick one of your **Student Groups** sets (section 3.5a) or **New set for this assignment only**, and choose the **Default grade**, **Shared** or **Individual**. On the assignment's page, **Grade** on a group opens its files once; you can switch between one grade for everyone and a grade each, and the rubric is scored once for the group. Each member gets their own result in the Gradebook. **Return for resubmission** returns the work to the whole group. Students in no group hand in their own work as usual. See **Group assignments** in section 2.15 for the details.
+
 > Only admins can delete exams or assignments. The Assignments list and each assignment's page have **Take a tour** for a short guide to the page.
+
+---
+
+### 3.5a Student Groups
+
+In the sidebar, under **ASSESSMENT**, click **Student Groups** to put a class's students into groups for group work. You can change the sets of the subjects you teach and, as a senior teacher, those of your department's subjects.
+
+1. Choose the **Term**, the **Class** and the **Subject**, then click **New set** and name it.
+2. Click **Add group**, or **Make groups** to split the class into groups of a size you choose, at random or by name.
+3. Use each student's **Move to** list to put them in a group, then click **Save groups**.
+
+A set can be used for any assignment in its class, subject and term. Once a group hands in work for an assignment, its members can't change. The warnings, a set's card, **Copy to next term** and **Rebuild group details** work as described in section 2.15a. The page and each set have **Take a tour** for a short guide.
 
 ---
 
@@ -1072,6 +1117,8 @@ These lists are read-only. Contact your teacher if details appear incorrect. The
 
 If an assignment has a rubric, its **Rubric** section starts closed: tap or click it to open it (the app remembers this for each assignment until you sign out). It shows one criterion at a time. A short note above it explains how to use it. Use the arrows or the list between them, or swipe left or right on a phone or tablet. Click **Download rubric** to keep a copy. Once the work is graded with the rubric, the section also shows the rubric score, and each criterion marks the level awarded.
 
+**Group assignments.** On a group assignment, the page shows **Your group** and its members. Any member can hand in the group's work, and each time replaces the group's files; the page says who handed it in. Your grade may be the group's or your own, as your teacher chooses. If you aren't in a group, or joined your group after it handed in, you hand in your own work as usual.
+
 **Taking an online exam.**
 
 1. When an exam shows **Open now**, press **Start**. The start screen shows the number of questions, the time you have (and any extra time your teacher gave you), when the exam closes, and the rules. If you start late you get what is left until the exam closes, and the screen tells you how many minutes that is. On a phone it suggests a larger screen; you can still continue. The start screen also says what the exam records: that it notes when you leave the page (by switching to another tab or window) and when you copy or print, and that your teacher can see it.
@@ -1168,6 +1215,8 @@ You can view upcoming exams and assignments for your child's classes.
 3. Open an assignment to see your child's work. If more than one of your children is on the assignment, each child's work and grade show under their name. Each file has **Download**; with two or more, **Download all** on a computer saves them in one zip. Downloaded files are kept on this device, encrypted, for up to 14 days, and only your account can open them. The files themselves are kept until the term ends, or 14 days after the teacher grades the work if that is sooner; the page says when, and afterwards only the grade and the file names stay.
 
 These lists are read-only. A parent cannot sit the exam or see its questions. The Assignments list and each assignment's page have **Take a tour** for a short guide to the page.
+
+**Group assignments.** On a group assignment you see the name of your child's group and how many members it has (not their names), the group's work and your child's own grade. It says **Submitted by** your child, or by a group member. If the page says the group handed in work you can't see, ask the teacher to update the group's parents.
 
 **Opening your child's files safely.** Nothing scans handed-in files for viruses. Open them with up-to-date software, and never turn on macros or editing in a Word or PowerPoint file if asked to.
 

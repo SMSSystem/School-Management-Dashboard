@@ -121,8 +121,11 @@ await updateDoc(doc(db, 'users', user.uid), {
 | Report Builder | `report_builder` | `reportBuilderSteps` in `useTourSteps.ts` |
 | Rubrics | `rubrics` | `rubricTourSteps(role)` in `rubricTourSteps.ts`, by role (RUBRICS_UPLOAD_SPEC.md section 15.2) |
 | Password requests | `passwordRequests` | `passwordRequestsTourSteps(role)` in `passwordRequestsTourSteps.ts`, by role (v2.87.0); the admin home tour adds a Password requests card step, and the people-list tours a badge step, while the school's switch is open |
-| Assignments list | `assignments` | `assignmentListTourSteps(role)` in `assignmentTourSteps.ts`, by role; none for a super_admin (SUBMISSION_FILES_SPEC.md PR F2, v2.104.0) |
+| Assignments list | `assignments` | `assignmentListTourSteps(role)` in `assignmentTourSteps.ts`, by role; none for a super_admin (SUBMISSION_FILES_SPEC.md PR F2, v2.104.0). Staff get a centred "Group assignments" step after the + (GROUP_WORK_SPEC.md PR W4) |
 | Assignment page | `assignmentPage` | `assignmentPageTourSteps(role)` in `assignmentTourSteps.ts`, by role; none for a super_admin (PR F2, v2.104.0) |
+| Group assignment page | `groupAssignmentPage` | `groupAssignmentPageTourSteps(role)` in `assignmentTourSteps.ts`, by role; the assignment page's button starts it instead of `assignmentPage` when the assignment is a group assignment. It keeps the steps that don't change and explains the groups, grading a group, and the student's and parent's group panel; none for a super_admin (GROUP_WORK_SPEC.md PR W4) |
+| Student Groups | `studentGroups` | `studentGroupsTourSteps(role)` in `studentGroupsTourSteps.ts`: editing steps for teachers, senior teachers and admins, view-only ones for the spectator; none for anyone else (PR W4) |
+| A group set | `groupSetEditor` | `groupSetEditorTourSteps(role)` in `studentGroupsTourSteps.ts`, by role as for `studentGroups` (PR W4) |
 
 ---
 
