@@ -8,6 +8,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 - **Security** The space and download counters for large files can no longer be changed on their own: they move only when a file is saved or deleted, or downloaded.
 - **Security** Each account can download at most 500 MB of large files an hour, so no one account can use up the month's download allowance for every school. Past that, the app asks to try again later; files under 500KB still work.
+- **Security** A save can add or remove only one large file at a time, so a school's space count always matches what is stored.
+- **Changed** Deleting a school with the owner script also clears its large-file download counts, and the monthly large-file sweep removes download records older than last month.
 - **Deploy notes** After merging, wait for Vercel to deploy, then run `firebase deploy --only database` straight away: until it runs, the new version can't save large files. Afterwards, tabs still open on an older version can't save or count large-file downloads until they reload. The phone app's large-file downloads need the matching change.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)

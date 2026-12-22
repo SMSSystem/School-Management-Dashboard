@@ -64,7 +64,7 @@ npm run dev
 | `npm run preview`                 | Serves the last build.                                                                                    |
 | `npm test`                        | Runs the unit tests once.                                                                                 |
 | `npm run test:watch`              | Runs the unit tests as you edit.                                                                          |
-| `npm run test:rules`              | Tests the Firestore rules in a local emulator on a demo project (needs the Firebase CLI and Java).        |
+| `npm run test:rules`              | Tests the Firestore and Realtime Database rules in local emulators on a demo project (needs the Firebase CLI and Java). |
 | `npm run test:e2e:dialogs`        | Checks the shared dialogs in Chromium, Firefox and WebKit on a test page, with no Firebase.               |
 | `npm run test:e2e:people`         | Checks the people-list filters and tour in Chromium, Firefox and WebKit on a test page, with no Firebase. |
 | `npm run test:e2e:landing`        | Builds the landing page and checks it in Chromium, Firefox and WebKit, with no Firebase.                  |
