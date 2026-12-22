@@ -49,6 +49,18 @@ export const TOTAL_USAGE_PATH = 'usage/total/bytes';
 export const blobPath = (institutionId: string, key: string): string => `files/${institutionId}/${key}`;
 export const institutionUsagePath = (institutionId: string): string =>
   `usage/institutions/${institutionId}/bytes`;
+// The rules accept a counter change only with one of these in the same write, naming the file that write creates or
+// deletes, so a counter can't be moved on its own.
+const changeMarkerPath = (institutionId: string): string => `usage/changes/${institutionId}`;
+const TOTAL_CHANGE_PATH = 'usage/totalChange';
+
+/** The two change markers for a write that creates or deletes the file `key`; `at` is the server timestamp sentinel. */
+function changeMarkers(institutionId: string, key: string, at: unknown): Record<string, unknown> {
+  return {
+    [changeMarkerPath(institutionId)]: { key, at },
+    [TOTAL_CHANGE_PATH]: { institutionId, key, at },
+  };
+}
 
 // A lower-case UUID, never a Firebase push id (those are partly guessable).
 // firestore.rules (isValidBlobKey) and database.rules.json accept exactly this.
@@ -96,9 +108,10 @@ export type PutArgs = {
 };
 
 /**
- * The ONE multi-path update that stores a file: the file itself and both
- * counters raised by its size. The rules require the counters to move by exactly
- * the file's size in the same write, and reject an overwrite.
+ * The ONE multi-path update that stores a file: the file itself, both counters
+ * raised by its size, and the change markers naming it. The rules require the
+ * counters to move by exactly the file's size in the same write, and reject an
+ * overwrite.
  */
 export function buildPutUpdate(a: PutArgs): Record<string, unknown> {
   if (!isValidInstitutionId(a.institutionId)) throw new Error('Invalid institution id for the file store.');
@@ -113,18 +126,27 @@ export function buildPutUpdate(a: PutArgs): Record<string, unknown> {
     },
     [institutionUsagePath(a.institutionId)]: a.usage.institution + a.size,
     [TOTAL_USAGE_PATH]: a.usage.total + a.size,
+    ...changeMarkers(a.institutionId, a.key, a.uploadedAt),
   };
 }
 
-export type DeleteArgs = { institutionId: string; key: string; size: number; usage: Usage };
+export type DeleteArgs = {
+  institutionId: string;
+  key: string;
+  size: number;
+  usage: Usage;
+  /** Realtime Database's server timestamp sentinel, for the change markers. */
+  at: unknown;
+};
 
-/** The multi-path update that removes a file and lowers both counters by its size (never below 0). */
+/** The multi-path update that removes a file, lowers both counters by its size (never below 0) and names it in the change markers. */
 export function buildDeleteUpdate(a: DeleteArgs): Record<string, unknown> {
   if (!isValidInstitutionId(a.institutionId)) throw new Error('Invalid institution id for the file store.');
   return {
     [blobPath(a.institutionId, a.key)]: null,
     [institutionUsagePath(a.institutionId)]: Math.max(0, a.usage.institution - a.size),
     [TOTAL_USAGE_PATH]: Math.max(0, a.usage.total - a.size),
+    ...changeMarkers(a.institutionId, a.key, a.at),
   };
 }
 

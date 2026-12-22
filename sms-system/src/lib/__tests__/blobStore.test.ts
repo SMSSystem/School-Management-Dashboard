@@ -56,7 +56,11 @@ vi.mock('firebase/database', () => {
   };
 });
 
-vi.mock('../firebase', () => ({ app: {}, databaseUrl: 'https://example-default-rtdb.firebaseio.com' }));
+vi.mock('../firebase', () => ({
+  app: {},
+  auth: { currentUser: { uid: 'uid1' } },
+  databaseUrl: 'https://example-default-rtdb.firebaseio.com',
+}));
 
 import {
   BlobBudgetError,
@@ -73,7 +77,7 @@ import {
   readBudgetWarning,
   readDownloadGate,
 } from '../blobStore';
-import { downloadMonth, schoolDownloadsPath, totalDownloadsPath } from '../downloadGate';
+import { downloadMonth, readerPath, schoolDownloadsPath, totalDownloadsPath } from '../downloadGate';
 
 const DOC = { dataUrl: 'data:application/pdf;base64,AAAA', mimeType: 'application/pdf' as const, size: 1000 };
 const INST = 'inst1';
@@ -82,6 +86,13 @@ const TOTAL_COUNTER = 'usage/total/bytes';
 const KEY = '3b1ab39c-1c4e-4f0a-9d3e-0123456789ab';
 const TOTAL_DOWNLOADS = totalDownloadsPath(downloadMonth());
 const SCHOOL_DOWNLOADS = schoolDownloadsPath(downloadMonth(), INST);
+const READER = readerPath(downloadMonth(), 'uid1');
+
+/** A stored file as the mock holds it: the file and, separately, its size (what getBlobDataUrl reads first). */
+function storeFile(size: number = DOC.size): void {
+  h.state.data[`files/${INST}/${KEY}`] = { ...DOC, size };
+  h.state.data[`files/${INST}/${KEY}/size`] = size;
+}
 
 beforeEach(() => {
   h.state.data = {};
@@ -173,24 +184,60 @@ describe('putBlob', () => {
 
 describe('getBlobDataUrl', () => {
   it('reads the exact path once and returns the data URL', async () => {
-    h.state.data[`files/${INST}/${KEY}`] = { ...DOC };
+    storeFile();
     await expect(getBlobDataUrl(INST, KEY, DOC.size)).resolves.toBe(DOC.dataUrl);
-    expect(h.state.gets.filter((p) => p.startsWith('files/'))).toEqual([`files/${INST}/${KEY}`]);
+    expect(h.state.gets.filter((p) => p.startsWith('files/') && !p.endsWith('/size'))).toEqual([`files/${INST}/${KEY}`]);
   });
 
-  it('raises both download counters by the size on the wire, before reading', async () => {
-    h.state.data[`files/${INST}/${KEY}`] = { ...DOC };
+  it('raises both download counters by the stored size on the wire, with the reader record, before reading', async () => {
+    storeFile(3000);
     await getBlobDataUrl(INST, KEY, 3000);
     expect(h.state.data[TOTAL_DOWNLOADS]).toBe(4100);
     expect(h.state.data[SCHOOL_DOWNLOADS]).toBe(4100);
+    expect(h.state.updates[0][READER]).toEqual({
+      institutionId: INST,
+      key: KEY,
+      step: 4100,
+      at: h.state.stamp,
+      windowStart: h.state.stamp,
+      bytes: 4100,
+    });
   });
 
-  it('reads the stored size only for an older record with none', async () => {
-    h.state.data[`files/${INST}/${KEY}`] = { ...DOC };
-    h.state.data[`files/${INST}/${KEY}/size`] = 3000;
+  it("trusts the stored size, not the record's copy, since the rules check against it", async () => {
+    storeFile(3000);
     await getBlobDataUrl(INST, KEY, 0);
     expect(h.state.data[TOTAL_DOWNLOADS]).toBe(4100);
     expect(h.state.gets).toContain(`files/${INST}/${KEY}/size`);
+  });
+
+  it("adds to this hour's window, keeping its start", async () => {
+    storeFile(3000);
+    h.state.data[READER] = { windowStart: Date.now() - 60_000, bytes: 1000 };
+    await getBlobDataUrl(INST, KEY, 3000);
+    const reader = h.state.updates[0][READER] as { windowStart: number; bytes: number };
+    expect(reader.bytes).toBe(5100);
+    expect(reader.windowStart).toBe((h.state.data[READER] as { windowStart: number }).windowStart);
+  });
+
+  it('refuses past the hourly limit, even when the caller is not strict, without counting or reading', async () => {
+    storeFile(3000);
+    h.state.data[READER] = { windowStart: Date.now() - 60_000, bytes: 499_999_000 };
+    h.state.updateBehaviour = ['denied']; // the try on the other side of the hour: the rules know the hour isn't over
+    const attempt = getBlobDataUrl(INST, KEY, 3000);
+    await expect(attempt).rejects.toBeInstanceOf(BlobStoppedError);
+    await expect(attempt).rejects.toThrow('this hour');
+    expect(h.state.gets).not.toContain(`files/${INST}/${KEY}`);
+  });
+
+  it('tries the other side of the hour when the first count is refused, as when the clock is off', async () => {
+    storeFile(3000);
+    h.state.data[READER] = { windowStart: Date.now() - 60_000, bytes: 1000 };
+    h.state.updateBehaviour = ['denied', 'ok'];
+    await getBlobDataUrl(INST, KEY, 3000);
+    const second = h.state.updates[1][READER] as { windowStart: unknown; bytes: number };
+    expect(second.windowStart).toBe(h.state.stamp);
+    expect(second.bytes).toBe(4100);
   });
 
   it('says the file is gone when it does not exist, and counts nothing when its size is unknown', async () => {
@@ -201,7 +248,7 @@ describe('getBlobDataUrl', () => {
   });
 
   it('refuses at the hard limit, before counting or reading', async () => {
-    h.state.data[`files/${INST}/${KEY}`] = { ...DOC };
+    storeFile();
     h.state.data[TOTAL_DOWNLOADS] = 8_500_000_000;
     const attempt = getBlobDataUrl(INST, KEY, DOC.size);
     await expect(attempt).rejects.toBeInstanceOf(BlobStoppedError);
@@ -211,7 +258,7 @@ describe('getBlobDataUrl', () => {
   });
 
   it('lets a failed counter write through, unless the caller is strict', async () => {
-    h.state.data[`files/${INST}/${KEY}`] = { ...DOC };
+    storeFile();
     h.state.updateBehaviour = ['fail'];
     await expect(getBlobDataUrl(INST, KEY, DOC.size)).resolves.toBe(DOC.dataUrl);
     h.state.updateBehaviour = ['fail'];
@@ -219,6 +266,7 @@ describe('getBlobDataUrl', () => {
   });
 
   it('names a refused read as paused only when the read switch is on', async () => {
+    storeFile();
     h.state.deniedPaths = [`files/${INST}/${KEY}`];
     await expect(getBlobDataUrl(INST, KEY, DOC.size)).rejects.toThrow('Could not load the file');
     h.state.data['config/largeFileReadsPaused'] = true;
@@ -237,7 +285,7 @@ describe('getBlobDataUrl', () => {
   });
 
   it('never attaches a listener (it would download every file)', async () => {
-    h.state.data[`files/${INST}/${KEY}`] = { ...DOC };
+    storeFile();
     await getBlobDataUrl(INST, KEY, DOC.size);
     await putBlob(INST, DOC, 'uid1');
     expect(h.state.onValue).not.toHaveBeenCalled();

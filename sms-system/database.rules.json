@@ -50,7 +50,7 @@
         "$institutionId": {
           "bytes": {
             ".read": "auth != null",
-            ".write": "auth != null && newData.exists()",
+            ".write": "auth != null && newData.exists() && newData.parent().parent().parent().parent().child('usage/changes/' + $institutionId + '/at').val() === now && newData.parent().parent().parent().parent().child('usage/changes/' + $institutionId + '/key').isString() && root.child('files/' + $institutionId + '/' + newData.parent().parent().parent().parent().child('usage/changes/' + $institutionId + '/key').val()).exists() !== newData.parent().parent().parent().parent().child('files/' + $institutionId + '/' + newData.parent().parent().parent().parent().child('usage/changes/' + $institutionId + '/key').val()).exists()",
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200000000"
           }
         }
@@ -58,7 +58,7 @@
       "total": {
         "bytes": {
           ".read": "auth != null",
-          ".write": "auth != null && newData.exists()",
+          ".write": "auth != null && newData.exists() && newData.parent().parent().parent().child('usage/totalChange/at').val() === now && newData.parent().parent().parent().child('usage/totalChange/key').isString() && newData.parent().parent().parent().child('usage/totalChange/institutionId').isString() && root.child('files/' + newData.parent().parent().parent().child('usage/totalChange/institutionId').val() + '/' + newData.parent().parent().parent().child('usage/totalChange/key').val()).exists() !== newData.parent().parent().parent().child('files/' + newData.parent().parent().parent().child('usage/totalChange/institutionId').val() + '/' + newData.parent().parent().parent().child('usage/totalChange/key').val()).exists()",
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 700000000"
         }
       },
@@ -68,18 +68,77 @@
             "$institutionId": {
               "bytes": {
                 ".read": "auth != null",
-                ".write": "auth != null && newData.exists()",
-                ".validate": "$month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/) && $institutionId.length > 0 && $institutionId.length <= 128 && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 7100000"
+                ".write": "auth != null && newData.exists() && newData.parent().parent().parent().parent().parent().parent().child('usage/downloads/' + $month + '/readers/' + auth.uid + '/at').val() === now && newData.parent().parent().parent().parent().parent().parent().child('usage/downloads/' + $month + '/readers/' + auth.uid + '/institutionId').val() === $institutionId",
+                ".validate": "$month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/) && $institutionId.length > 0 && $institutionId.length <= 128 && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + newData.parent().parent().parent().parent().parent().parent().child('usage/downloads/' + $month + '/readers/' + auth.uid + '/step').val()"
               }
             }
           },
           "total": {
             "bytes": {
               ".read": "auth != null",
-              ".write": "auth != null && newData.exists()",
-              ".validate": "$month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/) && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 7100000"
+              ".write": "auth != null && newData.exists() && newData.parent().parent().parent().parent().parent().child('usage/downloads/' + $month + '/readers/' + auth.uid + '/at').val() === now",
+              ".validate": "$month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/) && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + newData.parent().parent().parent().parent().parent().child('usage/downloads/' + $month + '/readers/' + auth.uid + '/step').val()"
+            }
+          },
+          "readers": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.uid === $uid && newData.exists()",
+              ".validate": "$month.matches(/^[0-9]{4}-(0[1-9]|1[0-2])$/) && newData.hasChildren(['institutionId', 'key', 'step', 'at', 'windowStart', 'bytes']) && newData.child('at').val() === now && newData.child('institutionId').isString() && newData.child('institutionId').val().length > 0 && newData.child('institutionId').val().length <= 128 && newData.child('key').isString() && newData.child('key').val().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) && root.child('files/' + newData.child('institutionId').val() + '/' + newData.child('key').val() + '/size').isNumber() && newData.child('step').isNumber() && ((newData.child('step').val() === 7100000 && root.child('files/' + newData.child('institutionId').val() + '/' + newData.child('key').val() + '/size').val() * 4 / 3 + 101 > 7100000) || (newData.child('step').val() < 7100000 && newData.child('step').val() >= root.child('files/' + newData.child('institutionId').val() + '/' + newData.child('key').val() + '/size').val() * 4 / 3 + 100 && newData.child('step').val() < root.child('files/' + newData.child('institutionId').val() + '/' + newData.child('key').val() + '/size').val() * 4 / 3 + 101)) && newData.child('windowStart').isNumber() && newData.child('bytes').isNumber() && (((!data.exists() || now - data.child('windowStart').val() >= 3600000) && newData.child('windowStart').val() === now && newData.child('bytes').val() === newData.child('step').val()) || (data.exists() && now - data.child('windowStart').val() < 3600000 && newData.child('windowStart').val() === data.child('windowStart').val() && newData.child('bytes').val() === data.child('bytes').val() + newData.child('step').val() && newData.child('bytes').val() <= 500000000))",
+              "institutionId": {
+                ".validate": "newData.isString()"
+              },
+              "key": {
+                ".validate": "newData.isString()"
+              },
+              "step": {
+                ".validate": "newData.isNumber()"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "windowStart": {
+                ".validate": "newData.isNumber()"
+              },
+              "bytes": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
           }
+        }
+      },
+      "changes": {
+        "$institutionId": {
+          ".write": "auth != null && newData.exists()",
+          ".validate": "$institutionId.length > 0 && $institutionId.length <= 128 && newData.hasChildren(['key', 'at']) && newData.child('at').val() === now && newData.child('key').isString() && newData.child('key').val().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) && root.child('files/' + $institutionId + '/' + newData.child('key').val()).exists() !== newData.parent().parent().parent().child('files/' + $institutionId + '/' + newData.child('key').val()).exists()",
+          "key": {
+            ".validate": "newData.isString()"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "totalChange": {
+        ".write": "auth != null && newData.exists()",
+        ".validate": "newData.hasChildren(['institutionId', 'key', 'at']) && newData.child('at').val() === now && newData.child('institutionId').isString() && newData.child('institutionId').val().length > 0 && newData.child('institutionId').val().length <= 128 && newData.child('key').isString() && newData.child('key').val().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) && root.child('files/' + newData.child('institutionId').val() + '/' + newData.child('key').val()).exists() !== newData.parent().parent().child('files/' + newData.child('institutionId').val() + '/' + newData.child('key').val()).exists()",
+        "institutionId": {
+          ".validate": "newData.isString()"
+        },
+        "key": {
+          ".validate": "newData.isString()"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     },

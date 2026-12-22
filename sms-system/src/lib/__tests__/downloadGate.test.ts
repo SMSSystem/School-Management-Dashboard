@@ -5,12 +5,19 @@ import {
   DOWNLOAD_ALL_OFF_SCHOOL_BYTES,
   DOWNLOAD_ALL_OFF_TOTAL_BYTES,
   MAX_DOWNLOAD_STEP_BYTES,
+  READER_HOURLY_CAP_BYTES,
+  READER_WINDOW_MS,
   READS_PAUSED_PATH,
   WRITES_PAUSED_PATH,
+  buildDownloadCountUpdate,
   downloadLevel,
   downloadMonth,
+  nextReaderWindow,
+  readerPath,
+  readerWindowFrom,
   schoolDownloadsPath,
   totalDownloadsPath,
+  windowExpired,
   wireBytes,
 } from '../downloadGate';
 
@@ -63,8 +70,11 @@ describe('paths', () => {
 describe('matches database.rules.json', () => {
   const rules = JSON.parse(rulesRaw).rules;
 
-  it('has the same step limit', () => {
-    expect(rules.usage.downloads.$month.total.bytes['.validate']).toContain(`+ ${MAX_DOWNLOAD_STEP_BYTES}`);
+  it('has the same step limit, the hourly cap and the window', () => {
+    const reader = rules.usage.downloads.$month.readers.$uid['.validate'];
+    expect(reader).toContain(`=== ${MAX_DOWNLOAD_STEP_BYTES}`);
+    expect(reader).toContain(`<= ${READER_HOURLY_CAP_BYTES}`);
+    expect(reader).toContain(`>= ${READER_WINDOW_MS}`);
   });
 
   it('has both switches at the paths this file reads', () => {
@@ -72,5 +82,40 @@ describe('matches database.rules.json', () => {
     expect(WRITES_PAUSED_PATH).toBe('config/largeFileWritesPaused');
     expect(rules.config.largeFileReadsPaused['.write']).toBe(false);
     expect(rules.config.largeFileWritesPaused['.write']).toBe(false);
+  });
+});
+
+describe('the hourly window per account', () => {
+  const prev = { windowStart: 1_000_000, bytes: 400_000_000 };
+
+  it('reads a stored window, or nothing from a malformed one', () => {
+    expect(readerWindowFrom({ windowStart: 5, bytes: 6, key: 'k' })).toEqual({ windowStart: 5, bytes: 6 });
+    expect(readerWindowFrom(null)).toBeNull();
+    expect(readerWindowFrom({ windowStart: '5', bytes: 6 })).toBeNull();
+  });
+
+  it('starts a new hour with no window, or once an hour has passed', () => {
+    expect(windowExpired(null, 0)).toBe(true);
+    expect(windowExpired(prev, prev.windowStart + READER_WINDOW_MS - 1)).toBe(false);
+    expect(windowExpired(prev, prev.windowStart + READER_WINDOW_MS)).toBe(true);
+  });
+
+  it('adds the step within the hour and refuses past the cap', () => {
+    expect(nextReaderWindow(prev, 100_000_000, false)).toEqual({ reset: false, bytes: READER_HOURLY_CAP_BYTES });
+    expect(nextReaderWindow(prev, 100_000_001, false)).toBe('capped');
+    expect(nextReaderWindow(prev, 7_000_000, true)).toEqual({ reset: true, bytes: 7_000_000 });
+    expect(nextReaderWindow(null, 7_000_000, false)).toEqual({ reset: true, bytes: 7_000_000 });
+  });
+
+  it('builds one update: the reader record and both counters raised by the step', () => {
+    const base = { month: '2026-12', institutionId: 'inst1', uid: 'u1', key: 'k', step: 4100, now: 'NOW', increment: 'INC' };
+    const kept = buildDownloadCountUpdate({ ...base, prev, next: { reset: false, bytes: prev.bytes + 4100 } });
+    expect(kept).toEqual({
+      [readerPath('2026-12', 'u1')]: { institutionId: 'inst1', key: 'k', step: 4100, at: 'NOW', windowStart: prev.windowStart, bytes: prev.bytes + 4100 },
+      [totalDownloadsPath('2026-12')]: 'INC',
+      [schoolDownloadsPath('2026-12', 'inst1')]: 'INC',
+    });
+    const reset = buildDownloadCountUpdate({ ...base, prev, next: { reset: true, bytes: 4100 } });
+    expect((reset[readerPath('2026-12', 'u1')] as { windowStart: unknown }).windowStart).toBe('NOW');
   });
 });
