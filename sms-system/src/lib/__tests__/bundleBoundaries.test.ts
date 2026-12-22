@@ -27,6 +27,9 @@ const LAZY_ONLY_PACKAGES = [
 // The only scenes in the first load: the dashboard shell and the two sign-in screens.
 const EAGER_SCENES = [
   'src/scenes/(auth)/change-password/index.tsx',
+  'src/scenes/(auth)/login/ChoiceView.tsx',
+  'src/scenes/(auth)/login/LoginCredentialFields.tsx',
+  'src/scenes/(auth)/login/LoginFormView.tsx',
   'src/scenes/(auth)/login/index.tsx',
   'src/scenes/(dashboard)/index.tsx',
 ];

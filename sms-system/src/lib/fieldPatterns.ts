@@ -9,7 +9,6 @@ export const namePattern = /^[\p{L}][\p{L}' -]*$/u;
 // expression and Firestore's regex engine, RE2, has none. Keep the two
 // identical (src/lib/__tests__/fieldPatterns.test.ts pins them together).
 export const phonePattern = /^\+?([ ()-]{0,2}[0-9]){7,15}[ ()-]{0,2}$/;
-// Same shape login/index.tsx's own local EMAIL_RE already validates
-// against — kept here too now that a second account-creation surface
-// (importStudents.ts) needs it, rather than a third local copy.
+// The email shape the login form (login/LoginFormView.tsx) and the student
+// import (importStudents.ts) both check, kept in one place.
 export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

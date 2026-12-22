@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import forgotPage from "../../scenes/(auth)/forgot-password/index.tsx?raw";
 import forgotSteps from "../../scenes/(auth)/forgot-password/ForgotPasswordSteps.tsx?raw";
 import changePage from "../../scenes/(auth)/password-change-link/index.tsx?raw";
-import loginPage from "../../scenes/(auth)/login/index.tsx?raw";
+import loginFields from "../../scenes/(auth)/login/LoginCredentialFields.tsx?raw";
+import loginForm from "../../scenes/(auth)/login/LoginFormView.tsx?raw";
 import forgotLink from "../../components/ForgotPasswordLink.tsx?raw";
 import { appSource } from "./appSource";
 import { flat } from "./sourceText";
@@ -84,6 +85,7 @@ describe("the sign-in page's link", () => {
   });
 
   it("is on the password row, under the email in first-login mode, and in the three-failure hint", () => {
+    const loginPage = loginFields + loginForm;
     expect(
       loginPage.match(/<ForgotPasswordLink \{\.\.\.forgotProps\} \/>/g),
     ).toHaveLength(2);

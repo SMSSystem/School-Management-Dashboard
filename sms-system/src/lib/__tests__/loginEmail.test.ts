@@ -23,7 +23,9 @@ import {
 } from "../loginEmail/sendEmail";
 import { ROLE_DEFAULT_PASSWORDS } from "../roleDefaultPasswords";
 import { describeSignInFailure } from "../signInFailure";
-import loginPageRaw from "../../scenes/(auth)/login/index.tsx?raw";
+import loginIndexRaw from "../../scenes/(auth)/login/index.tsx?raw";
+import loginFormRaw from "../../scenes/(auth)/login/LoginFormView.tsx?raw";
+import loginFieldsRaw from "../../scenes/(auth)/login/LoginCredentialFields.tsx?raw";
 import parentsList from "../../scenes/(dashboard)/list/parents/index.tsx?raw";
 import { appSource } from "./appSource";
 import { flat } from "./sourceText";
@@ -33,7 +35,8 @@ import teachersList from "../../scenes/(dashboard)/list/teachers/index.tsx?raw";
 import spectatorsList from "../../scenes/(dashboard)/list/spectators/index.tsx?raw";
 import firestoreRules from "../../../firestore.rules?raw";
 
-const loginPage = flat(loginPageRaw);
+// The login page is split into these files (index, the form, its email and password boxes).
+const loginPage = flat(loginIndexRaw + loginFormRaw + loginFieldsRaw);
 
 // First-login emails (docs/miscellaneous-specs/INSTITUTION_LOGIN_EMAILS_SPEC.md,
 // MVP slice). Pure logic is tested directly; the page, the lists and the rules
@@ -448,7 +451,7 @@ describe("the login page", () => {
   });
 
   it("hides the password box in link mode and signs in with the role default held in code", () => {
-    expect(loginPage).toContain(flat("{!linkMode && (<div>"));
+    expect(loginPage).toContain(flat("{!linkMode && (<PasswordField"));
     expect(loginPage).toContain(
       flat(
         "linkMode && link ? defaultPasswordForLinkRole(link.code) : password",
