@@ -5,8 +5,8 @@ import type { GroupSetRecord } from "@/lib/groupSets/types";
 import { LABEL_CLS, SELECT_CLS } from "./styles";
 
 // Group assignment on the assignment form (GROUP_WORK_SPEC.md section 8, PR W2b1): the checkbox, the set for the
-// assignment's class, subject and term (or a new one for this assignment only), and the default grade. Shown only
-// while the switch is on (groupWorkFlag.ts). Locked once a group has handed in work.
+// assignment's class, subject and term (or a new one for this assignment only), and the default grade. Locked once a
+// group has handed in work.
 export function AssignmentGroupFields({
   register,
   groupWork,

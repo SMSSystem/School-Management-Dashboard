@@ -41,7 +41,7 @@ export const schema = z
     gradingMode: z.enum(["standalone", "gradebook"]),
     gradebookColumnId: z.string().optional(),
     rubricId: z.string().optional(),
-    // Group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1), offered only when the switch is on (groupWorkFlag.ts).
+    // Group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1).
     groupWork: z.boolean().optional(),
     groupSetId: z.string().optional(),
     gradeMode: z.enum(["shared", "individual"]).optional(),

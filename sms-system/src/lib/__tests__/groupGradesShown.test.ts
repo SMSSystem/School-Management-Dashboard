@@ -14,12 +14,15 @@ import type { Submission } from "../assignmentDetailLogic";
 import { flat } from "./sourceText";
 import panelHookRaw from "../../hooks/useGroupWorkPanel.ts?raw";
 import groupsHookRaw from "../../hooks/useAssignmentGroups.ts?raw";
+import formHookRaw from "../../hooks/useAssignmentGroupWork.ts?raw";
+import formRaw from "../../components/forms/AssignmentForm.tsx?raw";
 import pageRaw from "../../scenes/(dashboard)/list/assignments/[id]/index.tsx?raw";
 import studentRaw from "../../scenes/(dashboard)/list/assignments/[id]/upload/StudentSubmissionSection.tsx?raw";
 import parentRaw from "../../scenes/(dashboard)/list/assignments/[id]/ParentSubmissionSection.tsx?raw";
 import rosterRaw from "../../scenes/(dashboard)/list/assignments/[id]/GroupRosterTable.tsx?raw";
 
-// Students', parents' and the staff row's group grades (GROUP_WORK_SPEC.md section 8, PR W3b2).
+// Students', parents' and the staff row's group grades, and the switch's removal (GROUP_WORK_SPEC.md section 8, PR
+// W3b2).
 
 function sub(over: Partial<GroupSubmission> = {}): GroupSubmission {
   return {
@@ -198,5 +201,12 @@ describe("the wiring", () => {
     expect(flat(rosterRaw)).toContain(
       flat("groupGradeLine(s, row.members, own)"),
     );
+  });
+
+  it("offers Group assignment without a switch", () => {
+    expect(formHookRaw).not.toContain("groupWorkFlag");
+    expect(formHookRaw).not.toContain("groupAssignmentsEnabled");
+    expect(formRaw).not.toContain("group.offered");
+    expect(formRaw).toContain("<AssignmentGroupFields");
   });
 });

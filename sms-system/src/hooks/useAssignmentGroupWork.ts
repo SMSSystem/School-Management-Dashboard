@@ -5,15 +5,14 @@ import type { UseFormSetValue } from "react-hook-form";
 import { useAuth } from "@/lib/AuthContext";
 import { institutionSubcollection } from "@/lib/paths";
 import { useGroupSets } from "@/hooks/useStudentGroups";
-import { groupAssignmentsEnabled } from "@/lib/groupWorkFlag";
 import { NEW_SET } from "@/lib/assignmentGroupWork";
 import { oneOffSetId } from "@/lib/groupSets/setUseLogic";
 import type { AssignmentFormValues } from "@/lib/assignmentFormLogic";
 import type { SubjectDoc } from "@/lib/gradebookLogic";
 
-// What the assignment form needs for Group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1): whether to offer it,
-// the sets to pick from, and whether a group has already handed in work, which locks the settings. Nothing is read
-// while the switch is off (groupWorkFlag.ts).
+// What the assignment form needs for Group assignment (GROUP_WORK_SPEC.md section 8, PR W2b1): the sets to pick from,
+// and whether a group has already handed in work, which locks the settings. Offered to every staff member since PR
+// W3b2, which removed the build-time switch: the sets are read once a class, subject and term are chosen.
 
 export function useAssignmentGroupWork(p: {
   assignmentId: string | undefined;
@@ -25,8 +24,7 @@ export function useAssignmentGroupWork(p: {
   setValue: UseFormSetValue<AssignmentFormValues>;
 }) {
   const { institutionId } = useAuth();
-  const offered = groupAssignmentsEnabled();
-  const sets = useGroupSets(offered ? p.classId : "", p.subject, p.termId);
+  const sets = useGroupSets(p.classId, p.subject, p.termId);
   // The class, subject and term's reusable sets, and this assignment's own set when it has one.
   const own = p.assignmentId ? oneOffSetId(p.assignmentId) : "";
   const options = (sets.data ?? []).filter(
@@ -38,8 +36,7 @@ export function useAssignmentGroupWork(p: {
     queryKey: ["groupWorkLocked", institutionId ?? "", p.assignmentId ?? ""],
     // Read afresh each time the form opens: the rules can't stop a change once a group has handed in.
     staleTime: 0,
-    enabled:
-      offered && !!institutionId && institutionId !== "*" && !!p.assignmentId,
+    enabled: !!institutionId && institutionId !== "*" && !!p.assignmentId,
     queryFn: async () => {
       const snap = await getDocs(
         query(
@@ -70,10 +67,9 @@ export function useAssignmentGroupWork(p: {
   }, [loaded, groupSetId, known, setValue]);
 
   return {
-    offered,
     options,
-    setsLoading: offered && sets.isLoading,
+    setsLoading: sets.isLoading,
     locked: locked.data === true,
-    lockLoading: locked.isLoading && !!p.assignmentId && offered,
+    lockLoading: locked.isLoading && !!p.assignmentId,
   };
 }
