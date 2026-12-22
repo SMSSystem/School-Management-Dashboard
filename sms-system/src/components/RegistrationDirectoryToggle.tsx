@@ -19,6 +19,22 @@ function sameOpenBlocks(a: OpenTimeBlock[], b: OpenTimeBlock[]): boolean {
   return b.every((x) => aKeys.has(key(x)));
 }
 
+/** The calendar fields of an entry that takes registrations: the open Time Blocks, or the active year. */
+function calendarFields(isCustomMode: boolean, openBlocks: OpenTimeBlock[], activeYear: ActiveYear | null) {
+  return isCustomMode
+    ? { openTimeBlocks: openBlocks }
+    : { activeAcademicYearId: activeYear!.id, activeAcademicYearName: activeYear!.name };
+}
+
+/** Merges fields into the school's directory entry, stamped with when and by whom. */
+function writeEntry(institutionId: string, fields: Partial<RegistrationDirectoryEntry>, uid: string): Promise<void> {
+  return setDoc(
+    doc(db, 'registration_directory', institutionId),
+    { ...fields, updatedAt: serverTimestamp(), updatedBy: uid },
+    { merge: true },
+  );
+}
+
 export default function RegistrationDirectoryToggle() {
   const { user, institutionId, institution } = useAuth();
   const isCustomMode = institution?.calendarMode === 'custom';
@@ -30,6 +46,10 @@ export default function RegistrationDirectoryToggle() {
   const [error, setError] = useState<string | null>(null);
 
   const hasActiveCalendar = isCustomMode ? openBlocks.length > 0 : !!activeYear;
+  // The switch and keep-fresh both record what they wrote in the local copy of the entry, so keep-fresh does not
+  // find it stale and write it again (true even if a keep-fresh run was cancelled after its write).
+  const recordWrite = (fields: Partial<RegistrationDirectoryEntry>) =>
+    setEntry((prev) => ({ ...(prev ?? ({} as RegistrationDirectoryEntry)), ...fields }) as RegistrationDirectoryEntry);
 
   // Find the institution's active academic year(s) — this is the signed-in
   // admin's own read, fully permitted by the existing institutions/{id}/
@@ -91,20 +111,14 @@ export default function RegistrationDirectoryToggle() {
       if (cancelled || !plan.write) return;
       const logo = plan.logo ? await directoryLogo(institution.logoUrl) : {};
       if (cancelled) return;
-      await setDoc(
-        doc(db, 'registration_directory', institutionId),
-        {
-          name: institution.name,
-          ...logo,
-          acceptingRegistrations: true,
-          ...(isCustomMode
-            ? { openTimeBlocks: openBlocks }
-            : { activeAcademicYearId: activeYear!.id, activeAcademicYearName: activeYear!.name }),
-          updatedAt: serverTimestamp(),
-          updatedBy: user.uid,
-        },
-        { merge: true },
-      );
+      const fields = {
+        name: institution.name,
+        ...logo,
+        acceptingRegistrations: true,
+        ...calendarFields(isCustomMode, openBlocks, activeYear),
+      };
+      await writeEntry(institutionId, fields, user.uid);
+      recordWrite(fields);
     };
     // A background sync: a refused write is logged, not shown as a toast.
     sync().catch((err) => reportError(err, { what: 'the registration directory', quiet: true }));
@@ -130,19 +144,10 @@ export default function RegistrationDirectoryToggle() {
         name: institution?.name ?? '',
         ...(await directoryLogo(institution?.logoUrl)),
         acceptingRegistrations: next,
-        ...(next && hasActiveCalendar
-          ? isCustomMode
-            ? { openTimeBlocks: openBlocks }
-            : { activeAcademicYearId: activeYear!.id, activeAcademicYearName: activeYear!.name }
-          : {}),
+        ...(next && hasActiveCalendar ? calendarFields(isCustomMode, openBlocks, activeYear) : {}),
       };
-      await setDoc(
-        doc(db, 'registration_directory', institutionId),
-        { ...fields, updatedAt: serverTimestamp(), updatedBy: user.uid },
-        { merge: true },
-      );
-      // The local copy gets every field just written, so keep-fresh does not find it stale and write it again.
-      setEntry((prev) => ({ ...(prev ?? ({} as RegistrationDirectoryEntry)), ...fields }) as RegistrationDirectoryEntry);
+      await writeEntry(institutionId, fields, user.uid);
+      recordWrite(fields);
     } catch {
       setError('Failed to save. Please try again.');
     } finally {
