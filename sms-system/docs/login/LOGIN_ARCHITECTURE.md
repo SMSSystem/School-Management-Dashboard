@@ -474,12 +474,18 @@ Five separate mechanisms keep that collection populated:
    or manually-restored institution similarly bypasses mechanism (1).
 5. **Logo backfill.** `scripts/backfill-directory-logos.mjs` (Admin SDK,
    dry run unless `--apply`) gives every entry whose fingerprint does not
-   match its school's logo a new small copy, and creates an entry, not
-   taking registrations, for any school that has none. It skips the same
-   three system documents and any school without a name. It makes the
-   copies on the owner's computer with `sharp`, so it costs only the reads
-   of the institutions and their entries, plus one write per change.
-   Run it once after deploying the logo copy; it is safe to run again.
+   match its school's logo a new small copy. It never creates an entry
+   unasked: a school without one is listed as "No entry", and gets one,
+   not taking registrations, only when its id is given with
+   `--create=<id>[,<id>]`. Some schools have no entry on purpose:
+   `disable-seed-accounts.mjs` removed the bulk-seed school's to take it
+   off the public login page, and `delete-real-institution.mjs` removes a
+   school's entry first and the school itself last, over several days. It
+   skips the same three system documents and any named school without a
+   name. It makes the copies on the owner's computer with `sharp`, so it
+   costs only the reads of the institutions and their entries, plus one
+   write per change. It is a one-time script: run it once after deploying
+   the logo copy (it is safe to run again), then delete it.
 
 ### The logo copy
 
@@ -696,7 +702,7 @@ against. Only `/login` needed the dedicated gate component.
 | [`src/components/RegistrationDirectoryToggle.tsx`](../../src/components/RegistrationDirectoryToggle.tsx)       | Institution-side registration toggle + directory self-heal               |
 | [`src/lib/directoryBrandSync.ts`](../../src/lib/directoryBrandSync.ts)                                         | Copies a saved name or logo into the existing directory entry (§6 item 3) |
 | [`src/lib/directoryLogo.ts`](../../src/lib/directoryLogo.ts)                                                   | The entry's 128 px logo copy and its `logoSource` fingerprint (§6)        |
-| `scripts/backfill-directory-logos.mjs`                                                                         | Owner script: logo copies for existing entries, entries for schools without one (§6 item 5) |
+| `scripts/backfill-directory-logos.mjs`                                                                         | Owner script, one-time: logo copies for existing entries; entries only for ids given with `--create` (§6 item 5) |
 | [`src/components/Protected.tsx`](../../src/components/Protected.tsx)                                           | Dashboard route guard (auth-only, institution-match-unaware)             |
 | [`src/App.tsx`](../../src/App.tsx)                                                                             | Route tree; `/login` → `PostLoginInstitutionGate`                        |
 | [`src/lib/postLoginDecision.ts`](../../src/lib/postLoginDecision.ts)                                           | `decidePostLogin`: dashboard, mismatch or deleted institution            |
@@ -732,6 +738,22 @@ login form's wiring, so a refactor cannot drop it silently:
 - `bundleBoundaries.test.ts` — the login files are the only scenes, with
   the dashboard shell and Set a new password, in the first page load. A
   new file under `login/` must be added to its `EAGER_SCENES`.
+
+The directory's logo copy (§6) has its own tests:
+
+- `directoryLogo.test.ts` — the copy's size and format, the fingerprint,
+  keeping the original when shrinking fails (a link from another site),
+  and `keepFreshPlan`, the registration switch's "what is out of date"
+  decision.
+- `directoryBrandSync.test.ts` — Brand Settings and the Institution
+  Profile wizard copy a changed name or logo into an existing entry in the
+  same batch, read the entry only when something changed, and never create
+  one.
+- `directoryLogosLogic.test.ts` — the backfill script's plan and flags,
+  including that it creates entries only for `--create` ids, and that its
+  fingerprint and copy settings match the app's.
+- `brandSettingsPage.test.ts` — Brand Settings mounts its form only once
+  the school's saved details have loaded.
 
 The e2e `login()` helper (`e2e/helpers.ts`) clicks the choice button by
 name, picks from the field labelled "Institution", fills "Email Address"
@@ -810,6 +832,15 @@ scripts:
       straight to `/dashboard`, no mismatch check fires.
 - [ ] **New institution created via the onboarding wizard:** immediately
       selectable on `/login`, no manual directory-toggle visit needed.
+- [ ] **Logo saved in Brand Settings or the Institution Profile wizard:**
+      after a reload of `/login`, picking that school shows the new logo.
+      In the Firebase console its `registration_directory` entry's
+      `logoUrl` starts with `data:image/webp` (or `data:image/png`), is a
+      few KB, and `logoSource` is set.
+- [ ] **Brand Settings (super admin):** picking a school fills its motto,
+      phone, email, address and colour before the form can be saved.
+- [ ] **Registration switch:** turning it on writes the entry once; a
+      revisit of the page writes nothing more (no second `updatedAt`).
 - [ ] **Forgot password, switch off (default):** no link in the Password
       row; after 3 failures the hint says "Contact your administrator".
 - [ ] **Forgot password, switch on:** the link shows in the Password row

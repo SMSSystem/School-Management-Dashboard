@@ -62,6 +62,7 @@ Likely worth fixing before the PR — these touch the app's one public unauthent
   **Status:** Fixed
   **Found independently by two separate agents (Angle A and Angle C)** — higher confidence this is real. `entry.logoUrl !== (institution.logoUrl ?? undefined)` compares Firestore's stored `null` against JS's `undefined`, which are never `===`/`!==`-equal. For any institution with no logo, this is always `true`, so the "keep fresh" effect fires a redundant `setDoc` write on every visit even when nothing changed.
   **Resolution:** normalized both sides of the comparison to the same `null` sentinel — `(entry.logoUrl ?? null) !== (institution.logoUrl ?? null)` — matching the exact convention both write sites in this file already use (`logoUrl: institution.logoUrl ?? null`). `tsc`/`eslint`/the 84-test suite all pass.
+  **Superseded in v2.119.0:** the entry now holds a small copy of the logo, so keep-fresh compares the full logo's fingerprint with the entry's `logoSource` instead of comparing the logos (`keepFreshPlan` in `src/lib/directoryLogo.ts`; `docs/login/LOGIN_ARCHITECTURE.md` §6). A school with no logo still causes no write.
 
 - [x] **9. Already-signed-in redirect guard not extended to `/register`**
   **File:** `src/App.tsx:97-98` (and routes at `:131-132`)
