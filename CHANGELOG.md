@@ -2,9 +2,17 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.118.1 · **Last updated:** 2026-12-22
+**Current version:** v2.119.0 · **Last updated:** 2026-12-22
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.119.0"></a>
+<details open>
+<summary><strong>v2.119.0</strong> · 2026-12-22 · School Logos Reach the Login Page as Small Copies</summary>
 
 - **Fixed** A school logo or name saved in Brand Settings or on the Institution Profile page now shows on the login page straight away. Before, it appeared only after someone used the school's student registration switch.
 - **Fixed** Brand Settings now waits for a school's saved details before showing its form, so saving no longer blanks the motto, phone, email, address or colour.
@@ -12,10 +20,10 @@ All notable changes to the School Management System, newest first. Versions foll
 - **Added** A one-time owner script, `backfill-directory-logos.mjs`, makes the small logo copies for schools saved before this change. It lists schools missing from the login list and adds only the ones the owner names.
 - **Deploy notes** Run `npm install` (adds the `sharp` dev dependency). After the deploy, run `node scripts/backfill-directory-logos.mjs --key=<key> --project=<id>` as a dry run and check its "No entry" list (the bulk-seed school and schools part-way through deletion are meant to stay off). Then run it again with `--apply`, adding `--create=<id>[,<id>]` only for schools that should appear on the login page. No Firebase rules or index deploy is needed.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.118.1"></a>
-<details open>
+<details>
 <summary><strong>v2.118.1</strong> · 2026-12-22 · Login Page Split and Accessibility Fixes</summary>
 
 - **Changed** The login, Set a new password and forgot-password pages now share one card, password box and institution picker, so they look and behave alike.
