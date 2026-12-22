@@ -3,7 +3,7 @@
  * Deletes ONE institution and everything that belongs to it, from the live project: its Firestore documents (every nested
  * collection and subcollection, the users and student_parents found by institutionId, the per-user photo and activity log, the
  * old flat collections), its Firebase Auth accounts, its Realtime Database files, usage counter, change marker, download
- * counters and sessions, and finally the
+ * counters, membership records and sessions, and finally the
  * institution and its public directory entry. It is a sibling of teardown-bulk-institution.mjs, which it does not touch:
  * that script deletes a seed institution from a checkpoint, this one deletes any institution you name, and so it asks a lot more.
  *
@@ -221,10 +221,21 @@ async function deleteRealtimeData({ rtdb, databaseUrl, token, institutionId, uid
   await rtdb.ref().update(leftovers);
   for (let i = 0; i < uids.length; i += RTDB_BATCH) {
     const updates = {};
-    for (const uid of uids.slice(i, i + RTDB_BATCH)) updates[`sessions/${uid}`] = null;
+    for (const uid of uids.slice(i, i + RTDB_BATCH)) {
+      updates[`sessions/${uid}`] = null;
+      updates[`members/${uid}`] = null; // the membership record that let the account reach the school's large files
+    }
     await rtdb.ref().update(updates);
   }
+  await removeStrayMembers(rtdb, institutionId);
   return keys.length;
+}
+
+/** Removes any membership record still naming the school (an account the roster missed). */
+async function removeStrayMembers(rtdb, institutionId) {
+  const stray = (await rtdb.ref('members').orderByChild('institutionId').equalTo(institutionId).get()).val() ?? {};
+  if (Object.keys(stray).length === 0) return;
+  await rtdb.ref().update(Object.fromEntries(Object.keys(stray).map((uid) => [`members/${uid}`, null])));
 }
 
 async function runPhases(env) {
@@ -328,6 +339,8 @@ async function verify({ db, auth, rtdb, databaseUrl, token, institutionId }) {
   note((await shallowKeys(databaseUrl, token, `files/${institutionId}`)).length === 0, 'Realtime Database files remain');
   note((await rtdb.ref(`usage/institutions/${institutionId}`).get()).val() === null, 'the Realtime Database usage counter remains');
   note((await rtdb.ref(`usage/changes/${institutionId}`).get()).val() === null, 'the Realtime Database change marker remains');
+  const members = (await rtdb.ref('members').orderByChild('institutionId').equalTo(institutionId).get()).val() ?? {};
+  note(Object.keys(members).length === 0, `${Object.keys(members).length} Realtime Database membership record(s) remain`);
   for (const month of await shallowKeys(databaseUrl, token, 'usage/downloads')) {
     const left = (await rtdb.ref(`usage/downloads/${month}/institutions/${institutionId}`).get()).val();
     note(left === null, `the Realtime Database download counter for ${month} remains`);

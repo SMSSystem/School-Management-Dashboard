@@ -61,7 +61,6 @@
  * Never commit the key (see .gitignore).
  */
 
-import { readFileSync, existsSync } from 'node:fs';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getDatabase } from 'firebase-admin/database';
@@ -80,7 +79,7 @@ import {
   sumByInstitution,
   withBadSize,
 } from './sweepOrphanBlobsLogic.mjs';
-import { usageExit } from './adminCli.mjs';
+import { projectKeyOrExit, usageExit } from './adminCli.mjs';
 
 const DELETE_BATCH = 100; // paths per multi-path update
 const READ_CONCURRENCY = 10;
@@ -195,12 +194,7 @@ async function main() {
     fail('--institution must be a single institution id (no slashes, dots or spaces).');
   }
 
-  if (!existsSync(opts.keyPath)) fail(`Key file not found: ${opts.keyPath}`);
-  const serviceAccount = JSON.parse(readFileSync(opts.keyPath, 'utf8'));
-  if (serviceAccount.project_id !== opts.project) {
-    fail(`Refusing to run: --project is "${opts.project}" but the key belongs to "${serviceAccount.project_id}".`);
-  }
-  const databaseUrl = (opts.databaseUrl ?? `https://${opts.project}-default-rtdb.firebaseio.com`).replace(/\/$/, '');
+  const { serviceAccount, databaseUrl } = projectKeyOrExit(opts);
 
   const credential = cert(serviceAccount);
   const app = initializeApp({ credential, databaseURL: databaseUrl });
