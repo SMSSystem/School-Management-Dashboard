@@ -21,6 +21,7 @@ import MakeGroupsDialog from "./MakeGroupsDialog";
 import RebuildNote from "./RebuildNote";
 import StudentMoveRow from "./StudentMoveRow";
 import { useGroupSetEditor } from "./useGroupSetEditor";
+import TourButton from "@/components/TourButton";
 
 const BTN =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
@@ -137,7 +138,11 @@ export default function GroupSetEditorPage() {
 
   return (
     <div className="m-2 flex flex-col gap-4 rounded-md bg-white p-4 dark:bg-gray-900 sm:m-4">
-      {back}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {back}
+        {/* "Take a tour" (GROUP_WORK_SPEC.md section 15, PR W4): never for a super_admin. */}
+        {role !== "super_admin" && <TourButton tour="groupSetEditor" />}
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="break-words text-lg font-semibold text-gray-900 dark:text-white">
@@ -154,7 +159,7 @@ export default function GroupSetEditorPage() {
           </p>
         </div>
         {!readOnly && (
-          <div className="flex flex-wrap gap-2">
+          <div id="tour-group-set-save" className="flex flex-wrap gap-2">
             <button
               type="button"
               className={QUIET}
@@ -265,7 +270,7 @@ export default function GroupSetEditorPage() {
       </div>
 
       {!readOnly && (
-        <div className="flex flex-wrap gap-2">
+        <div id="tour-group-set-tools" className="flex flex-wrap gap-2 self-start">
           <button
             type="button"
             className={QUIET}

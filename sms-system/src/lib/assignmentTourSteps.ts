@@ -15,7 +15,9 @@ import type { Role } from "@/types/people";
 // heading and the "your work" area). The list is centred, since a full page of rows leaves no room for the card; the
 // subject filter, the "Has ungraded work" box and the rubric show only sometimes, so they are explained in centred steps and the tours work on an empty list and outside a term's last 14 days. The steps come
 // from the role alone. A super_admin gets none and sees no button (owner, 2026-12-14). The limits in the words come
-// from fileLimits.ts, so they can't drift from what the upload checks.
+// from fileLimits.ts, so they can't drift from what the upload checks. On a group assignment the page's button starts
+// "groupAssignmentPage" instead (GROUP_WORK_SPEC.md section 15, PR W4), which shares the steps that don't change and
+// explains the groups in centred steps or on the roster's heading and the work area, which are always drawn.
 
 const step = pageTourStep;
 
@@ -77,6 +79,11 @@ const ADD = step(
   "bottom-right",
 );
 
+const GROUP_FORM = step(
+  "Group assignments",
+  "Tick Group assignment, which puts the assignment in the Gradebook, and pick a set from Student Groups, or New set for this assignment only (Set up groups on the assignment's page fills it in). Then choose the default grade: Shared, one grade for every member, or Individual, a grade each. Each group then hands in one piece of work. The group settings can't change once a group has handed in.",
+);
+
 const SUBJECTS = step(
   "Filter by subject",
   "When there are assignments in more than one subject, the buttons above the list show one subject at a time.",
@@ -115,7 +122,7 @@ export function assignmentListTourSteps(role: Role | null | undefined): Step[] {
   const kind = kindOf(role);
   if (!kind) return [];
   if (kind === "teacher" || kind === "admin")
-    return [LIST_INTRO[kind], ADD, SUBJECTS, UNGRADED, LIST[kind]];
+    return [LIST_INTRO[kind], ADD, GROUP_FORM, SUBJECTS, UNGRADED, LIST[kind]];
   return [LIST_INTRO[kind], SUBJECTS, LIST[kind]];
 }
 
@@ -225,6 +232,74 @@ export function assignmentPageTourSteps(role: Role | null | undefined): Step[] {
       return [DETAILS.family, RUBRIC, HAND_IN, RESUBMIT, FILES_GO.family];
     case "parent":
       return [DETAILS.family, RUBRIC, CHILD_WORK, FILES_GO.family, SAFE.family];
+    default:
+      return [];
+  }
+}
+
+// ── A group assignment's page ──
+
+const GROUPS: Record<"grader" | "spectator", Step> = {
+  grader: step(
+    "The groups",
+    "Each group is listed with its members, the status of its work and who handed it in. Its members don't change once it has handed in. Students in no group are listed below and hand in their own work, graded as usual. Update parents lets the members' parents see the group's work if one says they can't.",
+    "#tour-assignment-roster",
+    "bottom-left",
+  ),
+  spectator: step(
+    "The groups",
+    "Each group is listed with its members, the status of its work, who handed it in and its grades. Students in no group are listed below. You can't open, download or grade the work.",
+    "#tour-assignment-roster",
+    "bottom-left",
+  ),
+};
+
+const GROUP_GRADING = step(
+  "Grading a group",
+  `Grade opens the group's files once for the whole group. Choose Shared, one grade and feedback for everyone, or Individual, a grade each, which starts from the same score. The rubric is scored once for the group. Each member's grade goes to the Gradebook. Return for resubmission returns the work to the whole group and removes its grades; a group has ${ATTEMPTS} attempts in all.`,
+);
+
+const YOUR_GROUP = step(
+  "Your group",
+  "Here are your group's name and members. Any member can hand in the group's work, and each time replaces the group's files; the page says who handed it in. If you're in no group, or joined your group after it handed in, you hand in your own work as usual.",
+  "#tour-assignment-work",
+  "top",
+);
+
+const GROUP_HAND_IN = step(
+  "Handing in for your group",
+  `Add files with Choose files, drop them on the page, or use Take photo on a phone: up to ${FILES} files, ${FILE_MB} MB each and ${TOTAL_MB} MB in all. Your group can hand in up to ${ATTEMPTS} times, until the assignment closes or your teacher grades it. Your grade may be the group's or your own, as your teacher chooses.`,
+);
+
+const CHILD_GROUP = step(
+  "Your child's group",
+  "On a group assignment you see the name of your child's group and how many members it has, the group's work and your child's own grade. It says Submitted by your child, or by a group member. If your child isn't in a group, or joined after the group handed in, you see their own work as usual. Download saves a file, kept on this device, encrypted, for up to 14 days.",
+  "#tour-assignment-work",
+  "top",
+);
+
+/** The tour of a group assignment's page for this person's role; none for a super_admin. */
+export function groupAssignmentPageTourSteps(
+  role: Role | null | undefined,
+): Step[] {
+  switch (kindOf(role)) {
+    case "teacher":
+    case "admin":
+      return [
+        DETAILS.staff,
+        RUBRIC,
+        GROUPS.grader,
+        GROUP_GRADING,
+        FILES_GO.staff,
+        REMINDER,
+        SAFE.staff,
+      ];
+    case "spectator":
+      return [DETAILS.staff, RUBRIC, GROUPS.spectator];
+    case "student":
+      return [DETAILS.family, RUBRIC, YOUR_GROUP, GROUP_HAND_IN, FILES_GO.family];
+    case "parent":
+      return [DETAILS.family, RUBRIC, CHILD_GROUP, FILES_GO.family, SAFE.family];
     default:
       return [];
   }

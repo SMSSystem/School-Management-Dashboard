@@ -22,6 +22,7 @@ import SetCard from "./SetCard";
 import NameDialog from "./NameDialog";
 import ConfirmDeleteDialog from "./ConfirmDeleteDialog";
 import CopySetDialog from "./CopySetDialog";
+import TourButton from "@/components/TourButton";
 import { nextTermId } from "@/lib/groupSets/copySet";
 
 type Dialog =
@@ -89,18 +90,23 @@ export default function StudentGroupsPage() {
               : "The groups teachers have set up for each class and subject."}
           </p>
         </div>
-        {canEdit && (
-          <button
-            type="button"
-            onClick={() => setDialog({ kind: "new" })}
-            disabled={!chosen}
-            className={PRIMARY_CLS}
-            style={{ backgroundColor: "var(--brand-button-bg, #027cbb)" }}
-          >
-            <Plus aria-hidden className="size-4" />
-            New set
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* "Take a tour" (GROUP_WORK_SPEC.md section 15, PR W4): never for a super_admin. */}
+          {role !== "super_admin" && <TourButton tour="studentGroups" />}
+          {canEdit && (
+            <button
+              id="tour-student-groups-new"
+              type="button"
+              onClick={() => setDialog({ kind: "new" })}
+              disabled={!chosen}
+              className={PRIMARY_CLS}
+              style={{ backgroundColor: "var(--brand-button-bg, #027cbb)" }}
+            >
+              <Plus aria-hidden className="size-4" />
+              New set
+            </button>
+          )}
+        </div>
       </div>
 
       <StudentGroupsFilters {...scope} />

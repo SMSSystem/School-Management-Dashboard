@@ -6,8 +6,10 @@ import type { PeopleTourName } from "@/lib/peopleTourSteps";
 // ("lessonPlanEditor", lib/lessonPlanEditorTourSteps.ts), on the four people lists (lib/peopleTourSteps.ts), on an
 // online exam's results page ("examResults", lib/examResultsTourSteps.ts), on a student's paper review ("examReview",
 // lib/examReviewTourSteps.ts), on Password requests ("passwordRequests", lib/passwordRequestsTourSteps.ts), and on the
-// Assignments list and an assignment's page ("assignments", "assignmentPage", lib/assignmentTourSteps.ts): each
-// page tour starts only from this button, never by itself, and only once the page has drawn what it spotlights.
+// Assignments list and an assignment's page ("assignments", "assignmentPage", and "groupAssignmentPage" on a group
+// assignment, lib/assignmentTourSteps.ts), and on Student Groups and a set's groups ("studentGroups",
+// "groupSetEditor", lib/studentGroupsTourSteps.ts): each page tour starts only from this button, never by itself,
+// and only once the page has drawn what it spotlights.
 
 export default function TourButton({
   tour,
@@ -20,6 +22,9 @@ export default function TourButton({
     | "passwordRequests"
     | "assignments"
     | "assignmentPage"
+    | "groupAssignmentPage"
+    | "studentGroups"
+    | "groupSetEditor"
     | PeopleTourName;
 }) {
   const { startNextStep } = useNextStep();
