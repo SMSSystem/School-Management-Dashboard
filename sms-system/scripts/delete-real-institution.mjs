@@ -2,7 +2,8 @@
 /**
  * Deletes ONE institution and everything that belongs to it, from the live project: its Firestore documents (every nested
  * collection and subcollection, the users and student_parents found by institutionId, the per-user photo and activity log, the
- * old flat collections), its Firebase Auth accounts, its Realtime Database files, usage counter and sessions, and finally the
+ * old flat collections), its Firebase Auth accounts, its Realtime Database files, usage counter, change marker, download
+ * counters and sessions, and finally the
  * institution and its public directory entry. It is a sibling of teardown-bulk-institution.mjs, which it does not touch:
  * that script deletes a seed institution from a checkpoint, this one deletes any institution you name, and so it asks a lot more.
  *
@@ -211,6 +212,13 @@ async function deleteRealtimeData({ rtdb, databaseUrl, token, institutionId, uid
     if (!outcome.committed) throw new Error(`The counter ${c.path} changed while the script ran; run it again.`);
   }
   await rtdb.ref(`usage/institutions/${institutionId}`).remove();
+  // Its change marker and its line in each month's download counters go too (listed shallowly, so the readers'
+  // records are not downloaded).
+  const leftovers = { [`usage/changes/${institutionId}`]: null };
+  for (const month of await shallowKeys(databaseUrl, token, 'usage/downloads')) {
+    leftovers[`usage/downloads/${month}/institutions/${institutionId}`] = null;
+  }
+  await rtdb.ref().update(leftovers);
   for (let i = 0; i < uids.length; i += RTDB_BATCH) {
     const updates = {};
     for (const uid of uids.slice(i, i + RTDB_BATCH)) updates[`sessions/${uid}`] = null;
@@ -319,6 +327,11 @@ async function verify({ db, auth, rtdb, databaseUrl, token, institutionId }) {
   }
   note((await shallowKeys(databaseUrl, token, `files/${institutionId}`)).length === 0, 'Realtime Database files remain');
   note((await rtdb.ref(`usage/institutions/${institutionId}`).get()).val() === null, 'the Realtime Database usage counter remains');
+  note((await rtdb.ref(`usage/changes/${institutionId}`).get()).val() === null, 'the Realtime Database change marker remains');
+  for (const month of await shallowKeys(databaseUrl, token, 'usage/downloads')) {
+    const left = (await rtdb.ref(`usage/downloads/${month}/institutions/${institutionId}`).get()).val();
+    note(left === null, `the Realtime Database download counter for ${month} remains`);
+  }
 
   const cpFile = path.join(__dirname, checkpointPathFor(institutionId));
   if (existsSync(cpFile)) {

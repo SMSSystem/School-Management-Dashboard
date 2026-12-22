@@ -11,6 +11,7 @@ import {
   pairKey,
   parseGraceDays,
   shortKey,
+  staleDownloadMonths,
   sumByInstitution,
   withBadSize,
   type Blob,
@@ -297,5 +298,23 @@ describe('the script', () => {
   it('never writes to Firestore', () => {
     expect(script).not.toMatch(/firestore\.[^;]*\.(set|update|delete)\(/);
     expect(script).not.toMatch(/\.(set|delete)\(/);
+  });
+});
+
+describe('old download months', () => {
+  const now = new Date(Date.UTC(2027, 0, 15)); // January 2027
+
+  it('keeps the current and previous month and removes older ones, across a year', () => {
+    expect(staleDownloadMonths(['2027-01', '2026-12', '2026-11', '2026-03'], now)).toEqual(['2026-03', '2026-11']);
+  });
+
+  it('leaves anything that is not a month', () => {
+    expect(staleDownloadMonths(['2026-13', 'readers', '2026-1', '2025-12'], now)).toEqual(['2025-12']);
+  });
+
+  it('reads only the storage counters and lists the months shallowly, never in a one-institution run', () => {
+    expect(scriptRaw).not.toContain("rtdb.ref('usage').get()");
+    expect(scriptRaw).toContain("shallowKeys(databaseUrl, token, 'usage/downloads')");
+    expect(scriptRaw).toContain('if (opts.institution) return [];');
   });
 });

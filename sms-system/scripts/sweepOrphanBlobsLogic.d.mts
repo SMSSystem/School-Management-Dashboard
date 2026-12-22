@@ -27,3 +27,4 @@ export function counterPlan(args: {
   institutionId?: string | null;
 }): CounterChange[];
 export function shortKey(key: string): string;
+export function staleDownloadMonths(months: string[], now?: Date): string[];

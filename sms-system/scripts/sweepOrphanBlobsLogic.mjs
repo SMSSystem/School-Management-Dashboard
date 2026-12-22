@@ -128,3 +128,14 @@ export function counterPlan({ stored, actual, institutionId }) {
 
 /** First characters of a key, for the report. A full key is a capability and is never printed. */
 export const shortKey = (key) => `${String(key).slice(0, 8)}…`;
+
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * The monthly download nodes (YYYY-MM keys under usage/downloads) that can go: every month older than the previous UTC
+ * month. The current month is in use and the previous one is kept for a look back; anything that isn't a month is left.
+ */
+export function staleDownloadMonths(months, now = new Date()) {
+  const previous = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+  return months.filter((m) => MONTH_RE.test(m) && m < previous).sort();
+}
