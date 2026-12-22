@@ -17,7 +17,6 @@ _Nothing yet._
 - **Added** Group assignments for every school: a teacher can make an assignment for groups, one member hands in for the group, and the teacher grades it once, with one grade for everyone or a grade for each member.
 - **Added** Students and parents now see a group's grade and feedback, or the student's own grade when each member was graded on their own, and the group's rubric scores.
 - **Added** On the assignment page, a group graded member by member now lists each member's grade.
-- **Fixed** A member's own grade showed as "undefined / undefined" on the student's and parent's page.
 - **Fixed** A student's or parent's page for an assignment in the Gradebook no longer tries to read the Gradebook column, which was always refused and logged an error.
 - **Deploy notes** No deploy, index or script. The `VITE_GROUP_ASSIGNMENTS` setting no longer exists: remove it from Vercel if it was ever set.
 
