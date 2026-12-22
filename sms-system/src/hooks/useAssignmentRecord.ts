@@ -3,7 +3,7 @@ import { getDoc, onSnapshot } from "firebase/firestore";
 import { useAuth } from "@/lib/AuthContext";
 import { onLoadError } from "@/lib/reportError";
 import { institutionDoc, institutionSubdoc } from "@/lib/paths";
-import { assignmentGradebookId, canViewRoster, type Assignment, type Rubric } from "@/lib/assignmentDetailLogic";
+import { assignmentGradebookId, canEditAssignment, type Assignment, type Rubric } from "@/lib/assignmentDetailLogic";
 import { rubricFromFrozen } from "@/lib/rubricFreeze";
 import type { FrozenRubric } from "@/types/assessment";
 
@@ -28,10 +28,11 @@ export function useAssignmentRecord(id: string | undefined) {
   // gradingMode === 'gradebook' only — the linked column's own maxScore,
   // locked in the grading form rather than left freely editable (§4.3
   // mirrors performSave(), which always writes maxScore: effectiveCol.maxScore,
-  // never a per-result value). Only staff grade, and only staff and the spectator may read a column
-  // (canReadStaffData in firestore.rules), so a student's or parent's page doesn't ask: it was refused on every
-  // Gradebook assignment and logged an error (found by the group-work e2e spec, 2026-12-21).
-  const readsColumn = canViewRoster(role);
+  // never a per-result value). Only the Grade dialogs use it, so only roles that grade read it. A student's or
+  // parent's page doesn't ask: the rules (canReadStaffData) refused it on every Gradebook assignment and logged an
+  // error (found by the group-work e2e spec, 2026-12-21). The spectator may read it but never grades, so a read
+  // there was wasted too (SMS-131).
+  const readsColumn = canEditAssignment(role);
   const [gradebookColumnMaxScore, setGradebookColumnMaxScore] = useState<number | null>(null);
 
   useEffect(() => {
