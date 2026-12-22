@@ -2,7 +2,7 @@
 
 Thank you for helping with the School Management System. This guide explains how to report a problem, how collaborators make changes, and the rules every change follows.
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-22
 
 ## Contents
 
@@ -233,3 +233,4 @@ When you change this guide, update the **Last updated** date at the top and add 
 | 2026-11-28 | First version.                                                                                       |
 | 2026-11-30 | Listed the dialog and landing page browser checks, which use no Firebase, under the scripts you run. |
 | 2026-12-03 | Listed the people-list browser checks, which use no Firebase, under the scripts you run.             |
+| 2026-12-22 | `npm run test:rules` now tests the Realtime Database rules as well as Firestore's.                   |
