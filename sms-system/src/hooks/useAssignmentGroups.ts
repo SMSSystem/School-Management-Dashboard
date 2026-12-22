@@ -19,18 +19,25 @@ import { readsMemberGrades, type MemberGradesRead } from "@/lib/groupGradeForm";
 // assignment, or for a student or parent. For each group graded Individually, its members' own grades (one query,
 // a document per member, PR W3b2), read again when the group is re-graded, so the row can list them.
 
+const NO_GROUPS: Record<string, GroupSubmission> = {};
+
 export function useAssignmentGroups(assignment: Assignment | null) {
   const { role, institutionId } = useAuth();
   const setId = canViewRoster(role) ? assignment?.groupWork?.setId : undefined;
   const setQuery = useGroupSet(setId);
-  const [submissions, setSubmissions] = useState<
-    Record<string, GroupSubmission>
-  >({});
+  // Kept with the assignment they belong to, so the page reused for another assignment never shows (or reads the own
+  // grades of) the last one's groups.
+  const [loaded, setLoaded] = useState<{
+    assignmentId: string;
+    map: Record<string, GroupSubmission>;
+  } | null>(null);
   const assignmentId = assignment?.id;
+  const submissions =
+    loaded && loaded.assignmentId === assignmentId ? loaded.map : NO_GROUPS;
 
   useEffect(() => {
     if (!institutionId || institutionId === "*" || !assignmentId || !setId) {
-      setSubmissions({});
+      setLoaded(null);
       return;
     }
     return onSnapshot(
@@ -45,9 +52,9 @@ export function useAssignmentGroups(assignment: Assignment | null) {
         snap.docs.forEach((d) => {
           map[d.id] = { id: d.id, ...d.data() } as GroupSubmission;
         });
-        setSubmissions(map);
+        setLoaded({ assignmentId, map });
       },
-      () => setSubmissions({}),
+      () => setLoaded(null),
     );
   }, [institutionId, assignmentId, setId]);
 
@@ -100,9 +107,12 @@ export function useAssignmentGroups(assignment: Assignment | null) {
   };
 }
 
-/** What identifies one group's own-grade read: the group and when it was graded, so a re-grade reads again. */
-const gradedKey = (g: GroupSubmission): string =>
-  `${g.id}|${g.gradedAt?.toMillis?.() ?? ""}`;
+/**
+ * What identifies one group's own-grade read: the assignment, the group and when it was graded, so a re-grade reads
+ * again and a read for another assignment's group of the same id is never taken for this one's.
+ */
+const gradedKey = (assignmentId: string, g: GroupSubmission): string =>
+  `${assignmentId}|${g.id}|${g.gradedAt?.toMillis?.() ?? ""}`;
 
 /**
  * Each Individually graded group's own grades, by group. A group whose read failed, or is still running, is left out,
@@ -115,12 +125,11 @@ function useMemberGrades(
 ): Record<string, MemberGradesRead> {
   const keys = Object.values(submissions)
     .filter(readsMemberGrades)
-    .map(gradedKey)
+    .map((g) => gradedKey(assignmentId ?? "", g))
     .sort()
     .join(",");
-  const [reads, setReads] = useState<
-    Record<string, { key: string; grades: MemberGradesRead }>
-  >({});
+  // By read key, not by group, so a late read can't overwrite a newer one.
+  const [reads, setReads] = useState<Record<string, MemberGradesRead>>({});
   // The reads already asked for, so re-grading one group doesn't read the others again.
   const asked = useRef(new Set<string>());
   useEffect(() => {
@@ -129,7 +138,7 @@ function useMemberGrades(
     for (const key of keys.split(",")) {
       if (asked.current.has(key)) continue;
       asked.current.add(key);
-      const [groupId] = key.split("|");
+      const groupId = key.split("|")[1];
       getDocs(
         collection(
           db,
@@ -145,7 +154,7 @@ function useMemberGrades(
               maxGrade: Number(d.get("maxGrade")),
             };
           });
-          setReads((prev) => ({ ...prev, [groupId]: { key, grades } }));
+          setReads((prev) => ({ ...prev, [key]: grades }));
         },
         // Left out of the row's line, which says "Graded individually"; the next re-grade reads it again.
         () => asked.current.delete(key),
@@ -154,8 +163,8 @@ function useMemberGrades(
   }, [keys, institutionId, assignmentId]);
   const out: Record<string, MemberGradesRead> = {};
   for (const key of keys ? keys.split(",") : []) {
-    const [groupId] = key.split("|");
-    if (reads[groupId]?.key === key) out[groupId] = reads[groupId].grades;
+    const grades = reads[key];
+    if (grades) out[key.split("|")[1]] = grades;
   }
   return out;
 }

@@ -187,6 +187,16 @@ describe("the wiring", () => {
     expect(groupsHookRaw).toContain("if (asked.current.has(key)) continue;");
   });
 
+  it("keeps each read with its own assignment, so a reused page never shows another's grades", () => {
+    expect(groupsHookRaw).toContain(
+      "loaded && loaded.assignmentId === assignmentId ? loaded.map : NO_GROUPS",
+    );
+    expect(groupsHookRaw).toContain("`${assignmentId}|${g.id}|");
+    expect(groupsHookRaw).toContain(
+      "setReads((prev) => ({ ...prev, [key]: grades }));",
+    );
+  });
+
   it("shows grades through GradeBox, the group's rubric scores, and member grades on the row", () => {
     expect(studentRaw).toContain("<GradeBox submission={mySubmission} />");
     expect(parentRaw).toContain("<GradeBox submission={submission} />");
