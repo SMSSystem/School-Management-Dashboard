@@ -12,7 +12,12 @@ import { PEOPLE_TOURS, peopleTourSteps } from '@/lib/peopleTourSteps';
 import { examResultsTourSteps } from '@/lib/examResultsTourSteps';
 import { examReviewTourSteps } from '@/lib/examReviewTourSteps';
 import { passwordRequestsTourSteps } from '@/lib/passwordRequestsTourSteps';
-import { assignmentListTourSteps, assignmentPageTourSteps } from '@/lib/assignmentTourSteps';
+import {
+  assignmentListTourSteps,
+  assignmentPageTourSteps,
+  groupAssignmentPageTourSteps,
+} from '@/lib/assignmentTourSteps';
+import { groupSetEditorTourSteps, studentGroupsTourSteps } from '@/lib/studentGroupsTourSteps';
 import { useForgotPasswordEntry } from '@/hooks/useForgotPasswordSwitch';
 import { isForgotPasswordOpen } from '@/lib/forgotPasswordSwitch';
 
@@ -446,6 +451,11 @@ export function useTourSteps(institutionId: string | null | undefined): {
       // The Assignments list and an assignment's page (SUBMISSION_FILES_SPEC.md PR F2); none for a super_admin.
       { tour: 'assignments', steps: assignmentListTourSteps(role) },
       { tour: 'assignmentPage', steps: assignmentPageTourSteps(role) },
+      // Group work (GROUP_WORK_SPEC.md section 15, PR W4): a group assignment's page, the Student Groups list and a
+      // set's groups; none for a super_admin.
+      { tour: 'groupAssignmentPage', steps: groupAssignmentPageTourSteps(role) },
+      { tour: 'studentGroups', steps: studentGroupsTourSteps(role) },
+      { tour: 'groupSetEditor', steps: groupSetEditorTourSteps(role) },
       { tour: 'super_admin', steps: stub },
       { tour: 'senior_teacher', steps: stub },
       { tour: 'regular_teacher', steps: stub },

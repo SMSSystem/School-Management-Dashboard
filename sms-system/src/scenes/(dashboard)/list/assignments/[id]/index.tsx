@@ -284,8 +284,13 @@ const AssignmentDetailPage = () => {
         >
           ← Back to Assignments
         </Link>
-        {/* "Take a tour" (PR F2): never for a super_admin. */}
-        {role !== "super_admin" && <TourButton tour="assignmentPage" />}
+        {/* "Take a tour" (PR F2): never for a super_admin. A group assignment has its own tour (PR W4), for every role:
+            the assignment's own groupWork, since useAssignmentGroups reads the set for staff only. */}
+        {role !== "super_admin" && (
+          <TourButton
+            tour={assignment.groupWork ? "groupAssignmentPage" : "assignmentPage"}
+          />
+        )}
       </div>
 
       {/* Assignment info card */}
