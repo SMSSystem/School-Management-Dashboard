@@ -1469,6 +1469,16 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 
 ---
 
+### 94. Built-in controls followed the device's theme, not the app's ✅ Resolved (SMS-131)
+
+**Files:** `src/index.css` and `index.html`, pinned by `src/lib/__tests__/nativeControlsTheme.test.ts`. Found 2026-12-21 on the assignment form's Group work radios.
+
+- **Effect:** `index.html`'s `<meta name="color-scheme" content="light dark">` let the browser draw radios, checkboxes, selects, date pickers and scrollbars for the device's light or dark setting, while the app's own theme is the `dark` class (`src/lib/theme.ts`). So a light app on a dark device showed unselected radios and checkboxes dark grey on white forms.
+- **Fixed (2026-12-21, SMS-131):** `src/index.css` sets `color-scheme: light` on `:root` and `dark` on `:root.dark`, so built-in controls follow the theme switch, and printing (`usePrintInLightMode`) gets light ones. The meta tag stays, so the first paint follows the device until the stylesheet loads.
+- **Still open:** the landing page (`src/landing/landing.css`, whose `.dark` class is set by `public/landing-boot.js`) never sets `color-scheme`, so its scrollbars follow the device, not the visitor's choice. It has no form controls and is off in production; fix it before the landing page launches (`docs/miscellaneous-specs/LANDING_PAGE_SPEC.md`).
+
+---
+
 ## 🟡 Open Questions Blocking Implementation
 
 This open question is unresolved and directly gates significant feature work. It should be answered before the corresponding backlog items are started.

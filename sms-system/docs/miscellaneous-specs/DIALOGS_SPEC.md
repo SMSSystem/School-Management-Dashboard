@@ -92,7 +92,7 @@ Dialogs need JavaScript. With it turned off, `index.html`'s notice says so.
 
 - It follows the device's light or dark setting, with text contrast above 4.5:1 in both.
 - It grows on wide screens on the same curve.
-- `<meta name="color-scheme" content="light dark">` tells the browser both themes are supported.
+- `<meta name="color-scheme" content="light dark">` lets the first paint follow the device. Once `src/index.css` loads, `color-scheme` follows the app's `dark` class instead (SMS-131), so built-in controls match the app's theme; the notice keeps its own colours for the device's setting.
 
 ## Browsers
 

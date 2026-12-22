@@ -24,6 +24,18 @@
   --brand-button-bg: #027cbb;
 }
 
+/* Built-in controls (radios, checkboxes, selects, date pickers, scrollbars) take the app's theme, not the device's.
+   index.html's meta tag says "light dark" so the page follows the device until this file loads; from then on the
+   `dark` class on <html> decides, so a light app on a dark device no longer draws dark grey radios on white forms.
+   Keyed on the class, so it follows the theme switch and usePrintInLightMode too. Pinned by
+   src/lib/__tests__/nativeControlsTheme.test.ts. */
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+
 body {
   min-height: 100dvh;
   margin: 0;

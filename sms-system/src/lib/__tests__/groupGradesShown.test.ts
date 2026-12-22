@@ -214,8 +214,8 @@ describe("the wiring", () => {
     );
   });
 
-  it("reads the Gradebook column only for those the rules let read it (staff and the spectator)", () => {
-    expect(recordRaw).toContain("const readsColumn = canViewRoster(role);");
+  it("reads the Gradebook column only for roles that grade, not the spectator", () => {
+    expect(recordRaw).toContain("const readsColumn = canEditAssignment(role);");
     expect(flat(recordRaw)).toContain(
       flat('institutionId === "*" || !readsColumn ||'),
     );
