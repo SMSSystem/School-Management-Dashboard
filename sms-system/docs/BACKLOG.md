@@ -131,7 +131,7 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 ### Show/hide password icon contrast, with dark mode on the sign-in pages
 
-- **What:** the eye icon that shows or hides a password is `text-slate-400` on the `bg-slate-50` field, about 2.4:1, under the 3:1 that non-text contrast (WCAG 1.4.11) asks for. It is on the login page's Password field, the Set a new password page's Current Password field and the shared New Password fields (`src/components/NewPasswordFields.tsx`). Move all three to `text-slate-500` or darker.
+- **What:** the eye icon that shows or hides a password is `text-slate-400` on the `bg-slate-50` field, about 2.4:1, under the 3:1 that non-text contrast (WCAG 1.4.11) asks for. It is on the login page's Password field, the Set a new password page's Current Password field and the shared New Password fields (`src/components/NewPasswordFields.tsx`). Move all three to `text-slate-500` or darker. *Light theme done:* all three now share `src/components/PasswordField.tsx`, whose icon is `text-slate-500`; the dark colour is left for the dark-mode pass.
 - **Why it waits:** the sign-in pages are getting a dark mode together (forgot-password decision D17), and the icon colours should be chosen once for both themes.
 - **Starts when:** the dark-mode pass for the sign-in, register and forgot-password pages.
 

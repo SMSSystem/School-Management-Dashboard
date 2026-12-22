@@ -110,23 +110,33 @@
 
 ## 2. Component Architecture
 
-All login UI lives in one file:
-[`src/scenes/(auth)/login/index.tsx`](<../../src/scenes/(auth)/login/index.tsx>).
+The login UI lives in
+[`src/scenes/(auth)/login/`](<../../src/scenes/(auth)/login/>), one
+component per file, and draws on shared signed-out components in
+`src/components/`:
 
 ```text
-LoginPage (default export)                 — view switcher: "choice" | "login"
-├── ChoiceView                             — Login / Register buttons
-└── LoginFormView                          — the actual form (§1 steps 2-6)
+LoginPage (index.tsx, default export)      — view switcher: "choice" | "login"
+├── ChoiceView (ChoiceView.tsx)            — Login / Register buttons
+└── LoginFormView (LoginFormView.tsx)      — the actual form (§1 steps 2-6)
+    ├── InstitutionSelect                  — the Institution picker (shared with /password/forgot)
+    └── LoginCredentialFields              — Email Address and Password boxes, Forgot password? links
+        └── PasswordField                  — password box with show/hide (shared with the password pages)
 ```
 
-- **`LoginPage`** (`index.tsx:365-380`) owns two pieces of state: which
+Both views render inside `PublicCard` (the card, picture tile and heading
+every signed-out page shares), which sits in `PublicPageShell` (the page
+frame and footer). `ButtonSpinner` is the "Signing in…" spinner.
+
+- **`LoginPage`** owns two pieces of state: which
   sub-view is showing, and `failedAttempts`. `failedAttempts` is lifted out
   of `LoginFormView` deliberately — `LoginFormView` unmounts when the user
   clicks "← Back," which would otherwise silently reset the "too many
   attempts" hint.
-- **`LoginFormView`** (`index.tsx:79-363`) owns everything else: email,
-  password, field errors, the institution list and selection, and the
-  submit handler (`onSubmit`, `index.tsx:126-161`).
+- **`LoginFormView`** owns everything else: email, password, field
+  errors, the institution list and selection, first-login mode, and the
+  submit handler (`onSubmit`). `LoginCredentialFields` only renders the
+  boxes; validation and state stay in `LoginFormView`.
 - **`PostLoginInstitutionGate`**
   ([`src/components/PostLoginInstitutionGate.tsx`](../../src/components/PostLoginInstitutionGate.tsx))
   is a separate component that sits **above** `LoginPage` in the tree — it's
@@ -183,8 +193,8 @@ export function doesInstitutionMatch(
 }
 ```
 
-- `setPendingLoginInstitution` is called in `LoginFormView.onSubmit`
-  (`index.tsx:137`), immediately before `signIn()` — writing whatever was
+- `setPendingLoginInstitution` is called in `LoginFormView.onSubmit`,
+  immediately before `signIn()` — writing whatever was
   selected in the Institution dropdown (a real institution's Firestore ID,
   or `PLATFORM_ADMIN_SENTINEL`).
 - `consumePendingLoginInstitution` is called exactly once, by
@@ -216,7 +226,7 @@ there's only one place making the decision.
 
 ```tsx
 export default function PostLoginInstitutionGate() {
-  const { user, loading, role, institutionId, signOut } = useAuth();
+  const { user, loading, role, institutionId, institutionExists, signOut } = useAuth();
   const navigate = useNavigate();
   const [mismatchInProgress, setMismatchInProgress] = useState(false);
 
@@ -224,27 +234,49 @@ export default function PostLoginInstitutionGate() {
     if (loading || !user) return;
     if (!role) return; // role/institutionId not yet resolved — see below
 
-    const pending = consumePendingLoginInstitution();
-    if (pending === null) {
-      setMismatchInProgress(false);
-      navigate("/dashboard", { replace: true }); // already-signed-in session hitting /login directly
-      return;
-    }
-    if (doesInstitutionMatch(pending, institutionId)) {
-      setMismatchInProgress(false);
-      navigate("/dashboard", { replace: true });
-    } else {
+    // The rules live in lib/postLoginDecision.ts: "dashboard" | "mismatch" | "deleted".
+    const decision = decidePostLogin({
+      pending: consumePendingLoginInstitution(),
+      institutionId,
+      institutionExists, // read once by AuthContext while loading the profile
+    });
+
+    if (decision === "mismatch") {
       setMismatchInProgress(true);
-      signOut().then(() => {
+      signOut(MISMATCH_ERROR).then(() => {
         navigate("/login", { replace: true, state: { error: MISMATCH_ERROR } });
       });
+      return;
     }
-  }, [loading, user, role, institutionId, navigate, signOut]);
+    if (decision === "deleted" && institutionId) {
+      setMismatchInProgress(true);
+      // best-effort self-heal of the stale directory entry, then sign out
+      deleteDoc(doc(db, "registration_directory", institutionId))
+        .catch(() => {})
+        .then(() => signOut(DELETED_INSTITUTION_ERROR))
+        .then(() => {
+          navigate("/login", { replace: true, state: { error: DELETED_INSTITUTION_ERROR } });
+        });
+      return;
+    }
+    // "dashboard": no pending selection (already signed in), a match, or the
+    // institution could not be checked (fails open).
+    setMismatchInProgress(false);
+    navigate("/dashboard", { replace: true });
+  }, [loading, user, role, institutionId, institutionExists, navigate, signOut]);
 
   if (!mismatchInProgress && !loading && user) return null; // resolved + signed in: effect above takes over next tick
-  return <LoginPage />; // still resolving, not signed in, or mid-mismatch-signout: render the form
+  return <LoginPage />; // still resolving, not signed in, or mid-sign-out: render the form
 }
 ```
+
+The "deleted" branch exists because the login dropdown lists every
+`registration_directory` entry, and an institution can be removed while its
+entry lingers. `institutions/{id}` is not publicly readable, so this is only
+known after sign-in. The gate tries to delete the stale entry (only an
+admin of that institution is allowed to), then signs out with
+`DELETED_INSTITUTION_ERROR`. The message is passed to `signOut()` as well as
+router state, because the sign-out reloads the page.
 
 Two details worth calling out, both hardening this against timing rather than
 relying on it:
@@ -276,7 +308,7 @@ On a mismatch, `signOut()` is awaited _before_ navigating back to
 state from the wrong account's session lingers. The mismatch error string
 travels back to `/login` via React Router's `state` on the `Navigate`
 call, which `LoginFormView` reads once on mount as the initial value of
-its `globalError` state (`index.tsx:97-99`):
+its `globalError` state:
 
 ```ts
 const [globalError, setGlobalError] = useState<string | null>(
@@ -298,7 +330,7 @@ selected institution's context, unblocked, because the gate's effect never
 got a chance to run before the URL — and the whole rendered tree — had
 already moved on.
 
-The fix: `onSubmit`'s success branch (`index.tsx:154-160`) does **not**
+The fix: `onSubmit`'s success branch does **not**
 navigate at all. `PostLoginInstitutionGate` is the sole owner of
 post-auth navigation; `LoginFormView` only sets `loading`/`pending` state
 and lets the still-mounted gate (the form only ever renders inside it —
@@ -595,8 +627,15 @@ against. Only `/login` needed the dedicated gate component.
 
 | File                                                                                                           | Role                                                                     |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [`src/scenes/(auth)/login/index.tsx`](<../../src/scenes/(auth)/login/index.tsx>)                               | `LoginPage`, `ChoiceView`, `LoginFormView` — all login UI and form logic |
-| [`src/components/PublicPageShell.tsx`](../../src/components/PublicPageShell.tsx)                               | Page frame of `/login` and the register pages; places `PublicFooter` (copyright, version, "Try the demo", "Designed by") at the bottom without covering the card |
+| [`src/scenes/(auth)/login/index.tsx`](<../../src/scenes/(auth)/login/index.tsx>)                               | `LoginPage`: choice screen or form, first-login and `/login/:institutionId` links |
+| [`src/scenes/(auth)/login/ChoiceView.tsx`](<../../src/scenes/(auth)/login/ChoiceView.tsx>)                     | First screen: Login / Register, and the `accountNotice` of an ended session |
+| [`src/scenes/(auth)/login/LoginFormView.tsx`](<../../src/scenes/(auth)/login/LoginFormView.tsx>)               | The form: state, validation, `onSubmit` (pending institution, then `signIn`) |
+| [`src/scenes/(auth)/login/LoginCredentialFields.tsx`](<../../src/scenes/(auth)/login/LoginCredentialFields.tsx>) | Email Address and Password boxes and the Forgot password? links          |
+| [`src/components/PublicCard.tsx`](../../src/components/PublicCard.tsx)                                         | Card, picture tile and heading of every signed-out page; shared button, input, label and error classes |
+| [`src/components/InstitutionSelect.tsx`](../../src/components/InstitutionSelect.tsx)                           | The native Institution `<select>` of the login and forgot-password pages |
+| [`src/components/PasswordField.tsx`](../../src/components/PasswordField.tsx)                                   | Password box with show/hide; used by login, Set a new password and the change page |
+| [`src/components/ButtonSpinner.tsx`](../../src/components/ButtonSpinner.tsx)                                   | Spinner and label of a working submit button                             |
+| [`src/components/PublicPageShell.tsx`](../../src/components/PublicPageShell.tsx)                               | Page frame of every signed-out page (login, register, password pages); places `PublicFooter` (copyright, version, "Try the demo", "Designed by") at the bottom without covering the card |
 | [`src/components/PostLoginInstitutionGate.tsx`](../../src/components/PostLoginInstitutionGate.tsx)             | Route-level guard; sole owner of post-auth navigation for `/login`       |
 | [`src/lib/pendingLoginInstitution.ts`](../../src/lib/pendingLoginInstitution.ts)                               | sessionStorage one-shot handoff + `doesInstitutionMatch`                 |
 | [`src/lib/AuthContext.tsx`](../../src/lib/AuthContext.tsx)                                                     | `signIn`/`signOut`, role/institution resolution, app-wide auth state     |
@@ -605,6 +644,7 @@ against. Only `/login` needed the dedicated gate component.
 | [`src/components/RegistrationDirectoryToggle.tsx`](../../src/components/RegistrationDirectoryToggle.tsx)       | Institution-side registration toggle + directory self-heal               |
 | [`src/components/Protected.tsx`](../../src/components/Protected.tsx)                                           | Dashboard route guard (auth-only, institution-match-unaware)             |
 | [`src/App.tsx`](../../src/App.tsx)                                                                             | Route tree; `/login` → `PostLoginInstitutionGate`                        |
+| [`src/lib/postLoginDecision.ts`](../../src/lib/postLoginDecision.ts)                                           | `decidePostLogin`: dashboard, mismatch or deleted institution            |
 | [`src/lib/__tests__/pendingLoginInstitution.test.ts`](../../src/lib/__tests__/pendingLoginInstitution.test.ts) | Unit tests — §12                                                         |
 | `firestore.rules:719-739`                                                                                      | `institutions` + `registration_directory` rule blocks                    |
 
@@ -621,13 +661,35 @@ and the unresolved-`null` case). Uses an in-memory fake `sessionStorage`
 installed at `globalThis.sessionStorage`, matching the existing pattern in
 `filterPersistence.test.ts`.
 
+`src/lib/__tests__/postLoginDecision.test.ts` covers `decidePostLogin`.
+
+Source-text guards (`?raw` imports compared through `flat()`) pin the
+login form's wiring, so a refactor cannot drop it silently:
+
+- `loginEmail.test.ts` — first-login and `/login/:institutionId` links,
+  the hidden password box in link mode, and the pending institution being
+  written before `signIn()` (reads `index.tsx`, `LoginFormView.tsx` and
+  `LoginCredentialFields.tsx`).
+- `signInFailure.test.ts` — the form acts on `describeSignInFailure` and
+  counts only real failed attempts (`LoginFormView.tsx`).
+- `forgotPasswordPages.test.ts` — the two Forgot password? links and the
+  three-failure hint.
+- `bundleBoundaries.test.ts` — the login files are the only scenes, with
+  the dashboard shell and Set a new password, in the first page load. A
+  new file under `login/` must be added to its `EAGER_SCENES`.
+
+The e2e `login()` helper (`e2e/helpers.ts`) clicks the choice button by
+name, picks from the field labelled "Institution", fills "Email Address"
+and "Password", and reads a failure from `p.text-red-600, p.text-red-700`.
+Keep those labels and classes, or change the helper with them.
+
 **Not covered by automated tests** — consistent with this codebase's
 existing precedent of not testing page-level components or one-off
 scripts:
 
 - `PostLoginInstitutionGate`'s actual routing/timing behavior (the thing
   the [§3](#3-the-institution-match-mechanism) bug lived in) — verified only by manual testing.
-- `LoginFormView`'s JSX/gating behavior.
+- `LoginFormView`'s rendered behavior (beyond the source guards above).
 - `InstitutionForm.tsx`'s and the backfill script's Firestore writes.
 
 ---
