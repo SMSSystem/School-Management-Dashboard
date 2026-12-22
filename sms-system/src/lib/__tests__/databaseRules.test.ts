@@ -23,6 +23,8 @@ const totalDownloads = (downloads.total as Node).bytes as Node;
 const config = rules.config as Node;
 
 const blobWrite = blob['.write'] as string;
+const MEMBER_GATE = "root.child('members/' + auth.uid + '/institutionId').val() === $institutionId";
+const member = (rules.members as Node).$uid as Node;
 const blobValidate = blob['.validate'] as string;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -44,8 +46,14 @@ describe('top level', () => {
     expect(rules['.write']).toBe(false);
   });
 
-  it('only knows sessions, files, usage and config', () => {
-    expect(Object.keys(rules).filter((k) => !k.startsWith('.')).sort()).toEqual(['config', 'files', 'sessions', 'usage']);
+  it('only knows sessions, members, files, usage and config', () => {
+    expect(Object.keys(rules).filter((k) => !k.startsWith('.')).sort()).toEqual([
+      'config',
+      'files',
+      'members',
+      'sessions',
+      'usage',
+    ]);
   });
 });
 
@@ -70,8 +78,14 @@ describe('files: no listing', () => {
     expect(inst['.write']).toBeUndefined();
   });
 
-  it('reads a blob by exact path for any signed-in user (capability key, D3/D4), unless reads are paused', () => {
-    expect(blob['.read']).toBe("auth != null && root.child('config/largeFileReadsPaused').val() !== true");
+  it('reads a blob by exact path for a member of its school (capability key, D3/D4, and D12), unless reads are paused', () => {
+    expect(blob['.read']).toBe(
+      "auth != null && " + MEMBER_GATE + " && root.child('config/largeFileReadsPaused').val() !== true",
+    );
+  });
+
+  it('writes a blob only as a member of its school', () => {
+    expect(blobWrite.startsWith(`auth != null && ${MEMBER_GATE} && `)).toBe(true);
   });
 });
 
@@ -268,7 +282,9 @@ describe('monthly download counters', () => {
 
   it("keep each account's reader record its own, tied to a stored file and capped at 500 MB an hour", () => {
     expect(reader['.read']).toBe('auth != null && auth.uid === $uid');
-    expect(reader['.write']).toBe('auth != null && auth.uid === $uid && newData.exists()');
+    expect(reader['.write']).toBe(
+      "auth != null && auth.uid === $uid && newData.exists() && newData.child('institutionId').val() === root.child('members/' + auth.uid + '/institutionId').val()",
+    );
     const v = reader['.validate'] as string;
     expect(v).toContain("newData.child('at').val() === now");
     expect(v).toContain("+ '/size').isNumber()");
@@ -302,5 +318,29 @@ describe('kill switches', () => {
       expect(flag['.read']).toBe('auth != null');
       expect(flag['.write']).toBe(false);
     }
+  });
+});
+
+describe('members: membership records (D12, membership only)', () => {
+  const MY_SCHOOL = "root.child('members/' + auth.uid + '/institutionId').val()";
+
+  it('are written only by an admin, never by the account itself', () => {
+    const w = member['.write'] as string;
+    expect(w.startsWith("auth != null && auth.uid !== $uid && root.child('members/' + auth.uid + '/admin').val() === true && ")).toBe(true);
+    // a platform admin writes any; a school admin only records of their own school, before and after
+    expect(w).toContain(`${MY_SCHOOL} === '*'`);
+    expect(w).toContain(`data.child('institutionId').val() === ${MY_SCHOOL}`);
+    expect(w).toContain(`newData.child('institutionId').val() === ${MY_SCHOOL}`);
+  });
+
+  it('are read by the account itself and its school admins', () => {
+    expect(member['.read']).toContain('auth.uid === $uid');
+    expect(member['.read']).toContain(`${MY_SCHOOL} === data.child('institutionId').val()`);
+  });
+
+  it('hold a school and an optional admin flag, nothing else', () => {
+    expect(member['.validate']).toContain("newData.hasChildren(['institutionId'])");
+    expect((member.admin as Node)['.validate']).toBe('newData.val() === true');
+    expect((member.$other as Node)['.validate']).toBe('false');
   });
 });
