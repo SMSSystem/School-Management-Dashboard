@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.116.0 · **Last updated:** 2026-12-21
+**Current version:** v2.116.1 · **Last updated:** 2026-12-21
 
 ## Unreleased
 
@@ -10,8 +10,18 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.116.0"></a>
+<a id="v2.116.1"></a>
 <details open>
+<summary><strong>v2.116.1</strong> · 2026-12-21 · Built-in Controls Follow the App's Theme</summary>
+
+- **Fixed** Radio buttons, checkboxes, lists and scrollbars now follow the app's light or dark theme, not the device's, so a light page on a dark device no longer shows dark grey radio buttons.
+- **Fixed** A spectator's page for an assignment in the Gradebook no longer reads the Gradebook column, which only grading uses.
+- **Deploy notes** No deploy, index, script or setting.
+
+</details>
+
+<a id="v2.116.0"></a>
+<details>
 <summary><strong>v2.116.0</strong> · 2026-12-21 · Group Work for Students and Parents (Group Work W3b2)</summary>
 
 - **Added** Group assignments for every school: a teacher can make an assignment for groups, one member hands in for the group, and the teacher grades it once, with one grade for everyone or a grade for each member.
