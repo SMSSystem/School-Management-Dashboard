@@ -40,6 +40,7 @@ internal/*
 
 # Firebase emulator logs (npm run test:rules)
 firestore-debug.log
+database-debug.log
 ui-debug.log
 firebase-debug.log
 
