@@ -13,6 +13,7 @@ import { buildUserDocument, accountInstitutionId, type UserDocumentInput } from 
 import { getFirebaseMessage, type CreateUserFormValues } from "@/lib/createUserSchema";
 import { populationDelta } from "@/lib/classPopulationDelta";
 import { addPopulationDelta } from "@/lib/classPopulationWrite";
+import { writeMembership } from "@/lib/membership";
 
 // The Create Account form's work against Firebase (AdminCreateUserForm.tsx), in the order the form
 // runs it: look for a clash, create the account, then log what was done. The component keeps every
@@ -179,6 +180,10 @@ export async function createAccountRecord({
   } catch {
     // Best effort: the secondary Auth instance is isolated from the active admin session.
   }
+
+  // The account's membership record lets it reach its school's large files (lib/membership.ts). Best effort: written by
+  // this admin once the profile exists; the owner's reconcile script adds any that is missed.
+  await writeMembership(createdUser.uid, values.role, accountInstitutionId(values));
 
   return { ok: true, user: createdUser };
 }

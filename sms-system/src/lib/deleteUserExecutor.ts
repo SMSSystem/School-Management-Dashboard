@@ -23,6 +23,7 @@ import { addPopulationDelta } from './classPopulationWrite';
 import { addParentClassUpdates, parentClassUpdates } from './parentLinkedClasses';
 import { fetchInstitutionClasses } from '@/hooks/useInstitutionClasses';
 import { findStudentGroupSets, removeStudentFromGroupSets } from './groupSets/removeStudent';
+import { removeMembership } from './membership';
 import type { InstitutionUserDoc } from '@/hooks/useInstitutionUsers';
 import {
   STUDENT_RECORD_COLLECTIONS,
@@ -188,6 +189,9 @@ export async function executeUserDeletion(p: {
     }),
   );
   await last.commit();
+  // The account keeps its sign-in until the owner's clean-up script runs, so its large-file access goes now: its
+  // membership record is removed (lib/membership.ts, best effort).
+  await removeMembership(p.uid);
 
   queryClient.setQueryData<InstitutionUserDoc[]>(['users', p.institutionId], (rows) =>
     rows?.filter((r) => r.id !== p.uid),

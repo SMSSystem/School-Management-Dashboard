@@ -15,6 +15,7 @@ import { addPopulationDelta } from "@/lib/classPopulationWrite";
 import type { CommitProgress } from "@/lib/spreadsheetImport";
 import type { ResolvedStudentImportRow } from "@/lib/importStudents";
 import { SHARED_STUDENT_IMPORT_PASSWORD, getImportAccountMessage, type Row } from "@/lib/importConfig";
+import { writeMembership } from "@/lib/membership";
 
 // Creates the accounts of a Students import (scenes/(dashboard)/import): one Auth account and one batch per
 // row, on the secondary Auth instance so the importing admin's own session is never disturbed.
@@ -112,6 +113,8 @@ export async function createImportedStudents({
       await batch.commit();
 
       await signOut(secondaryAuth);
+      // Best effort, as in createUserAccount.ts: the reconcile script adds a record that is missed.
+      await writeMembership(createdUser.uid, "student", institutionId_);
       progress.done += 1;
     } catch (err) {
       if (createdUser) {

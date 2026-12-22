@@ -267,12 +267,21 @@ describe('getBlobDataUrl', () => {
 
   it('names a refused read as paused only when the read switch is on', async () => {
     storeFile();
+    h.state.data['members/uid1'] = { institutionId: INST };
     h.state.deniedPaths = [`files/${INST}/${KEY}`];
     await expect(getBlobDataUrl(INST, KEY, DOC.size)).rejects.toThrow('Could not load the file');
     h.state.data['config/largeFileReadsPaused'] = true;
     const attempt = getBlobDataUrl(INST, KEY, DOC.size);
     await expect(attempt).rejects.toBeInstanceOf(BlobStoppedError);
     await expect(attempt).rejects.toThrow('Large files are paused');
+  });
+
+  it('tells an account with no membership record why the file is refused, and stops there', async () => {
+    storeFile();
+    h.state.deniedPaths = [`files/${INST}/${KEY}`];
+    const attempt = getBlobDataUrl(INST, KEY, DOC.size);
+    await expect(attempt).rejects.toBeInstanceOf(BlobStoppedError);
+    await expect(attempt).rejects.toThrow('Ask your school administrator');
   });
 
   it('fails instead of waiting for good when the read hangs, as it does offline', async () => {

@@ -2,11 +2,13 @@ import type { Database } from 'firebase/database';
 import { app, auth, databaseUrl, type Role } from './firebase';
 import type { LargeUploadPolicy, ProcessedDocument } from './documentUpload';
 import { needsBlobStore } from './documentUpload';
+import { memberPath } from './membershipLogic';
 import {
   DOWNLOADS_STOPPED_MESSAGE,
   HOURLY_DOWNLOAD_CAP_MESSAGE,
   LARGE_FILE_READS_PAUSED_MESSAGE,
   LARGE_FILE_WRITES_PAUSED_MESSAGE,
+  NO_MEMBERSHIP_MESSAGE,
   READS_PAUSED_PATH,
   WRITES_PAUSED_PATH,
   buildDownloadCountUpdate,
@@ -172,6 +174,12 @@ async function readFailure(mod: Rtdb, database: Database, error: unknown): Promi
   if (isPermissionDenied(error)) {
     const paused = await withTimeout(mod.get(mod.ref(database, READS_PAUSED_PATH)), BLOB_USAGE_READ_TIMEOUT_MS).catch(() => null);
     if (paused?.val() === true) return new BlobStoppedError(LARGE_FILE_READS_PAUSED_MESSAGE);
+    // The rules let only the school's members in (members/{uid}); an account with no record yet is told so.
+    const uid = auth.currentUser?.uid;
+    const member = uid
+      ? await withTimeout(mod.get(mod.ref(database, memberPath(uid))), BLOB_USAGE_READ_TIMEOUT_MS).catch(() => null)
+      : null;
+    if (member && !member.exists()) return new BlobStoppedError(NO_MEMBERSHIP_MESSAGE);
   }
   if (error instanceof Error && error.message === 'timeout') {
     return new BlobStoreError('The download is taking too long. Check your connection and try again.');
