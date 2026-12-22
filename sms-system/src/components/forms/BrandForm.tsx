@@ -3,11 +3,12 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/lib/zod';
 import { HexColorPicker } from 'react-colorful';
-import { doc, setDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { doc, writeBatch } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
 import { formatPhone } from '@/lib/phone';
 import { LOGO_MAX_BYTES } from '@/lib/fileLimits';
 import type { InstitutionBrand } from '@/lib/AuthContext';
+import { addDirectoryBrandUpdate, type DirectoryBrandChanges } from '@/lib/directoryBrandSync';
 import { invalidateInstitutions } from '@/hooks/useAllInstitutions';
 
 function processImage(file: File): Promise<string> {
@@ -49,6 +50,33 @@ const schema = z.object({
 
 type BrandFormInputs = z.infer<typeof schema>;
 
+/**
+ * What a save writes to the institution, and what of it the public directory entry copies
+ * (lib/directoryBrandSync.ts): the name when it differs from the last save, and a new logo.
+ */
+async function brandSave(
+  formData: BrandFormInputs,
+  contactOnly: boolean,
+  nameChanged: boolean,
+  logoFile: File | null,
+): Promise<{ updates: Record<string, unknown>; directoryChanges: DirectoryBrandChanges }> {
+  if (contactOnly) {
+    // institution_admin: only save the three editable fields
+    return {
+      updates: { motto: formData.motto, phone: formData.phone, address: formData.address },
+      directoryChanges: {},
+    };
+  }
+  const updates: Record<string, unknown> = { ...formData };
+  const directoryChanges: DirectoryBrandChanges = nameChanged ? { name: formData.name } : {};
+  if (logoFile) {
+    const logoUrl = await processImage(logoFile);
+    updates.logoUrl = logoUrl;
+    directoryChanges.logoUrl = logoUrl;
+  }
+  return { updates, directoryChanges };
+}
+
 interface BrandFormProps {
   institutionId: string;
   initialData?: Partial<InstitutionBrand>;
@@ -85,7 +113,7 @@ export default function BrandForm({
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  const { register, handleSubmit, watch, setValue, reset, formState: { errors, isDirty } } = useForm<BrandFormInputs>({
+  const { register, handleSubmit, watch, setValue, reset, formState: { errors, isDirty, dirtyFields } } = useForm<BrandFormInputs>({
     resolver: zodResolver(schema),
     defaultValues: {
       name:       initialData?.name       ?? '',
@@ -103,23 +131,14 @@ export default function BrandForm({
     setError(null);
     setSubmitting(true);
     try {
-      let updates: Record<string, unknown>;
+      const { updates, directoryChanges } = await brandSave(formData, contactOnly, Boolean(dirtyFields.name), logoFile);
 
-      if (contactOnly) {
-        // institution_admin: only save the three editable fields
-        updates = {
-          motto:   formData.motto,
-          phone:   formData.phone,
-          address: formData.address,
-        };
-      } else {
-        updates = { ...formData };
-        if (logoFile) {
-          updates.logoUrl = await processImage(logoFile);
-        }
-      }
-
-      await setDoc(doc(db, 'institutions', institutionId), updates, { merge: true });
+      // The login page reads the name and logo from the public directory entry, so a change to either is
+      // copied there in the same batch (lib/directoryBrandSync.ts).
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'institutions', institutionId), updates, { merge: true });
+      await addDirectoryBrandUpdate(batch, institutionId, directoryChanges, auth.currentUser?.uid);
+      await batch.commit();
       // The platform pages' cached institutions reads (hooks/useAllInstitutions.ts) show the old name and logo.
       void invalidateInstitutions();
       reset(formData);

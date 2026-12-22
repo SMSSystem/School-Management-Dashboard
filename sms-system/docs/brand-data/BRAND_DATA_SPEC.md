@@ -82,6 +82,8 @@ For accepted files:
    - **All other input** (JPEG, WebP, etc.) → output `image/jpeg` at quality `0.82`
 5. Store the resulting base64 data URI string as `logoUrl` in Firestore via `setDoc(..., { merge: true })`
 
+> **Since v2.119.0:** saving a changed logo or name also copies it into the school's public `registration_directory/{id}` entry, if it has one, in the same batch as the save. The entry gets a small copy of the logo (at most 128 px across, WebP, PNG as a fallback) and `logoSource`, the fingerprint of the full logo, so the login page downloads a few KB per school instead of the full logo. The full logo stays on `institutions/{id}`. See `docs/login/LOGIN_ARCHITECTURE.md` §6.
+
 ### Expected output sizes
 
 | Input | Output format | Approx. base64 size |

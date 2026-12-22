@@ -414,7 +414,7 @@ in `firebase.ts` (§7).
 
 For an institution to be selectable on `/login`, it needs a document in
 `registration_directory` (§7) — the collection both readers in §5 query.
-Three separate mechanisms keep that collection populated:
+Five separate mechanisms keep that collection populated:
 
 1. **Creation-time seed.** [`src/components/forms/InstitutionForm.tsx`](../../src/components/forms/InstitutionForm.tsx)
    (`super_admin`-only) writes both `institutions/{id}` and
@@ -430,15 +430,45 @@ Three separate mechanisms keep that collection populated:
 2. **Ongoing self-heal.** [`src/components/RegistrationDirectoryToggle.tsx`](../../src/components/RegistrationDirectoryToggle.tsx)
    is the institution-side settings UI that turns `acceptingRegistrations`
    on/off. Beyond the explicit toggle action, it also has a silent
-   keep-fresh effect (`RegistrationDirectoryToggle.tsx:46-74`): every time
+   keep-fresh effect: every time
    an `institution_admin` visits this settings section, if the directory
    entry is already accepting registrations but has since drifted out of
    sync with the institution's actual name, logo, or active academic year,
-   it's silently re-written. This is _not_ redundant with the
+   it's silently re-written. The logo is compared by fingerprint (see
+   "The logo copy" below), so an entry written before the copies existed
+   gets its small copy on the next visit. The switch itself also writes the
+   small copy. This is _not_ redundant with the
    creation-time seed above — it's the only thing that keeps a
-   long-lived, already-public entry from going stale, and it's unaffected
-   by anything in this login work.
-3. **One-off backfill for pre-existing institutions.**
+   long-lived, already-public entry's active academic year from going
+   stale, and it's unaffected by anything in this login work. It runs only
+   while the school accepts registrations.
+3. **Copy on save.** The two forms that save a school's name or logo to
+   `institutions/{id}`, Brand Settings
+   ([`src/components/forms/BrandForm.tsx`](../../src/components/forms/BrandForm.tsx))
+   and the Institution Profile wizard (`saveInstitutionProfile` in
+   [`src/lib/institutionProfileSave.ts`](../../src/lib/institutionProfileSave.ts)),
+   copy a changed name or logo into the existing directory entry in the
+   same `writeBatch()`, through
+   [`src/lib/directoryBrandSync.ts`](../../src/lib/directoryBrandSync.ts).
+   `BrandForm` is also step 2 of the super admin's onboarding
+   (`src/scenes/(dashboard)/super-admin/onboard-institution/index.tsx`);
+   step 1 (`InstitutionForm`) has just created the entry, so a logo added
+   there reaches the login page at once.
+   The logo goes in as the small copy described below, and a removed logo
+   as `null`. The entry is read only when the
+   name or logo changed, so an ordinary save costs no extra read, and only
+   an entry that already exists is updated: creating one stays the job of
+   mechanisms (1) and (2). Without this, a logo saved in the dashboard
+   reached the login page only once someone used the school's registration
+   switch, because the keep-fresh effect skips a school that is not
+   accepting registrations. Both the switch and keep-fresh record what they
+   wrote in their local copy of the entry, so a later refresh of the
+   school's details does not write it again. One duplicate write remains
+   after an Institution Profile save while the school accepts
+   registrations: the wizard's batch updates the entry, but the switch on
+   the same page still holds the old copy until it writes once. The rules allow it: `institution_admin`
+   (for its own school) and `super_admin` may update the entry.
+4. **One-off backfill for pre-existing institutions.**
    `scripts/backfill-registration-directory.mjs` (removed once finished; see git history)
    — a one-time Admin SDK script (already run against production) that
    created `registration_directory` entries for every institution that
@@ -451,6 +481,38 @@ Three separate mechanisms keep that collection populated:
    Idempotent and safe to re-run (only creates missing entries, never
    overwrites existing ones); not needed again unless a new bulk-created
    or manually-restored institution similarly bypasses mechanism (1).
+5. **Logo backfill.** `scripts/backfill-directory-logos.mjs` (Admin SDK,
+   dry run unless `--apply`) gives every entry whose fingerprint does not
+   match its school's logo a new small copy. It never creates an entry
+   unasked: a school without one is listed as "No entry", and gets one,
+   not taking registrations, only when its id is given with
+   `--create=<id>[,<id>]`. Some schools have no entry on purpose:
+   `disable-seed-accounts.mjs` removed the bulk-seed school's to take it
+   off the public login page, and `delete-real-institution.mjs` removes a
+   school's entry first and the school itself last, over several days. It
+   skips the same three system documents and any named school without a
+   name. It makes the copies on the owner's computer with `sharp`, so it
+   costs only the reads of the institutions and their entries, plus one
+   write per change. It is a one-time script: run it once after deploying
+   the logo copy (it is safe to run again), then delete it.
+
+### The logo copy
+
+Every login visitor downloads every directory entry, and the login card
+draws the logo at 48 px (the `/register` list at 28 px), so the entry does
+not hold the full logo. [`src/lib/directoryLogo.ts`](../../src/lib/directoryLogo.ts)
+redraws it at most 128 px across as WebP. A browser that cannot encode
+WebP returns PNG instead (the HTML canvas rule), which also keeps
+transparency. The smaller of the copy and the original is stored, so a
+logo that is already small, or a link, is kept as it is, and so is one the
+browser cannot redraw. A typical logo copy is 5–25 KB.
+
+Because the copy never equals the full logo, the entry also stores
+`logoSource`: the first 16 hex digits of the SHA-256 of the full logo the
+copy was made from (`null` when there is no logo). A writer compares it
+with the school's current logo to tell whether the copy is out of date.
+The backfill script repeats these rules in `scripts/directoryLogosLogic.mjs`;
+`src/lib/__tests__/directoryLogo.test.ts` keeps the two in step.
 
 ---
 
@@ -466,7 +528,8 @@ document). Defined as `RegistrationDirectoryEntry` in
 ```ts
 export type RegistrationDirectoryEntry = {
   name: string;
-  logoUrl?: string;
+  logoUrl?: string; // the small copy, not the full logo
+  logoSource?: string | null; // fingerprint of the full logo
   acceptingRegistrations: boolean;
   activeAcademicYearId?: string;
   activeAcademicYearName?: string;
@@ -479,12 +542,16 @@ Note `logoUrl` is typed optional here, but every writer in this codebase
 (`InstitutionForm.tsx`, `RegistrationDirectoryToggle.tsx`, the backfill
 script) always writes it explicitly as `null` when absent, never omits it
 — a deliberate null-sentinel convention, not an accident.
+`directoryBrandSync.ts` follows it too: it writes `logoUrl: null` when a
+logo is removed, and leaves the field alone when the logo did not change.
+`logoSource` is absent on entries written before the logo copy; readers
+treat absent as `null`.
 
 ### `institutions/{institutionId}`
 
 The authoritative institution record (name, status, brand fields). Not
 all documents in this collection are real institutions — see the
-sentinel/reserved IDs called out in [§6](#6-institution-creation--directory-seeding) item 3
+sentinel/reserved IDs called out in [§6](#6-institution-creation--directory-seeding) item 4
 (`_placeholder`, `_platform`, `master`), which deliberately have no
 `registration_directory` counterpart.
 
@@ -642,6 +709,9 @@ against. Only `/login` needed the dedicated gate component.
 | [`src/lib/registrationDirectory.ts`](../../src/lib/registrationDirectory.ts)                                   | `fetchAllInstitutions` / `fetchAcceptingInstitutions`, both cached       |
 | [`src/components/forms/InstitutionForm.tsx`](../../src/components/forms/InstitutionForm.tsx)                   | Institution creation; seeds `registration_directory` at creation time    |
 | [`src/components/RegistrationDirectoryToggle.tsx`](../../src/components/RegistrationDirectoryToggle.tsx)       | Institution-side registration toggle + directory self-heal               |
+| [`src/lib/directoryBrandSync.ts`](../../src/lib/directoryBrandSync.ts)                                         | Copies a saved name or logo into the existing directory entry (§6 item 3) |
+| [`src/lib/directoryLogo.ts`](../../src/lib/directoryLogo.ts)                                                   | The entry's 128 px logo copy and its `logoSource` fingerprint (§6)        |
+| `scripts/backfill-directory-logos.mjs`                                                                         | Owner script, one-time: logo copies for existing entries; entries only for ids given with `--create` (§6 item 5) |
 | [`src/components/Protected.tsx`](../../src/components/Protected.tsx)                                           | Dashboard route guard (auth-only, institution-match-unaware)             |
 | [`src/App.tsx`](../../src/App.tsx)                                                                             | Route tree; `/login` → `PostLoginInstitutionGate`                        |
 | [`src/lib/postLoginDecision.ts`](../../src/lib/postLoginDecision.ts)                                           | `decidePostLogin`: dashboard, mismatch or deleted institution            |
@@ -678,6 +748,25 @@ login form's wiring, so a refactor cannot drop it silently:
   the dashboard shell and Set a new password, in the first page load. A
   new file under `login/` must be added to its `EAGER_SCENES`.
 
+The directory's logo copy (§6) has its own tests:
+
+- `directoryLogo.test.ts` — the copy's size and format, the fingerprint,
+  keeping the original when shrinking fails (a link from another site),
+  and `keepFreshPlan`, the registration switch's "what is out of date"
+  decision.
+- `directoryBrandSync.test.ts` — Brand Settings and the Institution
+  Profile wizard copy a changed name or logo into an existing entry in the
+  same batch, read the entry only when something changed, and never create
+  one.
+- `directoryLogosLogic.test.ts` — the backfill script's plan and flags,
+  including that it creates entries only for `--create` ids, and that its
+  fingerprint and copy settings match the app's.
+- `brandSettingsPage.test.ts` — Brand Settings mounts its form only once
+  the school's saved details have loaded.
+- `registrationDirectoryToggle.test.ts` — the switch and keep-fresh record
+  each write in their local copy of the entry, and keep-fresh decides
+  through `keepFreshPlan`.
+
 The e2e `login()` helper (`e2e/helpers.ts`) clicks the choice button by
 name, picks from the field labelled "Institution", fills "Email Address"
 and "Password", and reads a failure from `p.text-red-600, p.text-red-700`.
@@ -700,9 +789,17 @@ scripts:
   reset: a person asks on `/password/forgot`, and an administrator checks
   and approves the request before Firebase emails the link (§1 step 7).
 - **`registration_directory`'s self-heal effect (§6 item 2) is the only
-  thing keeping a long-lived entry from drifting stale** — it only runs
-  when an `institution_admin` happens to visit that settings section.
-  There's no scheduled/triggered re-sync.
+  thing keeping a long-lived entry's active academic year from drifting
+  stale** — it only runs when an `institution_admin` happens to visit that
+  settings section. There's no scheduled/triggered re-sync. The name and
+  logo no longer depend on it: they are copied when saved (§6 item 3). A
+  name or logo written some other way (the Firebase console, a script)
+  still waits for the self-heal or the switch.
+- **Every login visitor downloads every directory entry, logos included.**
+  The entry holds the 128 px copy (about 5–25 KB), not the full logo, so
+  this stays small. A full-size logo remains only in an entry that no
+  writer has touched since the copy shipped, until the logo backfill
+  (§6 item 5) runs.
 - **The backfill script's `updatedBy` value is a literal string**
   (`'backfill-registration-directory-script'`), not a real `users/{uid}`
   reference — fine today since nothing downstream assumes `updatedBy` is
@@ -747,6 +844,15 @@ scripts:
       straight to `/dashboard`, no mismatch check fires.
 - [ ] **New institution created via the onboarding wizard:** immediately
       selectable on `/login`, no manual directory-toggle visit needed.
+- [ ] **Logo saved in Brand Settings or the Institution Profile wizard:**
+      after a reload of `/login`, picking that school shows the new logo.
+      In the Firebase console its `registration_directory` entry's
+      `logoUrl` starts with `data:image/webp` (or `data:image/png`), is a
+      few KB, and `logoSource` is set.
+- [ ] **Brand Settings (super admin):** picking a school fills its motto,
+      phone, email, address and colour before the form can be saved.
+- [ ] **Registration switch:** turning it on writes the entry once; a
+      revisit of the page writes nothing more (no second `updatedAt`).
 - [ ] **Forgot password, switch off (default):** no link in the Password
       row; after 3 failures the hint says "Contact your administrator".
 - [ ] **Forgot password, switch on:** the link shows in the Password row
