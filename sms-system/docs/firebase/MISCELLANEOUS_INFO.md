@@ -969,7 +969,7 @@ The Firebase Spark (free) plan limits that are most relevant to this app:
 
 ### Storage
 
-**Logo uploads:** Institution logos are resized in the browser (at most 512 × 512 px) and kept as a base64 data URL in the institution document's `logoUrl` (`docs/brand-data/BRAND_DATA_SPEC.md`), so they count against Firestore's 1 GiB of stored data, not Cloud Storage. A logo is typically 40–110 KB. Cloud Storage for Firebase needs the Blaze plan since 2026-02-03, so this Spark project can't use it (`docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` section 1). _(Corrected 2026-12-11; this used to say logos were in Storage.)_
+**Logo uploads:** Institution logos are resized in the browser (at most 512 × 512 px) and kept as a base64 data URL in the institution document's `logoUrl` (`docs/brand-data/BRAND_DATA_SPEC.md`), so they count against Firestore's 1 GiB of stored data, not Cloud Storage. A logo is typically 40–110 KB. Since v2.119.0 each school's public `registration_directory` entry also holds a copy at most 128 px across (WebP, a few KB), which the login and register pages download instead of the full logo (`docs/login/LOGIN_ARCHITECTURE.md` §6). Cloud Storage for Firebase needs the Blaze plan since 2026-02-03, so this Spark project can't use it (`docs/miscellaneous-specs/SUBMISSION_FILES_SPEC.md` section 1). _(Corrected 2026-12-11; this used to say logos were in Storage.)_
 
 ### Staying Within Limits
 

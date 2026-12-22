@@ -450,6 +450,10 @@ Five separate mechanisms keep that collection populated:
    copy a changed name or logo into the existing directory entry in the
    same `writeBatch()`, through
    [`src/lib/directoryBrandSync.ts`](../../src/lib/directoryBrandSync.ts).
+   `BrandForm` is also step 2 of the super admin's onboarding
+   (`src/scenes/(dashboard)/super-admin/onboard-institution/index.tsx`);
+   step 1 (`InstitutionForm`) has just created the entry, so a logo added
+   there reaches the login page at once.
    The logo goes in as the small copy described below, and a removed logo
    as `null`. The entry is read only when the
    name or logo changed, so an ordinary save costs no extra read, and only
@@ -457,7 +461,12 @@ Five separate mechanisms keep that collection populated:
    mechanisms (1) and (2). Without this, a logo saved in the dashboard
    reached the login page only once someone used the school's registration
    switch, because the keep-fresh effect skips a school that is not
-   accepting registrations. The rules allow it: `institution_admin`
+   accepting registrations. Both the switch and keep-fresh record what they
+   wrote in their local copy of the entry, so a later refresh of the
+   school's details does not write it again. One duplicate write remains
+   after an Institution Profile save while the school accepts
+   registrations: the wizard's batch updates the entry, but the switch on
+   the same page still holds the old copy until it writes once. The rules allow it: `institution_admin`
    (for its own school) and `super_admin` may update the entry.
 4. **One-off backfill for pre-existing institutions.**
    `scripts/backfill-registration-directory.mjs` (removed once finished; see git history)
@@ -754,6 +763,9 @@ The directory's logo copy (§6) has its own tests:
   fingerprint and copy settings match the app's.
 - `brandSettingsPage.test.ts` — Brand Settings mounts its form only once
   the school's saved details have loaded.
+- `registrationDirectoryToggle.test.ts` — the switch and keep-fresh record
+  each write in their local copy of the entry, and keep-fresh decides
+  through `keepFreshPlan`.
 
 The e2e `login()` helper (`e2e/helpers.ts`) clicks the choice button by
 name, picks from the field labelled "Institution", fills "Email Address"
