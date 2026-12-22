@@ -1,0 +1,79 @@
+import type { ReactNode, Ref } from "react";
+import { ChevronDown } from "lucide-react";
+import {
+  PUBLIC_ERROR_CLS,
+  PUBLIC_INPUT_CLS,
+  PUBLIC_LABEL_CLS,
+} from "@/components/PublicCard";
+import type { DirectoryOption } from "@/lib/registrationDirectory";
+
+// The Institution picker of the login page and the forgot-password page. It stays a native <select>, which the e2e
+// helpers choose from by its "Institution" label. iOS ignores vertical padding on a native select, so appearance-none,
+// a fixed 44 px height and our own chevron give every browser the same box.
+
+type Props = {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  institutions: DirectoryOption[];
+  error?: string;
+  selectRef?: Ref<HTMLSelectElement>;
+  /** Options between the placeholder and the institutions, such as Platform Administration. */
+  leadingOptions?: ReactNode;
+  /** Options after the institutions, such as "My school isn't listed". */
+  trailingOptions?: ReactNode;
+  /** Messages under the picker, such as a failed list load. */
+  children?: ReactNode;
+};
+
+export function InstitutionSelect({
+  id,
+  value,
+  onChange,
+  institutions,
+  error,
+  selectRef,
+  leadingOptions,
+  trailingOptions,
+  children,
+}: Props) {
+  const errorId = `${id}-error`;
+  return (
+    <div>
+      <label className={PUBLIC_LABEL_CLS} htmlFor={id}>
+        Institution
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          ref={selectRef}
+          required
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          className={`${PUBLIC_INPUT_CLS} h-11 appearance-none pr-10 ${error ? "border-red-400" : "border-slate-300"}`}
+        >
+          <option value="">Select your institution</option>
+          {leadingOptions}
+          {institutions.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
+          ))}
+          {trailingOptions}
+        </select>
+        <ChevronDown
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4 pointer-events-none"
+          aria-hidden="true"
+        />
+      </div>
+      {error && (
+        <p id={errorId} role="alert" className={PUBLIC_ERROR_CLS}>
+          {error}
+        </p>
+      )}
+      {children}
+    </div>
+  );
+}
