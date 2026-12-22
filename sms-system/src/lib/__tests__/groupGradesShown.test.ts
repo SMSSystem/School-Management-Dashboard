@@ -20,6 +20,7 @@ import pageRaw from "../../scenes/(dashboard)/list/assignments/[id]/index.tsx?ra
 import studentRaw from "../../scenes/(dashboard)/list/assignments/[id]/upload/StudentSubmissionSection.tsx?raw";
 import parentRaw from "../../scenes/(dashboard)/list/assignments/[id]/ParentSubmissionSection.tsx?raw";
 import rosterRaw from "../../scenes/(dashboard)/list/assignments/[id]/GroupRosterTable.tsx?raw";
+import recordRaw from "../../hooks/useAssignmentRecord.ts?raw";
 
 // Students', parents' and the staff row's group grades, and the switch's removal (GROUP_WORK_SPEC.md section 8, PR
 // W3b2).
@@ -200,6 +201,13 @@ describe("the wiring", () => {
     expect(flat(pageRaw)).toContain(flat("memberGrades={groups.memberGrades}"));
     expect(flat(rosterRaw)).toContain(
       flat("groupGradeLine(s, row.members, own)"),
+    );
+  });
+
+  it("reads the Gradebook column only for those the rules let read it (staff and the spectator)", () => {
+    expect(recordRaw).toContain("const readsColumn = canViewRoster(role);");
+    expect(flat(recordRaw)).toContain(
+      flat('institutionId === "*" || !readsColumn ||'),
     );
   });
 
