@@ -159,7 +159,7 @@ export const SENIOR_TEACHER_PASSWORD = process.env.QA_SENIOR_TEACHER_PASSWORD;
 
 export const CLASS_A_NAME = 'QA Assignments Class';
 export const CLASS_B_NAME = 'QA Assignments Class B'; // cross-class-denial fixture only, no student enrolled
-const SUBJECT_NAME = 'QA Assignments Subject';
+export const SUBJECT_NAME = 'QA Assignments Subject';
 export const RUBRIC_TITLE = 'QA Assignments Rubric';
 
 export const STUDENT_NAME = 'QaAssignments Student';
