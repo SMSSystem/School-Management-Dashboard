@@ -6,6 +6,59 @@ import { useAllInstitutions } from '@/hooks/useAllInstitutions';
 import BrandForm from '@/components/forms/BrandForm';
 import type { InstitutionBrand } from '@/lib/AuthContext';
 
+type BrandData = Partial<InstitutionBrand>;
+
+/** The brand fields of an institution document. */
+function brandOf(d: Record<string, unknown>): BrandData {
+  return {
+    name:       d.name       as string | undefined,
+    motto:      d.motto      as string | undefined,
+    phone:      d.phone      as string | undefined,
+    email:      d.email      as string | undefined,
+    address:    d.address    as string | undefined,
+    brandColor: d.brandColor as string | undefined,
+    logoUrl:    d.logoUrl    as string | undefined,
+  };
+}
+
+/**
+ * The selected school's saved brand data: undefined while it loads, and loadError when it is missing or cannot be
+ * read. A reply for a school no longer selected is dropped, so a slow read cannot fill another school's form.
+ */
+function useSchoolBrand(selectedId: string): { initialData: BrandData | undefined; loadError: boolean } {
+  const [initialData, setInitialData] = useState<BrandData | undefined>();
+  const [loadError, setLoadError] = useState(false);
+  useEffect(() => {
+    setLoadError(false);
+    setInitialData(undefined);
+    if (!selectedId) return;
+    let current = true;
+    getDoc(doc(db, 'institutions', selectedId))
+      .then((snap) => {
+        if (!current) return;
+        if (snap.exists()) setInitialData(brandOf(snap.data()));
+        else setLoadError(true);
+      })
+      .catch(() => { if (current) setLoadError(true); });
+    return () => { current = false; };
+  }, [selectedId]);
+  return { initialData, loadError };
+}
+
+/**
+ * The selected school's brand form. BrandForm reads its fields only when it mounts, so it waits for the school's
+ * saved details (a form mounted early would start blank, and saving it would wipe them). The page keys this by
+ * school, so each school gets a fresh form.
+ */
+function SchoolBrandForm({ selectedId }: { selectedId: string }) {
+  const { initialData, loadError } = useSchoolBrand(selectedId);
+  if (loadError) return <p className="mt-4 text-sm text-red-600">Institution not found.</p>;
+  if (!initialData) {
+    return <p className="mt-4 text-sm text-gray-400 dark:text-gray-500">Loading brand settings…</p>;
+  }
+  return <BrandForm institutionId={selectedId} initialData={initialData} mode="full" onSuccess={() => {}} />;
+}
+
 const BrandSettingsPage = () => {
   const { role } = useAuth();
 
@@ -17,30 +70,6 @@ const BrandSettingsPage = () => {
   );
   const institutionsLoading = role === 'super_admin' && allInstitutions.isPending;
   const [selectedId, setSelectedId] = useState('');
-  const [initialData, setInitialData] = useState<Partial<InstitutionBrand> | undefined>();
-  const [loadError, setLoadError] = useState(false);
-
-  // Fetch brand data whenever the selected institution changes
-  useEffect(() => {
-    if (!selectedId) { setInitialData(undefined); setLoadError(false); return; }
-    setLoadError(false);
-    setInitialData(undefined);
-    getDoc(doc(db, 'institutions', selectedId))
-      .then((snap) => {
-        if (!snap.exists()) { setLoadError(true); return; }
-        const d = snap.data();
-        setInitialData({
-          name:       d.name       as string | undefined,
-          motto:      d.motto      as string | undefined,
-          phone:      d.phone      as string | undefined,
-          email:      d.email      as string | undefined,
-          address:    d.address    as string | undefined,
-          brandColor: d.brandColor as string | undefined,
-          logoUrl:    d.logoUrl    as string | undefined,
-        });
-      })
-      .catch(() => setLoadError(true));
-  }, [selectedId]);
 
   if (role !== 'super_admin') {
     return (
@@ -85,18 +114,7 @@ const BrandSettingsPage = () => {
         </p>
       )}
 
-      {loadError && (
-        <p className="mt-4 text-sm text-red-600">Institution not found.</p>
-      )}
-
-      {selectedId && !loadError && (
-        <BrandForm
-          institutionId={selectedId}
-          initialData={initialData}
-          mode="full"
-          onSuccess={() => {}}
-        />
-      )}
+      {selectedId && <SchoolBrandForm key={selectedId} selectedId={selectedId} />}
     </div>
   );
 };
