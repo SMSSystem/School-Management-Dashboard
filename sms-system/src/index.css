@@ -163,6 +163,21 @@ select {
   --container-2xl: calc(var(--public-unit) * 42);
 }
 
+/* A help tip's bubble (components/HelpTip.tsx) fades in; instant under reduced motion. */
+@keyframes help-tip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .help-tip-bubble:not([hidden]) {
+    animation: help-tip-in 150ms ease-out;
+  }
+}
+
 /* ─── Student Groups: new groups and the Make groups preview fade in (GROUP_WORK_SPEC.md 11.4) ─── */
 
 @keyframes group-fade-in {
