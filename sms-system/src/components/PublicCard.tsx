@@ -22,7 +22,7 @@ const PublicCard = forwardRef<HTMLHeadingElement, Props>(function PublicCard(
   return (
     <PublicPageShell className="py-8">
       <div className="w-full max-w-105 animate-login-card">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xl px-[clamp(1.25rem,5vw,2.5rem)] py-10">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xl px-5 sm:px-8 md:px-10 py-10">
           {top}
           <div className="flex justify-center mb-6">
             <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
