@@ -36,6 +36,11 @@ const FORBIDDEN: { name: string; re: RegExp }[] = [
   { name: "Log in", re: /\b[Ll]og[ -][Ii]n\b/ },
   { name: "Logged in / out", re: /\b[Ll]ogged (?:in|out)\b/ },
   { name: "a Login label", re: /(?:>|\/>)[^<>{}]*\bLogin\s*<|["'`]Login["'`]/ },
+  // A button label is Sign In or Sign Out; sentences such as "Sign in to the Portal" keep their small letters.
+  {
+    name: "a Sign in/out button in sentence case",
+    re: />\s*Sign (?:in|out)(?: anyway)?\s*</,
+  },
 ];
 
 function offences(src: string): string[] {
@@ -55,6 +60,14 @@ describe("sign in / sign out wording", () => {
     ["`You are logged in as ${name}`", ["Logged in / out"]],
     ['<LogIn className="w-4 h-4" /> Login\n</button>', ["a Login label"]],
     ["<a>← Back to Login</a>", ["a Login label"]],
+    [
+      "<button>\n  Sign out\n</button>",
+      ["a Sign in/out button in sentence case"],
+    ],
+    [
+      "<button>Sign out anyway</button>",
+      ["a Sign in/out button in sentence case"],
+    ],
   ])("flags %s", (src, expected) => {
     expect(offences(src)).toEqual(expected);
   });
@@ -70,6 +83,10 @@ describe("sign in / sign out wording", () => {
     'const url = "https://example.com/login"; // then Log in',
     '<span className="hidden sm:inline">Sign Out</span>',
     'useState<"choice" | "login">("choice")',
+    'intro="Sign in to an existing account, or register as a new student"',
+    "throw new BlobStoreError('Sign in again to download this file.');",
+    "<p>Sign in to see your classes.</p>",
+    "<button>Sign Out Anyway</button>",
   ])("allows %s", (src) => {
     expect(offences(src)).toEqual([]);
   });

@@ -19,7 +19,7 @@ const NoAccessPage = () => {
           onClick={() => void signOut()}
           className="self-center px-4 py-2 rounded-md text-sm bg-sky-600 text-white hover:bg-sky-700"
         >
-          Sign out
+          Sign Out
         </button>
       </section>
     </div>

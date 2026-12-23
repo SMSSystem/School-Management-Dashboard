@@ -14,7 +14,7 @@ _Nothing yet._
 <details open>
 <summary><strong>v2.119.2</strong> · 2026-12-22 · Sign In and Sign Out Wording</summary>
 
-- **Changed** The header's button now reads Sign Out instead of Logout, and the login page's first button reads Sign In.
+- **Changed** The header's button now reads Sign Out instead of Logout, the other Sign Out buttons use the same capitals, and the login page's first button reads Sign In.
 - **Changed** The register pages' links now read Back to Sign In and Return to Sign In.
 - **Changed** The guides use "sign in" and "sign out" throughout, and the contributing guide now states this rule.
 - **Fixed** The Sign Out button's visible text now matches the name screen readers announce.
