@@ -48,7 +48,6 @@ These read and write only the repository's own files and git; the rules are in [
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | `rotate-spectator-default-passwords.mjs` | Right after deploy (or with `--created-before=<deploy time>`), for spectators who never signed in and still have the old public password. | dry run |
 | `rename-institution.mjs`                 | Once, when an institution changes its name.                                                                                               |
-| `backfill-directory-logos.mjs` | Once, after the 128 px logo copy is deployed (`docs/login/LOGIN_ARCHITECTURE.md` §6). Gives each school's login-page directory entry the small WebP copy of its logo and `logoSource`, the fingerprint of the full logo. Lists schools with no entry and creates one, not taking registrations, only for ids given with `--create=<id>[,<id>]` (the bulk-seed school and schools part-way through deletion have none on purpose). Makes the copies locally with `sharp`. Safe to run again. | dry run (`--apply` writes) |
 
 ## Bulk-seed institution (stress test) and its teardown
 
