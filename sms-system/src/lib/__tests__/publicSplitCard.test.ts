@@ -86,8 +86,21 @@ describe("PublicCard's split layout", () => {
     );
   });
 
-  it("keeps the fields in the left column while the card is narrow", () => {
-    expect(card).toContain("{!wide && hasFields &&");
+  it("keeps the fields in the left column while the card is narrow, and in the right one while wide", () => {
+    expect(card).toContain(
+      flat("{!wide && ( <FieldList spaced={Boolean(aside)} footer={footer}>"),
+    );
+    expect(card).toContain(
+      flat("<FieldList footer={footer}>{children}</FieldList>"),
+    );
+  });
+
+  it("puts the footer after the field list, so its own top margin sets the gap", () => {
+    expect(card).toContain(
+      flat(
+        '{hasFields && ( <div className={spaced ? "mt-5 space-y-5" : "space-y-5"}> {children} </div> )} {footer}',
+      ),
+    );
   });
 
   it("fades the fields in only when the card widens after the page opened", () => {
@@ -122,6 +135,17 @@ describe("the forgot-password page", () => {
       ),
     );
     expect(flat(forgotSteps)).not.toContain("<form");
+  });
+});
+
+describe("the links under the fields", () => {
+  it("are the card's footer, not part of the field list", () => {
+    expect(forgot).toContain(flat("footer={<BackToSignIn to={backTo} />}"));
+    expect(login).toContain(
+      flat(
+        "footer={failedAttempts >= 3 && <ForgotPasswordHint {...forgotProps} />}",
+      ),
+    );
   });
 });
 

@@ -1,5 +1,4 @@
 import {
-  type ComponentProps,
   type Dispatch,
   type FormEvent,
   type SetStateAction,
@@ -52,22 +51,18 @@ function validatePassword(value: string): string | undefined {
   return undefined;
 }
 
-// Under the email and password: a form-wide error, Sign In, the way out of first-login mode, and the hint after three
-// failed tries.
+// Under the email and password: a form-wide error, Sign In, and the way out of first-login mode. The hint after three
+// failed tries is the card's `footer`, so it keeps its own 20px gap.
 function SignInActions({
   message,
   loading,
   linkMode,
   onOwnPassword,
-  showHint,
-  forgotProps,
 }: {
   message: string | null | undefined;
   loading: boolean;
   linkMode: boolean;
   onOwnPassword: () => void;
-  showHint: boolean;
-  forgotProps: ComponentProps<typeof ForgotPasswordHint>;
 }) {
   return (
     <>
@@ -90,8 +85,6 @@ function SignInActions({
           I already have my own password
         </button>
       )}
-
-      {showHint && <ForgotPasswordHint {...forgotProps} />}
     </>
   );
 }
@@ -237,6 +230,7 @@ export default function LoginFormView({
       layout="split"
       wide={wide}
       formProps={{ onSubmit, noValidate: true }}
+      footer={failedAttempts >= 3 && <ForgotPasswordHint {...forgotProps} />}
       title={linkMode ? "Welcome" : "Welcome back"}
       intro={
         linkMode
@@ -304,8 +298,6 @@ export default function LoginFormView({
             loading={loading}
             linkMode={linkMode}
             onOwnPassword={() => setLinkMode(false)}
-            showHint={failedAttempts >= 3}
-            forgotProps={forgotProps}
           />
         </>
       ) : (

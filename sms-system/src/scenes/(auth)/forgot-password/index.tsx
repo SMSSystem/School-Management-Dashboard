@@ -175,6 +175,7 @@ export default function ForgotPasswordPage() {
       formProps={
         details ? { onSubmit: onContinue, noValidate: true } : undefined
       }
+      footer={<BackToSignIn to={backTo} />}
       aside={
         details && (
           <DetailsAside
@@ -218,7 +219,6 @@ export default function ForgotPasswordPage() {
           demo={DATA_MODE !== "live"}
         />
       )}
-      <BackToSignIn to={backTo} />
     </PublicCard>
   );
 }

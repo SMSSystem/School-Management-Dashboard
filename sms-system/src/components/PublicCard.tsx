@@ -16,8 +16,10 @@ import PublicPageShell from "@/components/PublicPageShell";
 // `layout="split"` (the sign-in form and the forgot-password page's first step) opens into two columns from a 64rem
 // window when `wide` is on: Back, the tile, the heading, the intro and `aside` (the Institution box) on a tinted left
 // panel, the fields (`children`) on the right. Below 64rem, or while not wide, everything stacks in one column, in the
-// same order as on screen. With `formProps` the card's body is that one <form>, so both columns sit in it. The sizes
-// and the motion are in index.css ("the wide card").
+// same order as on screen. With `formProps` the card's body is that one <form>, so both columns sit in it. `footer`
+// (a link or hint under the fields, with its own top margin) goes after the field list in the same column; inside the
+// list it would also get the list's 20px gap after an inline-block button, doubling the space. The sizes and the
+// motion are in index.css ("the wide card").
 
 const WIDTH_CLS = {
   narrow: "max-w-105",
@@ -44,6 +46,8 @@ type Props = {
     onSubmit: (e: FormEvent<HTMLFormElement>) => void;
     noValidate?: boolean;
   };
+  /** Split only: after the fields, in their column, such as "Back to sign in" or the three-failures hint. */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -92,35 +96,59 @@ function CardHeader({
   );
 }
 
+// The fields as one spaced list, then the footer after it (outside the list, so it keeps its own top margin).
+// `spaced` adds the gap above the list when it follows the Institution box in the same column.
+function FieldList({
+  spaced = false,
+  footer,
+  children,
+}: {
+  spaced?: boolean;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  const hasFields =
+    children !== null && children !== undefined && children !== false;
+  return (
+    <>
+      {hasFields && (
+        <div className={spaced ? "mt-5 space-y-5" : "space-y-5"}>
+          {children}
+        </div>
+      )}
+      {footer}
+    </>
+  );
+}
+
 function SplitBody({
   header,
   aside,
   wide,
   formProps,
+  footer,
   children,
-}: Pick<Props, "aside" | "formProps" | "children"> & {
+}: Pick<Props, "aside" | "formProps" | "footer" | "children"> & {
   header: ReactNode;
   wide: boolean;
 }) {
   const reveal = useWidenReveal(wide);
-  const hasFields =
-    children !== null && children !== undefined && children !== false;
   const columns = (
     <>
       <div className="public-split-left">
         {header}
         {aside}
-        {!wide && hasFields && (
-          <div className={aside ? "mt-5 space-y-5" : "space-y-5"}>
+        {!wide && (
+          <FieldList spaced={Boolean(aside)} footer={footer}>
             {children}
-          </div>
+          </FieldList>
         )}
       </div>
       {wide && (
         <div
           className={`public-split-right mt-5 ${reveal ? "public-split-reveal" : ""}`}
         >
-          <div className="space-y-5">{children}</div>
+          <FieldList footer={footer}>{children}</FieldList>
         </div>
       )}
     </>
@@ -151,6 +179,7 @@ const PublicCard = forwardRef<HTMLHeadingElement, Props>(function PublicCard(
     wide = false,
     aside,
     formProps,
+    footer,
     children,
   },
   headingRef,
@@ -184,6 +213,7 @@ const PublicCard = forwardRef<HTMLHeadingElement, Props>(function PublicCard(
               aside={aside}
               wide={wide}
               formProps={formProps}
+              footer={footer}
             >
               {children}
             </SplitBody>
