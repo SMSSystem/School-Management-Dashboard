@@ -6,7 +6,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Removed** The one-time logo script, `backfill-directory-logos.mjs`. It ran on 2026-12-23 and gave the one school still showing a full-size logo on the login page its small copy. Saving a logo now keeps the login page's copy current, so the script is no longer needed.
+- **Removed** The `sharp` image tool, which only that script used. No change for users.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
