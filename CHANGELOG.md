@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** Dark mode for the sign-in, register, forgot-password and new-password pages. They follow your theme; school logos stay on a light tile so they remain readable.
+- **Changed** Until you pick a theme with the sun/moon button, the app follows the theme chosen on the home page, or else your device's light or dark setting, instead of always starting light. It changes with your device until you choose.
+- **Fixed** The sign-in pages' footer text, the "(optional)" labels on the registration form and the red border around a field with an error now meet colour-contrast minimums.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
