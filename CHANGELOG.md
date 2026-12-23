@@ -6,7 +6,7 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-- **Added** On laptops and desktops the sign-in box widens into two columns as you choose your institution: the institution on the left, Email Address and Password on the right. Phones and tablets keep one column.
+- **Added** On wider screens (laptops, desktops, tablets held sideways) the sign-in box widens into two columns as you choose your institution: the institution on the left, Email Address and Password on the right. Narrower screens keep one column.
 - **Added** The forgot-password page's first step uses the same wide layout; the two short steps after it stay narrow.
 - **Added** A help line under Institution on both pages: "Not sure which to pick? Ask your school."
 

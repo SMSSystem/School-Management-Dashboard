@@ -129,10 +129,10 @@ export default function LoginFormView({
   const [selectedInstitutionId, setSelectedInstitutionId] = useState(
     link?.institutionId ?? initialInstitutionId ?? "",
   );
-  // The wide two-column card (from a 64rem window, PublicCard layout="split"). It opens on the first pick and then
-  // stays open for the visit, even if the placeholder is picked again: on Windows the arrow keys change a closed
-  // select one option at a time, so closing it would make the card flicker (login redesign L6). A sign-in link or a
-  // /login/:institutionId address opens it straight away.
+  // The wide two-column card (from a 64rem window, PublicCard layout="split"). It opens on the first pick and stays
+  // open until "← Back" (choosing Sign In again starts narrow), even if the placeholder is picked again: on Windows the
+  // arrow keys change a closed select one option at a time, so closing it would make the card flicker (login redesign
+  // L6). A sign-in link or a /login/:institutionId address opens it straight away.
   const [wide, setWide] = useState(Boolean(selectedInstitutionId));
   const pickInstitution = (id: string) => {
     setSelectedInstitutionId(id);
