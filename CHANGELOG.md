@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.119.1 · **Last updated:** 2026-12-22
+**Current version:** v2.119.2 · **Last updated:** 2026-12-22
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.119.1"></a>
+<a id="v2.119.2"></a>
 <details open>
+<summary><strong>v2.119.2</strong> · 2026-12-22 · Sign In and Sign Out Wording</summary>
+
+- **Changed** The header's button now reads Sign Out instead of Logout, and the login page's first button reads Sign In.
+- **Changed** The register pages' links now read Back to Sign In and Return to Sign In.
+- **Changed** The guides use "sign in" and "sign out" throughout, and the contributing guide now states this rule.
+- **Fixed** The Sign Out button's visible text now matches the name screen readers announce.
+
+</details>
+
+<a id="v2.119.1"></a>
+<details>
 <summary><strong>v2.119.1</strong> · 2026-12-22 · Remove the Finished Logo Backfill Script</summary>
 
 - **Removed** The one-time logo script, `backfill-directory-logos.mjs`. It ran on 2026-12-22 and gave the one school still showing a full-size logo on the login page its small copy. Saving a logo now keeps the login page's copy current, so the script is no longer needed.
