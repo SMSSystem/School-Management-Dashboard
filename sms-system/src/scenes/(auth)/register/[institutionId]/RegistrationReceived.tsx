@@ -18,7 +18,7 @@ export default function RegistrationReceived({ directory }: { directory: Registr
           to="/login"
           className="mt-6 block w-full bg-sky-500 text-white py-2.5 rounded-lg text-base font-semibold hover:bg-sky-600"
         >
-          Return to Login
+          Return to Sign In
         </Link>
       </div>
     </PublicPageShell>

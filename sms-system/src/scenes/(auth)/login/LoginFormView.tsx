@@ -49,7 +49,7 @@ function validatePassword(value: string): string | undefined {
 }
 
 // failedAttempts is lifted to LoginPage (not local to this component) so it
-// survives clicking "← Back" then "Login" again — LoginFormView unmounts on
+// survives clicking "← Back" then "Sign In" again — LoginFormView unmounts on
 // Back, which would otherwise silently reset the "too many attempts" hint
 // (STUDENT_REGISTRATION_FORM_CODE_REVIEW_FINDINGS.md #11). Every other field
 // here stays local and does reset on remount, which is the desired behavior

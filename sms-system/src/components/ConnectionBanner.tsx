@@ -14,7 +14,7 @@ import {
 // explains the signals). Mounted in main.tsx OUTSIDE the auth gate, so it also shows on
 // the login page, signed in or not. It makes no reads of its own. It sits at the bottom of
 // the screen, below dialogs (z-50) and above the header (z-30): at the top it covered the
-// header's Logout button, and above dialogs it covered their buttons. While it shows, it
+// header's Sign Out button, and above dialogs it covered their buttons. While it shows, it
 // sets --offline-banner-h to its height, and the dashboard's scroll area keeps that much
 // room at the bottom, so the end of a page (a register's Save buttons) is never under it.
 const BANNER_HEIGHT_VAR = "--offline-banner-h";

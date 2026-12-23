@@ -107,7 +107,7 @@ export default function RegistrationInstitutionPickerPage() {
               to="/login"
               className="text-xs text-slate-400 hover:text-slate-600"
             >
-              ← Back to Login
+              ← Back to Sign In
             </Link>
           </div>
         </div>

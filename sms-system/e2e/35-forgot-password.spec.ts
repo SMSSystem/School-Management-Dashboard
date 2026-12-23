@@ -145,7 +145,7 @@ test("a person asks for a change, follows the link, chooses a new password and s
 
   // Sign-in page → Forgot password? with the email carried along.
   await page.goto("/login");
-  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await page
     .getByLabel("Institution")
     .selectOption({ label: INSTITUTION_NAME });
@@ -303,7 +303,7 @@ test("a person asks for a change, follows the link, chooses a new password and s
   await logout(page);
   // Let the sign-out's own redirect finish before opening the link, or the two navigations collide.
   await expect(
-    page.getByRole("button", { name: "Login", exact: true }),
+    page.getByRole("button", { name: "Sign In", exact: true }),
   ).toBeVisible({ timeout: 15_000 });
 
   // The change link, made by the Admin SDK and opened on this server instead of production.

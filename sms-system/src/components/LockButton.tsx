@@ -26,7 +26,7 @@ export default function LockButton() {
   return (
     <button
       type="button"
-      // Locking unmounts the page, so a form with unsaved changes asks first, as Logout does.
+      // Locking unmounts the page, so a form with unsaved changes asks first, as Sign Out does.
       onClick={() => confirmLeave(() => lockTab(uid, "manual"))}
       className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all duration-150"
       aria-label={lockScreenText.lockButtonLabel}

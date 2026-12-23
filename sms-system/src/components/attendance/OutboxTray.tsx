@@ -18,7 +18,7 @@ import OutboxSignOutDialog from "./OutboxSignOutDialog";
 import OutboxExpiryDialog from "./OutboxExpiryDialog";
 
 // The header's tray of unsent register saves (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice C2), loaded on
-// demand for staff who work offline. It shows "N unsent" while anything waits, warns before Logout, says at sign-in
+// demand for staff who work offline. It shows "N unsent" while anything waits, warns before Sign Out, says at sign-in
 // what an earlier session left unsent, and asks about saves that weren't sent within 7 days. It reads only this
 // device's encrypted outbox: no Firestore reads.
 

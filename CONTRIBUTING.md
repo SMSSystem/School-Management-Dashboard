@@ -2,7 +2,7 @@
 
 Thank you for helping with the School Management System. This guide explains how to report a problem, how collaborators make changes, and the rules every change follows.
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-23
 
 ## Contents
 
@@ -130,6 +130,15 @@ Each kind of change has a few rules of its own. They all also follow [Checks bef
 - Add a package only when you need it, and give the reason in the pull request.
 - Routine security updates come from the Dependency security workflow.
 
+**Words we use**
+
+- The page where people sign in is "the login page".
+- The verbs are "sign in" and "sign out", in buttons, help text and docs ("you were signed out").
+- "Login" is only a noun or a modifier: "the login page", "Last login", "login details".
+- Buttons use title case: **Sign In**, **Sign Out**, **Register**.
+- Never write "Logout", "Log in" or "Log out" in the app. A test (`signInWording.test.ts`) fails if they come back.
+- Leave the CHANGELOG, finished specs and review findings as they are; they are history.
+
 **Firebase rules and indexes**
 
 - List every `firebase deploy` your change needs under **Deploy notes** in the pull request. The owner deploys.
@@ -234,3 +243,4 @@ When you change this guide, update the **Last updated** date at the top and add 
 | 2026-11-30 | Listed the dialog and landing page browser checks, which use no Firebase, under the scripts you run. |
 | 2026-12-03 | Listed the people-list browser checks, which use no Firebase, under the scripts you run.             |
 | 2026-12-22 | `npm run test:rules` now tests the Realtime Database rules as well as Firestore's.                   |
+| 2026-12-23 | Added "Words we use": sign in and sign out, and "login" only as a noun.                              |

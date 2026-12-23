@@ -41,6 +41,7 @@
     "src/lib/__tests__/examImportBundle.test.ts",
     "src/lib/__tests__/mockDataIsDevOnly.test.ts",
     "src/lib/__tests__/queryPolicies.test.ts",
+    "src/lib/__tests__/signInWording.test.ts",
     "src/lib/__tests__/sourceBytes.test.ts",
     "src/landing/__tests__/landingContent.test.ts"
   ],

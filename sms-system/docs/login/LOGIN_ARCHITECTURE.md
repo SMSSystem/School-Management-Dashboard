@@ -28,11 +28,11 @@
 
 ## 1. User-Facing Flow
 
-1. Visiting `/login` shows a **choice screen** (`ChoiceView`): "Login" or
+1. Visiting `/login` shows a **choice screen** (`ChoiceView`): "Sign In" or
    "Register." Register goes to the separate, unrelated `/register` flow
    (a public institution picker + student self-registration form) — see
    [§10](#10-routing) for how the two routes coexist.
-2. Choosing "Login" shows the **login form** (`LoginFormView`). Only one
+2. Choosing "Sign In" shows the **login form** (`LoginFormView`). Only one
    field is visible at first: **Institution** — a required `<select>`.
    It has no default selection; the placeholder option
    (`"Select your institution"`) has an empty value and can't be submitted
@@ -54,7 +54,7 @@
      institution. Select the correct institution and try again."_ Email is
      retained in the form; password is cleared.
 6. After 3 failed sign-in attempts (wrong password/email, tracked across
-   "← Back" → "Login" round-trips within the same visit), a "Forgot
+   "← Back" → "Sign In" round-trips within the same visit), a "Forgot
    password? Contact your administrator." hint appears below the form.
 7. **Forgot password** (from v2.77.0; ISSUES_AND_GAPS #90). When the
    selected institution's directory entry has `forgotPasswordOpen: true`,
@@ -117,7 +117,7 @@ component per file, and draws on shared signed-out components in
 
 ```text
 LoginPage (index.tsx, default export)      — view switcher: "choice" | "login"
-├── ChoiceView (ChoiceView.tsx)            — Login / Register buttons
+├── ChoiceView (ChoiceView.tsx)            — Sign In / Register buttons
 └── LoginFormView (LoginFormView.tsx)      — the actual form (§1 steps 2-6)
     ├── InstitutionSelect                  — the Institution picker (shared with /password/forgot)
     └── LoginCredentialFields              — Email Address and Password boxes, Forgot password? links
@@ -692,7 +692,7 @@ against. Only `/login` needed the dedicated gate component.
 | File                                                                                                           | Role                                                                     |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`src/scenes/(auth)/login/index.tsx`](<../../src/scenes/(auth)/login/index.tsx>)                               | `LoginPage`: choice screen or form, first-login and `/login/:institutionId` links |
-| [`src/scenes/(auth)/login/ChoiceView.tsx`](<../../src/scenes/(auth)/login/ChoiceView.tsx>)                     | First screen: Login / Register, and the `accountNotice` of an ended session |
+| [`src/scenes/(auth)/login/ChoiceView.tsx`](<../../src/scenes/(auth)/login/ChoiceView.tsx>)                     | First screen: Sign In / Register and the `accountNotice` of an ended session |
 | [`src/scenes/(auth)/login/LoginFormView.tsx`](<../../src/scenes/(auth)/login/LoginFormView.tsx>)               | The form: state, validation, `onSubmit` (pending institution, then `signIn`) |
 | [`src/scenes/(auth)/login/LoginCredentialFields.tsx`](<../../src/scenes/(auth)/login/LoginCredentialFields.tsx>) | Email Address and Password boxes and the Forgot password? links          |
 | [`src/components/PublicCard.tsx`](../../src/components/PublicCard.tsx)                                         | Card, picture tile and heading of every signed-out page; shared button, input, label and error classes |
@@ -761,7 +761,7 @@ The directory's logo copy (§6) has its own tests:
   through `keepFreshPlan`.
 
 The e2e `login()` helper (`e2e/helpers.ts`) clicks the choice button by
-name, picks from the field labelled "Institution", fills "Email Address"
+name ("Sign In"), picks from the field labelled "Institution", fills "Email Address"
 and "Password", and reads a failure from `p.text-red-600, p.text-red-700`.
 Keep those labels and classes, or change the helper with them.
 
@@ -819,7 +819,7 @@ scripts:
 
 ## 14. Manual QA Checklist
 
-- [ ] First view of `/login` → Login: only the Institution select is
+- [ ] First view of `/login` → Sign In: only the Institution select is
       visible; Email/Password are not present until an institution is
       chosen.
 - [ ] Selecting a real institution reveals Email/Password; the card's logo

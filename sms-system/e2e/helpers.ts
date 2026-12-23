@@ -45,7 +45,7 @@ export async function login(page: Page, creds: LoginAs): Promise<void> {
       await page.goto('/login', { waitUntil: 'domcontentloaded' });
     });
   }
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await page.getByLabel('Institution').selectOption({ label: creds.institutionLabel });
   await page.getByLabel('Email Address').fill(creds.email);
   await page.getByLabel('Password', { exact: true }).fill(creds.password);

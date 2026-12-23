@@ -8,7 +8,7 @@ import { registerCount, waitingCount } from "@/lib/offline/outboxPolicy";
 import { TRAY_BUTTON } from "./OutboxPanel";
 import { useBrowserOnline } from "@/hooks/useDeviceOnline";
 
-// Asked before the Logout button signs out while register saves are still on this device
+// Asked before the Sign Out button signs out while register saves are still on this device
 // (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice C2). The idle sign-out doesn't ask: the work stays, and
 // the next sign-in says so.
 
@@ -85,7 +85,7 @@ export default function OutboxSignOutDialog({
           onClick={onSignOut}
           className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
         >
-          Sign out anyway
+          Sign Out Anyway
         </button>
       </div>
     </DialogShell>

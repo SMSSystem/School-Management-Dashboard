@@ -41,7 +41,7 @@ export const ui = {
     dark: "Dark theme",
   },
   demo: "Try the demo",
-  login: "Log in",
+  login: "Sign In",
   newTab: "(opens in a new tab)",
   brandHome: "back to top",
   footerNavLabel: "Footer",

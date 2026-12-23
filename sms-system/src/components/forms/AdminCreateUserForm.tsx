@@ -446,7 +446,7 @@ function FormIntro({
       )}
       <p className="text-sm text-gray-500 dark:text-gray-400">
         {forAdmin
-          ? "Create the administrator account for this institution. They will use these credentials to log in and manage their institution's data."
+          ? "Create the administrator account for this institution. They will use these credentials to sign in and manage their institution's data."
           : "Add a login account and matching Firestore user profile."}
       </p>
     </div>

@@ -115,14 +115,14 @@ export default function TopHeader({
         {/* Lock: staff who work offline, while offline, on a tab that can unlock offline */}
         <LockButton />
 
-        {/* Logout */}
+        {/* Sign Out */}
         <button
           onClick={handleLogout}
           className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all duration-150"
           aria-label="Sign out"
         >
           <LogOut className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Logout</span>
+          <span className="hidden sm:inline">Sign Out</span>
         </button>
       </div>
     </header>

@@ -148,7 +148,7 @@ test("keyboard order runs through the header, then the hero", async ({
   expect(names[0]).toBe("Skip to content");
   expect(names).toContain("Features");
   expect(names.some((n) => n.startsWith("Try the demo"))).toBe(true);
-  expect(names).toContain("Log in");
+  expect(names).toContain("Sign In");
 });
 
 test("theme switch: arrow keys choose, the choice is kept, and the page follows it", async ({

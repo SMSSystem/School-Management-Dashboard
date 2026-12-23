@@ -109,7 +109,7 @@ describe("lock screen wording", () => {
 });
 
 describe("the Lock button", () => {
-  it("sits in the top bar, before Logout", () => {
+  it("sits in the top bar, before Sign Out", () => {
     const header = flat(headerSrc);
     expect(header).toContain(
       flat('import LockButton from "@/components/LockButton";'),

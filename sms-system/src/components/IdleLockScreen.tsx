@@ -169,7 +169,7 @@ function SignOutChoice({
           onClick={leave}
           className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-semibold text-white"
         >
-          Sign out
+          Sign Out
         </button>
       </div>
     </div>
