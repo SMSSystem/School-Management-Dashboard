@@ -11,12 +11,17 @@ import type { DirectoryOption } from "@/lib/registrationDirectory";
 // helpers choose from by its "Institution" label. iOS ignores vertical padding on a native select, so appearance-none,
 // a fixed 44 px height and our own chevron give every browser the same box.
 
+/** The help line under the box on the sign-in form and the forgot-password page. */
+export const INSTITUTION_HINT = "Not sure which to pick? Ask your school.";
+
 type Props = {
   id: string;
   value: string;
   onChange: (value: string) => void;
   institutions: DirectoryOption[];
   error?: string;
+  /** A short line under the box, such as "Not sure which to pick? Ask your school."; read out with the box. */
+  hint?: string;
   selectRef?: Ref<HTMLSelectElement>;
   /** Options between the placeholder and the institutions, such as Platform Administration. */
   leadingOptions?: ReactNode;
@@ -32,12 +37,16 @@ export function InstitutionSelect({
   onChange,
   institutions,
   error,
+  hint,
   selectRef,
   leadingOptions,
   trailingOptions,
   children,
 }: Props) {
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy =
+    [hint && hintId, error && errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div>
       <label className={PUBLIC_LABEL_CLS} htmlFor={id}>
@@ -51,7 +60,7 @@ export function InstitutionSelect({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={describedBy}
           className={`${PUBLIC_INPUT_CLS} h-11 appearance-none pr-10 ${error ? "border-red-400" : "border-slate-300"}`}
         >
           <option value="">Select your institution</option>
@@ -68,6 +77,11 @@ export function InstitutionSelect({
           aria-hidden="true"
         />
       </div>
+      {hint && (
+        <p id={hintId} className="mt-1.5 text-xs text-slate-600">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={errorId} role="alert" className={PUBLIC_ERROR_CLS}>
           {error}
