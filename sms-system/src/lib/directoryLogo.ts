@@ -5,8 +5,6 @@
 //
 // Because the copy never equals the full logo, the entry also keeps logoSource: a short fingerprint of the full
 // logo it was made from. A writer compares fingerprints to tell whether the copy is out of date.
-// scripts/directoryLogosLogic.mjs repeats these rules for the backfill script; directoryLogo.test.ts keeps the two
-// in step.
 
 /** The longest side of the directory's logo copy, in pixels. */
 export const DIRECTORY_LOGO_PX = 128;
