@@ -11,6 +11,9 @@ import type { DirectoryOption } from "@/lib/registrationDirectory";
 const LINK_CLS =
   "rounded-sm font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2";
 
+// A 44px-tall tap area around the 12px text; the negative margins keep the row it sits in the same height.
+const TAP_AREA_CLS = "-my-3.5 -mr-1 inline-flex min-h-11 items-center px-1";
+
 type Props = {
   institutionId: string;
   institution: DirectoryOption | undefined;
@@ -34,7 +37,7 @@ export function ForgotPasswordLink({
     <Link
       to={`/password/forgot/${institutionId}`}
       state={{ email }}
-      className={`text-xs ${LINK_CLS}`}
+      className={`${TAP_AREA_CLS} text-xs ${LINK_CLS}`}
     >
       Forgot password?
     </Link>
