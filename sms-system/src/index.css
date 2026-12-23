@@ -82,6 +82,8 @@ select {
   scrollbar-color: var(--brand-accent) #edf9fd;
   scrollbar-width: auto;
 }
+/* `.dark` itself too: the page's own scrollbar belongs to <html>, which `.dark *` does not match. */
+.dark,
 .dark * {
   scrollbar-color: var(--brand-accent) #1f2937;
 }
@@ -109,12 +111,15 @@ select {
   background: #edf9fd;
 }
 
+.dark::-webkit-scrollbar-track,
 .dark ::-webkit-scrollbar-track {
   background: #1f2937;
 }
+.dark::-webkit-scrollbar-thumb,
 .dark ::-webkit-scrollbar-thumb {
   border-color: #1f2937;
 }
+.dark::-webkit-scrollbar-corner,
 .dark ::-webkit-scrollbar-corner {
   background: #1f2937;
 }
