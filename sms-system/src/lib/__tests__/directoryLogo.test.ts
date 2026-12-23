@@ -9,8 +9,7 @@ import {
 } from "../directoryLogo";
 
 // The login page's copy of a school's logo (docs/login/LOGIN_ARCHITECTURE.md §6): at most 128 px, WebP (PNG where
-// the browser cannot make WebP), with the fingerprint of the full logo. directoryLogosLogic.test.ts checks that the
-// backfill script follows the same rules.
+// the browser cannot make WebP), with the fingerprint of the full logo.
 
 const FULL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";

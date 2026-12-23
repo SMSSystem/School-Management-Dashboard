@@ -481,20 +481,18 @@ Five separate mechanisms keep that collection populated:
    Idempotent and safe to re-run (only creates missing entries, never
    overwrites existing ones); not needed again unless a new bulk-created
    or manually-restored institution similarly bypasses mechanism (1).
-5. **Logo backfill.** `scripts/backfill-directory-logos.mjs` (Admin SDK,
-   dry run unless `--apply`) gives every entry whose fingerprint does not
-   match its school's logo a new small copy. It never creates an entry
-   unasked: a school without one is listed as "No entry", and gets one,
-   not taking registrations, only when its id is given with
-   `--create=<id>[,<id>]`. Some schools have no entry on purpose:
-   `disable-seed-accounts.mjs` removed the bulk-seed school's to take it
-   off the public login page, and `delete-real-institution.mjs` removes a
-   school's entry first and the school itself last, over several days. It
-   skips the same three system documents and any named school without a
-   name. It makes the copies on the owner's computer with `sharp`, so it
-   costs only the reads of the institutions and their entries, plus one
-   write per change. It is a one-time script: run it once after deploying
-   the logo copy (it is safe to run again), then delete it.
+5. **Logo backfill.** `scripts/backfill-directory-logos.mjs` (removed
+   once finished; see git history) was a one-time Admin SDK script, run
+   against production on 2026-12-22 after v2.119.0 deployed. It found one
+   entry (one school) still holding a full-size logo, gave it a small
+   copy, and created no entries. It is not needed again: copy on save
+   (item 3) keeps the copy current whenever the dashboard saves a logo,
+   and the switch writes it too; the keep-fresh check (item 2) runs only
+   while a school accepts registrations. Some schools have no entry on
+   purpose: `disable-seed-accounts.mjs` removed the bulk-seed school's to
+   take it off the public login page, and `delete-real-institution.mjs`
+   removes a school's entry first and the school itself last, over several
+   days.
 
 ### The logo copy
 
@@ -511,8 +509,6 @@ Because the copy never equals the full logo, the entry also stores
 `logoSource`: the first 16 hex digits of the SHA-256 of the full logo the
 copy was made from (`null` when there is no logo). A writer compares it
 with the school's current logo to tell whether the copy is out of date.
-The backfill script repeats these rules in `scripts/directoryLogosLogic.mjs`;
-`src/lib/__tests__/directoryLogo.test.ts` keeps the two in step.
 
 ---
 
@@ -539,9 +535,10 @@ export type RegistrationDirectoryEntry = {
 ```
 
 Note `logoUrl` is typed optional here, but every writer in this codebase
-(`InstitutionForm.tsx`, `RegistrationDirectoryToggle.tsx`, the backfill
-script) always writes it explicitly as `null` when absent, never omits it
-— a deliberate null-sentinel convention, not an accident.
+(`InstitutionForm.tsx`, `RegistrationDirectoryToggle.tsx`, and the
+removed backfill scripts) always writes it explicitly as `null` when
+absent, never omits it — a deliberate null-sentinel convention, not an
+accident.
 `directoryBrandSync.ts` follows it too: it writes `logoUrl: null` when a
 logo is removed, and leaves the field alone when the logo did not change.
 `logoSource` is absent on entries written before the logo copy; readers
@@ -711,7 +708,6 @@ against. Only `/login` needed the dedicated gate component.
 | [`src/components/RegistrationDirectoryToggle.tsx`](../../src/components/RegistrationDirectoryToggle.tsx)       | Institution-side registration toggle + directory self-heal               |
 | [`src/lib/directoryBrandSync.ts`](../../src/lib/directoryBrandSync.ts)                                         | Copies a saved name or logo into the existing directory entry (§6 item 3) |
 | [`src/lib/directoryLogo.ts`](../../src/lib/directoryLogo.ts)                                                   | The entry's 128 px logo copy and its `logoSource` fingerprint (§6)        |
-| `scripts/backfill-directory-logos.mjs`                                                                         | Owner script, one-time: logo copies for existing entries; entries only for ids given with `--create` (§6 item 5) |
 | [`src/components/Protected.tsx`](../../src/components/Protected.tsx)                                           | Dashboard route guard (auth-only, institution-match-unaware)             |
 | [`src/App.tsx`](../../src/App.tsx)                                                                             | Route tree; `/login` → `PostLoginInstitutionGate`                        |
 | [`src/lib/postLoginDecision.ts`](../../src/lib/postLoginDecision.ts)                                           | `decidePostLogin`: dashboard, mismatch or deleted institution            |
@@ -758,9 +754,6 @@ The directory's logo copy (§6) has its own tests:
   Profile wizard copy a changed name or logo into an existing entry in the
   same batch, read the entry only when something changed, and never create
   one.
-- `directoryLogosLogic.test.ts` — the backfill script's plan and flags,
-  including that it creates entries only for `--create` ids, and that its
-  fingerprint and copy settings match the app's.
 - `brandSettingsPage.test.ts` — Brand Settings mounts its form only once
   the school's saved details have loaded.
 - `registrationDirectoryToggle.test.ts` — the switch and keep-fresh record
@@ -797,14 +790,18 @@ scripts:
   still waits for the self-heal or the switch.
 - **Every login visitor downloads every directory entry, logos included.**
   The entry holds the 128 px copy (about 5–25 KB), not the full logo, so
-  this stays small. A full-size logo remains only in an entry that no
-  writer has touched since the copy shipped, until the logo backfill
-  (§6 item 5) runs.
-- **The backfill script's `updatedBy` value is a literal string**
-  (`'backfill-registration-directory-script'`), not a real `users/{uid}`
-  reference — fine today since nothing downstream assumes `updatedBy` is
-  always a valid user reference, but would need revisiting if that ever
-  changes.
+  this stays small. The logo backfill (§6 item 5) replaced the one
+  remaining full-size logo on 2026-12-22. A logo written some other way
+  (the Firebase console, a script) waits for the next dashboard save or a
+  use of the switch, or for the keep-fresh check, which runs only while
+  the school accepts registrations.
+- **The backfill scripts' `updatedBy` values are literal strings**
+  (`'backfill-registration-directory-script'` from the first backfill,
+  and `'backfill-directory-logos-script'`, which one entry keeps until its
+  next write), not real `users/{uid}` references. Both scripts are
+  removed. This is fine today since nothing downstream assumes
+  `updatedBy` is always a valid user reference, but would need revisiting
+  if that ever changes.
 - **Email uniqueness is platform-wide, not per-institution** (§4) — a
   prospective user cannot have the same email address registered under
   two different institutions. This is an existing, unrelated platform
