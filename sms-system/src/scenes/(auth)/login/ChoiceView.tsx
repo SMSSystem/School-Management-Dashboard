@@ -1,12 +1,16 @@
 import { LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
+import HelpTip from "@/components/HelpTip";
 import PublicCard, {
   PUBLIC_ALERT_CLS,
   PUBLIC_PRIMARY_CLS,
   PUBLIC_SECONDARY_CLS,
 } from "@/components/PublicCard";
 
-// The login page's first screen: sign in to an existing account, or register as a new student.
+// The login page's first screen: sign in to an existing account, or register as a new student. Each choice has a line
+// with a help tip above its button (login page redesign L1). The tips say nothing about whether any account exists.
+const LINE_CLS = "relative text-center text-sm text-slate-600";
+
 export default function ChoiceView({
   onChooseLogin,
   onChooseRegister,
@@ -21,7 +25,6 @@ export default function ChoiceView({
   return (
     <PublicCard
       title="Welcome"
-      intro="Sign in to an existing account, or register as a new student"
       media={
         <img
           src="/logo.png"
@@ -36,7 +39,14 @@ export default function ChoiceView({
         </div>
       )}
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
+        <div className={LINE_CLS}>
+          Already have an account? Sign in.
+          <HelpTip label="More about signing in">
+            Staff, students and parents sign in with the account their school
+            created. If you don't have one, ask your school.
+          </HelpTip>
+        </div>
         <button
           type="button"
           onClick={onChooseLogin}
@@ -44,6 +54,13 @@ export default function ChoiceView({
         >
           <LogIn className="w-4 h-4" aria-hidden="true" /> Sign In
         </button>
+        <div className={`mt-4 ${LINE_CLS}`}>
+          New student? Register with your school.
+          <HelpTip label="More about registering">
+            Registering sends your details to your school. You can sign in once
+            the school accepts you and creates your account.
+          </HelpTip>
+        </div>
         <button
           type="button"
           onClick={onChooseRegister}

@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.119.2 · **Last updated:** 2026-12-22
+**Current version:** v2.120.0 · **Last updated:** 2026-12-22
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.119.2"></a>
+<a id="v2.120.0"></a>
 <details open>
+<summary><strong>v2.120.0</strong> · 2026-12-22 · Login Help Tips, Wide-Screen Scaling and Register Pages on the Shared Card</summary>
+
+- **Added** The login page's first screen explains each choice: "Already have an account? Sign in." and "New student? Register with your school.", each with a **?** help tip that opens on hover, tap or keyboard focus.
+- **Changed** The register pages (the school list, the registration form and "Registration received") now use the same card and buttons as the login page.
+- **Changed** The login, register and password pages grow in proportion on screens wider than 1440 pixels, as the dialogs do.
+- **Fixed** The register pages' buttons, "← Back to Sign In" link and error messages now meet colour-contrast minimums, and "Forgot password?" has a larger tap area.
+
+</details>
+
+<a id="v2.119.2"></a>
+<details>
 <summary><strong>v2.119.2</strong> · 2026-12-22 · Sign In and Sign Out Wording</summary>
 
 - **Changed** The header's button now reads Sign Out instead of Logout, the other Sign Out buttons use the same capitals, and the login page's first button reads Sign In.

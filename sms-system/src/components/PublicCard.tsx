@@ -2,27 +2,51 @@ import { forwardRef, type ReactNode } from "react";
 import { KeyRound } from "lucide-react";
 import PublicPageShell from "@/components/PublicPageShell";
 
-// The card every signed-out page shares (the login page, Set a new password, and the forgot-password pages): the page
-// frame, a picture tile (a key icon unless `media` gives a school logo), and a heading that can take focus, so each
-// step change moves screen-reader and keyboard focus to the new step's heading. `top` sits above the tile, such as the
-// login form's Back button.
+// The card every signed-out page shares (the login page, the register pages, Set a new password, and the
+// forgot-password pages): the page frame, a picture tile (a key icon unless `media` gives a school logo), and a
+// heading that can take focus, so each step change moves screen-reader and keyboard focus to the new step's heading.
+// `top` sits above the tile, such as the login form's Back button. `width` picks the card's size: narrow for the
+// sign-in and password steps, wide for the register list, form for the registration form.
+
+const WIDTH_CLS = {
+  narrow: "max-w-105",
+  wide: "max-w-xl",
+  form: "max-w-2xl",
+} as const;
 
 type Props = {
   title: string;
   intro?: ReactNode;
   media?: ReactNode;
   top?: ReactNode;
+  width?: keyof typeof WIDTH_CLS;
+  /** Long pages (the register list and form) start at the top instead of the middle, on a plain background. */
+  align?: "center" | "start";
+  dotGrid?: boolean;
   children: ReactNode;
 };
 
 const PublicCard = forwardRef<HTMLHeadingElement, Props>(function PublicCard(
-  { title, intro, media, top, children },
+  {
+    title,
+    intro,
+    media,
+    top,
+    width = "narrow",
+    align = "center",
+    dotGrid = true,
+    children,
+  },
   headingRef,
 ) {
   return (
-    <PublicPageShell className="py-8">
-      <div className="w-full max-w-105 animate-login-card">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xl px-[clamp(1.25rem,5vw,2.5rem)] py-10">
+    <PublicPageShell
+      className={align === "start" ? "py-12" : "py-8"}
+      align={align}
+      dotGrid={dotGrid}
+    >
+      <div className={`w-full ${WIDTH_CLS[width]} animate-login-card`}>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xl px-5 sm:px-8 md:px-10 py-10">
           {top}
           <div className="flex justify-center mb-6">
             <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">

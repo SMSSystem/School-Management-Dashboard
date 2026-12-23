@@ -7,16 +7,23 @@ import {
   buildRegistrationDocument,
   buildSchema,
   resolveProgramme,
+  type RegistrationDirectory,
   type RegistrationFormValues,
 } from "@/lib/registrationFormLogic";
 import { submitRegistration } from "@/lib/registrationFormSave";
 import PublicPageShell from "@/components/PublicPageShell";
+import PublicCard, { PUBLIC_PRIMARY_CLS } from "@/components/PublicCard";
 import FieldError from "./FieldError";
 import GuardianSection from "./GuardianSection";
 import ProgrammeField from "./ProgrammeField";
-import RegistrationHeader from "./RegistrationHeader";
 import RegistrationReceived from "./RegistrationReceived";
 import StudentFields from "./StudentFields";
+
+// The line under the school's name: the academic year the registration is for (none in custom mode).
+function registrationIntro(directory: RegistrationDirectory, isCustomMode: boolean): string {
+  if (isCustomMode) return "Student Registration";
+  return `Student Registration — ${directory.activeAcademicYearName ?? ""}`;
+}
 
 export default function StudentRegistrationFormPage() {
   const { institutionId } = useParams<{ institutionId: string }>();
@@ -86,7 +93,7 @@ export default function StudentRegistrationFormPage() {
 
   if (directory === undefined) {
     return (
-      <PublicPageShell className="text-sm text-slate-400" dotGrid={false}>
+      <PublicPageShell className="text-sm text-slate-500" dotGrid={false}>
         Loading…
       </PublicPageShell>
     );
@@ -96,50 +103,59 @@ export default function StudentRegistrationFormPage() {
   if (submitted) return <RegistrationReceived directory={directory} />;
 
   return (
-    <PublicPageShell align="start" className="py-12" dotGrid={false}>
-      <div className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-xl px-8 py-10">
-        <RegistrationHeader directory={directory} isCustomMode={isCustomMode} />
+    <PublicCard
+      title={directory.name}
+      intro={registrationIntro(directory, isCustomMode)}
+      media={
+        <img
+          src={directory.logoUrl || "/logo.png"}
+          alt=""
+          className="w-12 h-12 object-contain"
+        />
+      }
+      width="form"
+      align="start"
+      dotGrid={false}
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
+        {isCustomMode && (
+          <ProgrammeField directory={directory} register={register} errors={errors} />
+        )}
 
-        <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
-          {isCustomMode && (
-            <ProgrammeField directory={directory} register={register} errors={errors} />
-          )}
+        <StudentFields
+          register={register}
+          errors={errors}
+          photoDataUrl={photoDataUrl}
+          onPhotoChange={setPhotoDataUrl}
+        />
 
-          <StudentFields
-            register={register}
-            errors={errors}
-            photoDataUrl={photoDataUrl}
-            onPhotoChange={setPhotoDataUrl}
-          />
+        <GuardianSection
+          prefix="mother"
+          title="Add mother's information"
+          included={includeMother}
+          register={register}
+          errors={errors}
+        />
+        <GuardianSection
+          prefix="father"
+          title="Add father's information"
+          included={includeFather}
+          register={register}
+          errors={errors}
+        />
 
-          <GuardianSection
-            prefix="mother"
-            title="Add mother's information"
-            included={includeMother}
-            register={register}
-            errors={errors}
-          />
-          <GuardianSection
-            prefix="father"
-            title="Add father's information"
-            included={includeFather}
-            register={register}
-            errors={errors}
-          />
+        <FieldError message={errors.includeMother?.message} />
 
-          <FieldError message={errors.includeMother?.message} />
+        {submitError && (
+          <p role="alert" className="text-sm text-red-600">
+            {submitError}
+          </p>
+        )}
 
-          {submitError && <p className="text-sm text-red-500">{submitError}</p>}
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="bg-sky-500 text-white py-2.5 rounded-lg text-base font-semibold disabled:opacity-50 hover:bg-sky-600"
-          >
-            {isSubmitting ? "Submitting…" : "Submit Registration"}
-          </button>
-        </form>
-      </div>
-    </PublicPageShell>
+        <button type="submit" disabled={isSubmitting} className={PUBLIC_PRIMARY_CLS}>
+          {isSubmitting ? "Submitting…" : "Submit Registration"}
+        </button>
+      </form>
+    </PublicCard>
   );
 }

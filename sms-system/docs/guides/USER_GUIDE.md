@@ -80,7 +80,7 @@
 ### 1.1 Signing In
 
 1. Open the application in your web browser.
-2. On the login page, click **Sign In**.
+2. On the login page, click **Sign In**. Not sure which button is yours? Hover over, tap or tab to the **?** beside each line for a short explanation; press Escape or tap elsewhere to close it.
 3. Select your **Institution** from the dropdown first — this is required, and the Email/Password fields do not appear until you do. If you are a platform administrator rather than a member of a specific institution, choose **Platform Administration** instead.
 4. Enter your **Email Address** and **Password**.
 5. Click **Sign In**.

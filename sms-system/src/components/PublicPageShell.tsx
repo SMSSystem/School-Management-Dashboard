@@ -5,6 +5,7 @@ import PublicFooter from "@/components/PublicFooter";
 // screen, with PublicFooter after it. The footer sits at the bottom of the screen when the content is
 // short and is pushed below it when it is tall, so it never covers the card (an absolutely placed
 // footer did on short screens). `dotGrid` draws the login screens' dotted background.
+// `public-scale` (index.css) makes everything inside grow with wide screens, as the dialogs do.
 const PublicPageShell = ({
   children,
   align = "center",
@@ -17,7 +18,7 @@ const PublicPageShell = ({
   className?: string;
   dotGrid?: boolean;
 }) => (
-  <div className="relative min-h-dvh flex flex-col bg-slate-100">
+  <div className="public-scale relative min-h-dvh flex flex-col bg-slate-100">
     {dotGrid && (
       <div
         className="absolute inset-0 opacity-40"
