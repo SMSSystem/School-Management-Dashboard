@@ -483,14 +483,16 @@ Five separate mechanisms keep that collection populated:
    or manually-restored institution similarly bypasses mechanism (1).
 5. **Logo backfill.** `scripts/backfill-directory-logos.mjs` (removed
    once finished; see git history) was a one-time Admin SDK script, run
-   against production on 2026-12-23 after v2.119.0 deployed. It gave every
-   entry whose fingerprint did not match its school's logo a small copy,
-   and created no entries. It is not needed again: copy on save (item 3)
-   and the registration switch's keep-fresh check (item 2) now keep each
-   entry's copy current. Some schools have no entry on purpose:
-   `disable-seed-accounts.mjs` removed the bulk-seed school's to take it
-   off the public login page, and `delete-real-institution.mjs` removes a
-   school's entry first and the school itself last, over several days.
+   against production on 2026-12-23 after v2.119.0 deployed. It found one
+   entry (one school) still holding a full-size logo, gave it a small
+   copy, and created no entries. It is not needed again: copy on save
+   (item 3) keeps the copy current whenever the dashboard saves a logo,
+   and the switch writes it too; the keep-fresh check (item 2) runs only
+   while a school accepts registrations. Some schools have no entry on
+   purpose: `disable-seed-accounts.mjs` removed the bulk-seed school's to
+   take it off the public login page, and `delete-real-institution.mjs`
+   removes a school's entry first and the school itself last, over several
+   days.
 
 ### The logo copy
 
@@ -534,8 +536,9 @@ export type RegistrationDirectoryEntry = {
 
 Note `logoUrl` is typed optional here, but every writer in this codebase
 (`InstitutionForm.tsx`, `RegistrationDirectoryToggle.tsx`, and the
-removed backfill scripts) always writes it explicitly as `null` when absent, never omits it
-— a deliberate null-sentinel convention, not an accident.
+removed backfill scripts) always writes it explicitly as `null` when
+absent, never omits it — a deliberate null-sentinel convention, not an
+accident.
 `directoryBrandSync.ts` follows it too: it writes `logoUrl: null` when a
 logo is removed, and leaves the field alone when the logo did not change.
 `logoSource` is absent on entries written before the logo copy; readers
@@ -787,15 +790,18 @@ scripts:
   still waits for the self-heal or the switch.
 - **Every login visitor downloads every directory entry, logos included.**
   The entry holds the 128 px copy (about 5–25 KB), not the full logo, so
-  this stays small. The logo backfill (§6 item 5) replaced the last
-  full-size logos on 2026-12-23. A logo written some other way (the
-  Firebase console, a script) still waits for the switch's keep-fresh
-  check.
-- **The backfill script's `updatedBy` value is a literal string**
-  (`'backfill-registration-directory-script'`), not a real `users/{uid}`
-  reference — fine today since nothing downstream assumes `updatedBy` is
-  always a valid user reference, but would need revisiting if that ever
-  changes.
+  this stays small. The logo backfill (§6 item 5) replaced the one
+  remaining full-size logo on 2026-12-23. A logo written some other way
+  (the Firebase console, a script) waits for the next dashboard save or a
+  use of the switch, or for the keep-fresh check, which runs only while
+  the school accepts registrations.
+- **The backfill scripts' `updatedBy` values are literal strings**
+  (`'backfill-registration-directory-script'` from the first backfill,
+  and `'backfill-directory-logos-script'`, which one entry keeps until its
+  next write), not real `users/{uid}` references. Both scripts are
+  removed. This is fine today since nothing downstream assumes
+  `updatedBy` is always a valid user reference, but would need revisiting
+  if that ever changes.
 - **Email uniqueness is platform-wide, not per-institution** (§4) — a
   prospective user cannot have the same email address registered under
   two different institutions. This is an existing, unrelated platform
