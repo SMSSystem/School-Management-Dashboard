@@ -175,7 +175,9 @@ sits in `PublicPageShell` (the page frame and footer). `ButtonSpinner` is the
   and a dark one under `:root.dark`, so the markup has no `dark:` classes
   and no raw colours. The logo tile stays light in both themes, so school
   logos drawn for a white page stay readable. The dark theme is slate, with
-  a light primary button.
+  a light primary button. The one exception is the registration form's
+  photo picker (`PhotoUploadField`), which is shared with the dashboard's
+  staff forms: it follows the theme through its own `dark:` classes.
 
 - **`LoginPage`** owns two pieces of state: which
   sub-view is showing, and `failedAttempts`. `failedAttempts` is lifted out
@@ -887,6 +889,11 @@ scripts:
   script (§6). If a new sentinel/reserved document is ever added to that
   collection, it needs to be added to `NON_INSTITUTION_IDS` there too, or
   it would incorrectly become selectable on `/login`.
+- **Two palettes.** The signed-out pages use the slate colour tokens in
+  `src/public-theme.css`; the dashboard still uses gray classes with
+  `dark:` variants. Signing in moves from one to the other until the
+  dashboard moves onto the tokens (BACKLOG "Dashboard colours on named
+  tokens").
 
 ---
 

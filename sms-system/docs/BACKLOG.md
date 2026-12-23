@@ -135,6 +135,12 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it changes the size of every page at once, so each needs a look on a wide screen, and fixed pixel sizes (charts, tables, the register grids) need converting first.
 - **Starts when:** the owner schedules it, or the app is used on large classroom screens.
 
+### Dashboard colours on named tokens
+
+- **What:** the signed-out pages draw every colour from named tokens with a light and a dark value (`src/public-theme.css`, v2.122.0), so they have no `dark:` classes and a test checks their contrast in both themes. The dashboard still uses about 2,500 gray classes, each with a `dark:` partner. Move it onto tokens the same way, in slate, as the design principles ask.
+- **Why it waits:** it touches every page; it belongs with the design clean-ups, page by page, each checked in both themes.
+- **Starts when:** the first design clean-up PR.
+
 ### Feature list tab stop on desktop
 
 - **What:** on the landing page the feature list (`src/landing/components/FeatureStory.tsx`) is always focusable (`tabIndex={0}`) so touch-phone users can scroll it sideways with the arrow keys. On desktop it does not scroll, so it is an extra, empty tab stop. Make it focusable only in the swipe layout.
