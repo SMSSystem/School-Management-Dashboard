@@ -27,13 +27,13 @@ import type { DirectoryOption } from "@/lib/registrationDirectory";
 export const NOT_LISTED = "__not_listed__";
 
 const LINK_CLS =
-  "rounded-sm font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2";
+  "rounded-sm font-medium text-ink-soft underline underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2";
 
 function ClosedMessage() {
   return (
     <p
       role="status"
-      className="rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm text-slate-700"
+      className="rounded-lg border border-field-line bg-panel px-3.5 py-3 text-sm text-ink-soft"
     >
       Your school has not turned on password requests. Please contact your
       school&apos;s administrator.
@@ -125,7 +125,7 @@ function EmailField({ emailRef, value, error, onChange }: EmailFieldProps) {
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "forgot-email-error" : undefined}
         placeholder="you@example.com"
-        className={`${PUBLIC_INPUT_CLS} ${error ? "border-red-400" : "border-slate-300"}`}
+        className={`${PUBLIC_INPUT_CLS} ${error ? "border-danger-line" : "border-field-line"}`}
       />
       {error && (
         <p id="forgot-email-error" role="alert" className={PUBLIC_ERROR_CLS}>
@@ -150,7 +150,7 @@ function NoteField({
       <div>
         <label className={PUBLIC_LABEL_CLS} htmlFor="forgot-note">
           Message to your administrator{" "}
-          <span className="font-normal text-slate-600">(optional)</span>
+          <span className="font-normal text-ink-muted">(optional)</span>
         </label>
         <textarea
           id="forgot-note"
@@ -159,11 +159,11 @@ function NoteField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={`${noteHintId} ${noticeId}`}
-          className={`${PUBLIC_INPUT_CLS} border-slate-300 resize-y`}
+          className={`${PUBLIC_INPUT_CLS} border-field-line resize-y`}
         />
         <p
           id={noteHintId}
-          className="mt-1.5 flex justify-between gap-3 text-xs text-slate-600"
+          className="mt-1.5 flex justify-between gap-3 text-xs text-ink-muted"
         >
           <span>
             For example your class or a phone number, so they can check it is
@@ -174,7 +174,7 @@ function NoteField({
           </span>
         </p>
       </div>
-      <p id={noticeId} className="text-xs text-slate-600">
+      <p id={noticeId} className="text-xs text-ink-muted">
         We use your email address and message only so your school can check and
         act on this request. They are deleted after 7 days.
       </p>
@@ -211,7 +211,7 @@ export function DetailsBody({
 > & { institutions: DirectoryOption[] | null }) {
   if (institutions === null)
     return (
-      <p role="status" className="text-center text-sm text-slate-600">
+      <p role="status" className="text-center text-sm text-ink-muted">
         Loading schools…
       </p>
     );
@@ -264,7 +264,7 @@ export function ConfirmStep({
     <div className="space-y-5">
       <section
         aria-labelledby="forgot-before-heading"
-        className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-900 space-y-2"
+        className="rounded-lg border border-notice-line bg-notice px-4 py-4 text-sm text-notice-ink space-y-2"
       >
         <h2 id="forgot-before-heading" className="font-semibold">
           Before you continue
@@ -289,13 +289,13 @@ export function ConfirmStep({
             type="checkbox"
             checked={understood}
             onChange={(e) => setUnderstood(e.target.checked)}
-            className="h-5 w-5 accent-slate-900"
+            className="h-5 w-5 accent-ink"
           />
           I understand
         </label>
       </section>
       {!understood && (
-        <p id={hintId} className="text-xs text-slate-600">
+        <p id={hintId} className="text-xs text-ink-muted">
           Tick &quot;I understand&quot; to send the request.
         </p>
       )}
@@ -331,7 +331,7 @@ export function ReceivedStep({
   demo: boolean;
 }) {
   return (
-    <div role="status" className="space-y-3 text-sm text-slate-700">
+    <div role="status" className="space-y-3 text-sm text-ink-soft">
       <p>
         If an account with that email address belongs to {institutionName}, your
         administrator will review the request. If they approve it, the two
@@ -341,7 +341,7 @@ export function ReceivedStep({
         If nothing arrives, check your spam folder, check that you typed the
         address you sign in with, or contact your school.
       </p>
-      {demo && <p className="text-slate-600">(Demo mode: nothing was sent.)</p>}
+      {demo && <p className="text-ink-muted">(Demo mode: nothing was sent.)</p>}
     </div>
   );
 }

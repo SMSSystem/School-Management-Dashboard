@@ -1,0 +1,89 @@
+/* ─── Signed-out pages: colour tokens, light and dark (login page redesign PR 4) ─────────────────────────────────
+   The sign-in, register, forgot-password and new-password pages use these names, never a raw colour: bg-card,
+   text-ink-muted, border-field-line and so on. Each is a Tailwind theme colour, so its utilities read the variable
+   where they are used, and `:root.dark` below re-sets the variables for the dark theme: the markup has no dark:
+   classes. lib/theme.ts picks the theme (saved, else the landing page's, else the device's).
+   Text straight on the page background (the footer) uses ink-muted: ink-faint there is under 4.5:1.
+   Contrast is checked for both themes by src/lib/__tests__/publicDarkMode.test.ts; change a value there too.
+   The landing page has its own, separate set (landing/landing.css). */
+
+@theme {
+  --color-page: var(--color-slate-100);
+  --color-dot: var(--color-slate-300);
+  --color-card: var(--color-white);
+  --color-panel: var(--color-slate-50);
+  --color-line: var(--color-slate-200);
+  --color-line-soft: var(--color-slate-100);
+
+  --color-field: var(--color-slate-50);
+  --color-field-raised: var(--color-white);
+  --color-field-line: var(--color-slate-300);
+  --color-field-focus: var(--color-slate-500);
+
+  --color-ink: var(--color-slate-900);
+  --color-ink-soft: var(--color-slate-700);
+  --color-ink-muted: var(--color-slate-600);
+  --color-ink-faint: var(--color-slate-500);
+
+  /* The logo tile stays light in both themes, so school logos drawn for a white page stay readable. */
+  --color-tile: var(--color-slate-100);
+  --color-tile-ink: var(--color-slate-500);
+
+  --color-primary: var(--color-slate-900);
+  --color-primary-hover: var(--color-slate-800);
+  --color-primary-disabled: var(--color-slate-400);
+  --color-on-primary: var(--color-white);
+
+  --color-focus: color-mix(in oklab, var(--color-slate-900) 40%, transparent);
+  --color-focus-soft: color-mix(in oklab, var(--color-slate-900) 10%, transparent);
+
+  --color-danger: var(--color-red-600);
+  --color-danger-line: var(--color-red-500);
+  --color-alert: var(--color-red-50);
+  --color-alert-ink: var(--color-red-700);
+  --color-alert-line: var(--color-red-200);
+
+  --color-notice: var(--color-amber-50);
+  --color-notice-ink: var(--color-amber-800);
+  --color-notice-line: var(--color-amber-300);
+}
+
+:root.dark {
+  --color-page: var(--color-slate-950);
+  --color-dot: var(--color-slate-700);
+  --color-card: var(--color-slate-900);
+  --color-panel: var(--color-slate-800);
+  --color-line: var(--color-slate-700);
+  --color-line-soft: var(--color-slate-800);
+
+  --color-field: var(--color-slate-950);
+  --color-field-raised: var(--color-slate-900);
+  --color-field-line: var(--color-slate-600);
+  --color-field-focus: var(--color-slate-400);
+
+  --color-ink: var(--color-slate-100);
+  --color-ink-soft: var(--color-slate-200);
+  --color-ink-muted: var(--color-slate-300);
+  --color-ink-faint: var(--color-slate-400);
+
+  --color-tile: var(--color-slate-100);
+  --color-tile-ink: var(--color-slate-500);
+
+  --color-primary: var(--color-slate-100);
+  --color-primary-hover: var(--color-slate-200);
+  --color-primary-disabled: var(--color-slate-600);
+  --color-on-primary: var(--color-slate-900);
+
+  --color-focus: color-mix(in oklab, var(--color-slate-100) 50%, transparent);
+  --color-focus-soft: color-mix(in oklab, var(--color-slate-100) 15%, transparent);
+
+  --color-danger: var(--color-red-400);
+  --color-danger-line: var(--color-red-400);
+  --color-alert: var(--color-red-950);
+  --color-alert-ink: var(--color-red-200);
+  --color-alert-line: var(--color-red-800);
+
+  --color-notice: var(--color-amber-950);
+  --color-notice-ink: var(--color-amber-200);
+  --color-notice-line: var(--color-amber-700);
+}

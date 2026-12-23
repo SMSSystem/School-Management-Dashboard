@@ -37,7 +37,7 @@ import { ForgotPasswordHint } from "@/components/ForgotPasswordLink";
 import LoginCredentialFields from "./LoginCredentialFields";
 
 const BACK_CLS =
-  "mb-2 -ml-1 inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-xs text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40";
+  "mb-2 -ml-1 inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-xs text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 function validateEmail(value: string): string | undefined {
   if (!value.trim()) return "Email is required.";
@@ -68,7 +68,7 @@ function SignInActions({
     <>
       {message && (
         <div role="alert" className={PUBLIC_ALERT_CLS}>
-          <p className="text-sm text-red-700">{message}</p>
+          <p className="text-sm text-alert-ink">{message}</p>
         </div>
       )}
 
@@ -80,7 +80,7 @@ function SignInActions({
         <button
           type="button"
           onClick={onOwnPassword}
-          className="w-full min-h-11 rounded-sm text-xs text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40"
+          className="w-full min-h-11 rounded-sm text-xs text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           I already have my own password
         </button>
@@ -302,7 +302,7 @@ export default function LoginFormView({
         </>
       ) : (
         wide && (
-          <p className="text-center text-sm text-slate-600">
+          <p className="text-center text-sm text-ink-muted">
             Choose your institution to continue
           </p>
         )

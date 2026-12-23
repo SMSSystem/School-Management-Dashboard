@@ -62,12 +62,16 @@ describe("the login page's logo", () => {
 });
 
 describe("the e2e login helper", () => {
-  it("reads sign-in errors by the class the shared field errors use", () => {
+  // The colours are tokens since the dark mode (public-theme.css): field errors are text-danger, and the form-wide
+  // alert's text (such as "already signed in") is text-alert-ink.
+  it("reads sign-in errors by the classes the shared field errors and the alert use", () => {
     const errorCls = /export const PUBLIC_ERROR_CLS =\s*"([^"]+)"/.exec(
       publicCard,
     )?.[1];
     expect(errorCls).toBeDefined();
-    expect(errorCls).toContain("text-red-600");
-    expect(e2eHelpers).toContain("p.text-red-600");
+    expect(errorCls).toContain("text-danger");
+    expect(e2eHelpers).toContain("p.text-danger");
+    expect(loginForm).toContain('<p className="text-sm text-alert-ink">');
+    expect(e2eHelpers).toContain("p.text-alert-ink");
   });
 });

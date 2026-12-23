@@ -25,7 +25,7 @@ export default function RegistrationReceived({
       }
       dotGrid={false}
     >
-      <p className="text-center text-base leading-relaxed text-slate-600">
+      <p className="text-center text-base leading-relaxed text-ink-muted">
         Thank you — {directory.name} has received your registration and will be
         in touch.
       </p>

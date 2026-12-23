@@ -3,18 +3,14 @@ import type { UseFormRegisterReturn } from "react-hook-form";
 import { formatPhone } from "@/lib/phone";
 import { capitalizeWords } from "@/lib/registrationFormLogic";
 
-// What the registration form's field groups share: the light-only styling and the two wrappers that transform
-// what is typed.
+// What the registration form's field groups share: the field styling and the two wrappers that transform what is
+// typed.
 
-// Deliberately light-only, matching the register picker and login pages —
-// this whole public auth/register flow has no dark-mode treatment, so these
-// must not inherit dark: variants from the authenticated app's shared
-// styling conventions even if a visitor's browser has .dark set globally
-// from a prior dashboard session (see STUDENT_REGISTRATION_FORM_IMPLEMENTATION_PLAN.md
-// Phase 7 QA notes).
+// The colours are the signed-out pages' tokens (src/public-theme.css), so the form follows the light or dark theme
+// with the rest of the sign-in pages. No dark: classes: the tokens change value under .dark.
 export const inputClass =
-  "rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400";
-export const labelClass = "flex flex-col gap-1.5 text-sm font-medium text-gray-700";
+  "rounded-md border border-field-line bg-field-raised px-3 py-2 text-sm text-ink outline-none focus:ring-2 focus:ring-focus";
+export const labelClass = "flex flex-col gap-1.5 text-sm font-medium text-ink-soft";
 
 // Wraps a react-hook-form registration so the field's value is auto-
 // capitalized live as the visitor types — the same live-transform pattern

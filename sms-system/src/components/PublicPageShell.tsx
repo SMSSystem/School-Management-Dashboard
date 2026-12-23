@@ -18,12 +18,12 @@ const PublicPageShell = ({
   className?: string;
   dotGrid?: boolean;
 }) => (
-  <div className="public-scale relative min-h-dvh flex flex-col bg-slate-100">
+  <div className="public-scale relative min-h-dvh flex flex-col bg-page">
     {dotGrid && (
       <div
         className="absolute inset-0 opacity-40"
         style={{
-          backgroundImage: "radial-gradient(circle, #cbd5e1 1px, transparent 1px)",
+          backgroundImage: "radial-gradient(circle, var(--color-dot) 1px, transparent 1px)",
           backgroundSize: "28px 28px",
         }}
       />

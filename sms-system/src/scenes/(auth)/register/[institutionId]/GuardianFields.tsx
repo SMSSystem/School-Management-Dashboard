@@ -14,7 +14,7 @@ export default function GuardianFields({
 }) {
   const err = errors[prefix];
   return (
-    <div className="grid gap-4 sm:grid-cols-2 mt-3 pl-4 border-l-2 border-sky-100">
+    <div className="grid gap-4 sm:grid-cols-2 mt-3 pl-4 border-l-2 border-line">
       <label className={labelClass}>
         Last name
         <input
@@ -72,7 +72,7 @@ export default function GuardianFields({
       </label>
       <label className={labelClass}>
         <span>
-          Employer <span className="font-normal text-gray-400">(optional)</span>
+          Employer <span className="font-normal text-ink-faint">(optional)</span>
         </span>
         <input
           autoComplete="off"
