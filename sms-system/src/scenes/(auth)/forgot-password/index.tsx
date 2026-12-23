@@ -26,9 +26,9 @@ import {
 import PublicCard from "@/components/PublicCard";
 import {
   BackToSignIn,
-  ClosedMessage,
   ConfirmStep,
-  DetailsStep,
+  DetailsAside,
+  DetailsBody,
   NOT_LISTED,
   ReceivedStep,
   type RequestFields,
@@ -164,35 +164,47 @@ export default function ForgotPasswordPage() {
       ? `/login/${fields.institutionId}`
       : "/login";
 
+  // Step 1 opens into the wide two-column card from a 64rem window (PublicCard layout="split"): the Institution box on
+  // the left, the address, message and Continue on the right, all in one form. The two short steps after it narrow back.
+  const details = step === "details";
   return (
     <PublicCard
       ref={headingRef}
+      layout="split"
+      wide={details}
+      formProps={
+        details ? { onSubmit: onContinue, noValidate: true } : undefined
+      }
+      footer={<BackToSignIn to={backTo} />}
+      aside={
+        details && (
+          <DetailsAside
+            institutions={institutions}
+            institutionRef={institutionRef}
+            loadFailed={loadFailed}
+            value={fields.institutionId}
+            error={errors.institutionId}
+            onChange={(institutionId) => onChange({ institutionId })}
+          />
+        )
+      }
       title={STEP_TITLES[step]}
       intro={
-        step === "details"
+        details
           ? "Ask your school to send you a link to choose a new password. Your current password keeps working until you finish."
           : undefined
       }
     >
-      {step === "details" &&
-        (institutions === null ? (
-          <p role="status" className="text-center text-sm text-slate-600">
-            Loading schools…
-          </p>
-        ) : institutions.length === 0 && !loadFailed ? (
-          <ClosedMessage />
-        ) : (
-          <DetailsStep
-            institutions={institutions}
-            fields={fields}
-            onChange={onChange}
-            errors={errors}
-            onContinue={onContinue}
-            institutionRef={institutionRef}
-            emailRef={emailRef}
-            loadFailed={loadFailed}
-          />
-        ))}
+      {details && (
+        <DetailsBody
+          institutions={institutions}
+          loadFailed={loadFailed}
+          fields={fields}
+          onChange={onChange}
+          errors={errors}
+          emailRef={emailRef}
+        />
+      )}
       {step === "confirm" && (
         <ConfirmStep
           institutionName={institutionName}
@@ -207,7 +219,6 @@ export default function ForgotPasswordPage() {
           demo={DATA_MODE !== "live"}
         />
       )}
-      <BackToSignIn to={backTo} />
     </PublicCard>
   );
 }

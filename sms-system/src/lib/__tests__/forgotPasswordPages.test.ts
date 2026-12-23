@@ -89,8 +89,11 @@ describe("the sign-in page's link", () => {
     expect(
       loginPage.match(/<ForgotPasswordLink \{\.\.\.forgotProps\} \/>/g),
     ).toHaveLength(2);
+    // The hint shows after three failed tries, as the card's footer (after the fields) since v2.121.0.
     expect(flat(loginPage)).toContain(
-      flat("{failedAttempts >= 3 && <ForgotPasswordHint {...forgotProps} />}"),
+      flat(
+        "footer={failedAttempts >= 3 && <ForgotPasswordHint {...forgotProps} />}",
+      ),
     );
   });
 

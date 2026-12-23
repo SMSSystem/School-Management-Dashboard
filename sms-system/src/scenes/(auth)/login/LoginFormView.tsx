@@ -29,7 +29,10 @@ import PublicCard, {
   PUBLIC_PRIMARY_CLS,
 } from "@/components/PublicCard";
 import { ButtonSpinner } from "@/components/ButtonSpinner";
-import { InstitutionSelect } from "@/components/InstitutionSelect";
+import {
+  InstitutionSelect,
+  INSTITUTION_HINT,
+} from "@/components/InstitutionSelect";
 import { ForgotPasswordHint } from "@/components/ForgotPasswordLink";
 import LoginCredentialFields from "./LoginCredentialFields";
 
@@ -46,6 +49,44 @@ function validateEmail(value: string): string | undefined {
 function validatePassword(value: string): string | undefined {
   if (!value) return "Password is required.";
   return undefined;
+}
+
+// Under the email and password: a form-wide error, Sign In, and the way out of first-login mode. The hint after three
+// failed tries is the card's `footer`, so it keeps its own 20px gap.
+function SignInActions({
+  message,
+  loading,
+  linkMode,
+  onOwnPassword,
+}: {
+  message: string | null | undefined;
+  loading: boolean;
+  linkMode: boolean;
+  onOwnPassword: () => void;
+}) {
+  return (
+    <>
+      {message && (
+        <div role="alert" className={PUBLIC_ALERT_CLS}>
+          <p className="text-sm text-red-700">{message}</p>
+        </div>
+      )}
+
+      <button type="submit" disabled={loading} className={PUBLIC_PRIMARY_CLS}>
+        {loading ? <ButtonSpinner label="Signing in…" /> : "Sign In"}
+      </button>
+
+      {linkMode && (
+        <button
+          type="button"
+          onClick={onOwnPassword}
+          className="w-full min-h-11 rounded-sm text-xs text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40"
+        >
+          I already have my own password
+        </button>
+      )}
+    </>
+  );
 }
 
 // failedAttempts is lifted to LoginPage (not local to this component) so it
@@ -88,6 +129,15 @@ export default function LoginFormView({
   const [selectedInstitutionId, setSelectedInstitutionId] = useState(
     link?.institutionId ?? initialInstitutionId ?? "",
   );
+  // The wide two-column card (from a 64rem window, PublicCard layout="split"). It opens on the first pick and stays
+  // open until "← Back" (choosing Sign In again starts narrow), even if the placeholder is picked again: on Windows the
+  // arrow keys change a closed select one option at a time, so closing it would make the card flicker (login redesign
+  // L6). A sign-in link or a /login/:institutionId address opens it straight away.
+  const [wide, setWide] = useState(Boolean(selectedInstitutionId));
+  const pickInstitution = (id: string) => {
+    setSelectedInstitutionId(id);
+    if (id) setWide(true);
+  };
 
   // First-login mode (an emailed link): the password box is hidden and the
   // role's default password is used on submit. It ends, showing the normal
@@ -177,6 +227,10 @@ export default function LoginFormView({
   const logo = selectedInstitution?.logoUrl;
   return (
     <PublicCard
+      layout="split"
+      wide={wide}
+      formProps={{ onSubmit, noValidate: true }}
+      footer={failedAttempts >= 3 && <ForgotPasswordHint {...forgotProps} />}
       title={linkMode ? "Welcome" : "Welcome back"}
       intro={
         linkMode
@@ -195,79 +249,64 @@ export default function LoginFormView({
           <span aria-hidden="true">←</span> Back
         </button>
       }
-    >
-      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      aside={
         <InstitutionSelect
           id="institution"
           value={selectedInstitutionId}
-          onChange={setSelectedInstitutionId}
+          onChange={pickInstitution}
           institutions={institutions}
+          hint={INSTITUTION_HINT}
           leadingOptions={
             <option value={PLATFORM_ADMIN_SENTINEL}>
               Platform Administration
             </option>
           }
         />
+      }
+    >
+      {selectedInstitutionId ? (
+        <>
+          <LoginCredentialFields
+            email={email}
+            onEmailChange={(value) => {
+              setEmail(value);
+              if (fieldErrors.email)
+                setFieldErrors((p) => ({ ...p, email: undefined }));
+            }}
+            onEmailBlur={() =>
+              setFieldErrors((p) => ({ ...p, email: validateEmail(email) }))
+            }
+            password={password}
+            onPasswordChange={(value) => {
+              setPassword(value);
+              if (fieldErrors.password)
+                setFieldErrors((p) => ({ ...p, password: undefined }));
+            }}
+            onPasswordBlur={() =>
+              setFieldErrors((p) => ({
+                ...p,
+                password: validatePassword(password),
+              }))
+            }
+            errors={fieldErrors}
+            linkMode={linkMode}
+            forgotProps={forgotProps}
+          />
 
-        {selectedInstitutionId && (
-          <>
-            <LoginCredentialFields
-              email={email}
-              onEmailChange={(value) => {
-                setEmail(value);
-                if (fieldErrors.email)
-                  setFieldErrors((p) => ({ ...p, email: undefined }));
-              }}
-              onEmailBlur={() =>
-                setFieldErrors((p) => ({ ...p, email: validateEmail(email) }))
-              }
-              password={password}
-              onPasswordChange={(value) => {
-                setPassword(value);
-                if (fieldErrors.password)
-                  setFieldErrors((p) => ({ ...p, password: undefined }));
-              }}
-              onPasswordBlur={() =>
-                setFieldErrors((p) => ({
-                  ...p,
-                  password: validatePassword(password),
-                }))
-              }
-              errors={fieldErrors}
-              linkMode={linkMode}
-              forgotProps={forgotProps}
-            />
-
-            {(globalError ?? accountNotice) && (
-              <div role="alert" className={PUBLIC_ALERT_CLS}>
-                <p className="text-sm text-red-700">
-                  {globalError ?? accountNotice}
-                </p>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className={PUBLIC_PRIMARY_CLS}
-            >
-              {loading ? <ButtonSpinner label="Signing in…" /> : "Sign In"}
-            </button>
-
-            {linkMode && (
-              <button
-                type="button"
-                onClick={() => setLinkMode(false)}
-                className="w-full min-h-11 rounded-sm text-xs text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40"
-              >
-                I already have my own password
-              </button>
-            )}
-          </>
-        )}
-      </form>
-
-      {failedAttempts >= 3 && <ForgotPasswordHint {...forgotProps} />}
+          <SignInActions
+            message={globalError ?? accountNotice}
+            loading={loading}
+            linkMode={linkMode}
+            onOwnPassword={() => setLinkMode(false)}
+          />
+        </>
+      ) : (
+        wide && (
+          <p className="text-center text-sm text-slate-600">
+            Choose your institution to continue
+          </p>
+        )
+      )}
     </PublicCard>
   );
 }

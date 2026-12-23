@@ -19,9 +19,11 @@ describe("signed-out page scaling", () => {
     expect(shell).toContain('className="public-scale ');
   });
 
+  // The same curve as the dialogs, written in dvw on these pages (the owner's choice, v2.121.0); the dialogs still use
+  // vw until BACKLOG "Dialog and page sizes in dvw".
   it("uses the dialogs' curve, with no upper limit", () => {
     expect(block).toContain(
-      flat("--public-unit: max(1rem, calc(0.5rem + 0.556vw));"),
+      flat("--public-unit: max(1rem, calc(0.5rem + 0.556dvw));"),
     );
     expect(flat(css)).toContain(
       flat("--dialog-unit: max(1rem, calc(0.5rem + 0.556vw));"),
