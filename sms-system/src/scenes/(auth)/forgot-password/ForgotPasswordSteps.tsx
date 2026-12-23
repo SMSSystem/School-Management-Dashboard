@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type RefObject } from "react";
+import { useId, useState, type RefObject } from "react";
 import { Link } from "react-router-dom";
 import {
   PUBLIC_ERROR_CLS,
@@ -7,7 +7,10 @@ import {
   PUBLIC_PRIMARY_CLS,
   PUBLIC_SECONDARY_CLS,
 } from "@/components/PublicCard";
-import { InstitutionSelect } from "@/components/InstitutionSelect";
+import {
+  InstitutionSelect,
+  INSTITUTION_HINT,
+} from "@/components/InstitutionSelect";
 import {
   CHANGE_LINK_SENDER,
   CHANGE_LINK_SENDER_NAME,
@@ -26,7 +29,7 @@ export const NOT_LISTED = "__not_listed__";
 const LINK_CLS =
   "rounded-sm font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2";
 
-export function ClosedMessage() {
+function ClosedMessage() {
   return (
     <p
       role="status"
@@ -50,7 +53,6 @@ type DetailsProps = {
   fields: RequestFields;
   onChange: (patch: Partial<RequestFields>) => void;
   errors: FieldErrors;
-  onContinue: (e: FormEvent) => void;
   institutionRef: RefObject<HTMLSelectElement | null>;
   emailRef: RefObject<HTMLInputElement | null>;
   loadFailed: boolean;
@@ -81,6 +83,7 @@ function InstitutionField({
       onChange={onChange}
       institutions={institutions}
       error={error}
+      hint={INSTITUTION_HINT}
       trailingOptions={
         <option value={NOT_LISTED}>My school isn&apos;t listed</option>
       }
@@ -179,47 +182,65 @@ function NoteField({
   );
 }
 
-/** Step 1: which school, which address, and an optional message for the administrator. */
-export function DetailsStep({
+/** Step 1 has its boxes once the schools have loaded, or failed to load (the box then says so). */
+const showsDetails = (
+  institutions: DirectoryOption[] | null,
+  loadFailed: boolean,
+): institutions is DirectoryOption[] =>
+  institutions !== null && (institutions.length > 0 || loadFailed);
+
+/** Step 1's left column (PublicCard's `aside`): the Institution box, once the schools have loaded. */
+export function DetailsAside({
   institutions,
+  ...props
+}: Omit<InstitutionFieldProps, "institutions"> & {
+  institutions: DirectoryOption[] | null;
+}) {
+  if (!showsDetails(institutions, props.loadFailed)) return null;
+  return <InstitutionField institutions={institutions} {...props} />;
+}
+
+/** Step 1's right column: "Loading schools…", the closed message when no school takes requests, or the boxes. */
+export function DetailsBody({
+  institutions,
+  loadFailed,
+  ...fieldProps
+}: Pick<
+  DetailsProps,
+  "fields" | "onChange" | "errors" | "emailRef" | "loadFailed"
+> & { institutions: DirectoryOption[] | null }) {
+  if (institutions === null)
+    return (
+      <p role="status" className="text-center text-sm text-slate-600">
+        Loading schools…
+      </p>
+    );
+  if (!showsDetails(institutions, loadFailed)) return <ClosedMessage />;
+  return <DetailsFields {...fieldProps} />;
+}
+
+/** Step 1's address and message, and Continue: the right column of the wide card. The page's PublicCard is the form
+ * (`formProps`), so the Institution box (InstitutionField) and these sit in one form. */
+function DetailsFields({
   fields,
   onChange,
   errors,
-  onContinue,
-  institutionRef,
   emailRef,
-  loadFailed,
-}: DetailsProps) {
+}: Pick<DetailsProps, "fields" | "onChange" | "errors" | "emailRef">) {
+  if (fields.institutionId === NOT_LISTED) return <ClosedMessage />;
   return (
-    <form onSubmit={onContinue} className="space-y-5" noValidate>
-      <InstitutionField
-        institutions={institutions}
-        institutionRef={institutionRef}
-        loadFailed={loadFailed}
-        value={fields.institutionId}
-        error={errors.institutionId}
-        onChange={(institutionId) => onChange({ institutionId })}
+    <>
+      <EmailField
+        emailRef={emailRef}
+        value={fields.email}
+        error={errors.email}
+        onChange={(email) => onChange({ email })}
       />
-      {fields.institutionId === NOT_LISTED ? (
-        <ClosedMessage />
-      ) : (
-        <>
-          <EmailField
-            emailRef={emailRef}
-            value={fields.email}
-            error={errors.email}
-            onChange={(email) => onChange({ email })}
-          />
-          <NoteField
-            value={fields.note}
-            onChange={(note) => onChange({ note })}
-          />
-          <button type="submit" className={PUBLIC_PRIMARY_CLS}>
-            Continue
-          </button>
-        </>
-      )}
-    </form>
+      <NoteField value={fields.note} onChange={(note) => onChange({ note })} />
+      <button type="submit" className={PUBLIC_PRIMARY_CLS}>
+        Continue
+      </button>
+    </>
   );
 }
 
