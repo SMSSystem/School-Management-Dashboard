@@ -7,12 +7,12 @@
 ## Table of Contents
 
 - [Part 1 — Getting Started (All Users)](#part-1--getting-started-all-users)
-  - [1.1 Logging In](#11-logging-in)
+  - [1.1 Signing In](#11-signing-in)
   - [1.2 The Dashboard Layout](#12-the-dashboard-layout)
   - [1.3 Your User Profile](#13-your-user-profile)
   - [1.4 Light and Dark Mode](#14-light-and-dark-mode)
-  - [1.5 Logging Out](#15-logging-out)
-  - [1.6 Inactivity Auto-Logout](#16-inactivity-auto-logout)
+  - [1.5 Signing Out](#15-signing-out)
+  - [1.6 Inactivity Sign-Out](#16-inactivity-sign-out)
 - [Part 2 — Institution Admin](#part-2--institution-admin)
   - [2.1 Setting Up Your Institution Profile](#21-setting-up-your-institution-profile)
   - [2.2 Creating User Accounts](#22-creating-user-accounts)
@@ -77,19 +77,20 @@
 
 ## Part 1 — Getting Started (All Users)
 
-### 1.1 Logging In
+### 1.1 Signing In
 
 1. Open the application in your web browser.
-2. On the login screen, select your **Institution** from the dropdown first — this is required, and the Email/Password fields do not appear until you do. If you are a platform administrator rather than a member of a specific institution, choose **Platform Administration** instead.
-3. Enter your **Email** and **Password**.
-4. Click **Sign In**.
-5. You will be redirected to your home dashboard automatically. The dashboard content you see depends on your role.
+2. On the login page, click **Sign In**.
+3. Select your **Institution** from the dropdown first — this is required, and the Email/Password fields do not appear until you do. If you are a platform administrator rather than a member of a specific institution, choose **Platform Administration** instead.
+4. Enter your **Email Address** and **Password**.
+5. Click **Sign In**.
+6. You will be redirected to your home dashboard automatically. The dashboard content you see depends on your role.
 
 If the account you sign in with does not belong to the institution you selected, you will be signed back out and shown an error asking you to select the correct institution and try again.
 
 An account can be signed in in **one place at a time**. If you try to sign in while the same account is already signed in on another device or browser tab, you are signed back out and told so. Sign out of the other place first (closing its tab also does this), or ask your Institution Administrator to clear the session (see Section 2.3).
 
-If you cannot log in, contact your Institution Administrator to confirm your account details, or ask for a new password as below.
+If you cannot sign in, contact your Institution Administrator to confirm your account details, or ask for a new password as below.
 
 #### Forgot your password?
 
@@ -111,7 +112,7 @@ We will never ask for your password by email, phone or message. After a change t
 
 ### 1.2 The Dashboard Layout
 
-Once logged in, the screen is divided into two areas:
+Once signed in, the screen is divided into two areas:
 
 - **Sidebar (left):** The main navigation menu. Click any item to go to that section. Items shown depend on your role — you will only see sections you have access to. On a phone the sidebar is a menu you open from the menu button at the top left of the header. Click a group heading (for example **PEOPLE**) to collapse or expand it; groups with only one page for you have nothing to collapse. Your choices are kept until you close the tab or sign out.
 - **Main area (right):** The current page content.
@@ -155,16 +156,16 @@ The application supports both light mode and dark mode.
 
 ---
 
-### 1.5 Logging Out
+### 1.5 Signing Out
 
-1. Click the **sign-out icon** in the top-right corner of the Navbar.
-2. You will be returned to the login screen immediately.
+1. Click **Sign Out** in the top-right corner of the Navbar (on a phone it shows only its icon).
+2. You will be returned to the login page immediately.
 
-**Closing the browser tab also signs you out,** straight away. Reloading the page keeps you signed in, but a new tab does not share your sign-in: open pages in the same tab, or sign in again in the new one. If you are on a shared computer, close the tab (or click the sign-out icon) when you are done.
+**Closing the browser tab also signs you out,** straight away. Reloading the page keeps you signed in, but a new tab does not share your sign-in: open pages in the same tab, or sign in again in the new one. If you are on a shared computer, close the tab (or click **Sign Out**) when you are done.
 
 ---
 
-### 1.6 Inactivity Auto-Logout
+### 1.6 Inactivity Sign-Out
 
 If you are inactive, the application signs you out automatically: after **5 minutes** for teachers and administrators, and after **30 minutes** for students and parents. A warning appears 10 seconds before. Any unsaved changes will be lost, and you will need to sign in again to continue. Signing out also frees your account for signing in somewhere else.
 

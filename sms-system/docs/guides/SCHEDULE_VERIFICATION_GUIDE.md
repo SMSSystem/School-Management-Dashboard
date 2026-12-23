@@ -34,7 +34,7 @@ cd sms-system && npm run dev
 
 ## Scenario 1 — Menu item visibility (all roles)
 
-Log in as each role in turn and confirm the **Schedule** entry appears in the left sidebar:
+Sign in as each role in turn and confirm the **Schedule** entry appears in the left sidebar:
 
 - `super_admin`
 - `institution_admin`
@@ -47,7 +47,7 @@ Log in as each role in turn and confirm the **Schedule** entry appears in the le
 
 ## Scenario 2 — institution_admin: full management access
 
-1. Log in as `institution_admin`, navigate to `/schedule`.
+1. Sign in as `institution_admin`, navigate to `/schedule`.
 2. Confirm there is **no Term selector**. The page opens on the first class in natural order (Grade 2A before Grade 10A) and this week (or the next school week on a weekend or a break).
 3. Confirm the **"Add slot"** button is visible in the header row.
 
@@ -84,18 +84,18 @@ Log in as each role in turn and confirm the **Schedule** entry appears in the le
 
 ## Scenario 4 — Manage Access panel
 
-1. Still logged in as `institution_admin`, confirm the **"Delegate Schedule Access"** collapsible section is visible below the header row.
+1. Still signed in as `institution_admin`, confirm the **"Delegate Schedule Access"** collapsible section is visible below the header row.
 2. Expand it. Confirm the list of `senior_teacher` users appears with each teacher's name and department.
 3. **Grant access:** Toggle a senior teacher ON. The toggle turns blue. An inline **"Access granted"** message appears for approximately 3 seconds then disappears.
 4. **Verify persistence:** Refresh the page, re-expand the panel — the toggle remains ON.
 5. **Revoke access:** Toggle the same teacher OFF. Confirm **"Access revoked"** feedback appears.
-6. Log in as that senior teacher and verify access was reflected (see Scenarios 5 and 6).
+6. Sign in as that senior teacher and verify access was reflected (see Scenarios 5 and 6).
 
 ---
 
 ## Scenario 5 — senior_teacher WITH `canGenerateSchedule: true`
 
-_First grant access via the Manage Access panel in Scenario 4, then log in as that teacher._
+_First grant access via the Manage Access panel in Scenario 4, then sign in as that teacher._
 
 1. Navigate to `/schedule`.
 2. Confirm the **"Add Slot"** button is visible.
@@ -133,7 +133,7 @@ Repeat the following for each role:
 
 ## Scenario 8 — Conflict detection (two-step warning)
 
-Log in as `institution_admin` or a `senior_teacher` with `canGenerateSchedule: true`.
+Sign in as `institution_admin` or a `senior_teacher` with `canGenerateSchedule: true`.
 
 **Trigger a conflict:**
 
@@ -163,7 +163,7 @@ Log in as `institution_admin` or a `senior_teacher` with `canGenerateSchedule: t
 
 The page reads a class's or teacher's week once and caches it for 10 minutes; it keeps no live listener (spec §5).
 
-1. Open `/schedule` in two browser tabs, both logged in as `institution_admin`, on the same class.
+1. Open `/schedule` in two browser tabs, both signed in as `institution_admin`, on the same class.
 2. Create a slot in **Tab 1**: it shows in Tab 1 at once.
 3. **Tab 2** shows it after its cache goes stale (up to 10 minutes) and the page is opened again, or after a reload.
 4. Moving between weeks of the same term in either tab makes no new reads (check the Network panel: no new Firestore requests).

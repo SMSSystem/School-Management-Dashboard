@@ -12,9 +12,9 @@ Before starting:
 
 - [ ] Firebase Firestore rules re-deployed with the updated `attendanceSummaries` rule (see [firebase-rules.md](./firebase-rules.md))
 - [ ] App is running in **Live Mode** — if the DevDataModeToggle shows "Mock", switch it to "Live"
-- [ ] A `super_admin` has already completed the onboard-institution wizard; an `institution_admin` account exists and is ready to log in
+- [ ] A `super_admin` has already completed the onboard-institution wizard; an `institution_admin` account exists and is ready to sign in
 
-> **Inactivity auto-logout:** The app logs out after 5 minutes of inactivity for staff accounts and after 30 minutes for student and parent accounts. Stay active during the demo, or simply log back in if this triggers. While offline, teachers and administrators are locked instead of signed out, and can lock the screen themselves with **Lock** in the top bar; their account password unlocks it.
+> **Inactivity sign-out:** The app signs you out after 5 minutes of inactivity for staff accounts and after 30 minutes for student and parent accounts. Stay active during the demo, or simply log back in if this triggers. While offline, teachers and administrators are locked instead of signed out, and can lock the screen themselves with **Lock** in the top bar; their account password unlocks it.
 >
 > **One session per account (when enabled):** an account can only be signed in in one place at a time, and closing a tab signs that tab out. Do not share one demo login across several machines or browsers at once. If a sign-in is refused with _already signed in_, sign out in the other place, or ask an Institution Administrator to use _Clear session_ on that user's row.
 
@@ -134,7 +134,7 @@ Create accounts via the **Create Account** page (sidebar → **PEOPLE** → **Cr
 
 **Role: senior_teacher**
 
-26. Log in as the senior_teacher.
+26. Sign in as the senior_teacher.
 27. Navigate to **Attendance → General**.
 28. The page loads Grade 10A automatically (pulled from `assignedClassId` on the user document).
 29. For **today's date**, click each student's cell to set their state for the **AM** session:
@@ -175,7 +175,7 @@ From the General Attendance Register, click **Export PDF** (top-right of the pag
 
 **Role: regular_teacher**
 
-35. Log in as the regular_teacher.
+35. Sign in as the regular_teacher.
 36. Navigate to **Attendance → Subject**.
 37. Select a subject (Biology) and a class (Grade 10A).
 38. The register shows the subject's enrolled student list. Mark attendance for today's session.
@@ -323,14 +323,14 @@ The system uses a two-pass approach:
 
 ### Student
 
-65. Log in as a student.
+65. Sign in as a student.
 66. Navigate to **Report Cards** → the report card for the current term is visible.
 67. Click **Download PDF** — verify the PDF opens and displays the student's own data.
 68. Navigate to **Attendance → My Attendance** → verify the per-session attendance record is visible.
 
 ### Parent
 
-69. Log in as a parent (linked to a student).
+69. Sign in as a parent (linked to a student).
 70. Navigate to **Report Cards** → the linked child's report card is visible.
 71. Click **Download PDF** — verify the PDF opens.
 72. Navigate to **Attendance → Child Attendance** → verify the child's attendance record is visible.
@@ -369,7 +369,7 @@ As a student or parent, open an assignment with a rubric, read the note above it
 | `profileComplete` is `false` on the institution   | Generation blocked with an error                                                                      | Complete the institution profile wizard (Phase A)                                                          |
 | No results for the selected student+term          | Generation blocked with an error — not a permissions issue                                            | Enter at least one result in Phase I before generating                                                     |
 | Attendance summary rebuild fails after save       | Dismissible orange warning banner appears below the save buttons                                      | Dismiss the banner; run "Rebuild Summaries" from the admin menu if report card attendance data looks stale |
-| Inactivity (5 min staff, 30 min students/parents) | Auto-logout                                                                                           | Log back in; all Firestore data is preserved                                                               |
+| Inactivity (5 min staff, 30 min students/parents) | Automatic sign-out                                                                                    | Sign back in; all Firestore data is preserved                                                              |
 | App in Mock Mode                                  | Attendance register and Firestore writes are disabled                                                 | Switch to Live Mode using the DevDataModeToggle                                                            |
 
 ---
