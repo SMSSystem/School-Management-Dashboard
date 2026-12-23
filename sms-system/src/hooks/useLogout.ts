@@ -5,7 +5,7 @@ import { useConfirmLeave } from "@/hooks/useNavigationGuard";
 import { unsentCount } from "@/lib/offline/unsentCount";
 
 /**
- * The header's Logout button. Signing out is a button, not a link, so it asks through the unsaved-changes guard itself
+ * The header's Sign Out button. Signing out is a button, not a link, so it asks through the unsaved-changes guard itself
  * (when a page has changes), and first warns about register saves not yet sent (the outbox tray, slice C2).
  */
 export function useLogout() {

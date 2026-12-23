@@ -158,7 +158,7 @@ export function idleAction(p: {
 
 /**
  * Whether the top bar offers Lock (components/LockButton.tsx). All three must hold:
- *  - offline: online, Logout already does the job, and a lock made online would start the 30-minute online sign-out
+ *  - offline: online, Sign Out already does the job, and a lock made online would start the 30-minute online sign-out
  *    at once (LOCKED_ONLINE_LIMIT_MS) with wording meant for a tab that was offline;
  *  - a role that works offline: the only roles the lock screen is for (offlineStart.ts);
  *  - this tab can check the password offline (unlockVerifier.ts): without it the tab couldn't be unlocked offline.

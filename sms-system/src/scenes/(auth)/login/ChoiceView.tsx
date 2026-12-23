@@ -42,7 +42,7 @@ export default function ChoiceView({
           onClick={onChooseLogin}
           className={`${PUBLIC_PRIMARY_CLS} flex items-center justify-center gap-2`}
         >
-          <LogIn className="w-4 h-4" aria-hidden="true" /> Login
+          <LogIn className="w-4 h-4" aria-hidden="true" /> Sign In
         </button>
         <button
           type="button"

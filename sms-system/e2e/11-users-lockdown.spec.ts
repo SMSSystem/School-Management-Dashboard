@@ -158,7 +158,7 @@ test('UI: an admin deactivates a teacher; they are told and signed out; reactiva
     await test.step('the deactivated account is refused with a clear message', async () => {
       // logout() already lands on /login; a second goto to the same address has been seen to hang.
       await logout(page);
-      await page.getByRole('button', { name: 'Login', exact: true }).click();
+      await page.getByRole('button', { name: 'Sign In', exact: true }).click();
       await page.getByLabel('Institution').selectOption({ label: INSTITUTION_NAME! });
       await page.getByLabel('Email Address').fill(creds('noDept').email);
       await page.getByLabel('Password', { exact: true }).fill(creds('noDept').password);

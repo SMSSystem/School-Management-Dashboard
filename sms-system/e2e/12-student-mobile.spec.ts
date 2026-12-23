@@ -165,7 +165,7 @@ test.describe('phone (390x844)', () => {
   test('login: the Institution field is as tall as the email and password fields (44 px)', async ({ page, context }) => {
     await forceLiveData(context);
     await page.goto('/login');
-    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
     const institution = page.getByLabel('Institution');
     // Still a native <select>: the shared e2e login helper selects by label.
     await institution.selectOption({ label: INSTITUTION_NAME! });
