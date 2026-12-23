@@ -54,8 +54,9 @@
    the fields appear: Back, the logo, the heading and Institution on a
    tinted left panel, the fields on the right. It is 75% of the window,
    never wider than 64 units (768px at 1024, 1,024px at 1440). Once open it
-   stays open for the visit: picking the placeholder again shows "Choose
-   your institution to continue" on the right. A sign-in link or a
+   stays open until "← Back" (choosing Sign In again starts narrow):
+   picking the placeholder again shows "Choose your institution to
+   continue" on the right. A sign-in link or a
    `/login/<institution id>` address opens it straight away. Narrower
    windows keep one column.
 5. On submit: the app signs in with Firebase Auth, then — once the
@@ -160,7 +161,10 @@ sits in `PublicPageShell` (the page frame and footer). `ButtonSpinner` is the
   the same at every width. The card widens and the columns open over 0.4s,
   then the fields fade in over 0.2s, only when it widens after the page
   opened; under reduced motion it is instant. Sizes and motion are in
-  `src/index.css` ("the wide card").
+  `src/index.css` ("the wide card"). A link or hint under the fields (the
+  three-failures hint, "Back to sign in") goes in `footer`, after the field
+  list: inside the list it would also get the list's 20px gap after an
+  inline-block button, doubling the space.
 
 - **`LoginPage`** owns two pieces of state: which
   sub-view is showing, and `failedAttempts`. `failedAttempts` is lifted out
@@ -911,7 +915,8 @@ scripts:
       is set, the request is on Changed (not Link sent).
 - [ ] **`/login/<institution id>`:** opens the form with that institution
       picked; Back goes to `/login`. An unknown id opens the form with
-      nothing picked.
+      nothing picked (from a 1024 px window it opens wide, with "Choose
+      your institution to continue" on the right).
 - [ ] `/register`'s own institution picker is unaffected — still lists
       only institutions with `acceptingRegistrations: true`.
 - [ ] **Accessibility:** Sign In with an empty email: the error is
