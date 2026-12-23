@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The login page's first screen explains each choice: "Already have an account? Sign in." and "New student? Register with your school.", each with a **?** help tip that opens on hover, tap or keyboard focus.
+- **Changed** The register pages (the school list, the registration form and "Registration received") now use the same card and buttons as the login page.
+- **Changed** The login, register and password pages grow in proportion on screens wider than 1440 pixels, as the dialogs do.
+- **Fixed** The register pages' buttons, "← Back to Sign In" link and error messages now meet colour-contrast minimums, and "Forgot password?" has a larger tap area.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

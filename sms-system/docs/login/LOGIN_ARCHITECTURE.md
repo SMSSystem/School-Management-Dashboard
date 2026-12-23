@@ -28,8 +28,11 @@
 
 ## 1. User-Facing Flow
 
-1. Visiting `/login` shows a **choice screen** (`ChoiceView`): "Sign In" or
-   "Register." Register goes to the separate, unrelated `/register` flow
+1. Visiting `/login` shows a **choice screen** (`ChoiceView`): two lines,
+   "Already have an account? Sign in." above **Sign In** and "New student?
+   Register with your school." above **Register**. Each line ends in a
+   "?" help tip (`HelpTip`) that explains the choice without saying whether
+   any account exists. Register goes to the separate, unrelated `/register` flow
    (a public institution picker + student self-registration form) — see
    [§10](#10-routing) for how the two routes coexist.
 2. Choosing "Sign In" shows the **login form** (`LoginFormView`). Only one
@@ -117,7 +120,7 @@ component per file, and draws on shared signed-out components in
 
 ```text
 LoginPage (index.tsx, default export)      — view switcher: "choice" | "login"
-├── ChoiceView (ChoiceView.tsx)            — Sign In / Register buttons
+├── ChoiceView (ChoiceView.tsx)            — Sign In / Register buttons, each with a line and a HelpTip
 └── LoginFormView (LoginFormView.tsx)      — the actual form (§1 steps 2-6)
     ├── InstitutionSelect                  — the Institution picker (shared with /password/forgot)
     └── LoginCredentialFields              — Email Address and Password boxes, Forgot password? links
@@ -125,8 +128,19 @@ LoginPage (index.tsx, default export)      — view switcher: "choice" | "login"
 ```
 
 Both views render inside `PublicCard` (the card, picture tile and heading
-every signed-out page shares), which sits in `PublicPageShell` (the page
-frame and footer). `ButtonSpinner` is the "Signing in…" spinner.
+every signed-out page shares, the three register screens included), which
+sits in `PublicPageShell` (the page frame and footer). `ButtonSpinner` is the
+"Signing in…" spinner.
+
+- **Help tips (`HelpTip`, rules in `src/lib/helpTip.ts`):** a real button
+  with `aria-expanded` that shows its bubble on mouse hover, keyboard focus
+  and tap, stays open while the pointer is over it, and closes on Escape or
+  a press outside (WCAG 1.4.13). It does not use the Popover API.
+- **Scaling:** `PublicPageShell`'s `public-scale` class (`src/index.css`)
+  sets `--public-unit` on the dialogs' curve (16px up to a 1440px-wide
+  screen, then growing with no ceiling) and re-sets Tailwind's spacing,
+  text, radius and container variables from it, so every signed-out page
+  keeps its proportions on very wide screens.
 
 - **`LoginPage`** owns two pieces of state: which
   sub-view is showing, and `failedAttempts`. `failedAttempts` is lifted out
@@ -692,14 +706,15 @@ against. Only `/login` needed the dedicated gate component.
 | File                                                                                                           | Role                                                                     |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`src/scenes/(auth)/login/index.tsx`](<../../src/scenes/(auth)/login/index.tsx>)                               | `LoginPage`: choice screen or form, first-login and `/login/:institutionId` links |
-| [`src/scenes/(auth)/login/ChoiceView.tsx`](<../../src/scenes/(auth)/login/ChoiceView.tsx>)                     | First screen: Sign In / Register and the `accountNotice` of an ended session |
+| [`src/scenes/(auth)/login/ChoiceView.tsx`](<../../src/scenes/(auth)/login/ChoiceView.tsx>)                     | First screen: Sign In / Register with their lines and help tips, and the `accountNotice` of an ended session |
+| [`src/components/HelpTip.tsx`](../../src/components/HelpTip.tsx)                                               | The "?" help tip button and bubble; its open and close rules are in `src/lib/helpTip.ts` |
 | [`src/scenes/(auth)/login/LoginFormView.tsx`](<../../src/scenes/(auth)/login/LoginFormView.tsx>)               | The form: state, validation, `onSubmit` (pending institution, then `signIn`) |
 | [`src/scenes/(auth)/login/LoginCredentialFields.tsx`](<../../src/scenes/(auth)/login/LoginCredentialFields.tsx>) | Email Address and Password boxes and the Forgot password? links          |
-| [`src/components/PublicCard.tsx`](../../src/components/PublicCard.tsx)                                         | Card, picture tile and heading of every signed-out page; shared button, input, label and error classes |
+| [`src/components/PublicCard.tsx`](../../src/components/PublicCard.tsx)                                         | Card, picture tile and heading of every signed-out page (login, register, password pages), in three widths; shared button, input, label and error classes |
 | [`src/components/InstitutionSelect.tsx`](../../src/components/InstitutionSelect.tsx)                           | The native Institution `<select>` of the login and forgot-password pages |
 | [`src/components/PasswordField.tsx`](../../src/components/PasswordField.tsx)                                   | Password box with show/hide; used by login, Set a new password and the change page |
 | [`src/components/ButtonSpinner.tsx`](../../src/components/ButtonSpinner.tsx)                                   | Spinner and label of a working submit button                             |
-| [`src/components/PublicPageShell.tsx`](../../src/components/PublicPageShell.tsx)                               | Page frame of every signed-out page (login, register, password pages); places `PublicFooter` (copyright, version, "Try the demo", "Designed by") at the bottom without covering the card |
+| [`src/components/PublicPageShell.tsx`](../../src/components/PublicPageShell.tsx)                               | Page frame of every signed-out page (login, register, password pages); places `PublicFooter` (copyright, version, "Try the demo", "Designed by") at the bottom without covering the card; its `public-scale` class scales the page on wide screens |
 | [`src/components/PostLoginInstitutionGate.tsx`](../../src/components/PostLoginInstitutionGate.tsx)             | Route-level guard; sole owner of post-auth navigation for `/login`       |
 | [`src/lib/pendingLoginInstitution.ts`](../../src/lib/pendingLoginInstitution.ts)                               | sessionStorage one-shot handoff + `doesInstitutionMatch`                 |
 | [`src/lib/AuthContext.tsx`](../../src/lib/AuthContext.tsx)                                                     | `signIn`/`signOut`, role/institution resolution, app-wide auth state     |
