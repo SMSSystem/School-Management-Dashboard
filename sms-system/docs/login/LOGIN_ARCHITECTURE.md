@@ -39,7 +39,9 @@
    field is visible at first: **Institution** — a required `<select>`.
    It has no default selection; the placeholder option
    (`"Select your institution"`) has an empty value and can't be submitted
-   (`required` on the `<select>`).
+   (`required` on the `<select>`). Under it, a help line says "Not sure
+   which to pick? Ask your school." (the same line is on the
+   forgot-password page).
 3. The Institution list has one fixed entry, **"Platform Administration"**
    (for `super_admin` accounts, which have no single institution), followed
    by every real institution in the platform's public directory, sorted by
@@ -48,6 +50,14 @@
    appear beneath it, along with the submit button. The card's logo swaps
    to the selected institution's logo (falls back to the default
    `/logo.png` for Platform Administration, since it has no logo).
+   **From a 64rem (1024px) window** the card opens into two columns as
+   the fields appear: Back, the logo, the heading and Institution on a
+   tinted left panel, the fields on the right. It is 75% of the window,
+   never wider than 64 units (768px at 1024, 1,024px at 1440). Once open it
+   stays open for the visit: picking the placeholder again shows "Choose
+   your institution to continue" on the right. A sign-in link or a
+   `/login/<institution id>` address opens it straight away. Narrower
+   windows keep one column.
 5. On submit: the app signs in with Firebase Auth, then — once the
    signed-in account's actual institution is resolved from Firestore —
    confirms it matches what was selected in step 3.
@@ -140,7 +150,17 @@ sits in `PublicPageShell` (the page frame and footer). `ButtonSpinner` is the
   sets `--public-unit` on the dialogs' curve (16px up to a 1440px-wide
   screen, then growing with no ceiling) and re-sets Tailwind's spacing,
   text, radius and container variables from it, so every signed-out page
-  keeps its proportions on very wide screens.
+  keeps its proportions on very wide screens. The unit is written in `dvw`.
+- **The wide card (`PublicCard layout="split"`):** used by the login form
+  and the forgot-password page's first step. From a 64rem window and while
+  `wide` is on, the card's body is one `<form>` (`formProps`) holding two
+  columns: the heading block and `aside` (the Institution box) on the left,
+  `children` (the fields) on the right. While not wide, or below 64rem, the
+  fields follow the Institution box in one column, so the reading order is
+  the same at every width. The card widens and the columns open over 0.4s,
+  then the fields fade in over 0.2s, only when it widens after the page
+  opened; under reduced motion it is instant. Sizes and motion are in
+  `src/index.css` ("the wide card").
 
 - **`LoginPage`** owns two pieces of state: which
   sub-view is showing, and `failedAttempts`. `failedAttempts` is lifted out
@@ -710,8 +730,8 @@ against. Only `/login` needed the dedicated gate component.
 | [`src/components/HelpTip.tsx`](../../src/components/HelpTip.tsx)                                               | The "?" help tip button and bubble; its open and close rules are in `src/lib/helpTip.ts` |
 | [`src/scenes/(auth)/login/LoginFormView.tsx`](<../../src/scenes/(auth)/login/LoginFormView.tsx>)               | The form: state, validation, `onSubmit` (pending institution, then `signIn`) |
 | [`src/scenes/(auth)/login/LoginCredentialFields.tsx`](<../../src/scenes/(auth)/login/LoginCredentialFields.tsx>) | Email Address and Password boxes and the Forgot password? links          |
-| [`src/components/PublicCard.tsx`](../../src/components/PublicCard.tsx)                                         | Card, picture tile and heading of every signed-out page (login, register, password pages), in three widths; shared button, input, label and error classes |
-| [`src/components/InstitutionSelect.tsx`](../../src/components/InstitutionSelect.tsx)                           | The native Institution `<select>` of the login and forgot-password pages |
+| [`src/components/PublicCard.tsx`](../../src/components/PublicCard.tsx)                                         | Card, picture tile and heading of every signed-out page (login, register, password pages), in three widths, and the wide two-column layout (`layout="split"`) of the login form and the forgot-password page's first step; shared button, input, label and error classes |
+| [`src/components/InstitutionSelect.tsx`](../../src/components/InstitutionSelect.tsx)                           | The native Institution `<select>` of the login and forgot-password pages, with the help line under it (`INSTITUTION_HINT`) |
 | [`src/components/PasswordField.tsx`](../../src/components/PasswordField.tsx)                                   | Password box with show/hide; used by login, Set a new password and the change page |
 | [`src/components/ButtonSpinner.tsx`](../../src/components/ButtonSpinner.tsx)                                   | Spinner and label of a working submit button                             |
 | [`src/components/PublicPageShell.tsx`](../../src/components/PublicPageShell.tsx)                               | Page frame of every signed-out page (login, register, password pages); places `PublicFooter` (copyright, version, "Try the demo", "Designed by") at the bottom without covering the card; its `public-scale` class scales the page on wide screens |
@@ -763,9 +783,15 @@ login form's wiring, so a refactor cannot drop it silently:
   outside) and its wiring: a real button with `aria-expanded`, no Popover
   API, and tip names on the first screen that never say "Sign In".
 - `publicScaling.test.ts` — `PublicPageShell` carries `public-scale`, and
-  `index.css` sets `--public-unit` on the dialogs' curve and each scaled
-  Tailwind variable. It reads `index.css` from disk, because CSS imported
+  `index.css` sets `--public-unit` on the dialogs' curve (in `dvw`) and each
+  scaled Tailwind variable. It reads `index.css` from disk, because CSS imported
   with `?raw` goes through Vite's CSS pipeline.
+- `publicSplitCard.test.ts` — the wide card: the 64rem media query, the
+  width `min(75dvw, calc(var(--public-unit) * 64))`, the 0.4s widening and
+  the 0.2s fade, both only when motion is allowed; `PublicCard` as the one
+  form with the right column after the left; the login form opening on the
+  first pick and never closing; the forgot-password page wide on its first
+  step only; and the Institution help line in `aria-describedby`.
 
 The directory's logo copy (§6) has its own tests:
 
@@ -907,6 +933,23 @@ scripts:
       "Registration received" use the shared card with dark Submit
       Registration and Return to Sign In buttons, and "Registration
       received" takes focus so a screen reader announces it.
+- [ ] **Wide card, login:** at 1280 px pick a school: the card widens to
+      about 960 px, the left panel turns light slate and the fields fade
+      in on the right. Tab order is still Back, Institution, Email
+      Address, Password, Sign In. Pick the placeholder: the card stays
+      wide and says "Choose your institution to continue". At 1024 px the
+      card is about 768 px; at 1440 px about 1,024 px; below 1024 px it is
+      one column as before.
+- [ ] **Wide card, links and motion:** `/login/<institution id>` opens
+      wide at once, with no motion. With reduced motion turned on, the
+      card widens at once and the fields show without fading.
+- [ ] **Wide card, forgot password:** at 1280 px the first step is wide
+      (Institution and its help line on the left; Email Address, the
+      message and Continue on the right). Continue narrows the card for
+      "Send your request"; Back widens it again.
+- [ ] **Help line:** "Not sure which to pick? Ask your school." shows under
+      Institution on both pages, at every width, and a screen reader reads
+      it with the box.
 
 ---
 

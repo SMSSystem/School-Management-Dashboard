@@ -114,6 +114,12 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it is the largest single change of the three, and many tests pin its markup.
 - **Starts when:** next. Every other modal is on `DialogShell` since PR 2b of the top-layer work (`docs/miscellaneous-specs/DIALOGS_SPEC.md`).
 
+### Dialog and page sizes in dvw
+
+- **What:** switch every remaining `vw` size to `dvw`, which the owner prefers: the dialogs' `--dialog-unit` and three more sizes in `src/index.css`, the landing page's root size in `src/landing/landing.css` (two uses), and `vw` in seven component files. Check each from a narrow phone to a 3840px screen. The signed-out pages already use `dvw` since v2.121.0 (`--public-unit`).
+- **Why it waits:** for width, `dvw` and `vw` are the same size on today's screens, so nothing is broken; it is a consistency clean-up that touches every dialog.
+- **Starts when:** with the `FormModal` rebuild, which already changes every dialog.
+
 ## Accessibility
 
 ### Names for the remaining form fields, and button contrast
@@ -125,7 +131,7 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 ### Proportional scaling across the dashboard
 
-- **What:** dialogs grow in proportion on very wide screens since v2.71.0 (their sizes are multiples of `--dialog-unit` in `src/index.css`, the landing page's curve: 16px up to 1440px wide, then growing with no upper limit). The rest of the dashboard, and text written in `rem` inside dialogs, stays at 16px. Grow it all the way the landing page does: the root font size `max(100%, calc(50% + 0.556vw))` with sizes in `rem`, then check every page from a narrow phone to a 3840px screen. *Signed-out pages done (v2.120.0):* `.public-scale` in `src/index.css` re-sets Tailwind 4's theme variables (`--spacing`, `--text-*`, `--radius-*`, `--container-*`) from a `--public-unit` on this curve, so every utility class inside `PublicPageShell` scales with no markup changes. The dashboard could use the same method in place of rewriting its sizes in `rem`.
+- **What:** dialogs grow in proportion on very wide screens since v2.71.0 (their sizes are multiples of `--dialog-unit` in `src/index.css`, the landing page's curve: 16px up to 1440px wide, then growing with no upper limit). The rest of the dashboard, and text written in `rem` inside dialogs, stays at 16px. Grow it all the way the landing page does: the root font size `max(100%, calc(50% + 0.556vw))` with sizes in `rem`, then check every page from a narrow phone to a 3840px screen. *Signed-out pages done (v2.120.0):* `.public-scale` in `src/index.css` re-sets Tailwind 4's theme variables (`--spacing`, `--text-*`, `--radius-*`, `--container-*`) from a `--public-unit` on this curve, so every utility class inside `PublicPageShell` scales with no markup changes. The dashboard could use the same method in place of rewriting its sizes in `rem`. Since v2.121.0 `--public-unit` is written in `dvw` (see "Dialog and page sizes in dvw").
 - **Why it waits:** it changes the size of every page at once, so each needs a look on a wide screen, and fixed pixel sizes (charts, tables, the register grids) need converting first.
 - **Starts when:** the owner schedules it, or the app is used on large classroom screens.
 
