@@ -758,6 +758,14 @@ login form's wiring, so a refactor cannot drop it silently:
 - `bundleBoundaries.test.ts` — the login files are the only scenes, with
   the dashboard shell and Set a new password, in the first page load. A
   new file under `login/` must be added to its `EAGER_SCENES`.
+- `helpTip.test.ts` — the help tip's open and close rules (the reducer in
+  `src/lib/helpTip.ts`: hover, keyboard focus, tap, Escape, a press
+  outside) and its wiring: a real button with `aria-expanded`, no Popover
+  API, and tip names on the first screen that never say "Sign In".
+- `publicScaling.test.ts` — `PublicPageShell` carries `public-scale`, and
+  `index.css` sets `--public-unit` on the dialogs' curve and each scaled
+  Tailwind variable. It reads `index.css` from disk, because CSS imported
+  with `?raw` goes through Vite's CSS pipeline.
 
 The directory's logo copy (§6) has its own tests:
 
@@ -888,6 +896,17 @@ scripts:
 - [ ] **Small screens:** at 320 px wide the login page and Set a new
       password have no sideways scroll, and every box is 44 px tall.
 - [ ] **Set a new password** shows the same footer as the login page.
+- [ ] **Help tips:** on the first screen each ? opens on mouse hover, on
+      Tab and on a tap, and stays open while the mouse is over its
+      bubble. Escape closes it and leaves focus on the ?; a tap outside
+      or on the bubble closes it.
+- [ ] **Wide screens:** at 2560 px wide the card, text, buttons and
+      footer are larger in proportion (the register list's card is about
+      800 px wide); at 1440 px and narrower they are as before.
+- [ ] **Register pages:** the school list, the registration form and
+      "Registration received" use the shared card with dark Submit
+      Registration and Return to Sign In buttons, and "Registration
+      received" takes focus so a screen reader announces it.
 
 ---
 
