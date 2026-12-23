@@ -92,7 +92,7 @@ export default function HelpTip({
         id={bubbleId}
         hidden={!state.open}
         // The bubble can cover the button under it; a tap on the bubble closes it.
-        onClick={() => dispatch("tap")}
+        onClick={() => dispatch("bubbleTap")}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
         className="help-tip-bubble absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left text-xs leading-relaxed text-slate-700 shadow-lg"

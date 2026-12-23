@@ -34,6 +34,22 @@ describe("help tip rules", () => {
     expect(run(["tap", "tap"]).open).toBe(false);
   });
 
+  it("keeps a tip open when the mouse clicks it after hover opened it", () => {
+    expect(run(["hoverStart", "tap"]).open).toBe(true);
+    expect(run(["hoverStart", "tap", "hoverEnd"]).open).toBe(true);
+    expect(run(["hoverStart", "tap", "tap"]).open).toBe(false);
+  });
+
+  it("keeps a tip open when Enter is pressed after Tab opened it, and closes it on blur", () => {
+    expect(run(["keyboardFocus", "tap"]).open).toBe(true);
+    expect(run(["keyboardFocus", "tap", "blur"]).open).toBe(false);
+  });
+
+  it("closes on a tap on the bubble", () => {
+    expect(run(["tap", "bubbleTap"]).open).toBe(false);
+    expect(run(["hoverStart", "bubbleTap", "hoverStart"]).open).toBe(false);
+  });
+
   it("closes on Escape and does not reopen under the mouse", () => {
     const closed = run(["hoverStart", "escape"]);
     expect(closed.open).toBe(false);
@@ -41,8 +57,8 @@ describe("help tip rules", () => {
     expect(run(["hoverEnd", "hoverStart"], closed).open).toBe(true);
   });
 
-  it("stays closed under the mouse after a tap closes it", () => {
-    expect(run(["hoverStart", "tap", "hoverStart"]).open).toBe(false);
+  it("stays closed under the mouse after a second click closes it", () => {
+    expect(run(["hoverStart", "tap", "tap", "hoverStart"]).open).toBe(false);
   });
 
   it("Escape reopens nothing when already closed", () => {
