@@ -83,7 +83,7 @@ export default function HelpTip({
         onBlur={() => dispatch("blur")}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
-        className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full align-middle text-slate-500 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40"
+        className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full align-middle text-ink-faint hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <CircleHelp className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -95,7 +95,7 @@ export default function HelpTip({
         onClick={() => dispatch("bubbleTap")}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
-        className="help-tip-bubble absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left text-xs leading-relaxed text-slate-700 shadow-lg"
+        className="help-tip-bubble absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-line bg-card px-3.5 py-2.5 text-left text-xs leading-relaxed text-ink-soft shadow-lg"
       >
         {children}
       </div>

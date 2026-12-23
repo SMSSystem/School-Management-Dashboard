@@ -9,7 +9,7 @@ import type { DirectoryOption } from "@/lib/registrationDirectory";
 // e2e login() helper finds the Sign In button by a loose name match, so nothing here may be a button.
 
 const LINK_CLS =
-  "rounded-sm font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2";
+  "rounded-sm font-medium text-ink-muted underline-offset-2 hover:text-ink hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2";
 
 // A 44px-tall tap area around the 12px text; the negative margins keep the row it sits in the same height.
 const TAP_AREA_CLS = "-my-3.5 -mr-1 inline-flex min-h-11 items-center px-1";
@@ -27,7 +27,7 @@ export function ForgotPasswordLink({
 }: Props) {
   if (institutionId === PLATFORM_ADMIN_SENTINEL) {
     return (
-      <span className="text-xs text-slate-600">
+      <span className="text-xs text-ink-muted">
         Platform administrators: contact the platform owner.
       </span>
     );
@@ -55,7 +55,7 @@ export function ForgotPasswordHint({
     isForgotPasswordOpen(institution)
   ) {
     return (
-      <p className="mt-5 text-xs text-center text-slate-600">
+      <p className="mt-5 text-xs text-center text-ink-muted">
         Forgot your password?{" "}
         <Link
           to={`/password/forgot/${institutionId}`}
@@ -68,7 +68,7 @@ export function ForgotPasswordHint({
     );
   }
   return (
-    <p className="mt-5 text-xs text-center text-slate-500">
+    <p className="mt-5 text-xs text-center text-ink-faint">
       Forgot password? Contact your administrator.
     </p>
   );

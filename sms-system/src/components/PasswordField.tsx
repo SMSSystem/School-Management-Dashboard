@@ -37,7 +37,7 @@ export function PasswordField({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1.5">
         <label
-          className="block text-sm font-semibold text-slate-700"
+          className="block text-sm font-semibold text-ink-soft"
           htmlFor={id}
         >
           {label}
@@ -46,7 +46,7 @@ export function PasswordField({
       </div>
       <div className="relative">
         <Lock
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4 pointer-events-none"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint w-4 h-4 pointer-events-none"
           aria-hidden="true"
         />
         <input
@@ -64,7 +64,7 @@ export function PasswordField({
         <button
           type="button"
           onClick={() => setShown((v) => !v)}
-          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center rounded-md text-slate-500 hover:text-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40"
+          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center rounded-md text-ink-faint hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           aria-label={shown ? "Hide password" : "Show password"}
         >
           {shown ? (
@@ -80,7 +80,7 @@ export function PasswordField({
         </p>
       ) : (
         hint && (
-          <p id={noteId} className="mt-1.5 text-xs text-slate-500">
+          <p id={noteId} className="mt-1.5 text-xs text-ink-faint">
             {hint}
           </p>
         )

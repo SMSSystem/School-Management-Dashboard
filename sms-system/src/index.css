@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The signed-out pages' light and dark colours (bg-card, text-ink and the rest). */
+@import "./public-theme.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -82,6 +84,8 @@ select {
   scrollbar-color: var(--brand-accent) #edf9fd;
   scrollbar-width: auto;
 }
+/* `.dark` itself too: the page's own scrollbar belongs to <html>, which `.dark *` does not match. */
+.dark,
 .dark * {
   scrollbar-color: var(--brand-accent) #1f2937;
 }
@@ -109,12 +113,15 @@ select {
   background: #edf9fd;
 }
 
+.dark::-webkit-scrollbar-track,
 .dark ::-webkit-scrollbar-track {
   background: #1f2937;
 }
+.dark::-webkit-scrollbar-thumb,
 .dark ::-webkit-scrollbar-thumb {
   border-color: #1f2937;
 }
+.dark::-webkit-scrollbar-corner,
 .dark ::-webkit-scrollbar-corner {
   background: #1f2937;
 }
@@ -197,12 +204,12 @@ select {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .public-split-card[data-wide] .public-split-left {
-    background-color: var(--color-slate-50);
-    border-right: 1px solid var(--color-slate-200);
+    background-color: var(--color-panel);
+    border-right: 1px solid var(--color-line);
   }
-  /* The boxes on the tinted panel stay white, so they don't blend into it. */
+  /* The boxes on the tinted panel are raised (white in the light theme), so they don't blend into it. */
   .public-split-card[data-wide] .public-split-left :is(select, input) {
-    background-color: var(--color-white);
+    background-color: var(--color-field-raised);
   }
 }
 

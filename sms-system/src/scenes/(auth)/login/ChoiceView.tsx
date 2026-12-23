@@ -9,7 +9,7 @@ import PublicCard, {
 
 // The login page's first screen: sign in to an existing account, or register as a new student. Each choice has a line
 // with a help tip above its button (login page redesign L1). The tips say nothing about whether any account exists.
-const LINE_CLS = "relative text-center text-sm text-slate-600";
+const LINE_CLS = "relative text-center text-sm text-ink-muted";
 
 export default function ChoiceView({
   onChooseLogin,
@@ -35,7 +35,7 @@ export default function ChoiceView({
     >
       {accountNotice && (
         <div role="alert" className={`mb-5 ${PUBLIC_ALERT_CLS}`}>
-          <p className="text-sm text-red-700">{accountNotice}</p>
+          <p className="text-sm text-alert-ink">{accountNotice}</p>
         </div>
       )}
 

@@ -147,7 +147,7 @@ export default function ChangePasswordPage() {
 
         {globalError && (
           <div role="alert" className={PUBLIC_ALERT_CLS}>
-            <p className="text-sm text-red-700">{globalError}</p>
+            <p className="text-sm text-alert-ink">{globalError}</p>
           </div>
         )}
 

@@ -1481,6 +1481,13 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 - **Fixed (2026-12-21, SMS-131):** `src/index.css` sets `color-scheme: light` on `:root` and `dark` on `:root.dark`, so built-in controls follow the theme switch, and printing (`usePrintInLightMode`) gets light ones. The meta tag stays, so the first paint follows the device until the stylesheet loads.
 - **Still open:** the landing page (`src/landing/landing.css`, whose `.dark` class is set by `public/landing-boot.js`) never sets `color-scheme`, so its scrollbars follow the device, not the visitor's choice. It has no form controls and is off in production; fix it before the landing page launches (`docs/miscellaneous-specs/LANDING_PAGE_SPEC.md`).
 
+### 95. The page's own scrollbar stayed light in dark mode ✅ Resolved (login redesign PR 4)
+
+**Files:** `src/index.css` ("Scrollbars"). Found 2026-12-23 while checking the signed-out pages in dark mode.
+
+- **Effect:** the dark scrollbar rules were written for `.dark *`, which matches everything inside `<html>` but not `<html>` itself, whose scrollbar is the page's own. Pages that scroll the whole window (the sign-in, register and forgot-password pages) kept a light track in dark mode.
+- **Fixed (2026-12-23):** the rules match `.dark` as well (`scrollbar-color` and the WebKit track, thumb and corner). Checked in a browser: the page's scrollbar turns dark with the theme and back.
+
 ---
 
 ## 🟡 Open Questions Blocking Implementation

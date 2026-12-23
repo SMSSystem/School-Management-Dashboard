@@ -179,21 +179,21 @@ export default function PasswordChangeLinkPage() {
   return (
     <PublicCard ref={headingRef} title={TITLES[phase.kind]}>
       {user && phase.kind !== "done" && (
-        <p className="mb-5 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
+        <p className="mb-5 rounded-lg border border-field-line bg-panel px-3.5 py-2.5 text-xs text-ink-soft">
           You are signed in as {user.email}. If this link is for your own
           account, you may be asked to sign in again afterwards.
         </p>
       )}
 
       {phase.kind === "checking" && (
-        <p role="status" className="text-center text-sm text-slate-600">
+        <p role="status" className="text-center text-sm text-ink-muted">
           Checking your link…
         </p>
       )}
 
       {phase.kind === "confirm" && (
         <div className="space-y-5">
-          <p className="text-center text-sm text-slate-700">
+          <p className="text-center text-sm text-ink-soft">
             Change the password for{" "}
             <strong className="break-all">{phase.email}</strong>?
           </p>
@@ -223,7 +223,7 @@ export default function PasswordChangeLinkPage() {
             readOnly
             hidden
           />
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-soft">
             For <strong className="break-all">{phase.email}</strong>
           </p>
           <NewPasswordFields
@@ -242,7 +242,7 @@ export default function PasswordChangeLinkPage() {
           {formError && (
             <p
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+              className="rounded-lg border border-alert-line bg-alert px-3.5 py-2.5 text-sm text-alert-ink"
             >
               {formError}
             </p>
@@ -258,7 +258,7 @@ export default function PasswordChangeLinkPage() {
       )}
 
       {phase.kind === "done" && (
-        <div role="status" className="space-y-5 text-sm text-slate-700">
+        <div role="status" className="space-y-5 text-sm text-ink-soft">
           <p>
             You can now sign in with your new password. If you did not ask for
             this, contact your school straight away.
@@ -275,7 +275,7 @@ export default function PasswordChangeLinkPage() {
       )}
 
       {(phase.kind === "failed" || phase.kind === "wrong-link") && (
-        <div className="space-y-5 text-sm text-slate-700">
+        <div className="space-y-5 text-sm text-ink-soft">
           <p role="alert">
             {phase.kind === "failed"
               ? phase.message

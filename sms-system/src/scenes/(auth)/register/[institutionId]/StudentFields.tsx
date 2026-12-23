@@ -18,7 +18,7 @@ export default function StudentFields({
 }) {
   return (
     <section>
-      <h2 className="text-sm font-semibold text-gray-900 mb-3">
+      <h2 className="text-sm font-semibold text-ink mb-3">
         Student Information
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -43,7 +43,7 @@ export default function StudentFields({
         <label className={labelClass}>
           <span>
             Middle name{" "}
-            <span className="font-normal text-gray-400">(optional)</span>
+            <span className="font-normal text-ink-faint">(optional)</span>
           </span>
           <input
             autoComplete="off"
@@ -64,7 +64,7 @@ export default function StudentFields({
         <label className={labelClass}>
           <span>
             Date of birth{" "}
-            <span className="font-normal text-gray-400">
+            <span className="font-normal text-ink-faint">
               (must be at least {MIN_AGE_YEARS} years old)
             </span>
           </span>
@@ -97,7 +97,7 @@ export default function StudentFields({
         <label className={labelClass}>
           <span>
             Last school attended{" "}
-            <span className="font-normal text-gray-400">(optional)</span>
+            <span className="font-normal text-ink-faint">(optional)</span>
           </span>
           <input
             autoComplete="off"
@@ -111,7 +111,7 @@ export default function StudentFields({
         <label className={labelClass}>
           <span>
             Phone{" "}
-            <span className="font-normal text-gray-400">(optional)</span>
+            <span className="font-normal text-ink-faint">(optional)</span>
           </span>
           <input
             autoComplete="off"
@@ -123,7 +123,7 @@ export default function StudentFields({
         <label className={labelClass}>
           <span>
             Second phone{" "}
-            <span className="font-normal text-gray-400">(optional)</span>
+            <span className="font-normal text-ink-faint">(optional)</span>
           </span>
           <input
             autoComplete="off"
@@ -135,7 +135,7 @@ export default function StudentFields({
         <label className={labelClass}>
           <span>
             Citizen ID or TRN{" "}
-            <span className="font-normal text-gray-400">(optional)</span>
+            <span className="font-normal text-ink-faint">(optional)</span>
           </span>
           <input
             autoComplete="off"
@@ -148,7 +148,8 @@ export default function StudentFields({
           photoUrl={photoDataUrl}
           onChange={onPhotoChange}
           size="sm"
-          darkMode={false}
+          // Follows the theme through its own dark: classes, as on the dashboard (it is shared with the staff forms).
+          darkMode
           chooseLabel="Choose file"
           replaceLabel="Replace"
           removeLabel="Clear"

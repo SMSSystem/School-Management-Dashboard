@@ -154,6 +154,8 @@ The application supports both light mode and dark mode.
 1. Click the **sun / moon icon** in the top-right corner of the Navbar to toggle between modes.
 2. Your preference is saved automatically and remembered the next time you open the application.
 
+Until you choose, the application follows the theme you picked on the home page, or else your device's light or dark setting, and changes with your device. The sign-in, register and forgot-password pages follow the same choice; they have no switch of their own.
+
 ---
 
 ### 1.5 Signing Out

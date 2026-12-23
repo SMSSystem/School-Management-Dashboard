@@ -17,7 +17,7 @@ export default function ProgrammeField({
 }) {
   return (
     <section>
-      <h2 className="text-sm font-semibold text-gray-900 mb-3">
+      <h2 className="text-sm font-semibold text-ink mb-3">
         Programme
       </h2>
       <label className={labelClass}>

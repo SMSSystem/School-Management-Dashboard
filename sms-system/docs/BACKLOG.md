@@ -135,11 +135,11 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** it changes the size of every page at once, so each needs a look on a wide screen, and fixed pixel sizes (charts, tables, the register grids) need converting first.
 - **Starts when:** the owner schedules it, or the app is used on large classroom screens.
 
-### Show/hide password icon contrast, with dark mode on the sign-in pages
+### Dashboard colours on named tokens
 
-- **What:** the eye icon that shows or hides a password was `text-slate-400` on the `bg-slate-50` field, about 2.4:1, under the 3:1 that non-text contrast (WCAG 1.4.11) asks for. *Light theme done:* the login page's Password field, the Set a new password page's Current Password field and the New Password fields now share `src/components/PasswordField.tsx`, whose icon is `text-slate-500`. Left: choose its dark-theme colour, and dark colours for the wide sign-in card's tinted left panel, its divider and the white Institution box on it (`src/index.css`, "the wide card", v2.121.0).
-- **Why it waits:** the sign-in pages are getting a dark mode together (forgot-password decision D17), and the icon colours should be chosen once for both themes.
-- **Starts when:** the dark-mode pass for the sign-in, register and forgot-password pages.
+- **What:** the signed-out pages draw every colour from named tokens with a light and a dark value (`src/public-theme.css`, v2.122.0), so they have no `dark:` classes and a test checks their contrast in both themes. The dashboard still uses about 2,500 gray classes, each with a `dark:` partner. Move it onto tokens the same way, in slate, as the design principles ask.
+- **Why it waits:** it touches every page; it belongs with the design clean-ups, page by page, each checked in both themes.
+- **Starts when:** the first design clean-up PR.
 
 ### Feature list tab stop on desktop
 

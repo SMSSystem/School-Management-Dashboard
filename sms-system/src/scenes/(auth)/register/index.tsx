@@ -48,12 +48,12 @@ export default function RegistrationInstitutionPickerPage() {
       dotGrid={false}
     >
       {redirectMessage && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5">
-          <p className="flex-1 text-sm text-amber-700">{redirectMessage}</p>
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-notice-line bg-notice px-3.5 py-2.5">
+          <p className="flex-1 text-sm text-notice-ink">{redirectMessage}</p>
           <button
             type="button"
             onClick={() => setRedirectMessage(null)}
-            className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-amber-700 hover:text-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/50"
+            className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-notice-ink hover:text-notice-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-notice-ink/50"
             aria-label="Dismiss"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -73,32 +73,32 @@ export default function RegistrationInstitutionPickerPage() {
       )}
 
       {loading ? (
-        <p className="text-center text-sm text-slate-500 py-8">Loading…</p>
+        <p className="text-center text-sm text-ink-faint py-8">Loading…</p>
       ) : institutions.length === 0 ? (
-        <p className="text-center text-sm text-slate-500 py-8">
+        <p className="text-center text-sm text-ink-faint py-8">
           No institutions are currently accepting online registration — please
           contact your school directly.
         </p>
       ) : filtered.length === 0 ? (
-        <p className="text-center text-sm text-slate-500 py-8">
+        <p className="text-center text-sm text-ink-faint py-8">
           No institutions match "{search}".
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-slate-100">
+        <ul className="flex flex-col divide-y divide-line-soft">
           {filtered.map((i) => (
             <li key={i.id}>
               <Link
                 to={`/register/${i.id}`}
-                className="flex items-center gap-3 py-3 px-1 hover:bg-slate-50 rounded-lg transition-colors"
+                className="flex items-center gap-3 py-3 px-1 hover:bg-panel rounded-lg transition-colors"
               >
-                <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-tile border border-line flex items-center justify-center overflow-hidden shrink-0">
                   <img
                     src={i.logoUrl || "/logo.png"}
                     alt=""
                     className="w-7 h-7 object-contain"
                   />
                 </div>
-                <span className="text-sm font-medium text-slate-800">
+                <span className="text-sm font-medium text-ink">
                   {i.name}
                 </span>
               </Link>
@@ -110,7 +110,7 @@ export default function RegistrationInstitutionPickerPage() {
       <div className="mt-6 text-center">
         <Link
           to="/login"
-          className="inline-flex min-h-11 items-center rounded-sm px-1 text-xs text-slate-600 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40"
+          className="inline-flex min-h-11 items-center rounded-sm px-1 text-xs text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           ← Back to Sign In
         </Link>

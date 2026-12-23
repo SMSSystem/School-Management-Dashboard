@@ -93,7 +93,7 @@ export default function StudentRegistrationFormPage() {
 
   if (directory === undefined) {
     return (
-      <PublicPageShell className="text-sm text-slate-500" dotGrid={false}>
+      <PublicPageShell className="text-sm text-ink-muted" dotGrid={false}>
         Loading…
       </PublicPageShell>
     );
@@ -147,7 +147,7 @@ export default function StudentRegistrationFormPage() {
         <FieldError message={errors.includeMother?.message} />
 
         {submitError && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             {submitError}
           </p>
         )}

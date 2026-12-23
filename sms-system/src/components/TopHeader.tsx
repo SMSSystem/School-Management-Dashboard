@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useLogout } from "@/hooks/useLogout";
 import HeaderOutbox from "@/components/attendance/HeaderOutbox";
 import LockButton from "@/components/LockButton";
 import { useSiteName } from "@/hooks/useSiteName";
 import { getRoleLabel } from "@/lib/firebase";
-import { toggleTheme, getStoredTheme, type Theme } from "@/lib/theme";
+import { toggleTheme } from "@/lib/theme";
+import { useIsDark } from "@/lib/useTheme";
 import { Sun, Moon, LogOut, Menu as MenuIcon } from "lucide-react";
 
 type TopHeaderProps = {
@@ -22,7 +22,8 @@ export default function TopHeader({
   menuButtonRef,
 }: TopHeaderProps) {
   const { user, role, displayName, institution, photoUrl } = useAuth();
-  const [theme, setThemeState] = useState<Theme>(getStoredTheme() ?? "light");
+  // The theme on screen (saved, else the landing page's, else the device's), kept in step by theme-change events.
+  const theme = useIsDark() ? "dark" : "light";
 
   const isSuperAdmin = role === "super_admin";
   const logoUrl = isSuperAdmin ? null : (institution?.logoUrl ?? null);
@@ -31,7 +32,9 @@ export default function TopHeader({
 
   const { handleLogout, askSignOut, cancelSignOut, signOutNow } = useLogout();
 
-  const handleThemeToggle = () => setThemeState(toggleTheme());
+  const handleThemeToggle = () => {
+    toggleTheme();
+  };
 
   return (
     <header className="print:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 shrink-0 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800">

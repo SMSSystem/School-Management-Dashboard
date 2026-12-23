@@ -9,9 +9,9 @@ export function iconInputClass(
   error: string | undefined,
   { trailingButton = true }: { trailingButton?: boolean } = {},
 ): string {
-  return `w-full min-h-11 pl-9 ${trailingButton ? "pr-12" : "pr-4"} py-2.5 rounded-lg border text-slate-900 text-sm placeholder:text-slate-500 outline-none transition-all duration-150 bg-slate-50 ${
+  return `w-full min-h-11 pl-9 ${trailingButton ? "pr-12" : "pr-4"} py-2.5 rounded-lg border text-ink text-sm placeholder:text-ink-faint outline-none transition-all duration-150 bg-field ${
     error
-      ? "border-red-400 focus:ring-2 focus:ring-red-200"
-      : "border-slate-300 focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10"
+      ? "border-danger-line focus:ring-2 focus:ring-alert-line"
+      : "border-field-line focus:border-field-focus focus:ring-2 focus:ring-focus-soft"
   }`;
 }

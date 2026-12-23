@@ -165,6 +165,19 @@ sits in `PublicPageShell` (the page frame and footer). `ButtonSpinner` is the
   three-failures hint, "Back to sign in") goes in `footer`, after the field
   list: inside the list it would also get the list's 20px gap after an
   inline-block button, doubling the space.
+- **Light and dark theme:** every signed-out page follows the app's theme:
+  the one saved with the dashboard's switch, else the one chosen on the
+  landing page, else the device's setting (`resolveTheme` in
+  `src/lib/theme.ts`). While nothing is saved it follows the device live.
+  The pages have no theme switch of their own. Their colours are named
+  tokens in `src/public-theme.css` (`bg-card`, `text-ink-muted`,
+  `border-field-line`, `text-danger` and the rest), each with a light value
+  and a dark one under `:root.dark`, so the markup has no `dark:` classes
+  and no raw colours. The logo tile stays light in both themes, so school
+  logos drawn for a white page stay readable. The dark theme is slate, with
+  a light primary button. The one exception is the registration form's
+  photo picker (`PhotoUploadField`), which is shared with the dashboard's
+  staff forms: it follows the theme through its own `dark:` classes.
 
 - **`LoginPage`** owns two pieces of state: which
   sub-view is showing, and `failedAttempts`. `failedAttempts` is lifted out
@@ -739,6 +752,8 @@ against. Only `/login` needed the dedicated gate component.
 | [`src/components/PasswordField.tsx`](../../src/components/PasswordField.tsx)                                   | Password box with show/hide; used by login, Set a new password and the change page |
 | [`src/components/ButtonSpinner.tsx`](../../src/components/ButtonSpinner.tsx)                                   | Spinner and label of a working submit button                             |
 | [`src/components/PublicPageShell.tsx`](../../src/components/PublicPageShell.tsx)                               | Page frame of every signed-out page (login, register, password pages); places `PublicFooter` (copyright, version, "Try the demo", "Designed by") at the bottom without covering the card; its `public-scale` class scales the page on wide screens |
+| [`src/public-theme.css`](../../src/public-theme.css) | The signed-out pages' colour tokens, light in `@theme` and dark under `:root.dark` |
+| [`src/lib/theme.ts`](../../src/lib/theme.ts) | `resolveTheme` and `initTheme`: saved theme, else the landing page's, else the device's |
 | [`src/components/PostLoginInstitutionGate.tsx`](../../src/components/PostLoginInstitutionGate.tsx)             | Route-level guard; sole owner of post-auth navigation for `/login`       |
 | [`src/lib/pendingLoginInstitution.ts`](../../src/lib/pendingLoginInstitution.ts)                               | sessionStorage one-shot handoff + `doesInstitutionMatch`                 |
 | [`src/lib/AuthContext.tsx`](../../src/lib/AuthContext.tsx)                                                     | `signIn`/`signOut`, role/institution resolution, app-wide auth state     |
@@ -796,6 +811,13 @@ login form's wiring, so a refactor cannot drop it silently:
   form with the right column after the left; the login form opening on the
   first pick and never closing; the forgot-password page wide on its first
   step only; and the Institution help line in `aria-describedby`.
+- `publicDarkMode.test.ts` — every colour token in `src/public-theme.css`
+  has a light and a dark value; each text and icon pair meets WCAG AA in
+  both themes (4.5:1 for text, 3:1 for icons and the error border); and no
+  signed-out file has a raw colour class or hex colour.
+- `theme.test.ts` — `resolveTheme`'s order (saved, then the landing page's
+  choice, then the device), the live device listener, toggling from the
+  theme on screen, and the dashboard header's icon following it.
 
 The directory's logo copy (§6) has its own tests:
 
@@ -867,6 +889,11 @@ scripts:
   script (§6). If a new sentinel/reserved document is ever added to that
   collection, it needs to be added to `NON_INSTITUTION_IDS` there too, or
   it would incorrectly become selectable on `/login`.
+- **Two palettes.** The signed-out pages use the slate colour tokens in
+  `src/public-theme.css`; the dashboard still uses gray classes with
+  `dark:` variants. Signing in moves from one to the other until the
+  dashboard moves onto the tokens (BACKLOG "Dashboard colours on named
+  tokens").
 
 ---
 
@@ -955,6 +982,18 @@ scripts:
 - [ ] **Help line:** "Not sure which to pick? Ask your school." shows under
       Institution on both pages, at every width, and a screen reader reads
       it with the box.
+- [ ] **Dark theme:** with the dashboard's theme set to dark, every
+      signed-out page is dark: the first screen and an open tip, the
+      sign-in form (narrow and wide, with an error), the forgot-password
+      steps, Set a new password, the password-change link page, the
+      register list, the registration form and "Registration received".
+      School logos sit on a light tile. Built-in selects and scrollbars
+      are dark too.
+- [ ] **Theme order:** with nothing saved, the pages follow the landing
+      page's choice, else the device; switching the device between light
+      and dark changes an open page at once. A theme saved in the
+      dashboard wins over both, and the dashboard's sun/moon icon matches
+      what is on screen.
 
 ---
 

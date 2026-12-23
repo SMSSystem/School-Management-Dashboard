@@ -108,7 +108,7 @@ export default function PhotoUploadField({
           )}
         </div>
         {loading && <p className="text-xs text-gray-400">Processing image…</p>}
-        {error && <p className={darkMode ? "text-xs text-red-400" : "text-xs text-red-500"}>{error}</p>}
+        {error && <p className={`text-xs text-red-600 ${dark("dark:text-red-400")}`}>{error}</p>}
       </div>
     </div>
   );

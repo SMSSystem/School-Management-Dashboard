@@ -23,9 +23,9 @@ export default function GuardianSection({
         <input
           type="checkbox"
           {...register(prefix === "mother" ? "includeMother" : "includeFather")}
-          className="accent-sky-500 w-4 h-4"
+          className="accent-ink w-4 h-4"
         />
-        <span className="text-sm font-semibold text-gray-900">{title}</span>
+        <span className="text-sm font-semibold text-ink">{title}</span>
       </label>
       {included && (
         <GuardianFields prefix={prefix} register={register} errors={errors} />

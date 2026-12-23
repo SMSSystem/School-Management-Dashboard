@@ -61,7 +61,7 @@ export function InstitutionSelect({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`${PUBLIC_INPUT_CLS} h-11 appearance-none pr-10 ${error ? "border-red-400" : "border-slate-300"}`}
+          className={`${PUBLIC_INPUT_CLS} h-11 appearance-none pr-10 ${error ? "border-danger-line" : "border-field-line"}`}
         >
           <option value="">Select your institution</option>
           {leadingOptions}
@@ -73,12 +73,12 @@ export function InstitutionSelect({
           {trailingOptions}
         </select>
         <ChevronDown
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4 pointer-events-none"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint w-4 h-4 pointer-events-none"
           aria-hidden="true"
         />
       </div>
       {hint && (
-        <p id={hintId} className="mt-1.5 text-xs text-slate-600">
+        <p id={hintId} className="mt-1.5 text-xs text-ink-muted">
           {hint}
         </p>
       )}
