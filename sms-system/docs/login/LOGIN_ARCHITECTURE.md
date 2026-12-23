@@ -483,7 +483,7 @@ Five separate mechanisms keep that collection populated:
    or manually-restored institution similarly bypasses mechanism (1).
 5. **Logo backfill.** `scripts/backfill-directory-logos.mjs` (removed
    once finished; see git history) was a one-time Admin SDK script, run
-   against production on 2026-12-23 after v2.119.0 deployed. It found one
+   against production on 2026-12-22 after v2.119.0 deployed. It found one
    entry (one school) still holding a full-size logo, gave it a small
    copy, and created no entries. It is not needed again: copy on save
    (item 3) keeps the copy current whenever the dashboard saves a logo,
@@ -791,7 +791,7 @@ scripts:
 - **Every login visitor downloads every directory entry, logos included.**
   The entry holds the 128 px copy (about 5–25 KB), not the full logo, so
   this stays small. The logo backfill (§6 item 5) replaced the one
-  remaining full-size logo on 2026-12-23. A logo written some other way
+  remaining full-size logo on 2026-12-22. A logo written some other way
   (the Firebase console, a script) waits for the next dashboard save or a
   use of the switch, or for the keep-fresh check, which runs only while
   the school accepts registrations.
