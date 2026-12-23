@@ -143,9 +143,10 @@ select {
    the width and no upper limit, so the login, register and password pages keep their proportions on a 4K monitor or
    a TV. Tailwind 4's utilities read these theme variables where they are used (.p-4 is calc(var(--spacing) * 4),
    .text-sm is var(--text-sm)), so setting them here makes every class inside the shell scale with the unit, with no
-   change to the markup. At 1440px and narrower each value equals Tailwind's default. */
+   change to the markup. At 1440px and narrower each value equals Tailwind's default. It is written in dvw (the owner
+   prefers it to vw; for width the two are the same size). */
 .public-scale {
-  --public-unit: max(1rem, calc(0.5rem + 0.556vw));
+  --public-unit: max(1rem, calc(0.5rem + 0.556dvw));
   --spacing: calc(var(--public-unit) * 0.25);
   --text-xs: calc(var(--public-unit) * 0.75);
   --text-sm: calc(var(--public-unit) * 0.875);
@@ -161,6 +162,76 @@ select {
   --container-md: calc(var(--public-unit) * 28);
   --container-xl: calc(var(--public-unit) * 36);
   --container-2xl: calc(var(--public-unit) * 42);
+}
+
+/* ─── Signed-out pages: the wide card (components/PublicCard.tsx layout="split", login page redesign L5–L8) ─────
+   From a 64rem window, the sign-in form and the forgot-password page's first step open into two columns: a tinted left
+   panel (Back, logo, heading, Institution) and the fields on the right. The card is 75% of the window but never wider
+   than 64 units, so it keeps its proportions from a laptop to a TV (768px at a 1024px window, 1,024px at 1440, about
+   1,840px at 3840). Below 64rem nothing here applies and the card stacks in one column as before. The rules are
+   unlayered on purpose: they must win over the Tailwind padding classes on the card and over the base colour fade. */
+@media (width >= 64rem) {
+  .public-split-box {
+    padding: 0;
+  }
+  .public-split {
+    display: grid;
+    /* minmax on both tracks, so the browser can animate between them (0fr to 1fr). */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+  }
+  .public-split-left,
+  .public-split-right {
+    padding: calc(var(--spacing) * 10);
+  }
+  .public-split-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin-top: 0;
+    overflow: hidden;
+  }
+  .public-split-card[data-wide] {
+    max-width: min(75dvw, calc(var(--public-unit) * 64));
+  }
+  .public-split-card[data-wide] .public-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .public-split-card[data-wide] .public-split-left {
+    background-color: var(--color-slate-50);
+    border-right: 1px solid var(--color-slate-200);
+  }
+  /* The boxes on the tinted panel stay white, so they don't blend into it. */
+  .public-split-card[data-wide] .public-split-left :is(select, input) {
+    background-color: var(--color-white);
+  }
+}
+
+/* The card widens and the columns open over 0.4s, then the fields fade in over 0.2s. All of it is instant under
+   reduced motion. The fade runs only when the card widens after the page has opened (PublicCard's `reveal`), not
+   when a page opens already wide. */
+@keyframes public-split-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  .public-split-card {
+    transition: max-width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .public-split {
+    transition: grid-template-columns 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .public-split-left {
+    transition:
+      background-color 0.4s ease-out,
+      border-color 0.4s ease-out;
+  }
+  .public-split-reveal > * {
+    animation: public-split-in 0.2s ease-out 0.4s both;
+  }
 }
 
 /* A help tip's bubble (components/HelpTip.tsx) fades in; instant under reduced motion. */

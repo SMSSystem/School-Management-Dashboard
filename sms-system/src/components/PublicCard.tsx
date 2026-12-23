@@ -1,4 +1,10 @@
-import { forwardRef, type ReactNode } from "react";
+import {
+  forwardRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { KeyRound } from "lucide-react";
 import PublicPageShell from "@/components/PublicPageShell";
 
@@ -7,6 +13,11 @@ import PublicPageShell from "@/components/PublicPageShell";
 // heading that can take focus, so each step change moves screen-reader and keyboard focus to the new step's heading.
 // `top` sits above the tile, such as the login form's Back button. `width` picks the card's size: narrow for the
 // sign-in and password steps, wide for the register list, form for the registration form.
+// `layout="split"` (the sign-in form and the forgot-password page's first step) opens into two columns from a 64rem
+// window when `wide` is on: Back, the tile, the heading, the intro and `aside` (the Institution box) on a tinted left
+// panel, the fields (`children`) on the right. Below 64rem, or while not wide, everything stacks in one column, in the
+// same order as on screen. With `formProps` the card's body is that one <form>, so both columns sit in it. The sizes
+// and the motion are in index.css ("the wide card").
 
 const WIDTH_CLS = {
   narrow: "max-w-105",
@@ -23,8 +34,109 @@ type Props = {
   /** Long pages (the register list and form) start at the top instead of the middle, on a plain background. */
   align?: "center" | "start";
   dotGrid?: boolean;
+  /** "split": two columns from a 64rem window while `wide` is on. */
+  layout?: "single" | "split";
+  wide?: boolean;
+  /** Split only: under the heading in the left column, such as the Institution box. */
+  aside?: ReactNode;
+  /** Split only: the card's body becomes this form, wrapping both columns. */
+  formProps?: {
+    onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+    noValidate?: boolean;
+  };
   children: ReactNode;
 };
+
+// True from the moment the card widens after the page opened, so the fields fade in then, and not when a page opens
+// already wide (a sign-in link, or the forgot-password page). React's "adjust state while rendering" pattern.
+function useWidenReveal(wide: boolean) {
+  const [prevWide, setPrevWide] = useState(wide);
+  const [reveal, setReveal] = useState(false);
+  if (wide !== prevWide) {
+    setPrevWide(wide);
+    setReveal(wide);
+  }
+  return reveal;
+}
+
+function CardHeader({
+  top,
+  media,
+  title,
+  intro,
+  headingRef,
+}: Pick<Props, "top" | "media" | "title" | "intro"> & {
+  headingRef: Ref<HTMLHeadingElement>;
+}) {
+  return (
+    <>
+      {top}
+      <div className="flex justify-center mb-6">
+        <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
+          {media ?? (
+            <KeyRound className="w-7 h-7 text-slate-500" aria-hidden="true" />
+          )}
+        </div>
+      </div>
+      <div className="text-center mb-6">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-2xl font-bold text-slate-900 leading-tight mb-1.5 outline-none"
+        >
+          {title}
+        </h1>
+        {intro && <div className="text-slate-600 text-sm">{intro}</div>}
+      </div>
+    </>
+  );
+}
+
+function SplitBody({
+  header,
+  aside,
+  wide,
+  formProps,
+  children,
+}: Pick<Props, "aside" | "formProps" | "children"> & {
+  header: ReactNode;
+  wide: boolean;
+}) {
+  const reveal = useWidenReveal(wide);
+  const hasFields =
+    children !== null && children !== undefined && children !== false;
+  const columns = (
+    <>
+      <div className="public-split-left">
+        {header}
+        {aside}
+        {!wide && hasFields && (
+          <div className={aside ? "mt-5 space-y-5" : "space-y-5"}>
+            {children}
+          </div>
+        )}
+      </div>
+      {wide && (
+        <div
+          className={`public-split-right mt-5 ${reveal ? "public-split-reveal" : ""}`}
+        >
+          <div className="space-y-5">{children}</div>
+        </div>
+      )}
+    </>
+  );
+  return formProps ? (
+    <form
+      className="public-split"
+      onSubmit={formProps.onSubmit}
+      noValidate={formProps.noValidate}
+    >
+      {columns}
+    </form>
+  ) : (
+    <div className="public-split">{columns}</div>
+  );
+}
 
 const PublicCard = forwardRef<HTMLHeadingElement, Props>(function PublicCard(
   {
@@ -35,40 +147,52 @@ const PublicCard = forwardRef<HTMLHeadingElement, Props>(function PublicCard(
     width = "narrow",
     align = "center",
     dotGrid = true,
+    layout = "single",
+    wide = false,
+    aside,
+    formProps,
     children,
   },
   headingRef,
 ) {
+  const split = layout === "split";
+  const header = (
+    <CardHeader
+      top={top}
+      media={media}
+      title={title}
+      intro={intro}
+      headingRef={headingRef}
+    />
+  );
   return (
     <PublicPageShell
       className={align === "start" ? "py-12" : "py-8"}
       align={align}
       dotGrid={dotGrid}
     >
-      <div className={`w-full ${WIDTH_CLS[width]} animate-login-card`}>
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xl px-5 sm:px-8 md:px-10 py-10">
-          {top}
-          <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden">
-              {media ?? (
-                <KeyRound
-                  className="w-7 h-7 text-slate-500"
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-          </div>
-          <div className="text-center mb-6">
-            <h1
-              ref={headingRef}
-              tabIndex={-1}
-              className="text-2xl font-bold text-slate-900 leading-tight mb-1.5 outline-none"
+      <div
+        className={`w-full ${WIDTH_CLS[width]} animate-login-card ${split ? "public-split-card" : ""}`}
+        data-wide={split && wide ? "" : undefined}
+      >
+        <div
+          className={`bg-white rounded-2xl border border-slate-200 shadow-xl px-5 sm:px-8 md:px-10 py-10 ${split ? "public-split-box overflow-hidden" : ""}`}
+        >
+          {split ? (
+            <SplitBody
+              header={header}
+              aside={aside}
+              wide={wide}
+              formProps={formProps}
             >
-              {title}
-            </h1>
-            {intro && <div className="text-slate-600 text-sm">{intro}</div>}
-          </div>
-          {children}
+              {children}
+            </SplitBody>
+          ) : (
+            <>
+              {header}
+              {children}
+            </>
+          )}
         </div>
       </div>
     </PublicPageShell>
