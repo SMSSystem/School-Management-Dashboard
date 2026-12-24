@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** Deleting a time block's term from the Terms list now deletes the whole time block, with its days off and public holidays, so nothing is left behind. It is refused while classes, timetable slots, assignments, registers or report data still use the block; the dialog says how many of each.
+- **Changed** In a school with time blocks, the Terms list no longer offers Create: it points to the Academic Calendar, where time blocks are added. Only institution admins see Edit and Delete there.
+- **Deploy notes** Deploy `firestore.rules` before the app: a public holiday may now be deleted together with its time block.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

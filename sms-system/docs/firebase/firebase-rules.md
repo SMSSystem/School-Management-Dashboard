@@ -152,6 +152,14 @@ Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (sections 5.5 and 6).
 - **Audit:** `time_block_dates_edit` is on the admins' `audit_log` list only, not the teachers'.
 - **Reads:** the check for registers outside the new dates uses `limit(1)` queries on the existing `generalAttendance` (`classId`, `date`) and `subjectAttendance` (`subjectId`, `classId`, `sessionDate`) indexes.
 
+## Time block delete (session changes SC-B2)
+
+Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (SC21, SC24, SC27). Deleting a custom time block's term from the Terms list deletes the term, its year doc and the year's days off in one batch (`src/lib/blockDelete.ts`).
+
+- **Days off (SC24):** the nested `nonSchoolDays` delete rule still refuses a holiday from the rules (`holidayKey`) while its year exists (H9). It allows one when the doc names its year and `existsAfter()` shows that year gone after the same write. Every day in the batch names the same year path, so the batch spends one call on it; `rules-tests/blockDelete.rules.test.ts` deletes a term, a year and 30 days off in one batch.
+- **No other rule change:** the term delete stays `isAdminOrAbove()`, the year delete `isAdmin()`; the app offers the block delete to institution admins only (SC25).
+- **Reads (SC27):** one `getCountFromServer` per kind that can name the block: 11 collections by `termId`, 7 by `academicYearId` (`src/lib/blockUse.ts`). They use the automatic single-field indexes; each count costs one read per 1,000 matches, at least one. An institution admin may read all 18.
+
 ## Group assignments and group submissions (Group Work W2a, W2b1, W3a and W3b2)
 
 Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4.4, 5 and 9). Since W3b2 the form offers group assignments in every build (it was behind the `VITE_GROUP_ASSIGNMENTS` switch from W2b1 to W3b1); the rules didn't change. The rules don't refuse turning group work off after a group has handed in (they can't list `groupSubmissions`); the form's lock stops it.
