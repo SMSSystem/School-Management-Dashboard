@@ -1,6 +1,7 @@
 # Schedule Page Redesign: Spec
 
 > **Status (2026-11-28): shipped.** PR A (the week logic, the reads and the cache refresh) in v2.64.1 (SMS-039, #128); PR B (the page) in v2.65.0 (SMS-040, #129); PR C (the tour) in v2.66.0 (SMS-041, #130). First written 2026-11-27 and revised as it was built (section 12). The owner's decisions are D1–D18 (section 2). Follow-ups are in section 10 and BACKLOG "Schedule and timetable".
+> **Session changes (2026-12-24, SC-C3a of [SESSION_CHANGES_SPEC.md](SESSION_CHANGES_SPEC.md)):** the week and the dashboards' week show postponed and cancelled lessons greyed in place, moved and added lessons on their new dates, a Saturday or Sunday column when one falls there, and weeks past the last block's end; see sections 4 and 6.
 > **Base:** app v2.64.0. Where this spec says "today", it means the app as of that version.
 > **Model:** the SMS Demo, demo version v1.0.4, live at `https://sms-demo.solutions.genr83d.com/dashboard/schedule`. It was walked as all five roles on 2026-11-27. The demo's source code is private.
 > **Scope of this document:** what the page does and why, for every role. A step-by-step build plan is kept separately and privately; this spec holds every decision.
@@ -79,11 +80,12 @@ Lessons are tinted cards: the subject in the subject colour, then the teacher or
 
 - **Phones (below the `md` breakpoint):** Day view only, with day chips. The day is today, otherwise the week's first school day.
 - **Opening week:** this week, or the next school week on a weekend or a break. **Today** returns there, and is disabled when already there.
-- **Bounds (D14):** the arrows stop at the first and last weeks of the active year or blocks. At an edge, a note reads, for example, "The timetable after 2 July isn't available here."
+- **Bounds (D14):** the arrows stop at the first and last weeks of the active year or blocks. At an edge, a note reads, for example, "The timetable after 2 July isn't available here." Since SC-C3a the last week is the latest session moved or added past that end, when there is one.
 
 **Days shown**
 
-- Mon–Fri, plus Saturday only when the school's `schoolWeekDays` includes 6 or a loaded slot uses `sat`.
+- Mon–Fri, plus Saturday only when the school's `schoolWeekDays` includes 6 or a loaded slot uses `sat`. Since SC-C3a, a Saturday or Sunday also shows in a week with a lesson moved or added to it, and that day drops its "No classes" or outside-the-terms label (a holiday keeps its name).
+- **Session changes (SC-C3a):** a postponed or cancelled lesson stays in place, greyed, with its status and the reason on one line, and counts as neither a lesson nor a clash; a moved or added lesson shows on its new date with "Moved from …" or "Added", and has no Edit or Delete. A week whose every lesson is postponed or cancelled still shows its greyed cards.
   - Academic mode uses the active year's days.
   - Custom mode uses the union across the active blocks' years.
 - **Non-school days:** a day not in `schoolWeekDays`, a `nonSchoolDays` entry, or a date between two terms. The column is greyed with the reason (the holiday's name, "Mid-term break", "Term break"), and no lessons are drawn.
@@ -187,6 +189,7 @@ src/hooks/
 - **Rules:** one clause, added in PR B. A senior teacher may read the `users` profiles of teachers in their own department (`departmentId` equal to theirs, compared by id), which the slot form's teacher list and the page's edit check need (D8, D13). Before it, the rules allowed teachers to read students only, so a senior teacher's teacher list was empty and the department check could never pass. Rules test: `rules-tests/departmentTeachers.rules.test.ts`. Deploy the rules before the build. The slot rules (`firestore.rules` ~2347–2368) and the admin-only write of `users.canGenerateSchedule` are unchanged (D6).
 - **Privacy:** rules can't limit fields, so a senior teacher can read the whole profile document of each teacher in their own department (for example phone and address), not only the name. Accepted by the owner (2026-11-27) as the price of keeping the department limit without a server.
 - **Collections:** none new; the `timetable_slots` shape is unchanged.
+- **Session changes (SC-C3a):** one more cached read per page (10 minutes, memory only): a class's, student's or child's week reads its classes' changes (`sessionChanges where classId in`), and a teacher's week, staff only, the active terms' changes (`termId in`). Both are single-field queries with no index.
 - **Indexes:** none. Every query is "equals" on one field plus `in` on `termId`, which BigCalender already runs without a composite index.
 - **The senior teacher's teacher list** comes from subjects, which are already cached reference data, so it costs no reads (D13).
 - **Later (BACKLOG):** tightening reads per role, which would need a rules `get()` per query and rules tests.
