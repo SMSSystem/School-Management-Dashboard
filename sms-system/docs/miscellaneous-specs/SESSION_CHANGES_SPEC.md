@@ -234,23 +234,23 @@ An **Edit dates** button on each block card (`CustomTimeBlocksSummaryView.tsx`),
 2. **Refuse** to shrink past a saved register, a session change or an `se_` end; **warn** about days off left outside (they stop counting) and offer to delete the ones an admin added. Holidays from the rules can't be deleted (H9), so they stay stored and count again if the block grows back over them (owner, 2026-12-24). Until SC-C the refusal check gets no session changes: `blockDatesRefusals` takes them as a list, and SC-C passes the real ones and adds the `se_` end.
 3. **Extending** offers the public holidays in the added range for review (`BlockHolidays`, `useBlockHolidayReview`, as when a block is created).
 4. **Write:** the assignments first (`applyTermEdit`), then one batch with the year doc, the term doc (same dates, `status` by `termStatusFor`), any reviewed holidays, `holidayRebuildPending: true` when general registers exist (H11 of the public holidays spec), and the `time_block_dates_edit` audit entry.
-5. **Clean up:** the same batch deletes any subject-end doc (`se_…`) the new end reaches or passes, since those sessions no longer run past, and rewrites the `termEndAt` of the assignments that carried its end (section 5.2).
+5. **Clean up (from SC-C, when `se_` docs exist):** the same batch deletes any subject-end doc (`se_…`) the new end reaches or passes, since those sessions no longer run past, and rewrites the `termEndAt` of the assignments that carried its end (section 5.2).
 
 A shrink is also refused when it would leave a moved session more than 120 days past the new end (SC18).
 
 Only institution admins edit block dates (SC25).
 
-TermForm, for a term that belongs to a custom block, calls the same save, so the pair can no longer drift. In custom mode the Terms list offers Edit to institution admins only and no Create (SC25, SC26).
+TermForm, for a term that belongs to a custom block, calls the same save, so the pair can no longer drift (SC-B1, for institution admins). It can't list public holidays, so dates that add days to the block's year are refused with a line that sends the admin to Edit dates; a rename or shorter dates save. For a block's term the form shows "A time block's status follows its dates." in place of the Status choice, as the save sets the status. In custom mode the Terms list offers Edit to institution admins only and no Create (SC25, SC26; from SC-B2).
 
-In standard mode TermForm keeps `useTermDateSave`, with the same refusal added: a term's dates can't shrink past a session change's original or new date (the list says which subject and class). Standard mode has no `se_` docs.
+In standard mode TermForm keeps `useTermDateSave`, with the same refusal added (from SC-C): a term's dates can't shrink past a session change's original or new date (the list says which subject and class). Standard mode has no `se_` docs.
 
 ### 6.2 "Dates differ" (SC11, SC12)
 
 When a block's year and term dates disagree:
 
-- **Admin:** a notice on the card: "This block's dates differ: 5 Oct–14 Dec (days off, holidays) and 5 Oct–18 Dec (registers, Schedule)." A choice of the two ranges, the term's preselected and labelled **Recommended**, and **Make them match**, which runs `saveBlockDates()` with the chosen range.
+- **Admin:** a notice on the card: "This block's dates differ: 5 Oct–14 Dec 2026 (days off, holidays) and 5 Oct–18 Dec 2026 (registers, Schedule)." A choice of the two ranges, the term's preselected and labelled **Recommended**, and **Make them match**, which opens Edit dates filled with the chosen range, so the same checks, holiday review and days-off choices apply before `saveBlockDates()`.
 - **Spectator:** the same notice, no button.
-- **Teacher:** a one-line note above the subject register: "Your time block's dates are being checked. Registers use 5 Oct–18 Dec."
+- **Teacher:** a one-line note above the subject register: "Your time block's dates are being checked. Registers use 5 Oct–18 Dec 2026."
 
 ### 6.3 Repair script (SC13–SC15)
 
@@ -518,3 +518,10 @@ Traced the other admin actions that touch session changes:
 - `saveBlockDates` lives in `src/lib/blockDatesSave.ts`; the extension's holiday review lists only the added days not already stored, so a holiday the admin turned off is never switched back on;
 - TermForm routes a custom block's term through `saveBlockDates` for institution admins only; a super admin's term edit stays term-only until SC-B2 hides it (SC25);
 - a rename alone writes no Audit Log entry; when only the year's dates move ("Make them match" with the term's range), the entry shows the year's old range.
+
+### SC-B1 pre-PR review (2026-12-24)
+
+- a public holiday an admin had moved to another date could be written over when a block grew back over its rule date: the added-holiday list now also skips a rule holiday whose fixed `ph_` id is stored (`holidaysToReview`);
+- TermForm read the subjects list for every school; it now reads it only for a time block's term;
+- the owner chose to send a lengthening from the Terms list to Edit dates (`termFormRefusal`) and to hide Status for a block's term;
+- `blockDatesSave.test.ts` covers the reads and the batch; `firebase-rules.md` and PUBLIC_HOLIDAYS_SPEC.md note the audit event and the kept holidays.

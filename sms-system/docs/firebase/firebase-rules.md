@@ -144,6 +144,14 @@ Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4 and 9). A set 
 - **Audit:** `group_set_edit` is on the admins' and teachers' `audit_log` lists.
 - **Deletion:** deleting a student takes them out of every set and its views; deleting a class, subject or term (on its list page or, for a term, by the calendar wizard) deletes its sets and their views first (W1b); deleting a school removes `groupSets` and both view subcollections.
 
+## Time block dates (session changes SC-B1)
+
+Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (sections 5.5 and 6). Edit dates, Make them match and the Terms list's Edit save a custom time block's year doc and term doc in one batch (`src/lib/blockDatesSave.ts`).
+
+- **No new rule for the docs:** years and days off are written by `isAdmin()`; the term update needs `termDatesStillValid()`; a holiday from the rules can't be deleted (H9), so only days an admin added are deleted with a shorter block.
+- **Audit:** `time_block_dates_edit` is on the admins' `audit_log` list only, not the teachers'.
+- **Reads:** the check for registers outside the new dates uses `limit(1)` queries on the existing `generalAttendance` (`classId`, `date`) and `subjectAttendance` (`subjectId`, `classId`, `sessionDate`) indexes.
+
 ## Group assignments and group submissions (Group Work W2a, W2b1, W3a and W3b2)
 
 Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4.4, 5 and 9). Since W3b2 the form offers group assignments in every build (it was behind the `VITE_GROUP_ASSIGNMENTS` switch from W2b1 to W3b1); the rules didn't change. The rules don't refuse turning group work off after a group has handed in (they can't list `groupSubmissions`); the form's lock stops it.
