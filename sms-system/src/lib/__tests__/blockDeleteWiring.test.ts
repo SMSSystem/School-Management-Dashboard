@@ -44,7 +44,7 @@ vi.mock("@/lib/rubricFileStore", () => ({ deleteRubricAndFile: vi.fn() }));
 vi.mock("@/lib/AuthContext", () => ({ useAuth: vi.fn() }));
 
 import { deleteRecord } from "@/lib/deleteRecord";
-import { blockYearIdFor } from "@/hooks/useBlockDelete";
+import { blockDeleteState, blockYearIdFor } from "@/hooks/useBlockDelete";
 
 const actor = { uid: "u1", name: "Admin" };
 
@@ -100,6 +100,42 @@ describe("blockYearIdFor", () => {
     expect(
       blockYearIdFor("term", {}, "custom", "institution_admin"),
     ).toBeUndefined();
+  });
+});
+
+describe("blockDeleteState", () => {
+  const ready = (refusal: string | null, shared = false) =>
+    ({ state: "ready", refusal, shared }) as const;
+
+  it("keeps Delete off from the first render until the check is back", () => {
+    expect(blockDeleteState("y1", { state: "idle" })).toEqual({
+      yearId: "y1",
+      blocked: true,
+    });
+    expect(blockDeleteState("y1", { state: "loading" }).blocked).toBe(true);
+  });
+
+  it("keeps Delete off while the block is in use, and on when it is unused", () => {
+    expect(blockDeleteState("y1", ready("in use")).blocked).toBe(true);
+    expect(blockDeleteState("y1", ready(null))).toEqual({
+      yearId: "y1",
+      blocked: false,
+    });
+  });
+
+  it("falls back to the plain term delete when the year holds other terms", () => {
+    expect(blockDeleteState("y1", ready("in use", true))).toEqual({
+      yearId: undefined,
+      blocked: false,
+    });
+  });
+
+  it("leaves Delete usable when the check fails (the delete checks again), and does nothing for a plain term", () => {
+    expect(blockDeleteState("y1", { state: "failed" }).blocked).toBe(false);
+    expect(blockDeleteState(undefined, { state: "idle" })).toEqual({
+      yearId: undefined,
+      blocked: false,
+    });
   });
 });
 

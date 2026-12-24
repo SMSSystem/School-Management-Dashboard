@@ -159,6 +159,17 @@ describe("checking what uses the block (SC27)", () => {
     }
   });
 
+  it("lets the institution admin count the terms of the block's year", async () => {
+    await assertSucceeds(
+      getCountFromServer(
+        query(
+          collection(as("admin"), `institutions/${INST}/terms`),
+          where("academicYearId", "==", "y1"),
+        ),
+      ),
+    );
+  });
+
   it("refuses a teacher's count of report card comments, as for any read of them", async () => {
     await assertFails(
       getCountFromServer(

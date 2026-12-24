@@ -109,6 +109,27 @@ describe("deleteBlockTerm", () => {
     ]);
   });
 
+  it("deletes only the term when its year holds other terms, with no use check", async () => {
+    counts = { terms: 3, classes: 2 };
+    dayIds = ["ph_y1_2026_christmas"];
+    await deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" });
+    expect(counted).toEqual(["terms|academicYearId=y1"]);
+    expect(commits).toBe(1);
+    expect(deletes).toEqual(["terms/t1"]);
+    expect(
+      invalidate.mock.calls.map(
+        (c) => (c[0] as { queryKey: unknown[] }).queryKey,
+      ),
+    ).toEqual([["terms", "i1"]]);
+  });
+
+  it("counts the year's terms first, then every kind, for a block's own year", async () => {
+    counts = { terms: 1 };
+    await deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" });
+    expect(counted[0]).toBe("terms|academicYearId=y1");
+    expect(counted).toHaveLength(BLOCK_USE_KINDS.length + 1);
+  });
+
   it("adds the deletes it is handed (the term's session changes, from SC-C)", async () => {
     await deleteBlockTerm({
       institutionId: "i1",

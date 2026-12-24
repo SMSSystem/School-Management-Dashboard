@@ -50,6 +50,27 @@ export async function countBlockUses(
   return Object.fromEntries(entries);
 }
 
+/**
+ * How many terms name the year. A custom block has one; a year from before the school chose custom mode may hold
+ * several, and deleting one of those terms must not take the shared year (the plain delete, as in standard mode).
+ */
+export async function countYearTerms(
+  institutionId: string,
+  yearId: string,
+): Promise<number> {
+  const snap = await getCountFromServer(
+    query(
+      institutionCollection(institutionId, "terms"),
+      where("academicYearId", "==", yearId),
+    ),
+  );
+  return snap.data().count;
+}
+
+/**
+ * Deletes a custom block's term with its year and days off, after checking nothing uses the block. A term whose year
+ * holds other terms goes alone, as a standard term delete does, with no in-use check.
+ */
 export async function deleteBlockTerm(p: {
   institutionId: string;
   termId: string;
@@ -57,6 +78,16 @@ export async function deleteBlockTerm(p: {
   /** The term's session changes and subject-end docs, from SC-C; none before then. */
   extraDeletes?: DocumentReference[];
 }): Promise<void> {
+  if ((await countYearTerms(p.institutionId, p.yearId)) > 1) {
+    const batch = writeBatch(db);
+    batch.delete(institutionDoc(p.institutionId, "terms", p.termId));
+    (p.extraDeletes ?? []).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+    void queryClient.invalidateQueries({
+      queryKey: termsQueryKey(p.institutionId),
+    });
+    return;
+  }
   // Checked again here: the dialog's counts may be minutes old.
   const counts = await countBlockUses(p.institutionId, p.termId, p.yearId);
   const refusal = blockDeleteRefusal(blockUseLines(counts));
