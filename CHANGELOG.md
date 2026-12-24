@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** Deleting a subject, class or term also deletes its session changes, ready for postponing, cancelling and adding sessions in the next releases.
+- **Changed** A term's or time block's new dates are refused while a session change would fall outside them.
+- **Security** New rules for session changes: only the school's admins and the subject's teachers may make them, never on a session whose register is saved, and at most 120 days past a time block's end.
+- **Deploy notes** Deploy `firestore.rules` before the app: saving a term's or time block's dates, and deleting a subject, class or term, now read the new `sessionChanges` collection.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
