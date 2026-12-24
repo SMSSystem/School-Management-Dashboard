@@ -12,6 +12,14 @@
 
 **What is deployed is a copy without comments (since Group Work W2a, 2026-12-16).** Firebase refuses a ruleset whose source is over 256 KB, and `firestore.rules` passed that once W2a's group rules came in (270,613 bytes, about a third of it comments). So `firebase.json` deploys `rules-build/firestore.rules`, which its `predeploy` step (`node scripts/build-deploy-rules.mjs`) writes before every deploy: the same file with its whole-line comments and extra blank lines removed (`scripts/stripRulesLogic.mjs`), about 168 KB. Comments after code on the same line stay, so nothing inside a rule changes. The script stops the deploy when the copy passes 240,000 bytes. `npm run test:rules` builds and tests the same copy, and `src/lib/__tests__/deployRules.test.ts` checks the size and the wiring. Keep writing comments in `firestore.rules`; never edit `rules-build/`, which git ignores.
 
+**The deployed copy also has short names (since 2026-12-24).** Firebase has a second limit: it refuses to *release* rules whose compiled form passes 256,000 bytes. Only the release checks it: the emulator, `--dry-run` and the CLI's compile step all pass. The CLI then reports a misleading 409 "Release … already exists"; the real error, "Total size of compiled executables must be smaller than 256000 bytes (actual: N bytes)", shows only with `npx firebase deploy --only firestore:rules --debug`. A refused release leaves the live rules as they were. SC-C1's rules hit it (259,207 bytes; `main` was 247,194).
+
+Measured on 2026-12-24 with release attempts padded to stay over the limit:
+- **Whitespace and line breaks cost nothing.** Putting the rules on one line made them slightly larger (column numbers grow).
+- **Names cost a byte per byte at every use.** Shortening only the function names saved 20,378 compiled bytes.
+
+So `scripts/stripRulesLogic.mjs` (`shortenRuleNames`) also renames the rules' own names in the deployed copy (functions, parameters, `let` names, match wildcards) to `za`, `zb`, …, the most used first. Fields (after `.`), path segments (after `/`), strings, `{database}` and words of the rules language stay. The build writes `rules-build/names.json`, the full name of each short one, for reading the deployed copy in the Firebase console. Measured the same way, short names took `main` from 247,194 compiled bytes to about 212,300, and SC-C1's rules from 259,207 to about 223,100. The copy is about 138 KB, and the script stops the deploy when it passes 161,000 bytes: Firebase compiles a byte of it into about 1.55, so that keeps the compiled rules near 250,000. When the stop trips, trim `firestore.rules`; don't raise the limit without a measured release attempt.
+
 ## Composite index notes
 
 Rationale for indexes that aren't self-explanatory from their field list alone. This is not a complete index inventory — see `firestore.indexes.json` for that; entries below are being kept for their "why," not as a duplicate "what."

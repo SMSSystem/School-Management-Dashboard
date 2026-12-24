@@ -41,7 +41,7 @@ These read and write only the repository's own files and git; the rules are in [
 
 ## Rules deploy copy (no Firebase)
 
-`build-deploy-rules.mjs` writes `rules-build/firestore.rules`: `firestore.rules` without its whole-line comments (`stripRulesLogic.mjs`), because Firebase refuses a ruleset source over 256 KB. It runs on its own as the `firebase.json` predeploy step of every Firestore deploy and at the start of `npm run test:rules`, and stops with an error when the copy passes 240,000 bytes. It reads and writes only the repository's files. `rules-build/` is ignored by git; never edit it. See "Deploying" in [`firebase-rules.md`](../docs/firebase/firebase-rules.md).
+`build-deploy-rules.mjs` writes `rules-build/firestore.rules`: `firestore.rules` without its whole-line comments and with its own names shortened (`stripRulesLogic.mjs`), because Firebase refuses a ruleset source over 256 KB and a release whose compiled rules pass 256,000 bytes. It also writes `rules-build/names.json`, the full name of each short one. It runs on its own as the `firebase.json` predeploy step of every Firestore deploy and at the start of `npm run test:rules`, and stops with an error when the copy passes 161,000 bytes. It reads and writes only the repository's files. `rules-build/` is ignored by git; never edit it. See "Deploying" in [`firebase-rules.md`](../docs/firebase/firebase-rules.md).
 
 ## One-time scripts (run once at deploy, then delete from the repository)
 

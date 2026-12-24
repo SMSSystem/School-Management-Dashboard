@@ -6,7 +6,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** The Firestore rules are now deployed with short internal names, which makes room under Firebase's size limit for the rules of the next features. What each rule allows is unchanged.
+- **Deploy notes** Deploy `firestore.rules` (`npm run firebase:deploy:rules`) after the merge or before it; the rules behave the same either way. If a deploy reports a 409 "Release … already exists", run it again with `--debug` to see the real error.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
