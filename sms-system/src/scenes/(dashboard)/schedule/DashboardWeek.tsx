@@ -4,7 +4,8 @@
 //
 // Reads (free tier): no listener. A teacher's week is useWeekTimetable's cached read, the same key as the Schedule
 // page's teacher view; a child's week is useClassTimetable's cached read of the active terms, the same one the parent
-// Home's month calendar (useClassDays) already makes.
+// Home's month calendar (useClassDays) already makes. Session changes come from the Schedule page's cached query
+// (useScheduleChanges): postponed and cancelled lessons show muted, moved and added ones on their new dates.
 
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -23,6 +24,7 @@ import {
   type WeekCell,
   type WeekRow,
 } from "@/lib/schedule/weekSchedule";
+import { weekTermIds } from "@/lib/schedule/scheduleCalendar";
 import LessonCard, { type CardSlot } from "./LessonCard";
 import ScheduleDayChips from "./ScheduleDayChips";
 import ScheduleDayList from "./ScheduleDayList";
@@ -37,6 +39,7 @@ import {
   emptyWeekMessage,
 } from "./schedulePageView";
 import { useScheduleCalendar } from "./useSchedulePage";
+import { useScheduleChanges } from "./useScheduleChanges";
 
 type DashboardWeekOf =
   | { by: "teacher"; id: string | undefined }
@@ -78,6 +81,20 @@ function useDashboardSlots(of: DashboardWeekOf, termIds: string[]) {
 
 const hasClass = (m: ClassMembership | null) => classIdsOf(m).length > 0;
 
+/** The calendar and the session changes the week lays on its slots: a child's classes, or a teacher's (any). */
+function useDashboardCalendar(of: DashboardWeekOf) {
+  const base = useScheduleCalendar();
+  const sessions = useScheduleChanges(
+    base.calendar,
+    of.by === "student" ? classIdsOf(of.membership) : null,
+  );
+  return {
+    calendar: sessions.calendar,
+    changes: sessions.changes,
+    loading: base.loading || sessions.loading,
+  };
+}
+
 export default function DashboardWeek({
   of,
   link = "/dashboard/schedule",
@@ -85,16 +102,20 @@ export default function DashboardWeek({
   const isPhone = useMediaQuery(MOBILE_QUERY);
   const now = useMinuteClock();
   const today = isoDate(now);
-  const { calendar, loading: calendarLoading } = useScheduleCalendar();
+  const {
+    calendar,
+    changes,
+    loading: calendarLoading,
+  } = useDashboardCalendar(of);
   const weekStart = defaultWeek(today, calendar);
   const termIds = useMemo(
-    () => termsCovering(weekStart, calendar),
-    [weekStart, calendar],
+    () => weekTermIds(termsCovering(weekStart, calendar), weekStart, changes),
+    [weekStart, calendar, changes],
   );
   const shown = useDashboardSlots(of, termIds);
   const week = useMemo(
-    () => buildWeek(shown.slots ?? [], weekStart, calendar, now),
-    [shown.slots, weekStart, calendar, now],
+    () => buildWeek(shown.slots ?? [], weekStart, calendar, now, changes),
+    [shown.slots, weekStart, calendar, now, changes],
   );
   const [chosenDay, setChosenDay] = useState<string | null>(null);
 
@@ -104,7 +125,7 @@ export default function DashboardWeek({
 
   const renderCard = (cell: WeekCell<CardSlot>, row: WeekRow) => (
     <LessonCard
-      key={cell.slot.id}
+      key={cell.key}
       cell={cell}
       start={row.start}
       rowEnd={row.end}

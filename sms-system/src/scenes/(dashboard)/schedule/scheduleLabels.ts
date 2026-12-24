@@ -1,8 +1,14 @@
 // The Schedule page's wording in one place, so the tests can import it (spec §4, D18: the words follow the calendar
 // mode, "term" in academic mode and "time block" in custom mode).
 
-import type { CalendarMode, DayOff } from "@/lib/schedule/weekSchedule";
+import type {
+  CalendarMode,
+  CellStatus,
+  DayOff,
+} from "@/lib/schedule/weekSchedule";
 import { nonSchoolLabel, nonSchoolLabelInline } from "@/lib/nonSchoolDays";
+import { formatDateLabel } from "@/lib/generalAttendanceLogic";
+import { subjectColor } from "@/lib/scheduleDay";
 
 const LONG_WEEKDAY = [
   "Sunday",
@@ -164,3 +170,33 @@ export const SCHEDULE_TEXT = {
   openSchedule: "Open Schedule",
   weekOf: (range: string) => `Week of ${range}`,
 } as const;
+
+// ── Session changes on a card (SESSION_CHANGES_SPEC.md, sections 7 and 9.2) ──
+
+/** The muted look of a postponed or cancelled lesson, in place of the subject's colours. */
+const AWAY_CARD =
+  "border-gray-300 bg-gray-50 text-gray-700 dark:border-gray-600 dark:bg-gray-900/40 dark:text-gray-300";
+
+/** The status in words, for the card's accessible name. */
+export function statusLabel(status: CellStatus | null): string | undefined {
+  if (!status) return undefined;
+  const { change } = status;
+  if (status.kind === "moved")
+    return `moved from ${formatDateLabel(change.originalDate ?? "")}`;
+  if (status.kind === "added") return "added session";
+  const what =
+    change.kind === "cancelled"
+      ? "cancelled"
+      : change.newDate
+        ? `postponed, moved to ${formatDateLabel(change.newDate)}`
+        : "postponed, new date to be determined";
+  return change.reason ? `${what}, reason: ${change.reason}` : what;
+}
+
+/** A card's colours: the subject's, or muted for a postponed or cancelled lesson. */
+export function cardColours(
+  status: CellStatus | null,
+  subjectName: string,
+): string {
+  return status?.kind === "away" ? AWAY_CARD : subjectColor(subjectName);
+}

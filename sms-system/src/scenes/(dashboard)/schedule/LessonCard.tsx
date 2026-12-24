@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
 import { DoorOpen, UserRound, Users } from "lucide-react";
-import { subjectColor } from "@/lib/scheduleDay";
 import type { ScheduleSlot, WeekCell } from "@/lib/schedule/weekSchedule";
-import { SCHEDULE_TEXT, timeLabel } from "./scheduleLabels";
+import {
+  SCHEDULE_TEXT,
+  cardColours,
+  statusLabel,
+  timeLabel,
+} from "./scheduleLabels";
+import { LessonStatus } from "./LessonStatus";
 
 /** What a card can show: the full slot for staff views, the lighter SlotLite for a student's week. */
 export type CardSlot = ScheduleSlot & {
@@ -33,9 +38,10 @@ const BADGE =
 
 /** The card's accessible name: everything it shows, in reading order. */
 function lessonLabel(p: Props, who: string | undefined, range: string): string {
-  const { slot, now, clash } = p.cell;
+  const { slot, now, clash, status } = p.cell;
   return [
     slot.subjectName,
+    statusLabel(status),
     range,
     who,
     slot.room,
@@ -80,7 +86,7 @@ function LessonMeta({
 export default function LessonCard(props: Props) {
   const { cell, start, rowEnd, viewBy, showClash, showTermName, actions } =
     props;
-  const { slot, end, now, clash } = cell;
+  const { slot, end, now, clash, status } = cell;
   const who = viewBy === "teacher" ? slot.className : slot.teacherName;
   const range = `${timeLabel(start)} – ${timeLabel(end)}`;
   const ring = now
@@ -91,7 +97,7 @@ export default function LessonCard(props: Props) {
     <div
       role="group"
       aria-label={lessonLabel(props, who, range)}
-      className={`rounded-lg border-l-4 px-3 py-2 text-sm ${subjectColor(slot.subjectName)} ${ring}`}
+      className={`rounded-lg border-l-4 px-3 py-2 text-sm ${cardColours(status, slot.subjectName)} ${ring}`}
     >
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0 font-semibold wrap-break-word">
@@ -108,6 +114,7 @@ export default function LessonCard(props: Props) {
           )}
         </span>
       </div>
+      <LessonStatus status={status} />
       {end !== rowEnd && (
         <div className="mt-0.5 text-xs opacity-80">{range}</div>
       )}

@@ -26,7 +26,10 @@ import { useWeekTimetable } from "@/hooks/useWeekTimetable";
 import { useClassTimetable } from "@/hooks/useClassTimetable";
 import { useDepartmentTeachers } from "@/hooks/useDepartmentTeachers";
 import { classIdsOf, type ClassMembership } from "@/lib/studentClasses";
-import { calendarInputFrom } from "@/lib/schedule/scheduleCalendar";
+import {
+  calendarInputFrom,
+  weekTermIds as termIdsOfWeek,
+} from "@/lib/schedule/scheduleCalendar";
 import { scheduleChoices } from "@/lib/schedule/scheduleChoices";
 import {
   parseScheduleUrl,
@@ -41,9 +44,12 @@ import {
   type ScheduleOf,
 } from "@/lib/schedule/weekSchedule";
 
+import type { SessionChange } from "@/lib/sessions/types";
+
 type WeekOf = { by: "class" | "teacher"; id: string };
 import type { CardSlot } from "./LessonCard";
 import { weekRangeLabel } from "./scheduleLabels";
+import { useScheduleChanges } from "./useScheduleChanges";
 
 const CHILD_KEY = "schedule.child";
 
@@ -214,10 +220,16 @@ function useWeekSlots(
   calendar: CalendarInput,
   membership: ClassMembership | null,
   now: Date,
+  changes: SessionChange[],
 ) {
   const weekTermIds = useMemo(
-    () => termsCovering(state.weekStart, calendar),
-    [state.weekStart, calendar],
+    () =>
+      termIdsOfWeek(
+        termsCovering(state.weekStart, calendar),
+        state.weekStart,
+        changes,
+      ),
+    [state.weekStart, calendar, changes],
   );
   const studentView = state.of?.by === "student";
   const staffWeek = useWeekTimetable(staffOfState(state.of), weekTermIds);
@@ -228,10 +240,20 @@ function useWeekSlots(
   const source = studentView ? studentWeek : staffWeek;
   const slots: CardSlot[] | undefined = source.slots;
   const week = useMemo(
-    () => buildWeek(slots ?? [], state.weekStart, calendar, now),
-    [slots, state.weekStart, calendar, now],
+    () => buildWeek(slots ?? [], state.weekStart, calendar, now, changes),
+    [slots, state.weekStart, calendar, now, changes],
   );
   return { week, studentView, loading: source.loading, error: source.error };
+}
+
+/** The classes whose session changes set how far the week arrows go: null for a teacher's week (useScheduleChanges). */
+function shownClassIds(
+  of: ScheduleOf | null,
+  membership: ClassMembership | null,
+): string[] | null {
+  if (of?.by === "class") return [of.id];
+  if (of?.by === "student") return classIdsOf(membership);
+  return null;
 }
 
 export function useSchedulePage() {
@@ -239,7 +261,7 @@ export function useSchedulePage() {
   const isPhone = useMediaQuery(MOBILE_QUERY);
   const now = useMinuteClock();
   const today = isoDate(now);
-  const { calendar, loading: calendarLoading } = useScheduleCalendar();
+  const base = useScheduleCalendar();
   const child = useChildChoice();
   const membership = useMembership(role, child.selectedChild);
   const hasClass = classIdsOf(membership).length > 0;
@@ -251,13 +273,30 @@ export function useSchedulePage() {
   );
   const { choices, loading: peopleLoading } = useChoices(studentId);
 
-  // The URL state: whose week, which week, week or day.
+  // The URL state: whose week, which week, week or day. Whose week is read first, as the session changes of the
+  // classes shown may let the week go past the last block's end; then the week, inside those bounds.
   const [params, setParams] = useSearchParams();
-  const state = parseScheduleUrl(params, { choices, calendar, today, isPhone });
+  const urlInput = { choices, today, isPhone };
+  const shownOf = parseScheduleUrl(params, {
+    ...urlInput,
+    calendar: base.calendar,
+  }).of;
+  const sessions = useScheduleChanges(
+    base.calendar,
+    shownClassIds(shownOf, membership),
+  );
+  const calendar = sessions.calendar;
+  const state = parseScheduleUrl(params, { ...urlInput, calendar });
   const setState = (next: ScheduleUrlState) =>
     setParams(scheduleUrlPatch(next, choices.canChoose), { replace: true });
 
-  const shown = useWeekSlots(state, calendar, membership, now);
+  const shown = useWeekSlots(
+    state,
+    calendar,
+    membership,
+    now,
+    sessions.changes,
+  );
   const lastDay =
     shown.week.days[shown.week.days.length - 1]?.date ?? state.weekStart;
 
@@ -273,7 +312,7 @@ export function useSchedulePage() {
     openingWeek: defaultWeek(today, calendar),
     week: shown.week,
     rangeLabel: weekRangeLabel(state.weekStart, lastDay),
-    loading: calendarLoading || shown.loading,
+    loading: base.loading || sessions.loading || shown.loading,
     peopleLoading,
     error: shown.error,
     mayEdit: editing.mayEdit,

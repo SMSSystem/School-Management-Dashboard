@@ -25,9 +25,9 @@ import {
 } from "./scheduleLabels";
 import {
   datesWithClasses,
-  edgeNoteFor,
   emptyState,
   emptyWeekMessage,
+  scheduleEdgeNote,
   viewTitle,
 } from "./schedulePageView";
 import { useSchedulePage } from "./useSchedulePage";
@@ -84,9 +84,14 @@ function ScheduleBody({ page, title }: { page: Page; title?: string }) {
   const selectedDay =
     week.days.find((d) => d.date === state.day) ?? week.days[0];
 
+  // A moved or added meeting is not the slot itself: Edit and Delete stay on the slot's own lessons.
+  const mayEditCell = (cell: WeekCell<CardSlot>) =>
+    page.canEditSlot(cell.slot) &&
+    (!cell.status || cell.status.kind === "away");
+
   const renderCard = (cell: WeekCell<CardSlot>, row: WeekRow) => (
     <LessonCard
-      key={cell.slot.id}
+      key={cell.key}
       cell={cell}
       start={row.start}
       rowEnd={row.end}
@@ -94,7 +99,7 @@ function ScheduleBody({ page, title }: { page: Page; title?: string }) {
       showClash={staff}
       showTermName={week.showTermNames}
       actions={
-        page.canEditSlot(cell.slot) ? (
+        mayEditCell(cell) ? (
           <SlotActions slot={cell.slot} touch={page.isPhone} />
         ) : undefined
       }
@@ -248,7 +253,7 @@ const SchedulePage = () => {
           rangeLabel={page.rangeLabel}
           atStart={week.atStart}
           atEnd={week.atEnd}
-          edgeNote={edgeNoteFor(week, calendar.bounds)}
+          edgeNote={scheduleEdgeNote(week, calendar)}
           onPrev={() => go(addDaysIso(state.weekStart, -7))}
           onNext={() => go(addDaysIso(state.weekStart, 7))}
           onToday={
