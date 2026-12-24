@@ -144,12 +144,15 @@ const CLASSIFIED: Record<string, Classified> = {
     ],
   },
   "attendance/subject/index.tsx": {
-    why: "cell buttons, fill and save controls are hidden when viewOnly",
+    why: "cell buttons, fill and save controls are hidden when viewOnly; Change session shows only when given",
     guards: [
-      /const viewOnly = isReadOnly \|\| !canWrite\(role\);/,
+      /const viewOnly = isReadOnly \|\| !canWrite\(role\) \|\| role === "senior_teacher";/,
       /\{viewOnly \? \(/,
-      /\{!viewOnly && dateISO <= today/,
+      /\{!viewOnly && date <= today/,
       /\{!viewOnly &&\s+enrolledStudents\.length > 0/,
+      // Change session and Add a session show only when the page passes them (useRegisterSessions.ts decides)
+      /const canChange = !!onChangeSession && !saved;/,
+      /\{openAdd && \(/,
     ],
   },
   "institution-profile/index.tsx": {

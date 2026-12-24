@@ -183,6 +183,7 @@ export const menuSections: MenuSection[] = [
           "super_admin",
           "institution_admin",
           "spectator",
+          "senior_teacher",
           "regular_teacher",
         ],
         id: "tour-sidebar-nav-subject-register",

@@ -12,7 +12,7 @@ const FILTER_PAGE = 'subject_attendance';
 // class and (custom calendar mode) time block chosen, remembered for the session, and the academic year, term
 // and non-school days that follow from them. Moved from the page as it was.
 export function useSubjectAttendanceScope() {
-  const { institution } = useAuth();
+  const { institution, role, user } = useAuth();
   const {
     activeYear, activeTerm, nonSchoolDays,
     activeTimeBlocks, nonSchoolDaysByTermId,
@@ -23,9 +23,15 @@ export function useSubjectAttendanceScope() {
   // Subject list — selection restored from the last selection made this
   // session (cleared on logout), per DEV_NOTES Item 6.1.
   const { data: rawSubjects = [] } = useInstitutionSubjects();
+  // A senior teacher's subjects query isn't filtered (lib/subjectsQuery.ts), so the register keeps the subjects they
+  // teach: the ones whose sessions they may change (SESSION_CHANGES_SPEC.md section 8).
+  const uid = user?.uid;
   const subjects = useMemo(
-    () => [...rawSubjects].sort((a, b) => a.name.localeCompare(b.name)),
-    [rawSubjects],
+    () =>
+      rawSubjects
+        .filter((s) => role !== 'senior_teacher' || (!!uid && (s.teacherIds ?? []).includes(uid)))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [rawSubjects, role, uid],
   );
   const [selectedSubjectId, setSelectedSubjectId] = useState(() => getPersistedFilter(FILTER_PAGE, 'selectedSubjectId'));
   const selectedSubject = subjects.find((s) => s.id === selectedSubjectId) ?? null;
