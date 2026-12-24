@@ -43,6 +43,13 @@
 > - grade-entry tracking counts a due date after the term's end in the term's last period (SC28);
 > - a run-past subject's lesson plans aren't flagged "term ended" before its subject end; L5's "outside the block" warning is skipped for moved and added dates.
 >
+> **Seventh review 2026-12-23:**
+>
+> - repaired section 6.1 step 4, which Prettier had turned into broken emphasis, and split out the clean-up step;
+> - the rules check a change's `termId` against its class, so no one can borrow another block's end; the save cap drops to 6;
+> - the repair script's `--apply` skips a block whose range would cut a register or change; a shrink is refused past the 120 days;
+> - assignments are read just before the transaction (transactions can't query); the subject end is per class in the terminology; two more docs to update.
+>
 > **Scope of this document:** how a single session of a subject is postponed, cancelled or added; how a time block's dates are edited; how the app repairs blocks whose dates disagree; who may do what; how every page that shows or counts sessions follows; the rules, the Audit Log, the Firebase cost, accessibility and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
 ## 1. Context
@@ -139,19 +146,19 @@ Extending the block would keep all five classes meeting into the new year. So th
 
 ## 3. Terminology (also for code comments)
 
-| Term                | Meaning                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Timetable**       | The recurring weekly pattern: `timetable_slots` (SCHEDULE_PAGE_REDESIGN_SPEC.md D1).                                      |
-| **Schedule**        | The dated view built from the timetable, days off and session changes.                                                    |
-| **Session**         | One meeting of one subject with one class on one date (every slot of that subject and class that day).                    |
-| **Session pattern** | The dates a subject's frequency gives (weekly days, fortnight or custom dates), inside the block's dates, minus days off. |
-| **Session change**  | A stored exception to the pattern: **postponed** (to a date, or TBD), **cancelled**, or **added**.                        |
-| **Original date**   | The pattern date a postponement or cancellation takes away.                                                               |
-| **New date**        | Where a postponed or added session is; `null` while TBD.                                                                  |
-| **TBD**             | "To be determined": a postponed session with no new date yet.                                                             |
-| **Block dates**     | A time block's start and end (its year doc and term doc together).                                                        |
-| **Runs past**       | A subject whose moved or added session falls after its block's end (custom mode only).                                    |
-| **Subject end**     | The later of the block's end and the subject's latest session: the end its register, Schedule and assignments use.        |
+| Term                | Meaning                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Timetable**       | The recurring weekly pattern: `timetable_slots` (SCHEDULE_PAGE_REDESIGN_SPEC.md D1).                                              |
+| **Schedule**        | The dated view built from the timetable, days off and session changes.                                                            |
+| **Session**         | One meeting of one subject with one class on one date (every slot of that subject and class that day).                            |
+| **Session pattern** | The dates a subject's frequency gives (weekly days, fortnight or custom dates), inside the block's dates, minus days off.         |
+| **Session change**  | A stored exception to the pattern: **postponed** (to a date, or TBD), **cancelled**, or **added**.                                |
+| **Original date**   | The pattern date a postponement or cancellation takes away.                                                                       |
+| **New date**        | Where a postponed or added session is; `null` while TBD.                                                                          |
+| **TBD**             | "To be determined": a postponed session with no new date yet.                                                                     |
+| **Block dates**     | A time block's start and end (its year doc and term doc together).                                                                |
+| **Runs past**       | A subject whose moved or added session falls after its block's end (custom mode only).                                            |
+| **Subject end**     | For one class, the later of the block's end and the subject's latest session: the end its register, Schedule and assignments use. |
 
 UI words: "Postpone", "Cancel session", "Add a session", "Change session", "Undo change". Never "reschedule" in buttons (it hides whether a date is set), never "delete session".
 
@@ -234,21 +241,21 @@ Rules can't query, so a subject's latest session past its block's end is kept in
 
 - **Read:** signed in and in the school. Students and parents get the school's changes and the app shows only their own classes, as registers and timetable slots already do (the "own class(es)" in section 8 is the app's filter).
 - **Create, update, delete:** in the school, and either `isAdminOrAbove()` or `isTeacher()` with `request.auth.uid in get(.../subjects/{subjectId}).data.teacherIds`. Subject registers allow only `isAdmin()` and regular teachers; SC2 deliberately allows senior teachers in `teacherIds` and super admins here.
-- **Shape (`sc_` docs):** `keys().hasOnly([...])`; ISO dates; `kind` in the list; `originalDate` present exactly when `kind` isn't `added`; `newDate` an ISO date for `added`, a date or null for `postponed`, null for `cancelled`; `reason` string of 1–200; `startTime` matches `^([01][0-9]|2[0-3]):(00|15|30|45)$`; `duration` 15–480; `createdBy == request.auth.uid` on create; `subjectId`, `classId`, `originalDate` unchanged on update, and `kind` only between `postponed` and `cancelled` (SC22); the id matches the fields.
+- **Shape (`sc_` docs):** `keys().hasOnly([...])`; ISO dates; `kind` in the list; `originalDate` present exactly when `kind` isn't `added`; `newDate` an ISO date for `added`, a date or null for `postponed`, null for `cancelled`; `reason` string of 1–200; `startTime` matches `^([01][0-9]|2[0-3]):(00|15|30|45)$`; `duration` 15–480; `createdBy == request.auth.uid` on create; `subjectId`, `classId`, `termId`, `originalDate` unchanged on update, and `kind` only between `postponed` and `cancelled` (SC22); the id matches the fields; `termId` equals the class's `termId` (one `get` of the class), so no one can borrow another block's end for the date limit.
 - **Saved registers (SC19, SC23):** the register ids are fixed (`sa_{subjectId}_{classId}_{date}`), so the rules check them with `exists()`, no query: a write is refused when the register of the original date exists, and an update or delete is refused when the register of the stored `newDate` exists. The nested `subjectAttendance` read rule already parses the same id.
 - **Date limit (SC6, SC18):** `newDate` is never before the term's `startDate`; it is at most the term's `endDate` in standard mode, and at most 120 days after it in custom mode (one `get` of the term, one of the institution for `calendarMode`). The dates are ISO strings: turn them into timestamps the way `jamaicaEndOfDay` does and compare with `duration.value(120, 'd')`.
 - **Shape (`se_` docs):** their own key list; the id matches `subjectId`, `classId`, `termId`; `endDate` after the term's end and within the 120 days.
 - **The `se_` doc can't stand alone:** on create and update, `getAfter()` of `sessionChanges/{changeId}` must exist, with the same `subjectId`, `classId` and `termId`, and `newDate == endDate`. So no one can extend assignment deadlines without a real, audited change. An `sc_` update or delete is refused while `getAfter()` of the class's `se_` doc still names it with a date it no longer has: the same save must rewrite or delete the `se_` doc.
 - **Assignments (SC7):** `termEndMatchesTerm` also accepts the end of the assignment's `se_{subjectId}_{classId}_{termId}` doc, read with `getAfter()` so assignments rewritten in the same transaction as the `se_` doc pass (one more call, only when the term's end doesn't match). Assignment writes add no other documents to the 20-document count: the term and the `se_` doc are already counted. Admins editing an existing assignment already skip this check.
 - **Not in rules:** "a new date can't already be a session of that subject and class" (it depends on the pattern). The app checks it against the pattern and the loaded changes before saving (as PUBLIC_HOLIDAYS_SPEC.md H6 does). A determined teacher could skip it; the Audit Log shows it.
-- **Budget:** a save of one session is one transaction of up to three writes (change, `se_` doc, audit entry), or four when an added session moves (delete and create). The rules read the user doc, the subject, the term, the institution and the `se_` doc (5 shared), one or two registers per session, and the change the `se_` doc names (1). The limit is 20 distinct documents for a whole transaction, so a save of several sessions (section 9.1) takes **at most 7**: 5 + 2 × 7 + 1 = 20. Each session gets its own change doc and audit entry.
+- **Budget:** a save of one session is one transaction of up to three writes (change, `se_` doc, audit entry), or four when an added session moves (delete and create). The rules read the user doc, the subject, the class, the term, the institution and the `se_` doc (6 shared), one or two registers per session, and the change the `se_` doc names (1). The limit is 20 distinct documents for a whole transaction, so a save of several sessions (section 9.1) takes **at most 6**: 6 + 2 × 6 + 1 = 19. Each session gets its own change doc and audit entry.
 - **Size:** the deployed copy is comment-stripped (`rules-build/firestore.rules`, about 172 KB of the 256 KB limit). The new block adds a few KB; check the stripped size in each PR that changes rules.
 
 No composite index: pages read `where('termId', 'in', [...])` (at most 30 terms) and sort in memory.
 
 ### 5.4 Saving
 
-Every save runs in a Firestore transaction that reads the change doc, the `se_` doc and the registers the rules check (by id, so a register saved a moment earlier is seen), so two editors can't overwrite each other unseen; the loser gets "This session was changed by someone else. Reload to see it." Session changes need a connection (SC9): offline, the dialog says so and Save is disabled.
+Every save runs in a Firestore transaction that reads the change doc, the `se_` doc and the registers the rules check (by id, so a register saved a moment earlier is seen), so two editors can't overwrite each other unseen. Transactions can't query, so the class's assignments (5.2) are read just before it and written inside it. The loser of a race gets "This session was changed by someone else. Reload to see it." Session changes need a connection (SC9): offline, the dialog says so and Save is disabled.
 
 ### 5.5 Audit Log
 
@@ -268,7 +275,10 @@ An **Edit dates** button on each block card (`CustomTimeBlocksSummaryView.tsx`),
 1. **Plan:** `planTermEdit` (`termEditSave.ts`) lists the assignments the new dates affect; for each class of the block, one `limit(1)` read for general registers (`classId` + `date`) and one per subject (`subjectId` + `classId` + `sessionDate`) on each side outside the new range, on the existing indexes (section 1.2), so no new index; the session changes and days off outside it come from what the page already holds.
 2. **Refuse** to shrink past a saved register, a session change or an `se_` end; **warn** about days off left outside (they stop counting) and offer to delete them.
 3. **Extending** offers the public holidays in the added range for review (`BlockHolidays`, `useBlockHolidayReview`, as when a block is created).
-4. **Write:** the assignments first (`applyTermEdit`), then one batch with the year doc, the term doc (same dates, `status` by `termStatusFor`), any reviewed holidays, `holidayRebuildPending: true` when general registers exist (PUBLIC*HOLIDAYS_SPEC.md H11), the deletion of any `se*`doc the new end reaches or passes (those sessions no longer run past), and the`time_block_dates_edit` audit entry.
+4. **Write:** the assignments first (`applyTermEdit`), then one batch with the year doc, the term doc (same dates, `status` by `termStatusFor`), any reviewed holidays, `holidayRebuildPending: true` when general registers exist (H11 of the public holidays spec), and the `time_block_dates_edit` audit entry.
+5. **Clean up:** the same batch deletes any subject-end doc (`se_…`) the new end reaches or passes, since those sessions no longer run past, and rewrites the `termEndAt` of the assignments that carried its end (section 5.2).
+
+A shrink is also refused when it would leave a moved session more than 120 days past the new end (SC18).
 
 Only institution admins edit block dates (SC25).
 
@@ -289,7 +299,7 @@ When a block's year and term dates disagree:
 - `--key`, `--project` (checked by `projectKeyOrExit` in `adminCli.mjs`), `--institution-id`, `--apply`, `--use-year=<termId>` (repeatable; a block is named by its term's id, as `activeTimeBlocks` keys it), `--help`.
 - Reads only custom-mode schools' `academicYears` and `terms`. For a termless year: one `limit(1)` query each on the `academicYearId` collections (section 1.2) by its id (use; classes and slots carry only a term id, so they can't point to it), and its `nonSchoolDays` (to delete with it). Counts before reading, with a `--max-reads` guard (default 5,000).
 - **Dry run** prints, per mismatch, both ranges and "would use: term" (or "year" when named); per termless year, "would delete (with N days off)" or "kept: in use by …"; per term with no year (or a missing one), "term outside every block: fix in the app" (report only, SC26). No names of people.
-- `--apply` writes the chosen dates to both docs and deletes unused termless years with their days off. It does **not** move assignments: it lists any assignment whose `termEndAt` no longer matches, for the admin to fix in the app.
+- `--apply` writes the chosen dates to both docs and deletes unused termless years with their days off. It applies the same refusals as `saveBlockDates` (section 6.1): a block whose chosen range would leave a saved register, a session change or an `se_` end outside is skipped and reported "needs the app". It does **not** move assignments: it lists any assignment whose `termEndAt` no longer matches, for the admin to fix in the app.
 - Listed in `scripts/README.md`; a monthly row in `docs/maintenance/RECURRING_TASKS.md`.
 
 ## 7. Where each page changes
@@ -335,7 +345,7 @@ When a block's year and term dates disagree:
 
 Native `<dialog>` (DIALOGS_SPEC.md), loaded with `import()` only when opened. Steps, one screen:
 
-1. **Which sessions:** the chosen date preselected; the subject's other remaining pattern dates as checkboxes, so several can be moved at once, **at most 7** per save (the rules' limit, section 5.3). Once 7 are chosen, the other checkboxes are disabled, and the reason is shown.
+1. **Which sessions:** the chosen date preselected; the subject's other remaining pattern dates as checkboxes, so several can be moved at once, **at most 6** per save (the rules' limit, section 5.3). Once 6 are chosen, the other checkboxes are disabled, and the reason is shown.
 2. **What happens** (radio group): **Move to a date** (a date per session, time defaulting to the slot's, editable in 15-minute steps) · **Postpone, new date TBD** · **Cancel session** · (from an empty date) **Add a session**. An existing change also offers **Undo change**, and a postponed one can become cancelled, or back (SC22).
 3. **Reason** (required, 200 characters, counter; hint from SC17).
 4. **Save** / **Cancel**, with states: idle, checking (registers), saving, saved (focus returns to the column), error (message in `role="alert"`, nothing lost).
@@ -418,10 +428,10 @@ Rules deploy before the app in every PR that changes them.
 
 ## 15. Test plan
 
-- **Unit (Vitest):** the engine in a table (weekly, fortnightly, custom; move later, earlier, twice; TBD; cancel; add on a non-week day and on a Sunday; past the block's end; pattern edited after a move; orphan and `end` docs skipped); `subjectEnd`; the date limits; the script's planning (termless year with and without use); audit detail length; no "Overdue" tag on a postponed or cancelled column; `weekDays` with a Sunday session; deleting a custom block's term takes its year, days off and changes (SC21); a block extension deletes the `se_` docs it overtakes; the Terms list in custom mode (no Create; no Edit or Delete for super admins); the script reports a term with no year, and keeps a termless year that a register or report card comment points to; a block in use is not deleted and the dialog lists what uses it (SC27); `dateWarnings` with a postponed and a moved date (no "outside" warning past the block's end); `outdatedReasons` for a run-past subject before and after its subject end; grade-entry tracking puts a due date after the term's end in the last period (SC28); the assignment plan when the subject end grows, shrinks and goes.
+- **Unit (Vitest):** the engine in a table (weekly, fortnightly, custom; move later, earlier, twice; TBD; cancel; add on a non-week day and on a Sunday; past the block's end; pattern edited after a move; orphan and `end` docs skipped); `subjectEnd`; the date limits; the script's planning (termless year with and without use); audit detail length; no "Overdue" tag on a postponed or cancelled column; `weekDays` with a Sunday session; deleting a custom block's term takes its year, days off and changes (SC21); a block extension deletes the `se_` docs it overtakes; the Terms list in custom mode (no Create; no Edit or Delete for super admins); the script reports a term with no year, skips a block whose chosen range would cut a register or change ("needs the app"), and keeps a termless year that a register or report card comment points to; a block in use is not deleted and the dialog lists what uses it (SC27); `dateWarnings` with a postponed and a moved date (no "outside" warning past the block's end); `outdatedReasons` for a run-past subject before and after its subject end; grade-entry tracking puts a due date after the term's end in the last period (SC28); the assignment plan when the subject end grows, shrinks and goes.
 - **Property tests** (a dev dependency such as `fast-check`, owner's OK needed): no duplicate dates; no moved-from date in the result; every moved-to date in it; adding then removing a change gives back the pattern.
 - **Mutation tests** (a dev tool such as Stryker on `src/lib/sessions/`, owner's OK needed) to show the tests catch changed logic.
-- **Rules (emulator):** teacher of the subject (regular and senior) / other teacher / student / parent / spectator / other school; bad fields, long reason, id mismatch, changed original date; a cancelled change with a `newDate`; postponed ↔ cancelled allowed, added → cancelled refused; a saved register on the original date (refused) and on the new date (update and delete refused, SC23); 120 and 121 days past the end; a day before the term's start; standard mode past the term; a 7-session transaction allowed and an 8-session one refused by the 20-document limit; an `se_` doc written alone, or naming a change with another date (refused); an `sc_` undo that leaves the `se_` doc naming it (refused); an assignment rewritten to the new `se_` end in the same transaction (allowed) and to an end that matches neither (refused); a rule holiday deleted with its year (allowed) and alone (refused, SC24); a super admin deleting a year (refused, SC25); the `se_` doc and the assignment path; both audit events by role.
+- **Rules (emulator):** teacher of the subject (regular and senior) / other teacher / student / parent / spectator / other school; bad fields, long reason, id mismatch, changed original date; a cancelled change with a `newDate`; postponed ↔ cancelled allowed, added → cancelled refused; a saved register on the original date (refused) and on the new date (update and delete refused, SC23); 120 and 121 days past the end; a day before the term's start; standard mode past the term; a 6-session transaction allowed and a 7-session one refused by the 20-document limit; a `termId` that isn't the class's (refused); an `se_` doc written alone, or naming a change with another date (refused); an `sc_` undo that leaves the `se_` doc naming it (refused); an assignment rewritten to the new `se_` end in the same transaction (allowed) and to an end that matches neither (refused); a rule holiday deleted with its year (allowed) and alone (refused, SC24); a super admin deleting a year (refused, SC25); the `se_` doc and the assignment path; both audit events by role.
 - **Drift tests:** `INSTITUTION_TREE` against the rules (existing test); the audit allow-list guard.
 - **E2E** (one new spec, `37-session-changes.spec.ts`, against production only on the owner's word): postpone a QA session to a date and to TBD, see it on the register and Schedule, undo, cancel, clean up.
 - **Manual:** keyboard only, NVDA and VoiceOver on the TBD text, phone and tablet widths (DevTools device toolbar), dark mode.
@@ -429,7 +439,7 @@ Rules deploy before the app in every PR that changes them.
 ## 16. Documentation to update
 
 - **This spec:** status as PRs land.
-- CUSTOM_CALENDAR_MODE_SPEC.md (status note, section 2 pair kept in step, term delete takes the year: SC21), SCHEDULE_PAGE_REDESIGN_SPEC.md, PUBLIC_HOLIDAYS_SPEC.md (moved dates and days off; the H9 exception, SC24), OFFLINE_ATTENDANCE_SPEC.md (exact prefetch, online-only changes), AUDIT_LOG_ACCOUNT_ACTIONS_SPEC.md (two events), LESSON_PLANS_FEATURE_SPEC.md (L5), SUBMISSION_FILES_SPEC.md (due-date limit).
+- CUSTOM_CALENDAR_MODE_SPEC.md (status note, section 2 pair kept in step, term delete takes the year: SC21), SCHEDULE_PAGE_REDESIGN_SPEC.md, PUBLIC_HOLIDAYS_SPEC.md (moved dates and days off; the H9 exception, SC24), OFFLINE_ATTENDANCE_SPEC.md (exact prefetch, online-only changes), AUDIT_LOG_ACCOUNT_ACTIONS_SPEC.md (two events), LESSON_PLANS_FEATURE_SPEC.md (L5, the outdated flag), SUBMISSION_FILES_SPEC.md (due-date limit; `termEndAt` and file removal follow the subject end), `docs/GRADE_ENTRY_TRACKING.md` (SC28).
 - `docs/firebase/firebase-rules.md`, `docs/guides/USER_GUIDE.md`, `docs/ISSUES_AND_GAPS.md`, `docs/BACKLOG.md`, `scripts/README.md`, `docs/maintenance/RECURRING_TASKS.md`, and the data inventory in `docs/compliance/LEGAL_AND_PRIVACY_COMPLIANCE.md` (section 3.3: `reason`, `createdByName`).
 - Internal (git-ignored): DATA_MODEL.md, the mobile note (section 12), the SQLite brainstorm's read-store list.
 - In-code comments: the engine's header (what counts as a session), the rules block, `saveBlockDates`.
