@@ -23,7 +23,9 @@ import {
   getWeekStart,
   toISO,
 } from "@/lib/generalAttendanceLogic";
-import { buildSubjectRecords, effectiveRecordOf, registerWeekSessions } from "@/lib/subjectAttendanceLogic";
+import { buildSubjectRecords, effectiveRecordOf } from "@/lib/subjectAttendanceLogic";
+import { useRegisterSessions } from "./useRegisterSessions";
+import { RegisterSessionTools } from "./RegisterSessionTools";
 import { DayOffSessionsNote } from "./DayOffSessionsNote";
 import { BlockDatesNote } from "./BlockDatesNote";
 import { useRegisterOutbox } from "@/hooks/useRegisterOutbox";
@@ -45,7 +47,7 @@ import { jamaicaNow, todayIso } from "@/lib/isoDate";
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function SubjectAttendancePage() {
-  const { user, role, institutionId, displayName } = useAuth();
+  const { user, role, institutionId, displayName, institution } = useAuth();
   const {
     isCustomMode,
     calLoading,
@@ -92,8 +94,15 @@ export default function SubjectAttendancePage() {
     toISO(addDays(weekStart, i)),
   );
   const termStart = effectiveTerm?.startDate ?? "";
-  const termEnd = effectiveTerm?.endDate ?? "";
   const weekEnd = weekDates[6];
+
+  // Session changes (SESSION_CHANGES_SPEC.md section 7): the week's columns, the subject end, Change session
+  const sessions = useRegisterSessions({
+    institutionId, role, user, displayName, calendarMode: institution?.calendarMode,
+    subject: selectedSubject, classId: selectedClassId, className: selectedClassName,
+    year: effectiveYear, term: effectiveTerm, nonSchoolDays: effectiveNonSchoolDays, weekDates,
+  });
+  const { sessionDates, dayOffSessions, subjectEndDate } = sessions;
 
   // The students enrolled in the subject for the class, and the registers already saved this week
   const { enrolledStudents, studentsLoading, savedDocs, copySavedAt } = useSubjectRegisterReads(
@@ -351,22 +360,15 @@ export default function SubjectAttendancePage() {
   // ── Derived values (computed before render guards so hooks stay unconditional) ──
   const savedDates = new Set(savedDocs.map((d) => d.sessionDate));
 
+  // The week is outside the term until the subject end, which passes a custom block's end while a session of this
+  // subject runs past it.
   const isReadOnly =
-    !effectiveTerm || weekDates[0] > termEnd || weekDates[6] < termStart;
+    !effectiveTerm || weekDates[0] > subjectEndDate || weekDates[6] < termStart;
   // isReadOnly means "this week is outside the term" (and drives the notice above
   // the grid). viewOnly also covers a role that may not write at all (a spectator),
-  // which sees the saved registers with no cell buttons, fill, or save controls.
-  const viewOnly = isReadOnly || !canWrite(role);
-
-  // The week's columns, inside the term's dates (lib/sessions/), and the lessons days off take away.
-  const { sessionDates, dayOffSessions } = registerWeekSessions(
-    selectedSubject,
-    selectedClassId,
-    effectiveYear,
-    effectiveTerm,
-    effectiveNonSchoolDays,
-    weekDates,
-  );
+  // which sees the saved registers with no cell buttons, fill, or save controls, and a
+  // senior teacher, who sees the register to change its sessions but can't save it.
+  const viewOnly = isReadOnly || !canWrite(role) || role === "senior_teacher";
 
   const hasNoSchedule = !!selectedSubject && !selectedSubject.frequency;
 
@@ -455,12 +457,13 @@ export default function SubjectAttendancePage() {
           <DayOffSessionsNote
             sessions={dayOffSessions}
           />
+          <RegisterSessionTools sessions={sessions} />
 
-          {sessionDates.length === 0 && (
+          {sessions.columns.length === 0 && (
             <InfoState message="No sessions scheduled for this week. Use the navigation to find a week with sessions." />
           )}
 
-          {sessionDates.length > 0 && enrolledStudents.length === 0 && (
+          {sessions.columns.length > 0 && enrolledStudents.length === 0 && (
             <NoStudents
               loading={studentsLoading}
               empty="No students are enrolled in this subject for this class."
@@ -468,9 +471,10 @@ export default function SubjectAttendancePage() {
           )}
 
           {/* Register grid */}
-          {sessionDates.length > 0 && enrolledStudents.length > 0 && (
+          {sessions.columns.length > 0 && enrolledStudents.length > 0 && (
             <RegisterGrid
-              sessionDates={sessionDates}
+              columns={sessions.columns}
+              onChangeSession={sessions.openChange}
               enrolledStudents={enrolledStudents}
               today={today}
               savedDates={savedDates}

@@ -1,6 +1,6 @@
 # Session Changes and Time Block Dates: Spec
 
-> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
+> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
 >
 > **Scope of this document:** how a single session of a subject is postponed, cancelled or added; how a time block's dates are edited; how the app repairs blocks whose dates disagree; who may do what; how every page that shows or counts sessions follows; the rules, the Audit Log, the Firebase cost, accessibility and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -299,6 +299,7 @@ When a block's year and term dates disagree:
 | Postpone, cancel, add, edit or undo | any school  | own school        | own subjects             | no              | no        |
 | See the TBD reminder                | no          | yes               | own subjects             | no              | no        |
 | TBD panel on the subject register   | yes         | yes               | own subjects             | no              | no        |
+| Open the subject register           | yes         | yes               | regular: yes; senior: own subjects, view only (SC-C2) | no | view only |
 | Session changes list per block      | no (SC25)   | yes               | no                       | no              | read-only |
 | Edit block dates, Make them match   | no (SC25)   | yes               | no                       | no              | no        |
 | Delete a custom block's term (SC21) | no (SC25)   | yes               | no                       | no              | no        |
@@ -313,8 +314,8 @@ When a block's year and term dates disagree:
 
 Native `<dialog>` (DIALOGS_SPEC.md), loaded with `import()` only when opened. Steps, one screen:
 
-1. **Which sessions:** the chosen date preselected; the subject's other remaining pattern dates as checkboxes, so several can be moved at once, **at most 6** per save (the rules' limit, section 5.3). Once 6 are chosen, the other checkboxes are disabled, and the reason is shown.
-2. **What happens** (radio group): **Move to a date** (a date per session; the time defaults as section 4 says and is editable in 15-minute steps) · **Postpone, new date TBD** · **Cancel session**. **Add a session** opens the same dialog from a button above the register, with a date picker, since the register shows only session dates. An existing change also offers **Undo change**, and a postponed one can become cancelled, or back (SC22).
+1. **Which sessions:** the chosen date preselected; the subject's later pattern dates up to the block's end (after today, so none has a saved register) as checkboxes, so several can be moved at once, **at most 6** per save (the rules' limit, section 5.3). Once 6 are chosen, the other checkboxes are disabled, and the reason is shown.
+2. **What happens** (radio group): **Move to a date** (a date per session; the time defaults as section 4 says and is editable in 15-minute steps) · **Postpone, new date TBD** · **Cancel session**. **Add a session** opens the same dialog from a button above the register, with a date picker, since the register shows only session dates; it always asks for a start time and length (owner, SC-C2), so it reads no timetable. An existing change also offers **Undo change**, and a postponed one can become cancelled, or back (SC22).
 3. **Reason** (required, 200 characters, counter; hint from SC17).
 4. **Save** / **Cancel**, with states: idle, checking (registers), saving, saved (focus returns to the column), error (message in `role="alert"`, nothing lost).
 
@@ -393,9 +394,9 @@ The Flutter app (same Firebase project) builds its own register dates. Until it 
 | SC-B2 | Term delete in custom mode (SC21) with the rule-holiday delete rule (SC24) and the unused-block check (SC27); the Terms list in custom mode (SC25, SC26)                                                                                                                      | minor; deploy rules |
 | SC-B3 | The repair script (SC13–SC15)                                                                                                                                                                                                                                                 | patch               |
 | SC-C1 | Session changes, data: the collection and its rules with the `se_` doc, the `session_change` audit event (no writer yet), `INSTITUTION_TREE`, the subject, class and term deletes taking their changes, the block-date refusals with the real changes and the `se_` clean-up, the standard-mode term refusal | patch; deploy rules |
-| SC-C2 | The Change session dialog with undo (the save and its planner) and the subject register (columns, Overdue tag, offline-register flag, TBD panel) | minor |
+| SC-C2 | The Change session dialog with undo (the save and its planner) and the subject register (columns, Overdue tag, offline-register flag, TBD panel); senior teachers' register read; the user guide for the register | minor; deploy rules |
 | SC-C3 | Schedule (Sunday column), Home, the overdue count, the offline prefetch, the class term change (SC29), the mobile note | minor |
-| SC-D  | TBD reminder, admin list, assignment limit (SC7) with `termEndAt` following the subject end (the assignments rule's `se_` end, the "never past an assignment" refusal, and SC29's reset of assignments), grade-entry tracking (SC28), lesson-plan L5 and the outdated flag, tours and user guide; a lone `se_` delete checks that its change no longer runs past the end (SC-C1 pre-PR review) | minor; deploy rules |
+| SC-D  | TBD reminder, admin list, assignment limit (SC7) with `termEndAt` following the subject end (the assignments rule's `se_` end, the "never past an assignment" refusal, and SC29's reset of assignments), grade-entry tracking (SC28), lesson-plan L5 and the outdated flag, tours, and the user guide for what SC-C3 and SC-D add; a lone `se_` delete checks that its change no longer runs past the end (SC-C1 pre-PR review) | minor; deploy rules |
 
 Rules deploy before the app in every PR that changes them.
 
@@ -582,3 +583,22 @@ Traced the other admin actions that touch session changes:
 - the emulator doesn't enforce the 20-document limit (one batch of 25 clean-up deletes passes there), like the 256 KB rules size; `rules-tests/sessionChanges.rules.test.ts` shows the batches the app sends are allowed;
 - a lone `se_` delete by a subject's teacher is unchecked; SC-D hardens it with the assignments rule that reads it (owner: defer);
 - sections 6.1, 7 and 10 now match the build.
+
+### SC-C2 planned and built (2026-12-24)
+
+- senior teachers in a subject's `teacherIds` now open the subject register, view only, with Change session (SC2 gave them the right, but the register was closed to them). The nested `subjectAttendance` read rule lets them read that subject's registers, saved or not yet saved, so the save can check them; saving a register stays with admins and regular teachers. Rules deploy before the app (owner);
+- Add a session always asks for a start time and length, so the dialog reads no timetable (owner);
+- "Which sessions" offers the later pattern dates up to the block's end, after today, so none of them has a saved register and listing them costs no reads (owner);
+- the save reads the subject's changes again just before its transaction (one query), so the `se_` doc isn't built from a stale cache; the transaction itself lives in `src/lib/sessionChangeTransaction.ts`, taking the Firestore instance, so the rules tests run the app's own code;
+- an undo asks for no reason: its audit entry says "… undone";
+- a week whose only columns are postponed or cancelled dates still shows the grid, so the change can be undone there;
+- one PR, minor; the e2e spec (`37-session-changes.spec.ts`) is written and runs only on the owner's word.
+
+### SC-C2 pre-PR review (2026-12-24)
+
+- an undo is refused while another session of the subject and class now falls on the original date (moved or added there once it was free): `sessionDatesFor` keeps one session per date, so the other session would have vanished from both dates. The message asks to move or undo that session first;
+- Add a session refuses a missing or invalid date in the planner; the dialog has no form, so `required` alone let an empty date reach the rules, which showed a connection error;
+- a postponed or cancelled date that another session now falls on is a "shared" away column: it shows neither that session's register marks nor "Saved after this session was changed", and stays locked while the date's register exists (SC19);
+- after a save, the notice of what it did shows above the grid and takes focus, as the button that opened the dialog may have become another column (WCAG 2.4.3);
+- a rules test runs the register's week query as a senior teacher of the subject, and as another; e2e 37 skips a week with no sessions instead of failing;
+- the user guide's section 3.10 covers changing and adding sessions now, for teachers, senior teachers and admins, with the Audit Log row; tours stay in SC-D (owner).

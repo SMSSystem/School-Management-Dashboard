@@ -166,7 +166,7 @@ Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (sections 5.5 and 6).
 - **Audit:** `time_block_dates_edit` is on the admins' `audit_log` list only, not the teachers'.
 - **Reads:** the check for registers outside the new dates uses `limit(1)` queries on the existing `generalAttendance` (`classId`, `date`) and `subjectAttendance` (`subjectId`, `classId`, `sessionDate`) indexes.
 
-## Session changes (SC-C1)
+## Session changes (SC-C1, SC-C2)
 
 Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (section 5). `institutions/{id}/sessionChanges/{id}` holds one doc per changed session (`sc_{subjectId}_{classId}_{originalDate}`, or `sc_{subjectId}_{classId}_add_{newDate}` for an added one) and, in custom mode, one subject-end doc per class (`se_{subjectId}_{classId}_{termId}`, kind `end`).
 
@@ -180,6 +180,8 @@ Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (section 5). `institu
 - **Audit:** `session_change` is on the admins' and the teachers' `audit_log` lists.
 - **Calls:** an `sc_` write uses up to 8 (user, subject, class, term, institution, two registers, the `se_` doc). `rules-tests/sessionChanges.rules.test.ts`.
 - **Deletion:** deleting a subject, class or term deletes the record first, then its changes in batches of six: each clean-up delete reads up to three docs, and a batch may read 20 (the emulator doesn't enforce that limit). An `se_` delete is checked first and reads nothing more for an admin. Deleting a school removes the collection.
+- **Saves (SC-C2):** the Change session dialog saves in one transaction (`src/lib/sessionChangeTransaction.ts`) that reads each change doc, the `se_` doc and the registers the rules check, by id, then writes the changes, the `se_` doc and one `session_change` audit entry per session; at most 6 sessions per save keeps it under the 20-document limit. `rules-tests/sessionChangeSaves.rules.test.ts` runs that same code against the emulator as each role.
+- **Subject registers (SC-C2):** the nested `subjectAttendance` read rule lets the subject's teachers read its registers, senior as well as regular (`isTeacher()` with `teacherIds`), saved or not yet saved (by the fixed id). Senior teachers open the subject register to change its sessions; saving a register stays with admins and regular teachers.
 
 ## Time block delete (session changes SC-B2)
 

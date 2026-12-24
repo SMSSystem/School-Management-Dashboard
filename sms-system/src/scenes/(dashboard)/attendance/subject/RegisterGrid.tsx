@@ -1,15 +1,40 @@
 import { AttendanceStateButton, STATE_CLASS } from '@/components/attendance/AttendanceStateButton';
 import { ExcusedReasonPopover } from '@/components/attendance/ExcusedReasonPopover';
-import FillColumnButton from '@/components/attendance/FillColumnButton';
 import type { DraftRecord } from '@/lib/attendanceDraft';
 import type { AttendanceState } from '@/lib/attendanceStates';
-import { formatDateLabel, formatDayLabel, type StudentRow } from '@/lib/generalAttendanceLogic';
-import { isOverdueDate, type SubjectAttendanceDoc } from '@/lib/subjectAttendanceLogic';
+import type { StudentRow } from '@/lib/generalAttendanceLogic';
+import type { RegisterColumn, SessionRef } from '@/lib/sessions';
+import type { SubjectAttendanceDoc } from '@/lib/subjectAttendanceLogic';
+import { RegisterColumnHeader } from './RegisterColumnHeader';
 
-// The register: one row per enrolled student, one column per session date, with the Overdue badge, the Fill
-// button of each past or present date, and a cell button (or just the saved mark when the viewer cannot write).
+/** A mark shown, not edited: for a viewer who can't write, and on a postponed or cancelled date. */
+function SavedMark({ state }: { state: AttendanceState | null }) {
+  return state ? (
+    <span className={`inline-flex items-center justify-center w-8 h-8 rounded text-xs font-bold ${STATE_CLASS[state]}`}>
+      {state}
+    </span>
+  ) : (
+    <div className="w-8 h-8 rounded bg-gray-100 dark:bg-gray-800 mx-auto" />
+  );
+}
+
+/**
+ * A postponed or cancelled date: no cells, only the marks of a register saved after the change. The page passes no
+ * state when another session now falls on the date, as the register is that session's.
+ */
+function AwayCell({ state }: { state: AttendanceState | null }) {
+  return (
+    <td className="px-1 py-2 text-center bg-gray-50 dark:bg-gray-800/40">
+      {state && <SavedMark state={state} />}
+    </td>
+  );
+}
+
+// The register: one row per enrolled student, one column per date (RegisterColumnHeader.tsx), and a cell button (or
+// just the saved mark when the viewer cannot write). A postponed or cancelled date has no cells; a register saved
+// for it after the change (sent from the offline outbox) shows its marks read-only.
 export function RegisterGrid({
-  sessionDates,
+  columns,
   enrolledStudents,
   today,
   savedDates,
@@ -25,8 +50,9 @@ export function RegisterGrid({
   setExcusedPopover,
   handleCellChange,
   handleReasonChange,
+  onChangeSession,
 }: {
-  sessionDates: string[];
+  columns: RegisterColumn[];
   enrolledStudents: StudentRow[];
   today: string;
   savedDates: Set<string>;
@@ -42,6 +68,7 @@ export function RegisterGrid({
   setExcusedPopover: (key: string | null) => void;
   handleCellChange: (dateISO: string, studentId: string, state: AttendanceState) => void;
   handleReasonChange: (dateISO: string, studentId: string, reason: string) => void;
+  onChangeSession?: (ref: SessionRef) => void;
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
@@ -51,32 +78,19 @@ export function RegisterGrid({
             <th className="sticky left-0 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-left font-medium text-gray-700 dark:text-gray-200 min-w-[140px]">
               Student
             </th>
-            {sessionDates.map((dateISO) => (
-              <th
-                key={dateISO}
-                className="px-3 py-2 text-center font-medium text-xs text-gray-700 dark:text-gray-200"
-              >
-                <div>{formatDayLabel(dateISO)}</div>
-                <div className="font-normal">{formatDateLabel(dateISO)}</div>
-                {isOverdueDate(dateISO, today, savedDates) && (
-                  <div className="mt-1">
-                    <span className="text-[10px] px-1 rounded bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
-                      Overdue
-                    </span>
-                  </div>
-                )}
-                {!viewOnly && dateISO <= today && (
-                  <div className="mt-1">
-                    <FillColumnButton
-                      open={fillPickerDate === dateISO}
-                      onToggle={() => setFillPickerDate((prev) => (prev === dateISO ? null : dateISO))}
-                      onPick={(state) => handleFillPick(dateISO, state)}
-                      onClose={() => setFillPickerDate(null)}
-                      description={`cells for ${formatDateLabel(dateISO)}`}
-                    />
-                  </div>
-                )}
-              </th>
+            {columns.map((column) => (
+              <RegisterColumnHeader
+                key={`${column.kind}-${column.date}`}
+                column={column}
+                today={today}
+                savedDates={savedDates}
+                viewOnly={viewOnly}
+                fillOpen={fillPickerDate === column.date}
+                onToggleFill={() => setFillPickerDate((prev) => (prev === column.date ? null : column.date))}
+                onFillPick={(state) => handleFillPick(column.date, state)}
+                onCloseFill={() => setFillPickerDate(null)}
+                onChangeSession={onChangeSession}
+              />
             ))}
           </tr>
         </thead>
@@ -86,27 +100,22 @@ export function RegisterGrid({
               <td className="sticky left-0 bg-white dark:bg-gray-900 px-3 py-2 text-gray-900 dark:text-gray-100 whitespace-nowrap">
                 {student.name}
               </td>
-              {sessionDates.map((dateISO) => {
-                const isFuture = dateISO > today;
-                const cellDraft = draft[dateISO]?.[student.uid];
+              {columns.map((column) => {
+                const dateISO = column.date;
                 const savedDoc = savedDocs.find((d) => d.sessionDate === dateISO);
                 const savedState = (savedDoc?.records[student.uid]?.state ?? null) as AttendanceState | null;
+                if (column.kind === 'away')
+                  return <AwayCell key={`away-${dateISO}`} state={column.shared ? null : savedState} />;
+                const isFuture = dateISO > today;
+                const cellDraft = draft[dateISO]?.[student.uid];
                 const displayState = (cellDraft?.state ?? savedState) as AttendanceState | null;
                 const popoverKey = `${student.uid}_${dateISO}`;
                 const hasSaveError = saveAttempted && activeSaveDate === dateISO && !cellDraft && !savedState;
 
                 return (
-                  <td key={dateISO} className="px-1 py-2 text-center relative">
+                  <td key={`session-${dateISO}`} className="px-1 py-2 text-center relative">
                     {viewOnly ? (
-                      displayState ? (
-                        <span
-                          className={`inline-flex items-center justify-center w-8 h-8 rounded text-xs font-bold ${STATE_CLASS[displayState]}`}
-                        >
-                          {displayState}
-                        </span>
-                      ) : (
-                        <div className="w-8 h-8 rounded bg-gray-100 dark:bg-gray-800 mx-auto" />
-                      )
+                      <SavedMark state={displayState} />
                     ) : (
                       <div className="relative inline-block">
                         <AttendanceStateButton

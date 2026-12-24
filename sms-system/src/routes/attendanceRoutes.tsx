@@ -53,7 +53,8 @@ export function attendanceRoutes(role: Role | null) {
         path="/dashboard/attendance/subject"
         element={
           hasAdminView(role) ||
-          role === "regular_teacher" ? (
+          role === "regular_teacher" ||
+          role === "senior_teacher" ? (
             <SubjectAttendancePage />
           ) : (
             <Navigate to="/dashboard" replace />

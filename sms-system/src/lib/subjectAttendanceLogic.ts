@@ -3,7 +3,7 @@ import type { StudentRow } from '@/lib/generalAttendanceLogic';
 import { jamaicaNow } from '@/lib/isoDate';
 import type { NonSchoolDayDocument, SubjectDocument } from '@/types/institution';
 import type { NonSchoolRange } from '@/lib/nonSchoolDays';
-import { dayOffSessionsFor, sessionDatesFor } from '@/lib/sessions';
+import { dayOffSessionsFor, registerColumns, type RegisterColumn, type SessionChange } from '@/lib/sessions';
 
 // The Subject Attendance Register page's rules that need no screen or database (scenes/(dashboard)/
 // attendance/subject): when a session is overdue, which mark a student has for a date, what a register saves, and
@@ -19,9 +19,10 @@ export interface SubjectAttendanceDoc {
 }
 
 /**
- * The register week's columns: the subject's sessions with the class that week, inside the term's dates (the session
- * engine, lib/sessions/), and the lessons a day off takes away, so the register can say why they are missing. Empty
- * until a subject, year and term are chosen. No session changes until SC-C.
+ * The register week's columns: the subject's sessions with the class that week, inside the term's dates, with the
+ * session changes applied (the session engine, lib/sessions/), the postponed and cancelled dates shown muted, and the
+ * lessons a day off takes away, so the register can say why they are missing. Empty until a subject, year and term are
+ * chosen. `sessionDates` are the session columns' dates: the ones with cells, Fill and Save.
  */
 export function registerWeekSessions(
   subject: (SubjectDocument & { id: string }) | null,
@@ -30,13 +31,16 @@ export function registerWeekSessions(
   term: { startDate: string; endDate: string } | null,
   nonSchoolDays: NonSchoolDayDocument[],
   weekDates: string[],
-): { sessionDates: string[]; dayOffSessions: { date: string; range: NonSchoolRange }[] } {
-  if (!subject || !year || !term) return { sessionDates: [], dayOffSessions: [] };
+  changes: SessionChange[] = [],
+): { sessionDates: string[]; columns: RegisterColumn[]; dayOffSessions: { date: string; range: NonSchoolRange }[] } {
+  if (!subject || !year || !term) return { sessionDates: [], columns: [], dayOffSessions: [] };
   const calendar = { termStart: term.startDate, termEnd: term.endDate, schoolWeekDays: year.schoolWeekDays, nonSchoolDays };
   const from = weekDates[0];
   const to = weekDates[weekDates.length - 1];
+  const columns = registerColumns(subject, classId, calendar, changes, from, to);
   return {
-    sessionDates: sessionDatesFor(subject, classId, calendar, [], from, to).map((d) => d.date),
+    sessionDates: columns.flatMap((c) => (c.kind === 'session' ? [c.date] : [])),
+    columns,
     dayOffSessions: dayOffSessionsFor(subject, calendar, from, to),
   };
 }

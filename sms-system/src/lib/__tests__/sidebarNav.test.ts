@@ -367,7 +367,7 @@ describe("what each role sees per group", () => {
     },
     senior_teacher: {
       ...teacher,
-      ATTENDANCE: ["General Register", "Summary Register"],
+      ATTENDANCE: ["General Register", "Summary Register", "Subject Register"],
       REPORTS: ["Report Cards", "Progress Reports", "Report Builder"],
     },
     regular_teacher: {

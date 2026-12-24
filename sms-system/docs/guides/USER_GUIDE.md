@@ -54,7 +54,7 @@
   - [3.7 Submitting Feedback Comments](#37-submitting-feedback-comments)
   - [3.8 Report Cards](#38-report-cards)
   - [3.9 Attendance Register (Senior Teachers)](#39-attendance-register-senior-teachers)
-  - [3.10 Subject Attendance Register (Regular Teachers)](#310-subject-attendance-register-regular-teachers)
+  - [3.10 Subject Attendance Register (Regular and Senior Teachers)](#310-subject-attendance-register-regular-and-senior-teachers)
   - [3.11 Your Recorded Actions](#311-your-recorded-actions)
 - [Part 4 — Students](#part-4--students)
   - [4.1 Your Dashboard](#41-your-dashboard)
@@ -715,6 +715,8 @@ The General Attendance Register is the primary tool for recording daily student 
 
 **Unmarked students:** if you submit (or use **Save All**) while some students still have no mark, the confirmation lists those students by name, per session, before you choose to save anyway. They are not counted in any attendance total.
 
+**Subject registers and session changes:** administrators open **Subject Register** (under **ATTENDANCE**) to see any subject's register, and can postpone, cancel, move, add or undo its sessions there, as teachers do (Section 3.10).
+
 ---
 
 ### 2.21 Attendance Summary Register
@@ -762,7 +764,7 @@ The audit log is the permanent record of who changed what. Administrators read i
 
 1. In the sidebar, click **Audit Log** (under **ADMINISTRATION**). (The **Audit and security events** card on your profile shows the latest account and security events, with a **View full audit log** link.)
 2. Entries are listed newest first, **20 per page**. Use **Previous** and **Next** to move through older entries; the page number is relative ("Page 2") because there is no cheap way to count every entry.
-3. Use the **Event category** menu to narrow the list: **Account & security** (accounts created, deactivated or reactivated, password reset emails, cleared sessions, permission changes, registration decisions), **Academic** (profile edits, photos, attendance, results, feedback comments and lesson notes), **Emails sent** (each time you email someone a sign-in link), or **All events**.
+3. Use the **Event category** menu to narrow the list: **Account & security** (accounts created, deactivated or reactivated, password reset emails, cleared sessions, permission changes, registration decisions), **Academic** (profile edits, photos, attendance, session changes, results, feedback comments and lesson notes), **Emails sent** (each time you email someone a sign-in link), or **All events**.
 4. Click **Refresh** to re-read the page you are on. Pages are remembered for five minutes so paging back is instant; refresh if you have just made a change and do not see it.
 
 Each entry shows what was done, the event type, who did it, who or what it was done to (`→ Jane Doe`, or a class for attendance and gradebook saves), and when.
@@ -781,6 +783,7 @@ Each entry shows what was done, the event type, who did it, who or what it was d
 | Email the heads-up or the "was this you?" notice                                                    | Password change heads-up emailed / Password changed notice emailed (also under **Emails sent**)                                                     |
 | Grant or revoke schedule-generation access                                                          | Permission changed                                                                                                                                  |
 | Save an attendance register                                                                         | Attendance saved: class, date and how many students were recorded. A General Attendance **Save All** records one entry listing the registers saved. |
+| Change, add or undo a subject's session                                                             | Session changed: the subject, the dates and the reason                                                                                              |
 | Save the gradebook, delete a gradebook column, or add or edit a result                              | Results saved                                                                                                                                       |
 | Save a feedback comment (or conduct grades and comments from the gradebook)                         | Feedback comment saved                                                                                                                              |
 | Create or edit a lesson note                                                                        | Lesson note saved                                                                                                                                   |
@@ -1035,7 +1038,7 @@ All teacher roles can view and download generated report cards.
 
 ### 3.9 Attendance Register (Senior Teachers)
 
-Senior Teachers can access the General Attendance Register and Attendance Summary Register.
+Senior Teachers can access the General Attendance Register and Attendance Summary Register, and the Subject Register for the subjects they teach, to see it and change its sessions (Section 3.10).
 
 **General Register:**
 
@@ -1055,9 +1058,9 @@ For full instructions on these features, refer to Sections 2.20 and 2.21.
 
 ---
 
-### 3.10 Subject Attendance Register (Regular Teachers)
+### 3.10 Subject Attendance Register (Regular and Senior Teachers)
 
-Regular Teachers have access to the Subject Attendance Register, which tracks attendance per subject session rather than per school day.
+Regular Teachers have access to the Subject Attendance Register, which tracks attendance per subject session rather than per school day. Senior Teachers can open it for the subjects they teach: they see the registers and can change sessions (below), but saving a register stays with regular teachers and administrators.
 
 1. In the sidebar, click **Subject Register** (under **ATTENDANCE**).
 2. Select the **Subject** and **Class** you are taking.
@@ -1065,6 +1068,17 @@ Regular Teachers have access to the Subject Attendance Register, which tracks at
 4. Mark each student as **Present**, **Absent**, **Late**, or **Excused** for this session. To mark everyone who has no mark yet on a date, or to change everyone marked differently, use that date's **Fill** button (Excused is not offered).
 5. Click **Submit** to save. If some students are still unmarked, the confirmation names them before you choose to save anyway.
 6. When a holiday or a closure falls on a day the subject meets, the register leaves that date out and says why above the grid, for example "No lesson on Mon May 25. Public holiday: National Labour Day (observed)."
+
+**Changing a session** (teachers of the subject and administrators):
+
+1. Press **Change session** under a date. Choose what happens: **Move to a date**, **Postpone, new date TBD** (to be determined), **Cancel session**, or **Undo change** for a session already changed. A postponed session can become cancelled, and back.
+2. For a session with no change yet, you can tick later dates of the same subject and class too, up to six sessions in one save.
+3. When moving, pick each new date, and a start time and length if they differ from the usual. The dialog warns when a new date is a day off or a public holiday.
+4. Give a reason. Students and parents can see it, so don't include personal details. Then press **Save**.
+
+To hold an extra lesson, press **Add a session** above the grid and give its date, start time and length. A moved session's column says **Moved from** and its original date; an added one says **Added**. A postponed or cancelled date stays as a greyed column with an icon and words, and is never marked Overdue. Sessions still waiting for a new date are listed under **N sessions with new date to be determined**, each with **Change session**. Changing sessions needs a connection.
+
+A session can't be changed once a register is saved for its date: a saved register on the original date means it took place, and one on its new date locks the change until an administrator deletes that register. An undo is refused while another session of the subject and class now falls on the original date; move or undo that session first. Each change is recorded in the Audit Log.
 
 ---
 
