@@ -9,7 +9,7 @@ import { db } from "@/lib/firebase";
 import { queryClient } from "@/lib/queryClient";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { termsQueryKey } from "@/lib/termsQuery";
-import { sessionDocsWhere } from "@/lib/sessionChangesData";
+import { deleteSessionDocs, sessionDocsWhere } from "@/lib/sessionChangesData";
 import {
   BLOCK_USE_KINDS,
   blockDeleteRefusal,
@@ -76,7 +76,7 @@ export async function deleteBlockTerm(p: {
   termId: string;
   yearId: string;
 }): Promise<void> {
-  // The term's session changes and subject-end docs go in the same batch (the rules allow it once the term is gone).
+  // The term's session changes and subject-end docs go after the term's batch (the rules allow it once the term is gone).
   const [yearTerms, sessions] = await Promise.all([
     countYearTerms(p.institutionId, p.yearId),
     sessionDocsWhere(p.institutionId, "termId", p.termId),
@@ -84,8 +84,8 @@ export async function deleteBlockTerm(p: {
   if (yearTerms > 1) {
     const batch = writeBatch(db);
     batch.delete(institutionDoc(p.institutionId, "terms", p.termId));
-    sessions.refs.forEach((ref) => batch.delete(ref));
     await batch.commit();
+    await deleteSessionDocs(sessions.refs);
     void queryClient.invalidateQueries({
       queryKey: termsQueryKey(p.institutionId),
     });
@@ -107,8 +107,8 @@ export async function deleteBlockTerm(p: {
   batch.delete(institutionDoc(p.institutionId, "academicYears", p.yearId));
   // Holidays from the rules too: the rules allow them once the year is gone in the same batch (SC24).
   days.docs.forEach((d) => batch.delete(d.ref));
-  sessions.refs.forEach((ref) => batch.delete(ref));
   await batch.commit();
+  await deleteSessionDocs(sessions.refs);
 
   void queryClient.invalidateQueries({
     queryKey: ["academicYears", p.institutionId],

@@ -2,8 +2,10 @@ import {
   getDocs,
   query,
   where,
+  writeBatch,
   type DocumentReference,
 } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { institutionCollection } from "@/lib/paths";
 import {
   splitSessionDocs,
@@ -36,4 +38,22 @@ export async function sessionDocsWhere(
     ...splitSessionDocs(snap.docs.map((d) => ({ id: d.id, data: d.data() }))),
     refs: snap.docs.map((d) => d.ref),
   };
+}
+
+/** Clean-up deletes per batch: each reads up to three docs in the rules (subject, class, term), and a batch may read 20. */
+const CLEAN_UP_BATCH = 6;
+
+/**
+ * Deletes the session docs of a subject, class or term **after** that record's own batch: the rules allow a clean-up
+ * delete once the record is gone (SESSION_CHANGES_SPEC.md 5.3), in batches of six. If one fails, the leftovers name a
+ * record that no longer exists, and the engine skips them.
+ */
+export async function deleteSessionDocs(
+  refs: DocumentReference[],
+): Promise<void> {
+  for (let i = 0; i < refs.length; i += CLEAN_UP_BATCH) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + CLEAN_UP_BATCH).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
 }

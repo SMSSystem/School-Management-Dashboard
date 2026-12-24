@@ -34,6 +34,10 @@ vi.mock("@/lib/sessionChangesData", () => ({
       refs: sessionIds.map((id) => ({ path: `sessionChanges/${id}` })),
     };
   }),
+  // After the term's own batch: the deletes are recorded with the number of commits made so far.
+  deleteSessionDocs: vi.fn(async (refs: { path: string }[]) => {
+    for (const r of refs) deletes.push(`${r.path} after ${commits}`);
+  }),
 }));
 vi.mock("firebase/firestore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("firebase/firestore")>()),
@@ -145,7 +149,7 @@ describe("deleteBlockTerm", () => {
     expect(counted).toHaveLength(BLOCK_USE_KINDS.length + 1);
   });
 
-  it("deletes the term's session changes and subject-end docs in the same batch (SC-C1)", async () => {
+  it("deletes the term's session changes and subject-end docs after the block's batch (SC-C1)", async () => {
     sessionIds = ["sc_s1_c1_2026-12-09", "se_s1_c1_t1"];
     await deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" });
     expect(sessionLookups).toEqual(["termId=t1"]);
@@ -153,8 +157,8 @@ describe("deleteBlockTerm", () => {
     expect(deletes).toEqual([
       "terms/t1",
       "academicYears/y1",
-      "sessionChanges/sc_s1_c1_2026-12-09",
-      "sessionChanges/se_s1_c1_t1",
+      "sessionChanges/sc_s1_c1_2026-12-09 after 1",
+      "sessionChanges/se_s1_c1_t1 after 1",
     ]);
   });
 
@@ -162,7 +166,10 @@ describe("deleteBlockTerm", () => {
     counts = { terms: 2 };
     sessionIds = ["sc_s1_c1_2026-12-09"];
     await deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" });
-    expect(deletes).toEqual(["terms/t1", "sessionChanges/sc_s1_c1_2026-12-09"]);
+    expect(deletes).toEqual([
+      "terms/t1",
+      "sessionChanges/sc_s1_c1_2026-12-09 after 1",
+    ]);
   });
 
   it("refreshes the years, terms and days off", async () => {

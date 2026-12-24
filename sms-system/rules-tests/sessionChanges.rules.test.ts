@@ -375,6 +375,56 @@ describe("undo and clean-up deletes (SC20, SC29)", () => {
     });
 });
 
+// Production refuses a batch whose rules read more than 20 documents; the emulator doesn't enforce it (one batch of 25
+// clean-up deletes passes there), so these show the batches the app sends are allowed, not that bigger ones fail.
+describe("clean-up deletes at scale (5.3: at most 20 documents a batch)", () => {
+  const SUBJECTS = 25;
+  const sid = (i: number) => `sub${i}`;
+  const cid = (i: number) => `sc_${sid(i)}_${CLASS_A}_${ORIGINAL}`;
+
+  beforeEach(() =>
+    seed(async (db) => {
+      for (let i = 0; i < SUBJECTS; i += 1) {
+        await setDoc(doc(db, `${base}/subjects/${sid(i)}`), {
+          institutionId: INST,
+          name: sid(i),
+          teacherIds: ["teacherA"],
+        });
+        await setDoc(
+          doc(db, changePath(cid(i))),
+          storedChange({ subjectId: sid(i) }),
+        );
+      }
+    }),
+  );
+
+  it("deletes a class, then its changes across 25 subjects in batches of six", async () => {
+    const db = as("admin");
+    await assertSucceeds(deleteDoc(doc(db, `${base}/classes/${CLASS_A}`)));
+    for (let i = 0; i < SUBJECTS; i += 6) {
+      const batch = writeBatch(db);
+      for (let j = i; j < Math.min(i + 6, SUBJECTS); j += 1)
+        batch.delete(doc(db, changePath(cid(j))));
+      await assertSucceeds(batch.commit());
+    }
+  });
+
+  it("lets an admin delete twelve subject-end docs in one batch (a block-date save)", async () => {
+    await seed(async (db) => {
+      for (let i = 0; i < 12; i += 1)
+        await setDoc(doc(db, changePath(`se_${sid(i)}_${CLASS_A}_t1`)), {
+          ...subjectEnd("admin", { subjectId: sid(i), changeId: cid(i) }),
+          updatedAt: new Date("2026-12-02T12:00:00Z"),
+        });
+    });
+    const db = as("admin");
+    const batch = writeBatch(db);
+    for (let i = 0; i < 12; i += 1)
+      batch.delete(doc(db, changePath(`se_${sid(i)}_${CLASS_A}_t1`)));
+    await assertSucceeds(batch.commit());
+  });
+});
+
 describe("the subject-end doc (5.2)", () => {
   function moveWithEnd(
     uid: string,

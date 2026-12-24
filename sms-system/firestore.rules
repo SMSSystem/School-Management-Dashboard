@@ -1855,8 +1855,9 @@ service cloud.firestore {
     }
 
     // A clean-up delete, without the register checks: by an admin when the subject, class or term the doc hangs off is
-    // gone after the same write (its delete takes its session changes, section 7), or by anyone who may change the
-    // subject's sessions when the class has moved to another term (SC29). Up to three calls.
+    // gone (its delete takes its session changes, in batches of 6 after the record's own batch, section 7: each reads
+    // up to three docs, and a batch may read 20), or by anyone who may change the subject's sessions when the class
+    // has moved to another term (SC29). Up to three calls.
     function sessionCleanUp(institutionId, old) {
       let classPath = /databases/$(database)/documents/institutions/$(institutionId)/classes/$(old.classId);
       return (isAdminOrAbove()
@@ -1898,16 +1899,17 @@ service cloud.firestore {
             && sessionChangeUnlocked(institutionId, resource.data)
             && subjectEndFollows(institutionId, id, resource.data, request.resource.data)));
 
-      // Undo (SC20) while neither date has a saved register; or a clean-up (above). A subject-end doc goes when nothing
-      // runs past the end any more.
+      // A subject-end doc goes when nothing runs past the end any more; it is checked first, so an admin's delete of
+      // many (a block-date save, a clean-up) reads nothing more (SC-D hardens it: section 14). Then a clean-up (above),
+      // or an undo (SC20) while neither date has a saved register.
       allow delete: if isSignedIn()
         && inMyInstitution(institutionId)
-        && (sessionCleanUp(institutionId, resource.data)
+        && ((id.matches('se_.*') && maySetSessions(institutionId, resource.data.subjectId))
+          || sessionCleanUp(institutionId, resource.data)
           || (maySetSessions(institutionId, resource.data.subjectId)
-            && (id.matches('se_.*')
-              || ((resource.data.kind == 'added' || !sessionRegisterSaved(institutionId, resource.data, resource.data.originalDate))
-                && sessionChangeUnlocked(institutionId, resource.data)
-                && subjectEndFollows(institutionId, id, resource.data, null)))));
+            && (resource.data.kind == 'added' || !sessionRegisterSaved(institutionId, resource.data, resource.data.originalDate))
+            && sessionChangeUnlocked(institutionId, resource.data)
+            && subjectEndFollows(institutionId, id, resource.data, null)));
     }
 
     // ── Nested collections (§11 step 7) ─────────────────────────────────────────

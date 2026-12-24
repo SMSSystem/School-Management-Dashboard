@@ -28,7 +28,7 @@ import {
   type ScopeField,
 } from "@/lib/groupSets/removeScope";
 import { deleteBlockTerm } from "@/lib/blockDelete";
-import { sessionDocsWhere } from "@/lib/sessionChangesData";
+import { deleteSessionDocs, sessionDocsWhere } from "@/lib/sessionChangesData";
 
 // The group sets a class, subject or term owns (PR W1b): they go before the record, while its id still finds them.
 const GROUP_SET_FIELD: Partial<Record<TableName, ScopeField>> = {
@@ -38,9 +38,8 @@ const GROUP_SET_FIELD: Partial<Record<TableName, ScopeField>> = {
 };
 
 /**
- * Deletes a subject, class or term in one batch with what hangs off it (`extra`) and its session changes
- * (SESSION_CHANGES_SPEC.md 7): Firestore doesn't cascade, and the rules allow those deletes once the record is gone in
- * the same batch.
+ * Deletes a subject, class or term in one batch with what hangs off it (`extra`), then its session changes
+ * (SESSION_CHANGES_SPEC.md 7): Firestore doesn't cascade, and the rules allow those deletes once the record is gone.
  */
 async function deleteWithSessions(
   institutionId: string,
@@ -55,9 +54,9 @@ async function deleteWithSessions(
   );
   const batch = writeBatch(db);
   extra.forEach((ref) => batch.delete(ref));
-  sessions.refs.forEach((ref) => batch.delete(ref));
   batch.delete(institutionDoc(institutionId, collectionNameFor(table), id));
   await batch.commit();
+  await deleteSessionDocs(sessions.refs);
 }
 
 // What the Delete button of the Add/Edit/Delete dialog does for each table. Firestore does not cascade, so a lesson

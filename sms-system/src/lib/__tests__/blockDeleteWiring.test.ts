@@ -21,6 +21,9 @@ vi.mock("@/lib/sessionChangesData", () => ({
     calls.push(`sessions ${field} ${value}`);
     return { changes: [], ends: [], refs: [{ path: "sessionChanges/sc_1" }] };
   }),
+  deleteSessionDocs: vi.fn(async (refs: { path: string }[]) => {
+    for (const r of refs) calls.push(`after the record: delete ${r.path}`);
+  }),
 }));
 vi.mock("firebase/firestore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("firebase/firestore")>()),
@@ -75,37 +78,37 @@ describe("deleteRecord for a term", () => {
     expect(calls).toEqual(["block t1 y1", "groupSets termId t1"]);
   });
 
-  it("deletes a plain term with its session changes in one batch (SC-C1)", async () => {
+  it("deletes a plain term, then its session changes (SC-C1)", async () => {
     await deleteRecord("term", "i1", "t1", actor);
     expect(calls).toEqual([
       "groupSets termId t1",
       "sessions termId t1",
-      "batch delete sessionChanges/sc_1",
       "batch delete terms/t1",
       "commit",
+      "after the record: delete sessionChanges/sc_1",
     ]);
   });
 
-  it("deletes a subject with its enrollments and session changes in one batch (SC-C1)", async () => {
+  it("deletes a subject with its enrollments in one batch, then its session changes (SC-C1)", async () => {
     await deleteRecord("subject", "i1", "s1", actor);
     expect(calls).toEqual([
       "groupSets subjectId s1",
       "sessions subjectId s1",
       "batch delete subjectEnrollments/s1_c1",
-      "batch delete sessionChanges/sc_1",
       "batch delete subjects/s1",
       "commit",
+      "after the record: delete sessionChanges/sc_1",
     ]);
   });
 
-  it("deletes a class with its session changes in one batch (SC-C1)", async () => {
+  it("deletes a class, then its session changes (SC-C1)", async () => {
     await deleteRecord("class", "i1", "c1", actor);
     expect(calls).toEqual([
       "groupSets classId c1",
       "sessions classId c1",
-      "batch delete sessionChanges/sc_1",
       "batch delete classes/c1",
       "commit",
+      "after the record: delete sessionChanges/sc_1",
     ]);
   });
 });
