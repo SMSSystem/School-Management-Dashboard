@@ -158,7 +158,7 @@ Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (SC21, SC24, SC27). D
 
 - **Days off (SC24):** the nested `nonSchoolDays` delete rule still refuses a holiday from the rules (`holidayKey`) while its year exists (H9). It allows one when the doc names its year and `existsAfter()` shows that year gone after the same write. Every day in the batch names the same year path, so the batch spends one call on it; `rules-tests/blockDelete.rules.test.ts` deletes a term, a year and 30 days off in one batch.
 - **No other rule change:** the term delete stays `isAdminOrAbove()`, the year delete `isAdmin()`; the app offers the block delete to institution admins only (SC25).
-- **Reads (SC27):** one `getCountFromServer` per kind that can name the block: 11 collections by `termId`, 7 by `academicYearId` (`src/lib/blockUse.ts`). They use the automatic single-field indexes; each count costs one read per 1,000 matches, at least one. An institution admin may read all 18.
+- **Reads (SC27):** one `getCountFromServer` per kind that can name the block: 11 collections by `termId`, 7 by `academicYearId` (`src/lib/blockUse.ts`), and one on `terms` by `academicYearId`: a year that holds several terms keeps the plain term delete. They use the automatic single-field indexes; each count costs one read per 1,000 matches, at least one. An institution admin may read all 18.
 
 ## Group assignments and group submissions (Group Work W2a, W2b1, W3a and W3b2)
 

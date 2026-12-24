@@ -1505,7 +1505,7 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 
 - **Effect:** the Terms list's Delete removes only the term doc (and its group sets). The block's year doc and its days off stay, still `active`. `activeTimeBlocks` pairs a year with its term, so the year is hidden from the block cards but stays in the data. The delete also runs while classes, slots and registers still point to the block.
 - **Fix:** SC-B: deleting a custom block's term deletes its year, days off and session changes too, and only when nothing uses the block (spec SC21, SC27). The repair script deletes unused years already left behind (SC14).
-- **Status:** the delete ships in SC-B2: the term, year and days off go in one batch after 18 count reads find nothing that uses the block (the session changes join in SC-C). Years already left behind wait for the SC-B3 script.
+- **Status:** the delete ships in SC-B2: the term, year and days off go in one batch after 18 count reads find nothing that uses the block (the session changes join in SC-C). A term whose year holds other terms is deleted alone, as in standard mode. Years already left behind wait for the SC-B3 script.
 
 ### 98. The Terms list can create a term outside every custom block
 
