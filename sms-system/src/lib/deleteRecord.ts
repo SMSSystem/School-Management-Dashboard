@@ -26,6 +26,7 @@ import {
   removeGroupSetsOf,
   type ScopeField,
 } from "@/lib/groupSets/removeScope";
+import { deleteBlockTerm } from "@/lib/blockDelete";
 
 // The group sets a class, subject or term owns (PR W1b): they go before the record, while its id still finds them.
 const GROUP_SET_FIELD: Partial<Record<TableName, ScopeField>> = {
@@ -37,15 +38,28 @@ const GROUP_SET_FIELD: Partial<Record<TableName, ScopeField>> = {
 // What the Delete button of the Add/Edit/Delete dialog does for each table. Firestore does not cascade, so a lesson
 // note, a subject, an assignment, an exam, a class and a rubric each clean up what hangs off them; every other table is one
 // document. Throws if anything fails (the dialog shows "Failed to delete. Please try again."). The exam and the
-// assignment need the person deleting them for their audit entries.
+// assignment need the person deleting them for their audit entries. `blockYearId` names a custom time block's year
+// when the term is that block's (SESSION_CHANGES_SPEC.md SC21): the whole block goes, and only if nothing uses it.
 export async function deleteRecord(
   table: TableName,
   institutionId: string,
   id: string,
   actor?: ExamActor,
+  options: { blockYearId?: string } = {},
 ): Promise<void> {
   if (table === "rubric") {
     await deleteRubricAndFile(institutionId, id, actor);
+    return;
+  }
+  if (table === "term" && options.blockYearId) {
+    // The in-use check refuses a block with classes or assignments, so its group sets (if any) go after the batch.
+    await deleteBlockTerm({
+      institutionId,
+      termId: id,
+      yearId: options.blockYearId,
+    });
+    if (actor)
+      await removeGroupSetsOf({ institutionId, field: "termId", id, actor });
     return;
   }
   const groupField = GROUP_SET_FIELD[table];

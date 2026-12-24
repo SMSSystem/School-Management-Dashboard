@@ -1,0 +1,88 @@
+import {
+  getCountFromServer,
+  getDocs,
+  query,
+  where,
+  writeBatch,
+  type DocumentReference,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { queryClient } from "@/lib/queryClient";
+import { institutionCollection, institutionDoc } from "@/lib/paths";
+import { termsQueryKey } from "@/lib/termsQuery";
+import {
+  BLOCK_USE_KINDS,
+  blockDeleteRefusal,
+  blockUseLines,
+  type BlockUseCounts,
+} from "@/lib/blockUse";
+
+// Deleting a custom time block's term (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md SC21, SC24, SC27): the term,
+// its year doc and the year's days off go in one batch, so no termless year is left behind, and only when nothing
+// points to the block. Only institution admins write years and days off (firestore.rules), so only they get here.
+
+/** Thrown when something still points to the block; the message lists what, by kind and count. */
+export class BlockInUseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BlockInUseError";
+  }
+}
+
+/** One count read per kind that can point to the block (blockUse.ts), run together. */
+export async function countBlockUses(
+  institutionId: string,
+  termId: string,
+  yearId: string,
+): Promise<BlockUseCounts> {
+  const entries = await Promise.all(
+    BLOCK_USE_KINDS.map(async (kind) => {
+      const id = kind.field === "termId" ? termId : yearId;
+      const snap = await getCountFromServer(
+        query(
+          institutionCollection(institutionId, kind.collection),
+          where(kind.field, "==", id),
+        ),
+      );
+      return [kind.collection, snap.data().count] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+export async function deleteBlockTerm(p: {
+  institutionId: string;
+  termId: string;
+  yearId: string;
+  /** The term's session changes and subject-end docs, from SC-C; none before then. */
+  extraDeletes?: DocumentReference[];
+}): Promise<void> {
+  // Checked again here: the dialog's counts may be minutes old.
+  const counts = await countBlockUses(p.institutionId, p.termId, p.yearId);
+  const refusal = blockDeleteRefusal(blockUseLines(counts));
+  if (refusal) throw new BlockInUseError(refusal);
+
+  const days = await getDocs(
+    query(
+      institutionCollection(p.institutionId, "nonSchoolDays"),
+      where("academicYearId", "==", p.yearId),
+    ),
+  );
+  const batch = writeBatch(db);
+  batch.delete(institutionDoc(p.institutionId, "terms", p.termId));
+  batch.delete(institutionDoc(p.institutionId, "academicYears", p.yearId));
+  // Holidays from the rules too: the rules allow them once the year is gone in the same batch (SC24).
+  days.docs.forEach((d) => batch.delete(d.ref));
+  (p.extraDeletes ?? []).forEach((ref) => batch.delete(ref));
+  await batch.commit();
+
+  void queryClient.invalidateQueries({
+    queryKey: ["academicYears", p.institutionId],
+  });
+  void queryClient.invalidateQueries({
+    queryKey: termsQueryKey(p.institutionId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: ["nonSchoolDays", p.institutionId],
+  });
+}

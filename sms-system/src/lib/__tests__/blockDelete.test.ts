@@ -1,0 +1,137 @@
+// Session changes PR SC-B2 (SESSION_CHANGES_SPEC.md SC21, SC24, SC27): deleting a custom time block's term takes its
+// year doc and every day off in one batch, and only when nothing points to the block.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+type Constraint = { field: string; value: unknown };
+let deletes: string[] = [];
+let commits = 0;
+let counted: string[] = [];
+/** Count per collection; absent, none. */
+let counts: Record<string, number> = {};
+/** The year's days off, by id. */
+let dayIds: string[] = [];
+
+vi.mock("@/lib/firebase", () => ({ db: {} }));
+const invalidate = vi.fn();
+vi.mock("@/lib/queryClient", () => ({
+  queryClient: { invalidateQueries: (...a: unknown[]) => invalidate(...a) },
+}));
+vi.mock("@/lib/paths", () => ({
+  institutionCollection: vi.fn((_i: string, name: string) => ({ name })),
+  institutionDoc: vi.fn((_i: string, name: string, id: string) => ({
+    path: `${name}/${id}`,
+  })),
+}));
+vi.mock("firebase/firestore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("firebase/firestore")>()),
+  where: vi.fn((field: string, _op: string, value: unknown) => ({
+    field,
+    value,
+  })),
+  query: vi.fn((c: { name: string }, cons: Constraint) => ({
+    coll: c.name,
+    cons,
+  })),
+  getCountFromServer: vi.fn(async (q: { coll: string; cons: Constraint }) => {
+    counted.push(`${q.coll}|${q.cons.field}=${String(q.cons.value)}`);
+    return { data: () => ({ count: counts[q.coll] ?? 0 }) };
+  }),
+  getDocs: vi.fn(async (q: { coll: string; cons: Constraint }) => {
+    expect(q).toEqual({
+      coll: "nonSchoolDays",
+      cons: { field: "academicYearId", value: "y1" },
+    });
+    return {
+      docs: dayIds.map((id) => ({ ref: { path: `nonSchoolDays/${id}` } })),
+    };
+  }),
+  writeBatch: vi.fn(() => ({
+    delete: (ref: { path: string }) => deletes.push(ref.path),
+    commit: async () => {
+      commits += 1;
+    },
+  })),
+}));
+
+import {
+  BlockInUseError,
+  countBlockUses,
+  deleteBlockTerm,
+} from "@/lib/blockDelete";
+import { BLOCK_USE_KINDS } from "@/lib/blockUse";
+
+beforeEach(() => {
+  deletes = [];
+  commits = 0;
+  counted = [];
+  counts = {};
+  dayIds = [];
+  invalidate.mockClear();
+});
+
+describe("countBlockUses", () => {
+  it("counts every kind once, by the term or the year", async () => {
+    counts = { classes: 3, subjectAttendance: 12 };
+    const result = await countBlockUses("i1", "t1", "y1");
+    expect(counted).toHaveLength(BLOCK_USE_KINDS.length);
+    expect(counted).toContain("classes|termId=t1");
+    expect(counted).toContain("subjectAttendance|academicYearId=y1");
+    expect(counted).toContain("results|termId=t1");
+    expect(result.classes).toBe(3);
+    expect(result.subjectAttendance).toBe(12);
+    expect(result.exams).toBe(0);
+  });
+});
+
+describe("deleteBlockTerm", () => {
+  it("refuses a block in use and writes nothing", async () => {
+    counts = { classes: 2, generalAttendance: 1 };
+    await expect(
+      deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" }),
+    ).rejects.toThrow(
+      new BlockInUseError(
+        "This time block is still in use: 2 classes, 1 general register. Remove or move these first.",
+      ),
+    );
+    expect(commits).toBe(0);
+    expect(deletes).toEqual([]);
+  });
+
+  it("deletes the term, the year and every day off in one batch", async () => {
+    dayIds = ["ph_y1_2026_christmas", "added1"];
+    await deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" });
+    expect(commits).toBe(1);
+    expect(deletes).toEqual([
+      "terms/t1",
+      "academicYears/y1",
+      "nonSchoolDays/ph_y1_2026_christmas",
+      "nonSchoolDays/added1",
+    ]);
+  });
+
+  it("adds the deletes it is handed (the term's session changes, from SC-C)", async () => {
+    await deleteBlockTerm({
+      institutionId: "i1",
+      termId: "t1",
+      yearId: "y1",
+      extraDeletes: [{ path: "sessionChanges/sc_1" } as never],
+    });
+    expect(deletes).toEqual([
+      "terms/t1",
+      "academicYears/y1",
+      "sessionChanges/sc_1",
+    ]);
+  });
+
+  it("refreshes the years, terms and days off", async () => {
+    await deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" });
+    const keys = invalidate.mock.calls.map(
+      (c) => (c[0] as { queryKey: unknown[] }).queryKey,
+    );
+    expect(keys).toEqual([
+      ["academicYears", "i1"],
+      ["terms", "i1"],
+      ["nonSchoolDays", "i1"],
+    ]);
+  });
+});

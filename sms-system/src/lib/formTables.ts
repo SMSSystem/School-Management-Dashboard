@@ -111,7 +111,20 @@ export type DeleteDialog = {
 /** A class, subject or term takes its student group sets with it (lib/groupSets/removeScope.ts, PR W1b). */
 const GROUP_SETS_GO = "Its student group sets are deleted too.";
 
-export function deleteDialogFor(table: TableName): DeleteDialog {
+/** A custom time block's term takes the whole block with it (SESSION_CHANGES_SPEC.md SC21). */
+const BLOCK_TERM_DIALOG: DeleteDialog = {
+  paragraphs: [
+    "This term is a time block. Deleting it also deletes the block's dates, days off and public holidays.",
+    "Are you sure you want to delete this time block?",
+  ],
+  confirmLabel: "Delete",
+};
+
+export function deleteDialogFor(
+  table: TableName,
+  opts: { block?: boolean } = {},
+): DeleteDialog {
+  if (table === "term" && opts.block) return BLOCK_TERM_DIALOG;
   switch (table) {
     case "subject":
       return {
