@@ -165,7 +165,7 @@ Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (section 5). `institu
 - **Clean-up:** an admin may delete a change when its subject, class or term is gone after the same write; anyone who may change the subject's sessions may delete one whose class has moved to another term (SC29).
 - **Audit:** `session_change` is on the admins' and the teachers' `audit_log` lists.
 - **Calls:** an `sc_` write uses up to 8 (user, subject, class, term, institution, two registers, the `se_` doc). `rules-tests/sessionChanges.rules.test.ts`.
-- **Deletion:** deleting a subject, class or term deletes its changes in the same batch; deleting a school removes the collection.
+- **Deletion:** deleting a subject, class or term deletes the record first, then its changes in batches of six: each clean-up delete reads up to three docs, and a batch may read 20 (the emulator doesn't enforce that limit). An `se_` delete is checked first and reads nothing more for an admin. Deleting a school removes the collection.
 
 ## Time block delete (session changes SC-B2)
 
