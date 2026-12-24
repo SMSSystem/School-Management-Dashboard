@@ -23,12 +23,7 @@ import {
   getWeekStart,
   toISO,
 } from "@/lib/generalAttendanceLogic";
-import {
-  buildSubjectRecords,
-  dayOffSessionsOf,
-  effectiveRecordOf,
-  sessionDatesOf,
-} from "@/lib/subjectAttendanceLogic";
+import { buildSubjectRecords, effectiveRecordOf, registerWeekSessions } from "@/lib/subjectAttendanceLogic";
 import { DayOffSessionsNote } from "./DayOffSessionsNote";
 import { useRegisterOutbox } from "@/hooks/useRegisterOutbox";
 import { OutboxNotices } from "@/components/attendance/OutboxNotices";
@@ -362,12 +357,14 @@ export default function SubjectAttendancePage() {
   // which sees the saved registers with no cell buttons, fill, or save controls.
   const viewOnly = isReadOnly || !canWrite(role);
 
-  const sessionDates = sessionDatesOf(
-    weekDates,
+  // The week's columns, inside the term's dates (lib/sessions/), and the lessons days off take away.
+  const { sessionDates, dayOffSessions } = registerWeekSessions(
     selectedSubject,
+    selectedClassId,
     effectiveYear,
-    termStart,
+    effectiveTerm,
     effectiveNonSchoolDays,
+    weekDates,
   );
 
   const hasNoSchedule = !!selectedSubject && !selectedSubject.frequency;
@@ -454,7 +451,7 @@ export default function SubjectAttendancePage() {
           />
 
           <DayOffSessionsNote
-            sessions={dayOffSessionsOf(weekDates, selectedSubject, effectiveYear, termStart, effectiveNonSchoolDays)}
+            sessions={dayOffSessions}
           />
 
           {sessionDates.length === 0 && (

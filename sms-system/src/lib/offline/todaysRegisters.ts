@@ -2,32 +2,18 @@
 // tests can import it.
 
 import type { SubjectDocument } from "@/types/institution";
-import { weekdayOfIso } from "@/lib/isoDate";
+import { mayMeetOn } from "@/lib/sessions";
 
 /**
- * Whether a subject may meet on a date, from its weekly days or custom dates. Holidays and the fortnightly
- * alternation are not checked: at worst one extra register is read.
+ * The (subject, class) pairs to read: today's possible sessions, of subjects taught to named classes. `mayMeetOn` reads
+ * no calendar, so days off and the fortnight are not checked: at worst one extra register is read.
  */
-export function meetsOn(
-  subject: Pick<
-    SubjectDocument,
-    "frequency" | "sessionDayOfWeek" | "customFrequencyDays"
-  >,
-  dateISO: string,
-): boolean {
-  if (subject.frequency === "custom")
-    return (subject.customFrequencyDays ?? []).includes(dateISO);
-  const day = weekdayOfIso(dateISO);
-  return (subject.sessionDayOfWeek ?? []).includes(day);
-}
-
-/** The (subject, class) pairs to read: today's sessions, of subjects taught to named classes. */
 export function todaysSubjectClasses(
   subjects: (SubjectDocument & { id: string })[],
   dateISO: string,
 ) {
   return subjects
-    .filter((s) => s.classScope === "class" && meetsOn(s, dateISO))
+    .filter((s) => s.classScope === "class" && mayMeetOn(s, dateISO))
     .flatMap((s) =>
       s.classIds.map((classId) => ({ subjectId: s.id, classId })),
     );

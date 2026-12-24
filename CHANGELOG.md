@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.122.0 · **Last updated:** 2026-12-23
+**Current version:** v2.122.1 · **Last updated:** 2026-12-24
 
 ## Unreleased
 
@@ -10,8 +10,17 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.122.0"></a>
+<a id="v2.122.1"></a>
 <details open>
+<summary><strong>v2.122.1</strong> · 2026-12-24 · Session Engine and Shared Date Generator</summary>
+
+- **Fixed** The subject register no longer shows session days before a term starts or after it ends, in the first and last weeks of a term.
+- **Changed** One shared rule now decides a subject's session days for the register, the overdue count and the offline register download, and one shared rule finds Home's next class and calendar marks. This prepares for postponing and cancelling single sessions.
+
+</details>
+
+<a id="v2.122.0"></a>
+<details>
 <summary><strong>v2.122.0</strong> · 2026-12-23 · Dark Mode for the Sign-In Pages</summary>
 
 - **Added** Dark mode for the sign-in, register, forgot-password and new-password pages. They follow your theme; school logos stay on a light tile so they remain readable.

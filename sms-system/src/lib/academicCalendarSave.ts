@@ -89,7 +89,7 @@ export async function fetchDraftYearDetails(institutionId: string, yearId: strin
 // Item 2 of EDIT_TIME_BLOCK_SCHOOL_WEEK_DAYS_REMEDIATION_PLAN.md §4.2.
 // General registers store a raw `date` string and subject registers a raw
 // `sessionDate` (no frozen "was this a valid school day" flag) — isSchoolDay() and
-// isSubjectSessionDay() re-derive validity live from whatever
+// isSubjectSessionDay() (lib/sessions/) re-derive validity live from whatever
 // schoolWeekDays currently is, so removing a day that already has
 // attendance recorded on it would silently reinterpret history rather than
 // just changing future behavior. Firestore can't query "day-of-week of a

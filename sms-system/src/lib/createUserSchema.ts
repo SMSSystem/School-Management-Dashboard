@@ -130,7 +130,7 @@ export const createUserSchema = z
         });
       } else {
         // Parsed at noon UTC (matching the noon-UTC convention used elsewhere for
-        // date-only strings, e.g. utils.ts's isSubjectSessionDay) so a same-day
+        // date-only strings, e.g. lib/isoDate.ts's weekdayOfIso) so a same-day
         // birthday isn't flipped to "too young" by a timezone offset.
         const dobDate = new Date(`${dob}T12:00:00Z`);
         const minBirthDate = new Date();

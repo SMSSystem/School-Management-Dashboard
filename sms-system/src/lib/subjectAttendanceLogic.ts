@@ -1,15 +1,15 @@
 import type { DraftRecord } from '@/lib/attendanceDraft';
-import { isSchoolDay, isFortnightlySessionDay } from '@/lib/attendanceCalendar';
 import type { StudentRow } from '@/lib/generalAttendanceLogic';
-import type { SubjectDocument, NonSchoolDayDocument } from '@/lib/firebase';
-import { jamaicaNow, weekdayOfIso } from '@/lib/isoDate';
-import { indexNonSchoolDays, type NonSchoolRange } from '@/lib/nonSchoolDays';
+import { jamaicaNow } from '@/lib/isoDate';
+import type { NonSchoolDayDocument, SubjectDocument } from '@/types/institution';
+import type { NonSchoolRange } from '@/lib/nonSchoolDays';
+import { dayOffSessionsFor, sessionDatesFor } from '@/lib/sessions';
 
 // The Subject Attendance Register page's rules that need no screen or database (scenes/(dashboard)/
-// attendance/subject): which dates a subject meets, when a session is overdue, which mark a student has for a
-// date, what a register saves, and which classes the page offers for a subject. The date helpers it also uses
-// (toISO, getWeekStart, addDays, formatDateLabel, formatDayLabel) are the General Attendance Register's, in
-// lib/generalAttendanceLogic.ts.
+// attendance/subject): when a session is overdue, which mark a student has for a date, what a register saves, and
+// which classes the page offers for a subject. Which dates a subject meets is the session engine's (lib/sessions/).
+// The date helpers it also uses (toISO, getWeekStart, addDays, formatDateLabel, formatDayLabel) are the General
+// Attendance Register's, in lib/generalAttendanceLogic.ts.
 
 export interface SubjectAttendanceDoc {
   id: string;
@@ -18,23 +18,27 @@ export interface SubjectAttendanceDoc {
   records: Record<string, { state: string; studentName: string; reason?: string }>;
 }
 
-export function isSubjectSessionDay(
-  dateStr: string,
-  subject: SubjectDocument,
-  termStartDate: string,
-  schoolWeekDays: number[],
+/**
+ * The register week's columns: the subject's sessions with the class that week, inside the term's dates (the session
+ * engine, lib/sessions/), and the lessons a day off takes away, so the register can say why they are missing. Empty
+ * until a subject, year and term are chosen. No session changes until SC-C.
+ */
+export function registerWeekSessions(
+  subject: (SubjectDocument & { id: string }) | null,
+  classId: string,
+  year: { schoolWeekDays: number[] } | null,
+  term: { startDate: string; endDate: string } | null,
   nonSchoolDays: NonSchoolDayDocument[],
-): boolean {
-  if (!isSchoolDay(dateStr, schoolWeekDays, nonSchoolDays)) return false;
-  if (subject.frequency === 'custom') {
-    return (subject.customFrequencyDays ?? []).includes(dateStr);
-  }
-  const dayOfWeek = weekdayOfIso(dateStr);
-  if (!(subject.sessionDayOfWeek ?? []).includes(dayOfWeek)) return false;
-  if (subject.frequency === 'fortnightly') {
-    return isFortnightlySessionDay(dateStr, termStartDate, subject.fortnightlyOffset ?? 0);
-  }
-  return true;
+  weekDates: string[],
+): { sessionDates: string[]; dayOffSessions: { date: string; range: NonSchoolRange }[] } {
+  if (!subject || !year || !term) return { sessionDates: [], dayOffSessions: [] };
+  const calendar = { termStart: term.startDate, termEnd: term.endDate, schoolWeekDays: year.schoolWeekDays, nonSchoolDays };
+  const from = weekDates[0];
+  const to = weekDates[weekDates.length - 1];
+  return {
+    sessionDates: sessionDatesFor(subject, classId, calendar, [], from, to).map((d) => d.date),
+    dayOffSessions: dayOffSessionsFor(subject, calendar, from, to),
+  };
 }
 
 /**
@@ -51,42 +55,6 @@ export function isOverdueDate(
   if (dateStr < today) return !savedDates.has(dateStr);
   // Today: past 15:00 Jamaica time (20:00 UTC)
   return jamaicaNow(now).getUTCHours() >= 15 && !savedDates.has(dateStr);
-}
-
-/** The dates of the week the subject meets on. */
-export function sessionDatesOf(
-  weekDates: string[],
-  subject: SubjectDocument | null,
-  year: { schoolWeekDays: number[] } | null,
-  termStart: string,
-  nonSchoolDays: NonSchoolDayDocument[],
-): string[] {
-  return subject && year
-    ? weekDates.filter((d) =>
-        isSubjectSessionDay(d, subject, termStart, year.schoolWeekDays, nonSchoolDays)
-      )
-    : [];
-}
-
-/**
- * The dates of the week the subject would meet on that a day off takes away, each with that day off, so the register
- * can say why the lesson is missing (PUBLIC_HOLIDAYS_SPEC.md 8, V-3).
- */
-export function dayOffSessionsOf(
-  weekDates: string[],
-  subject: SubjectDocument | null,
-  year: { schoolWeekDays: number[] } | null,
-  termStart: string,
-  nonSchoolDays: NonSchoolDayDocument[],
-): { date: string; range: NonSchoolRange }[] {
-  if (!subject || !year) return [];
-  const dayOff = indexNonSchoolDays(nonSchoolDays);
-  return weekDates.flatMap((date) => {
-    const range = dayOff(date);
-    return range && isSubjectSessionDay(date, subject, termStart, year.schoolWeekDays, [])
-      ? [{ date, range }]
-      : [];
-  });
 }
 
 /**
