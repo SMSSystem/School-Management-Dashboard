@@ -12,7 +12,8 @@ import {
   readThrough,
   storedCopy,
 } from "../offline/workingCopy";
-import { meetsOn, todaysSubjectClasses } from "../offline/todaysRegisters";
+import { todaysSubjectClasses } from "../offline/todaysRegisters";
+import { mayMeetOn } from "../sessions";
 import type { SubjectDocument } from "@/types/institution";
 
 // Working copies of what the registers read (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice B).
@@ -183,13 +184,13 @@ describe("today's subject registers", () => {
   it("meets on its weekly days or its custom dates", () => {
     // 2026-11-19 is a Thursday (4)
     expect(
-      meetsOn(subject({ id: "s", sessionDayOfWeek: [4] }), "2026-11-19"),
+      mayMeetOn(subject({ id: "s", sessionDayOfWeek: [4] }), "2026-11-19"),
     ).toBe(true);
     expect(
-      meetsOn(subject({ id: "s", sessionDayOfWeek: [1] }), "2026-11-19"),
+      mayMeetOn(subject({ id: "s", sessionDayOfWeek: [1] }), "2026-11-19"),
     ).toBe(false);
     expect(
-      meetsOn(
+      mayMeetOn(
         subject({
           id: "s",
           frequency: "custom",

@@ -1,5 +1,5 @@
 import { isSchoolDay } from '@/lib/attendanceCalendar';
-import { isSubjectSessionDay } from '@/lib/subjectAttendanceLogic';
+import { isSubjectSessionDay } from '@/lib/sessions';
 import type { NonSchoolDayDocument, SubjectDocument } from '@/lib/firebase';
 
 // The overdue-register count on the admin and spectator Home pages (PUBLIC_HOLIDAYS_SPEC.md 8, V-4), with no

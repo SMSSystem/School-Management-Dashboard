@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSubjectRecords,
   classesForSubjectDropdown,
-  dayOffSessionsOf,
   effectiveRecordOf,
   isOverdueDate,
-  isSubjectSessionDay,
   needsClassSelector,
-  sessionDatesOf,
+  registerWeekSessions,
   type SubjectAttendanceDoc,
 } from '../subjectAttendanceLogic';
+import { dayOffSessionsFor, isSubjectSessionDay } from '../sessions';
+import { addDaysIso } from '../isoDate';
 import type { NonSchoolDayDocument, SubjectDocument } from '../firebase';
 
 // The Subject Attendance Register page's rules that need no screen or database. Written when they were moved
@@ -60,16 +60,34 @@ describe('isSubjectSessionDay', () => {
   });
 });
 
-describe('sessionDatesOf', () => {
-  const week = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11'];
+// The register's week columns (attendance/subject/index.tsx), from the session engine.
+describe('registerWeekSessions', () => {
+  const year = { schoolWeekDays: WEEK_DAYS };
+  const term = (endDate = '2026-12-18') => ({ startDate: TERM_START, endDate });
+  const s = { ...subject({ sessionDayOfWeek: [1, 3] }), id: 's1' };
+  const week = (from: string) => Array.from({ length: 7 }, (_, i) => addDaysIso(from, i));
 
   it('lists the dates of the week the subject meets on', () => {
-    expect(sessionDatesOf(week, subject({ sessionDayOfWeek: [1, 3] }), { schoolWeekDays: WEEK_DAYS }, TERM_START, [])).toEqual(['2026-10-05', '2026-10-07']);
+    expect(registerWeekSessions(s, 'c1', year, term(), [], week('2026-10-05')).sessionDates).toEqual(['2026-10-05', '2026-10-07']);
   });
 
-  it('is empty without a subject or a year', () => {
-    expect(sessionDatesOf(week, null, { schoolWeekDays: WEEK_DAYS }, TERM_START, [])).toEqual([]);
-    expect(sessionDatesOf(week, subject(), null, TERM_START, [])).toEqual([]);
+  it('shows no session before the term starts or after it ends', () => {
+    expect(registerWeekSessions(s, 'c1', year, term(), [], week('2026-09-28')).sessionDates).toEqual([]);
+    // The term ends on Tuesday 8 Dec: Wednesday 9 Dec is outside it.
+    expect(registerWeekSessions(s, 'c1', year, term('2026-12-08'), [], week('2026-12-07')).sessionDates).toEqual(['2026-12-07']);
+  });
+
+  it('names the lessons a day off takes away', () => {
+    const out = registerWeekSessions(s, 'c1', year, term(), [holiday('2026-10-07')], week('2026-10-05'));
+    expect(out.sessionDates).toEqual(['2026-10-05']);
+    expect(out.dayOffSessions.map((d) => d.date)).toEqual(['2026-10-07']);
+  });
+
+  it('is empty without a subject, a year or a term', () => {
+    const empty = { sessionDates: [], dayOffSessions: [] };
+    expect(registerWeekSessions(null, 'c1', year, term(), [], week('2026-10-05'))).toEqual(empty);
+    expect(registerWeekSessions(s, 'c1', null, term(), [], week('2026-10-05'))).toEqual(empty);
+    expect(registerWeekSessions(s, 'c1', year, null, [], week('2026-10-05'))).toEqual(empty);
   });
 });
 
@@ -166,27 +184,32 @@ describe('classesForSubjectDropdown and needsClassSelector', () => {
   });
 });
 
-describe('dayOffSessionsOf', () => {
-  const week = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09'];
-  const year = { schoolWeekDays: WEEK_DAYS };
+describe('dayOffSessionsFor', () => {
+  const calendar = (nonSchoolDays: NonSchoolDayDocument[], termEnd = '2026-12-18') => ({
+    termStart: TERM_START,
+    termEnd,
+    schoolWeekDays: WEEK_DAYS,
+    nonSchoolDays,
+  });
+  const dayOffs = (s: SubjectDocument, days: NonSchoolDayDocument[], termEnd?: string) =>
+    dayOffSessionsFor({ ...s, id: 's1' }, calendar(days, termEnd), '2026-10-05', '2026-10-09');
   const closure = (date: string): NonSchoolDayDocument =>
     ({ type: 'single', date, reason: 'Sports Day', isActive: true, source: 'institution_specific' }) as NonSchoolDayDocument;
 
   it('names a weekly lesson a holiday takes away', () => {
     const day = { ...holiday('2026-10-05'), source: 'public_holiday' } as NonSchoolDayDocument;
-    const out = dayOffSessionsOf(week, subject(), year, TERM_START, [day]);
+    const out = dayOffs(subject(), [day]);
     expect(out.map((o) => [o.date, o.range.kind])).toEqual([['2026-10-05', 'public']]);
   });
 
   it('names a custom-pattern lesson a closure takes away, and leaves days the subject does not meet', () => {
     const s = subject({ frequency: 'custom', customFrequencyDays: ['2026-10-07'] });
-    const out = dayOffSessionsOf(week, s, year, TERM_START, [closure('2026-10-07'), closure('2026-10-08')]);
+    const out = dayOffs(s, [closure('2026-10-07'), closure('2026-10-08')]);
     expect(out.map((o) => [o.date, o.range.kind])).toEqual([['2026-10-07', 'closure']]);
   });
 
-  it('is empty with no day off, no subject or no year', () => {
-    expect(dayOffSessionsOf(week, subject(), year, TERM_START, [])).toEqual([]);
-    expect(dayOffSessionsOf(week, null, year, TERM_START, [holiday('2026-10-05')])).toEqual([]);
-    expect(dayOffSessionsOf(week, subject(), null, TERM_START, [holiday('2026-10-05')])).toEqual([]);
+  it('is empty with no day off, or when the day off is outside the term', () => {
+    expect(dayOffs(subject(), [])).toEqual([]);
+    expect(dayOffs(subject({ sessionDayOfWeek: [5] }), [holiday('2026-10-09')], '2026-10-08')).toEqual([]);
   });
 });
