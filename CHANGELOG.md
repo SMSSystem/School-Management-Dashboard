@@ -6,7 +6,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Fixed** The subject register no longer shows session days before a term starts or after it ends, in the first and last weeks of a term.
+- **Changed** One shared rule now decides a subject's session days for the register, the overdue count and the offline register download, and one shared rule finds Home's next class and calendar marks. This prepares for postponing and cancelling single sessions.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
