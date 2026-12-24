@@ -118,13 +118,19 @@ describe("the Change session dialog", () => {
     expect(untitled(html)).toEqual([]);
   });
 
-  it("spells TBD out for screen readers (9.3)", () => {
+  it("spells TBD out for screen readers (9.3), once", () => {
     expect(renderToStaticMarkup(createElement(TbdText))).toBe(
       '<abbr title="to be determined" class="no-underline"><span aria-hidden="true">TBD</span><span class="sr-only">to be determined</span></abbr>',
     );
-    expect(render({ kind: "change", ref: { date: "2099-01-12" } })).toContain(
-      "(to be determined)",
+    const html = render({ kind: "change", ref: { date: "2099-01-12" } });
+    // Sighted readers see "TBD (to be determined)"; screen readers hear "to be determined" once.
+    expect(html).toContain(
+      '<span aria-hidden="true">(to be determined)</span>',
     );
+    const heard = html
+      .replace(/<span aria-hidden="true">[^<]*<\/span>/g, "")
+      .replace(/<[^>]+>/g, "");
+    expect(heard.match(/to be determined/g)).toHaveLength(1);
   });
 
   it("disables Save offline and says why (SC9)", () => {

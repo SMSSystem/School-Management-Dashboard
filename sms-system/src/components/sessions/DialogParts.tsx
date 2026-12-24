@@ -23,7 +23,9 @@ function ActionLabel({ choice }: { choice: ActionChoice }) {
   if (choice !== "tbd") return <>{ACTION_LABEL[choice]}</>;
   return (
     <>
-      Postpone, new date <TbdText /> (to be determined)
+      {/* TbdText already reads "to be determined" aloud; the words in brackets are for sighted readers. */}
+      Postpone, new date <TbdText />{" "}
+      <span aria-hidden="true">(to be determined)</span>
     </>
   );
 }
