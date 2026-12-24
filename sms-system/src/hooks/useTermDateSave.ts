@@ -2,13 +2,26 @@ import { useState } from "react";
 import { termEditNotice, validateTermDates } from "@/lib/assignmentDates";
 import { applyTermEdit, planTermEdit } from "@/lib/termEditSave";
 import { reportError } from "@/lib/reportError";
+import { blockDatesRefusals } from "@/lib/blockDates";
+import { sessionDocsWhere } from "@/lib/sessionChangesData";
 import type { TermEditPlan } from "@/lib/assignmentDates";
 
 type Dates = { startDate: string; endDate: string };
 
 /**
+ * Why new dates can't be saved: a standard term can't run past its end, so no session change may fall outside them
+ * (SESSION_CHANGES_SPEC.md 6.1). One query of the term's changes; null when the dates may be saved.
+ */
+async function sessionRefusals(institutionId: string, termId: string, next: Dates): Promise<string | null> {
+  const { changes } = await sessionDocsWhere(institutionId, "termId", termId);
+  const stop = blockDatesRefusals({ registersOutside: [], sessionChanges: changes, next, daysPastEnd: 0 });
+  return stop.length > 0 ? stop.join(" ") : null;
+}
+
+/**
  * Saving a term's dates with the check of S13 and the assignment updates of S24 and S25 (SUBMISSION_FILES_SPEC.md),
- * for the Academic Calendar's term edit and the Terms list's form. When the new dates move or strand any assignment,
+ * for the Academic Calendar's term edit and the Terms list's form. New dates that would leave a session change outside
+ * them are refused. When the new dates move or strand any assignment,
  * the first Save only lists them (`notice`); a second Save with the same dates confirms and saves.
  */
 export function useTermDateSave(institutionId: string | null | undefined) {
@@ -37,6 +50,13 @@ export function useTermDateSave(institutionId: string | null | undefined) {
         await p.saveTerm();
       } else {
         const key = `${p.termId}|${p.next.startDate}|${p.next.endDate}`;
+        const stop = await sessionRefusals(institutionId, p.termId, p.next);
+        if (stop) {
+          setPending(null);
+          setNotice(null);
+          setError(stop);
+          return false;
+        }
         const plan =
           pending?.key === key
             ? pending.plan

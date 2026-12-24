@@ -130,6 +130,7 @@ function save(over: Record<string, unknown> = {}) {
     registersOutside: [],
     deleteDayIds: [],
     holidays: [],
+    sessions: { changes: [], ends: [], refs: [] },
     ...over,
   });
 }
@@ -238,6 +239,57 @@ describe("saving a block's dates", () => {
     expect(writes.some((w) => w.path === "nonSchoolDays/2026-12-25")).toBe(
       true,
     );
+  });
+
+  it("refuses before writing anything while a session change would fall outside", async () => {
+    await expect(
+      save({
+        next: { startDate: "2026-10-05", endDate: "2026-12-11" },
+        sessions: {
+          changes: [
+            {
+              id: "sc_s1_c1_2026-12-16",
+              subjectId: "s1",
+              classId: "c1",
+              termId: "t1",
+              kind: "cancelled",
+              originalDate: "2026-12-16",
+              newDate: null,
+              reason: "Exams",
+            },
+          ],
+          ends: [],
+          refs: [],
+        },
+      }),
+    ).rejects.toThrow("A session change on 16 Dec 2026");
+    expect(commits).toBe(0);
+  });
+
+  it("deletes, in the same batch, the subject-end docs the new end reaches or passes (6.1 step 5)", async () => {
+    const end = (id: string, endDate: string) => ({
+      id,
+      subjectId: "s1",
+      classId: "c1",
+      termId: "t1",
+      endDate,
+      changeId: "sc_s1_c1_2026-12-09",
+    });
+    await save({
+      next: { startDate: "2026-10-05", endDate: "2027-01-15" },
+      sessions: {
+        changes: [],
+        ends: [
+          end("se_s1_c1_t1", "2027-01-15"),
+          end("se_s1_c2_t1", "2027-01-20"),
+        ],
+        refs: [],
+      },
+    });
+    expect(commits).toBe(1);
+    expect(writes.filter((w) => w.path.startsWith("sessionChanges/"))).toEqual([
+      { op: "delete", path: "sessionChanges/se_s1_c1_t1" },
+    ]);
   });
 
   it("flags the attendance rebuild only when holidays are added and the block has general registers (H11)", async () => {

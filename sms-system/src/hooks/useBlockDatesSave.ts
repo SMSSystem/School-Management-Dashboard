@@ -16,12 +16,13 @@ import {
   saveBlockDates,
   type BlockDatesSave,
 } from "@/lib/blockDatesSave";
+import { sessionDocsWhere, type SessionDocs } from "@/lib/sessionChangesData";
 import { reportError } from "@/lib/reportError";
 import type { SubjectDocument } from "@/types/institution";
 
 type SaveInput = Omit<
   BlockDatesSave,
-  "institutionId" | "assignmentPlan" | "registersOutside"
+  "institutionId" | "assignmentPlan" | "registersOutside" | "sessions"
 > & {
   classes: { id: string; name: string; termId?: string }[];
   subjects: (Pick<SubjectDocument, "name" | "classScope" | "classIds"> & {
@@ -29,11 +30,13 @@ type SaveInput = Omit<
   })[];
 };
 
+const NO_SESSIONS: SessionDocs = { changes: [], ends: [], refs: [] };
+
 /**
  * Saving a custom time block's dates (SESSION_CHANGES_SPEC.md 6.1), for Edit dates, "Make them match" and TermForm in
- * custom mode. A Save first checks the registers outside the new dates (refused while any exist) and what the dates do
- * to the term's assignments; when assignments move, it lists them (`notice`) and a second Save with the same dates
- * confirms, as useTermDateSave does for a standard term.
+ * custom mode. A Save first checks the registers and session changes outside the new dates (refused while any exist)
+ * and what the dates do to the term's assignments; when assignments move, it lists them (`notice`) and a second Save
+ * with the same dates confirms, as useTermDateSave does for a standard term.
  */
 export function useBlockDatesSave(institutionId: string | null | undefined) {
   const [notice, setNotice] = useState<string[] | null>(null);
@@ -42,6 +45,7 @@ export function useBlockDatesSave(institutionId: string | null | undefined) {
     key: string;
     plan: TermEditPlan;
     registersOutside: RegisterOutside[];
+    sessions: SessionDocs;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,6 +63,9 @@ export function useBlockDatesSave(institutionId: string | null | undefined) {
     const registersOutside = datesChanged
       ? await findRegistersOutside(id, p.block, p.next, p.classes, p.subjects)
       : [];
+    const sessions = datesChanged
+      ? await sessionDocsWhere(id, "termId", p.block.term.id)
+      : NO_SESSIONS;
     const plan = datesChanged
       ? await planTermEdit(id, p.block.term.id, p.next, p.block.term.endDate)
       : termEditPlan(
@@ -67,7 +74,7 @@ export function useBlockDatesSave(institutionId: string | null | undefined) {
           p.next.endDate,
           p.block.term.endDate,
         );
-    return { key, plan, registersOutside };
+    return { key, plan, registersOutside, sessions };
   }
 
   /** Saves, or shows what stops or needs confirming first. Resolves true once the block is saved. */
@@ -84,7 +91,7 @@ export function useBlockDatesSave(institutionId: string | null | undefined) {
       const checked = await check(p, key);
       const stop = blockDatesRefusals({
         registersOutside: checked.registersOutside,
-        sessionChanges: p.sessionChanges,
+        sessionChanges: checked.sessions.changes,
         next: p.next,
       });
       setRefusals(stop);
@@ -104,6 +111,7 @@ export function useBlockDatesSave(institutionId: string | null | undefined) {
         institutionId,
         assignmentPlan: checked.plan,
         registersOutside: checked.registersOutside,
+        sessions: checked.sessions,
       });
       reset();
       return true;
