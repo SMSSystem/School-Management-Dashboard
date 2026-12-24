@@ -1,6 +1,6 @@
 # Session Changes and Time Block Dates: Spec
 
-> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
+> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
 >
 > **Scope of this document:** how a single session of a subject is postponed, cancelled or added; how a time block's dates are edited; how the app repairs blocks whose dates disagree; who may do what; how every page that shows or counts sessions follows; the rules, the Audit Log, the Firebase cost, accessibility and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -256,10 +256,17 @@ When a block's year and term dates disagree:
 
 `scripts/check-time-block-dates.mjs` with pure logic in `scripts/checkTimeBlockDatesLogic.mjs` (+ `.d.mts`), shaped like `sync-rtdb-members.mjs`:
 
-- `--key`, `--project` (checked by `projectKeyOrExit` in `adminCli.mjs`), `--institution-id`, `--apply`, `--use-year=<termId>` (repeatable; a block is named by its term's id, as `activeTimeBlocks` keys it), `--help`.
+- `--key`, `--project` (checked by `projectKeyOrExit` in `adminCli.mjs`), `--institution-id`, `--apply`, `--use-year=<termId>` (repeatable; a block is named by its term's id, as `activeTimeBlocks` keys it; an id that names no block stops the run before anything is written), `--max-reads`, `--help`.
 - Reads only custom-mode schools' `academicYears` and `terms`. For a termless year: one `limit(1)` query each on the `academicYearId` collections (section 1.2) by its id (use; classes and slots carry only a term id, so they can't point to it), and its `nonSchoolDays` (to delete with it). Counts before reading, with a `--max-reads` guard (default 5,000).
-- **Dry run** prints, per mismatch, both ranges and "would use: term" (or "year" when named); per termless year, "would delete (with N days off)" or "kept: in use by …"; per term with no year (or a missing one), "term outside every block: fix in the app" (report only, SC26). No names of people.
-- `--apply` writes the chosen dates to both docs and deletes unused termless years with their days off. It applies the same refusals as `saveBlockDates` (section 6.1): a block whose chosen range would leave a saved register, a session change or an `se_` end outside is skipped and reported "needs the app". It does **not** move assignments: it lists any assignment whose `termEndAt` no longer matches, for the admin to fix in the app.
+- **Dry run** prints, per mismatch, both ranges and "would use: term" (or "year" when named) or "needs the app: …"; per termless year, "would delete (with N days off)" or "kept: in use by …"; per year that holds several terms (from before the school chose custom mode), "fix in the app"; per term with no year (or a missing one), "term outside every block: fix in the app" (report only, SC26). No names of people.
+- `--apply` writes the chosen dates to the doc that differs (the year with the term's dates, or the term with the year's dates and its status), with a `time_block_dates_edit` Audit Log entry by "Admin Script", and deletes unused termless years with their days off (no Audit Log event exists for that; the run log keeps the ids). These go to "needs the app" instead (the owner's choice, 2026-12-24):
+  - a match that makes the year longer: Make them match lists the public holidays of the added days, and the holiday rules live in the app's TypeScript;
+  - with `--use-year`, a saved register in a day the term loses (one `limit(1)` query per class of the block, per lost span and per subject, as `findRegistersOutside`);
+  - with `--use-year`, a term whose end moves while it has assignments (one count read): Edit dates moves them, so no `termEndAt` is left mismatched;
+  - from SC-C, a session change or `se_` end outside the new dates.
+- A pair where either doc lacks an ISO start or end date is reported "needs the app: a date is missing" and never written.
+- **The public registration list:** `registration_directory/{id}.openTimeBlocks` offers every active year as a programme, and the app refreshes it only when an admin opens Institution Profile (`RegistrationDirectoryToggle.tsx`), so a deleted or re-dated year stays listed until then (the rules' `exists()` refuses a registration for a deleted year). After its own fixes the script compares the list with the school's active years (one read) and, with `--apply`, rewrites only `openTimeBlocks`, `updatedAt` and `updatedBy`; when no time block stays open it reports "needs the app" instead, as the app leaves the list then too.
+- The date helpers repeat `src/lib/blockDates.ts` and `termStatusFor` in plain JavaScript; `checkTimeBlockDates.test.ts` keeps them in step, and `YEAR_USE_COLLECTIONS` equal to the year kinds of `BLOCK_USE_KINDS`.
 - Listed in `scripts/README.md`; a monthly row in `docs/maintenance/RECURRING_TASKS.md`.
 
 ## 7. Where each page changes
@@ -346,7 +353,7 @@ A visible label or `aria-label`, and a `title` (owner's design principles); keyb
 | Writes                 | Per change: 1–2 docs + 1 audit entry, plus one write per assignment of that class when its subject end moves (5.2). Block-date edit: a few docs + assignments moved (existing cost).        |
 | Save checks            | 1–2 register reads by id per chosen date, inside the transaction.                                                                                                                           |
 | Block checks           | Edit dates: 2–4 reads per class of the block. Term delete (SC27): about 19 count reads (18 kinds and the year's terms) when the dialog opens and again on Delete, plus 1 per day off.                                                                                                           |
-| Script                 | About 10 reads per custom-mode school per month.                                                                                                                                            |
+| Script                 | Monthly: 2 counts, the years and terms and 1 registration-list read per custom-mode school, 8 reads per termless year, and with `--use-year` the school's subjects and a few register queries per class. `--apply` writes 2 docs per fixed block, 1 per deleted year and day off, and 1 per out-of-date registration list. |
 | Indexes, Storage, RTDB | None new.                                                                                                                                                                                   |
 
 **Daily estimate:** a school of 300 users, each opening Home or the Schedule in about three separate 10-minute windows a day, with 5 changes in its terms: 300 × 3 × 5 ≈ 4,500 reads a day. That is the high end: a term with no changes costs 1 read a query. Spark allows 50,000 reads and 20,000 writes a day for the whole project. Writes stay small: a change is 2–3 writes plus that class's assignments when the subject end moves. Watch the usage page after SC-C ships.
@@ -540,3 +547,17 @@ Traced the other admin actions that touch session changes:
 - Delete was clickable for the first render, before the check started; it now waits from the start;
 - the checking line sits in a polite live region, so screen readers hear it;
 - the check and the batch are not atomic: a class added in the seconds between them is not caught. Rules can't count; accepted for a rare admin action.
+
+### SC-B3 planned and built (2026-12-24)
+
+- a script can't list the public holidays of days a match adds to the year, so the owner chose to send that case to the app (Make them match), not to write it; both drifted blocks in production are this case;
+- the spec had the script list assignments whose `termEndAt` no longer matches after a `--use-year` fix; that would leave them refused by the rules, so the owner chose "needs the app" whenever the term's end moves while it has assignments;
+- each date fix writes a `time_block_dates_edit` Audit Log entry by "Admin Script", as the password-reset scripts do;
+- a year that holds several terms is reported, not touched (SC-B2 pre-PR review).
+
+### SC-B3 pre-PR review (2026-12-24)
+
+- the public registration list offers every active year and is refreshed only when an admin opens Institution Profile; after the script deleted a termless year in production, the list still offered it. The owner chose to have the script check the list and, with `--apply`, rewrite its programmes;
+- a pair with a missing date would have crashed the report; it is now "needs the app";
+- the updates carry no precondition: a block changed in the app in the seconds between the script's read and its write is overwritten. Accepted for an owner-run script;
+- the app's block delete (SC-B2) leaves the same gap until Institution Profile is opened; the monthly script catches it (ISSUES_AND_GAPS item 97).
