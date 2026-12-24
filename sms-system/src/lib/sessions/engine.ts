@@ -9,7 +9,7 @@ import type { SessionCalendar, SessionChange, SessionDate } from "./types";
 // subject's pattern inside the term's dates, minus days off; session changes then take dates away (postponed,
 // cancelled) and add them (moved to, added). No Firebase import, so node tests and the offline code can use it.
 
-type EngineSubject = Pick<
+export type EngineSubject = Pick<
   SubjectDocument,
   "frequency" | "sessionDayOfWeek" | "customFrequencyDays" | "fortnightlyOffset"
 > & { id: string };
@@ -21,7 +21,7 @@ const KINDS: ReadonlySet<string> = new Set(["postponed", "cancelled", "added"]);
  * changes), and, for a postponement or cancellation, of a date that is still in the pattern. One whose date the
  * pattern no longer gives (the subject's days were edited later) is kept in the data but counts for nothing.
  */
-function applicableChanges(
+export function applicableChanges(
   subject: EngineSubject,
   classId: string,
   calendar: SessionCalendar,
@@ -120,7 +120,6 @@ export function dayOffSessionsFor(
  * A subject's end for one class: in custom mode, the later of the block's end and the latest moved-to or added date
  * among the changes given (the caller passes that subject and class's); the block's end otherwise.
  */
-// fallow-ignore-next-line unused-export -- first used by session changes PR SC-C (spec section 14)
 export function subjectEnd(
   blockEnd: string,
   changes: SessionChange[],
@@ -134,7 +133,6 @@ export function subjectEnd(
 }
 
 /** Postponed sessions with no date yet. */
-// fallow-ignore-next-line unused-export -- first used by session changes PR SC-D (spec section 14)
 export function tbdSessions(changes: SessionChange[]): SessionChange[] {
   return changes.filter((c) => c.kind === "postponed" && c.newDate === null);
 }

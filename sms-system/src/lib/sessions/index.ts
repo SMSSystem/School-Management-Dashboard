@@ -3,10 +3,31 @@
 
 export { isSubjectSessionDay, isPatternDate, mayMeetOn } from "./pattern";
 export {
+  applicableChanges,
   dayOffSessionsFor,
   sessionDatesFor,
   subjectEnd,
   tbdSessions,
 } from "./engine";
+export type { EngineSubject } from "./engine";
+export { addedChangeId, changeId, subjectEndId } from "./ids";
+export { mayChangeSessions } from "./access";
+export { registerColumns, type RegisterColumn } from "./columns";
+export {
+  MAX_REASON,
+  MAX_SESSIONS_PER_SAVE,
+  latestSessionDate,
+  planSessionSave,
+} from "./plan";
+export type {
+  ChangeFields,
+  PlannedAudit,
+  PlanInput,
+  PlannedWrite,
+  SessionAction,
+  SessionPlan,
+  SessionRef,
+  SessionTime,
+} from "./plan";
 export { splitSessionDocs } from "./docs";
 export type { SessionCalendar, SessionChange, SubjectEnd } from "./types";

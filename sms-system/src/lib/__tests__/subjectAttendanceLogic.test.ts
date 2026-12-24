@@ -84,7 +84,7 @@ describe('registerWeekSessions', () => {
   });
 
   it('is empty without a subject, a year or a term', () => {
-    const empty = { sessionDates: [], dayOffSessions: [] };
+    const empty = { sessionDates: [], columns: [], dayOffSessions: [] };
     expect(registerWeekSessions(null, 'c1', year, term(), [], week('2026-10-05'))).toEqual(empty);
     expect(registerWeekSessions(s, 'c1', null, term(), [], week('2026-10-05'))).toEqual(empty);
     expect(registerWeekSessions(s, 'c1', year, null, [], week('2026-10-05'))).toEqual(empty);
