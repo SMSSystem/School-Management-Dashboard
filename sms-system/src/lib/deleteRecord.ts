@@ -5,6 +5,7 @@ import {
   query,
   where,
   writeBatch,
+  type DocumentReference,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
@@ -27,6 +28,7 @@ import {
   type ScopeField,
 } from "@/lib/groupSets/removeScope";
 import { deleteBlockTerm } from "@/lib/blockDelete";
+import { deleteSessionDocs, sessionDocsWhere } from "@/lib/sessionChangesData";
 
 // The group sets a class, subject or term owns (PR W1b): they go before the record, while its id still finds them.
 const GROUP_SET_FIELD: Partial<Record<TableName, ScopeField>> = {
@@ -34,6 +36,28 @@ const GROUP_SET_FIELD: Partial<Record<TableName, ScopeField>> = {
   subject: "subjectId",
   term: "termId",
 };
+
+/**
+ * Deletes a subject, class or term in one batch with what hangs off it (`extra`), then its session changes
+ * (SESSION_CHANGES_SPEC.md 7): Firestore doesn't cascade, and the rules allow those deletes once the record is gone.
+ */
+async function deleteWithSessions(
+  institutionId: string,
+  table: "subject" | "class" | "term",
+  id: string,
+  extra: DocumentReference[] = [],
+): Promise<void> {
+  const sessions = await sessionDocsWhere(
+    institutionId,
+    GROUP_SET_FIELD[table] as ScopeField,
+    id,
+  );
+  const batch = writeBatch(db);
+  extra.forEach((ref) => batch.delete(ref));
+  batch.delete(institutionDoc(institutionId, collectionNameFor(table), id));
+  await batch.commit();
+  await deleteSessionDocs(sessions.refs);
+}
 
 // What the Delete button of the Add/Edit/Delete dialog does for each table. Firestore does not cascade, so a lesson
 // note, a subject, an assignment, an exam, a class and a rubric each clean up what hangs off them; every other table is one
@@ -100,10 +124,12 @@ export async function deleteRecord(
         where("subjectId", "==", id),
       ),
     );
-    const batch = writeBatch(db);
-    enrollments.docs.forEach((d) => batch.delete(d.ref));
-    batch.delete(institutionDoc(institutionId, collectionNameFor(table), id));
-    await batch.commit();
+    await deleteWithSessions(
+      institutionId,
+      table,
+      id,
+      enrollments.docs.map((d) => d.ref),
+    );
     return;
   }
   if (table === "assignment") {
@@ -122,10 +148,15 @@ export async function deleteRecord(
     return;
   }
   if (table === "class") {
-    // The class goes from students' additional classes first; the class document last.
+    // The class goes from students' additional classes first; the class document last, with its session changes.
     await removeClassFromStudents(institutionId, id);
     queryClient.invalidateQueries({ queryKey: ["users", institutionId] });
     invalidateUserCounts(institutionId);
+  }
+  if (groupField) {
+    // A class or a term (a subject returned above): the record with its session changes.
+    await deleteWithSessions(institutionId, table as "class" | "term", id);
+    return;
   }
   const ref = FLAT_TABLES.has(table)
     ? doc(db, collectionNameFor(table), id)

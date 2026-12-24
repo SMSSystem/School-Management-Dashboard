@@ -1583,7 +1583,7 @@ service cloud.firestore {
                  'lesson_note_edit','sign_in_email_sent',
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize','exam_paper_download',
                  'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review','group_set_edit',
-                 'time_block_dates_edit',
+                 'time_block_dates_edit','session_change',
                  'password_change_link_sent','password_change_request_rejected',
                  'forgot_password_opened','forgot_password_closed',
                  'password_change_heads_up_sent','password_changed_notice_sent'
@@ -1593,7 +1593,7 @@ service cloud.firestore {
                  'attendance_edit','results_edit','comment_edit','lesson_note_edit',
                  'lesson_plan_edit','lesson_plan_review',
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize','exam_paper_download',
-                 'rubric_file_edit','group_set_edit'
+                 'rubric_file_edit','group_set_edit','session_change'
                ])
         );
       allow update, delete: if false;
@@ -1750,6 +1750,166 @@ service cloud.firestore {
         && institutionFieldMatchesPath(institutionId)
         && termDatesStillValid();
       allow delete: if isAdminOrAbove() && inMyInstitution(institutionId);
+    }
+
+    // ── Session changes (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 5) ─────────────────────────────
+    // One doc per changed session, `sc_{subjectId}_{classId}_{originalDate}` (postponed, cancelled) or
+    // `sc_{subjectId}_{classId}_add_{newDate}` (added), so one session can't be changed twice; and, in custom mode, one
+    // subject-end doc per class, `se_{subjectId}_{classId}_{termId}` (kind "end"), when a session runs past the block's
+    // end. Firestore's own ids contain no underscore, so an id matches its fields. Saved registers are found by their
+    // fixed ids, `sa_{subjectId}_{classId}_{date}` (src/lib/attendanceRegisters.ts), with exists(), never a query.
+
+    function sessionDoc(institutionId, id) {
+      return /databases/$(database)/documents/institutions/$(institutionId)/sessionChanges/$(id);
+    }
+
+    function sessionRegisterSaved(institutionId, d, date) {
+      return exists(/databases/$(database)/documents/institutions/$(institutionId)/subjectAttendance/$('sa_' + d.subjectId + '_' + d.classId + '_' + date));
+    }
+
+    // Admins of the school (super admins any school), and the subject's teachers, regular or senior (SC2): wider than
+    // the subject-register rule on purpose. One call for a teacher (the subject).
+    function maySetSessions(institutionId, subjectId) {
+      return inMyInstitution(institutionId)
+        && (isAdminOrAbove()
+          || (isTeacher()
+            && request.auth.uid in get(/databases/$(database)/documents/institutions/$(institutionId)/subjects/$(subjectId)).data.teacherIds));
+    }
+
+    // A moved-to or added date: never before the term's start; at most its end in standard mode, and at most 120 days
+    // past it in custom mode (SC6, SC18). Two calls (the term, the institution).
+    function sessionDateAllowed(institutionId, termId, date) {
+      let term = get(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(termId)).data;
+      return date >= term.startDate
+        && (get(/databases/$(database)/documents/institutions/$(institutionId)).data.calendarMode == 'custom'
+          ? jamaicaEndOfDay(date) <= jamaicaEndOfDay(term.endDate) + duration.value(120, 'd')
+          : date <= term.endDate);
+    }
+
+    // The shape of an `sc_` doc (section 5.1), its id, and its term: the class's own, so no one borrows another
+    // block's end for the date limit. Up to four calls (the class, the term, the institution, the original register).
+    function validSessionChange(institutionId, id, d) {
+      return d.keys().hasOnly(['institutionId', 'subjectId', 'classId', 'termId', 'kind', 'originalDate', 'newDate',
+                               'startTime', 'duration', 'reason', 'createdBy', 'createdByName', 'createdAt',
+                               'updatedBy', 'updatedAt'])
+        && d.keys().hasAll(['institutionId', 'subjectId', 'classId', 'termId', 'kind', 'newDate', 'reason',
+                            'createdBy', 'createdByName', 'createdAt', 'updatedBy', 'updatedAt'])
+        && d.institutionId == institutionId
+        && d.subjectId is string && d.classId is string && d.termId is string
+        && (d.kind == 'added'
+          ? !('originalDate' in d) && isIsoDate(d.newDate)
+            && id == 'sc_' + d.subjectId + '_' + d.classId + '_add_' + d.newDate
+          : d.kind in ['postponed', 'cancelled'] && isIsoDate(d.originalDate)
+            && id == 'sc_' + d.subjectId + '_' + d.classId + '_' + d.originalDate
+            && (d.kind == 'cancelled' ? d.newDate == null : (d.newDate == null || isIsoDate(d.newDate))))
+        && d.reason is string && d.reason.size() >= 1 && d.reason.size() <= 200
+        && ('startTime' in d) == ('duration' in d)
+        && (!('startTime' in d)
+          || (d.startTime is string && d.startTime.matches('^([01][0-9]|2[0-3]):(00|15|30|45)$')
+            && d.duration is int && d.duration >= 15 && d.duration <= 480))
+        && d.createdBy is string && d.createdByName is string && d.createdAt is timestamp
+        && d.updatedBy == request.auth.uid && d.updatedAt == request.time
+        && get(/databases/$(database)/documents/institutions/$(institutionId)/classes/$(d.classId)).data.termId == d.termId
+        && (d.newDate == null || sessionDateAllowed(institutionId, d.termId, d.newDate))
+        // A session whose register is saved took place (SC19): it can't be changed.
+        && (d.kind == 'added' || !sessionRegisterSaved(institutionId, d, d.originalDate));
+    }
+
+    // Once its new date has a saved register, a change locks (SC23): no edit, undo or cancel until an admin deletes
+    // that register. One call.
+    function sessionChangeUnlocked(institutionId, old) {
+      return old.newDate == null || !sessionRegisterSaved(institutionId, old, old.newDate);
+    }
+
+    // The class's subject-end doc, after this write, must not still name this change with a date it no longer has
+    // (`after` is null on a delete): the same save rewrites or deletes it. One call.
+    function subjectEndFollows(institutionId, id, old, after) {
+      let end = sessionDoc(institutionId, 'se_' + old.subjectId + '_' + old.classId + '_' + old.termId);
+      return !existsAfter(end)
+        || getAfter(end).data.changeId != id
+        || (after != null && after.kind != 'cancelled' && after.newDate == getAfter(end).data.endDate);
+    }
+
+    // The shape of an `se_` doc (section 5.2). It can't stand alone: the change it names must exist after the same
+    // write, for the same subject, class and term, with this date. Custom mode only, past the term's end and within
+    // 120 days of it. Three calls (the change, the term, the institution).
+    function validSubjectEnd(institutionId, id, d) {
+      let term = get(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(d.termId)).data;
+      let change = getAfter(sessionDoc(institutionId, d.changeId)).data;
+      return d.keys().hasOnly(['institutionId', 'kind', 'subjectId', 'classId', 'termId', 'endDate', 'changeId',
+                               'updatedBy', 'updatedAt'])
+        && d.keys().hasAll(['institutionId', 'kind', 'subjectId', 'classId', 'termId', 'endDate', 'changeId',
+                            'updatedBy', 'updatedAt'])
+        && d.institutionId == institutionId && d.kind == 'end'
+        && d.subjectId is string && d.classId is string && d.termId is string && d.changeId is string
+        && id == 'se_' + d.subjectId + '_' + d.classId + '_' + d.termId
+        && isIsoDate(d.endDate)
+        && d.updatedBy == request.auth.uid && d.updatedAt == request.time
+        && get(/databases/$(database)/documents/institutions/$(institutionId)).data.calendarMode == 'custom'
+        && d.endDate > term.endDate
+        && jamaicaEndOfDay(d.endDate) <= jamaicaEndOfDay(term.endDate) + duration.value(120, 'd')
+        && d.changeId.matches('sc_.*')
+        && existsAfter(sessionDoc(institutionId, d.changeId))
+        && change.subjectId == d.subjectId && change.classId == d.classId && change.termId == d.termId
+        && change.kind != 'cancelled' && change.newDate == d.endDate;
+    }
+
+    // A clean-up delete, without the register checks: by an admin when the subject, class or term the doc hangs off is
+    // gone (its delete takes its session changes, in batches of 6 after the record's own batch, section 7: each reads
+    // up to three docs, and a batch may read 20), or by anyone who may change the subject's sessions when the class
+    // has moved to another term (SC29). Up to three calls.
+    function sessionCleanUp(institutionId, old) {
+      let classPath = /databases/$(database)/documents/institutions/$(institutionId)/classes/$(old.classId);
+      return (isAdminOrAbove()
+          && (!existsAfter(/databases/$(database)/documents/institutions/$(institutionId)/subjects/$(old.subjectId))
+            || !existsAfter(classPath)
+            || !existsAfter(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(old.termId))))
+        || (existsAfter(classPath)
+          && getAfter(classPath).data.termId != old.termId
+          && maySetSessions(institutionId, old.subjectId));
+    }
+
+    match /institutions/{institutionId}/sessionChanges/{id} {
+      // Everyone in the school; the app shows students and parents only their own classes' changes, as it does for
+      // registers and timetable slots. The reason is visible to the class (SC17).
+      allow read: if isSignedIn() && inMyInstitution(institutionId);
+
+      allow create: if isSignedIn()
+        && maySetSessions(institutionId, request.resource.data.subjectId)
+        && (id.matches('se_.*')
+          ? validSubjectEnd(institutionId, id, request.resource.data)
+          : (validSessionChange(institutionId, id, request.resource.data)
+            && request.resource.data.createdBy == request.auth.uid
+            && request.resource.data.createdAt == request.time));
+
+      // An update keeps the session's identity: the id fixes subject, class and original (or added) date; the term and
+      // the creator stay; only postponed and cancelled switch (SC22).
+      allow update: if isSignedIn()
+        && maySetSessions(institutionId, resource.data.subjectId)
+        && (id.matches('se_.*')
+          ? validSubjectEnd(institutionId, id, request.resource.data)
+          : (validSessionChange(institutionId, id, request.resource.data)
+            && request.resource.data.termId == resource.data.termId
+            && request.resource.data.createdBy == resource.data.createdBy
+            && request.resource.data.createdByName == resource.data.createdByName
+            && request.resource.data.createdAt == resource.data.createdAt
+            && (request.resource.data.kind == resource.data.kind
+              || (request.resource.data.kind in ['postponed', 'cancelled']
+                && resource.data.kind in ['postponed', 'cancelled']))
+            && sessionChangeUnlocked(institutionId, resource.data)
+            && subjectEndFollows(institutionId, id, resource.data, request.resource.data)));
+
+      // A subject-end doc goes when nothing runs past the end any more; it is checked first, so an admin's delete of
+      // many (a block-date save, a clean-up) reads nothing more (SC-D hardens it: section 14). Then a clean-up (above),
+      // or an undo (SC20) while neither date has a saved register.
+      allow delete: if isSignedIn()
+        && inMyInstitution(institutionId)
+        && ((id.matches('se_.*') && maySetSessions(institutionId, resource.data.subjectId))
+          || sessionCleanUp(institutionId, resource.data)
+          || (maySetSessions(institutionId, resource.data.subjectId)
+            && (resource.data.kind == 'added' || !sessionRegisterSaved(institutionId, resource.data, resource.data.originalDate))
+            && sessionChangeUnlocked(institutionId, resource.data)
+            && subjectEndFollows(institutionId, id, resource.data, null)));
     }
 
     // ── Nested collections (§11 step 7) ─────────────────────────────────────────

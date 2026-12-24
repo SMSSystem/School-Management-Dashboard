@@ -19,11 +19,12 @@ import { buildAuditEntry } from "@/lib/auditLog";
 import { termsQueryKey } from "@/lib/termsQuery";
 import type { TermEditPlan } from "@/lib/assignmentDates";
 import type { SubjectDocument } from "@/types/institution";
-import type { SessionChange } from "@/lib/sessions";
+import type { SessionDocs } from "@/lib/sessionChangesData";
 import {
   blockDatesAuditDetail,
   blockDatesRefusals,
   removedRanges,
+  subjectEndsReached,
   type DateRange,
   type RegisterOutside,
 } from "@/lib/blockDates";
@@ -136,22 +137,24 @@ export type BlockDatesSave = {
   deleteDayIds: string[];
   /** The reviewed public holidays of the days the new dates add. */
   holidays: WizardHoliday[];
-  /** The block's session changes (SC-C); none until then. */
-  sessionChanges?: SessionChange[];
+  /** The block's session changes and subject-end docs, from sessionDocsWhere just before the save. */
+  sessions: SessionDocs;
 };
 
 /**
  * Saves new dates for a block: the assignments first (applyTermEdit, a few per batch), then one batch with the year
- * and term docs, the reviewed holidays, the chosen deletions, the rebuild flag and the Audit Log entry. Refuses, before
- * writing anything, while a register or a session change would fall outside the new dates.
+ * and term docs, the reviewed holidays, the chosen deletions, the subject-end docs the new end reaches, the rebuild
+ * flag and the Audit Log entry. Refuses, before writing anything, while a register or a session change would fall
+ * outside the new dates.
  */
 export async function saveBlockDates(p: BlockDatesSave): Promise<void> {
   const refusals = blockDatesRefusals({
     registersOutside: p.registersOutside,
-    sessionChanges: p.sessionChanges,
+    sessionChanges: p.sessions.changes,
     next: p.next,
   });
   if (refusals.length > 0) throw new Error(refusals[0]);
+  const endsReached = subjectEndsReached(p.sessions.ends, p.next.endDate);
 
   const newHolidays = p.holidays.filter((h) => h.confirmed);
   const flagRebuild =
@@ -183,6 +186,8 @@ export async function saveBlockDates(p: BlockDatesSave): Promise<void> {
     setYearDays(batch, p.institutionId, p.block.year.id, p.holidays, []);
     for (const id of p.deleteDayIds)
       batch.delete(institutionDoc(p.institutionId, "nonSchoolDays", id));
+    for (const end of endsReached)
+      batch.delete(institutionDoc(p.institutionId, "sessionChanges", end.id));
     // A rename alone (TermForm) changes no dates: nothing for the Audit Log.
     if (!same(before))
       batch.set(

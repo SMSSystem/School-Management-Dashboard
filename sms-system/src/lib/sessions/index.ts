@@ -8,4 +8,5 @@ export {
   subjectEnd,
   tbdSessions,
 } from "./engine";
-export type { SessionCalendar, SessionChange } from "./types";
+export { splitSessionDocs } from "./docs";
+export type { SessionCalendar, SessionChange, SubjectEnd } from "./types";

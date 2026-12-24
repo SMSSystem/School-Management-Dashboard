@@ -119,23 +119,27 @@ export type RegisterOutside = {
 const MAX_DAYS_PAST_END = 120;
 
 /**
- * Why the new dates can't be saved: a saved register would fall outside them, or (from SC-C) a session change would
- * be stranded or run more than 120 days past the new end. Empty when the dates may be saved.
+ * Why the new dates can't be saved: a saved register would fall outside them, or a session change would be stranded:
+ * its original date outside them, or its new date before the start or more than `daysPastEnd` days past the end (120
+ * for a custom block, SC18; 0 for a standard term, which can't run past). Empty when the dates may be saved. A
+ * subject-end doc needs no check of its own: its date is a change's new date.
  */
 export function blockDatesRefusals({
   registersOutside,
   sessionChanges = [],
   next,
+  daysPastEnd = MAX_DAYS_PAST_END,
 }: {
   registersOutside: RegisterOutside[];
   sessionChanges?: Pick<SessionChange, "kind" | "originalDate" | "newDate">[];
   next: DateRange;
+  daysPastEnd?: number;
 }): string[] {
   const lines = registersOutside.map(
     (r) =>
       `${r.subjectName ? `${r.subjectName} with ${r.className}` : r.className} has a saved register on ${shortDate(r.date)}, outside the new dates.`,
   );
-  const latest = addDaysIso(next.endDate, MAX_DAYS_PAST_END);
+  const latest = addDaysIso(next.endDate, daysPastEnd);
   for (const c of sessionChanges) {
     if (
       c.originalDate &&
@@ -150,6 +154,17 @@ export function blockDatesRefusals({
       );
   }
   return lines;
+}
+
+/**
+ * The subject-end docs a new block end reaches or passes (section 6.1 step 5): their sessions no longer run past the
+ * end, so the same save deletes them.
+ */
+export function subjectEndsReached<T extends { endDate: string }>(
+  ends: T[],
+  nextEnd: string,
+): T[] {
+  return ends.filter((e) => e.endDate <= nextEnd);
 }
 
 /** "5 Oct 2026". */

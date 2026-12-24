@@ -38,6 +38,8 @@ export const INSTITUTION_TREE = {
   subjects: {},
   classes: {},
   terms: {},
+  // Session changes and subject-end docs (SESSION_CHANGES_SPEC.md section 5, PR SC-C1).
+  sessionChanges: {},
   lessons: {},
   lessonNotes: { attachment: {} },
   lessonPlans: { body: {}, attachment: {} },

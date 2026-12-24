@@ -166,6 +166,21 @@ Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (sections 5.5 and 6).
 - **Audit:** `time_block_dates_edit` is on the admins' `audit_log` list only, not the teachers'.
 - **Reads:** the check for registers outside the new dates uses `limit(1)` queries on the existing `generalAttendance` (`classId`, `date`) and `subjectAttendance` (`subjectId`, `classId`, `sessionDate`) indexes.
 
+## Session changes (SC-C1)
+
+Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (section 5). `institutions/{id}/sessionChanges/{id}` holds one doc per changed session (`sc_{subjectId}_{classId}_{originalDate}`, or `sc_{subjectId}_{classId}_add_{newDate}` for an added one) and, in custom mode, one subject-end doc per class (`se_{subjectId}_{classId}_{termId}`, kind `end`).
+
+- **Read:** everyone signed in to the school; the app filters students and parents to their classes.
+- **Write:** admins of the school, super admins, and the subject's teachers (regular or senior, `teacherIds`).
+- **Shape:** an exact key list; the id matches the fields; `termId` is the class's; `kind` switches only between `postponed` and `cancelled`; `reason` 1–200 characters; `startTime` and `duration` both or neither.
+- **Registers:** found by their fixed `sa_` ids with `exists()`: a saved register on the original date refuses any write, and one on the stored new date refuses an update or an undo (SC19, SC23).
+- **Dates:** never before the term's start; at most its end in standard mode, at most 120 days past it in custom mode (`jamaicaEndOfDay` and `duration.value(120, 'd')`).
+- **Subject end:** an `se_` doc needs its change to exist after the same write with the same subject, class, term and date; an `sc_` update or undo is refused while the `se_` doc still names it with an old date.
+- **Clean-up:** an admin may delete a change when its subject, class or term is gone after the same write; anyone who may change the subject's sessions may delete one whose class has moved to another term (SC29).
+- **Audit:** `session_change` is on the admins' and the teachers' `audit_log` lists.
+- **Calls:** an `sc_` write uses up to 8 (user, subject, class, term, institution, two registers, the `se_` doc). `rules-tests/sessionChanges.rules.test.ts`.
+- **Deletion:** deleting a subject, class or term deletes the record first, then its changes in batches of six: each clean-up delete reads up to three docs, and a batch may read 20 (the emulator doesn't enforce that limit). An `se_` delete is checked first and reads nothing more for an admin. Deleting a school removes the collection.
+
 ## Time block delete (session changes SC-B2)
 
 Design: `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` (SC21, SC24, SC27). Deleting a custom time block's term from the Terms list deletes the term, its year doc and the year's days off in one batch (`src/lib/blockDelete.ts`).

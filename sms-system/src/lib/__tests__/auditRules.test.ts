@@ -43,6 +43,8 @@ const TEACHER_TYPES = [
   "rubric_file_edit",
   // Group Work (GROUP_WORK_SPEC.md GW24): teachers who manage a set record their changes.
   "group_set_edit",
+  // Session changes (SESSION_CHANGES_SPEC.md 5.5): teachers of the subject change its sessions.
+  "session_change",
   ...EXAM_TYPES,
 ];
 const allTypes = Object.keys(AUDIT_EVENT_LABELS);
@@ -75,6 +77,13 @@ describe("audit_log rules event types", () => {
     expect(lists[0]).toContain("time_block_dates_edit");
     expect(lists[1]).not.toContain("time_block_dates_edit");
     expect(ACADEMIC_EVENT_TYPES).toContain("time_block_dates_edit");
+  });
+
+  it("lets admins and teachers record a session change, in the academic category (SESSION_CHANGES_SPEC.md 5.5)", () => {
+    expect(lists[0]).toContain("session_change");
+    expect(lists[1]).toContain("session_change");
+    expect(ACADEMIC_EVENT_TYPES).toContain("session_change");
+    expect(AUDIT_EVENT_LABELS.session_change).toBe("Session changed");
   });
 
   it("keeps the teacher events out of the security category", () => {

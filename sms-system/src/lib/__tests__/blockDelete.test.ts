@@ -10,6 +10,9 @@ let counted: string[] = [];
 let counts: Record<string, number> = {};
 /** The year's days off, by id. */
 let dayIds: string[] = [];
+/** The term's session-change docs, by id. */
+let sessionIds: string[] = [];
+const sessionLookups: string[] = [];
 
 vi.mock("@/lib/firebase", () => ({ db: {} }));
 const invalidate = vi.fn();
@@ -21,6 +24,20 @@ vi.mock("@/lib/paths", () => ({
   institutionDoc: vi.fn((_i: string, name: string, id: string) => ({
     path: `${name}/${id}`,
   })),
+}));
+vi.mock("@/lib/sessionChangesData", () => ({
+  sessionDocsWhere: vi.fn(async (_i: string, field: string, value: string) => {
+    sessionLookups.push(`${field}=${value}`);
+    return {
+      changes: [],
+      ends: [],
+      refs: sessionIds.map((id) => ({ path: `sessionChanges/${id}` })),
+    };
+  }),
+  // After the term's own batch: the deletes are recorded with the number of commits made so far.
+  deleteSessionDocs: vi.fn(async (refs: { path: string }[]) => {
+    for (const r of refs) deletes.push(`${r.path} after ${commits}`);
+  }),
 }));
 vi.mock("firebase/firestore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("firebase/firestore")>()),
@@ -66,6 +83,8 @@ beforeEach(() => {
   counted = [];
   counts = {};
   dayIds = [];
+  sessionIds = [];
+  sessionLookups.length = 0;
   invalidate.mockClear();
 });
 
@@ -130,17 +149,26 @@ describe("deleteBlockTerm", () => {
     expect(counted).toHaveLength(BLOCK_USE_KINDS.length + 1);
   });
 
-  it("adds the deletes it is handed (the term's session changes, from SC-C)", async () => {
-    await deleteBlockTerm({
-      institutionId: "i1",
-      termId: "t1",
-      yearId: "y1",
-      extraDeletes: [{ path: "sessionChanges/sc_1" } as never],
-    });
+  it("deletes the term's session changes and subject-end docs after the block's batch (SC-C1)", async () => {
+    sessionIds = ["sc_s1_c1_2026-12-09", "se_s1_c1_t1"];
+    await deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" });
+    expect(sessionLookups).toEqual(["termId=t1"]);
+    expect(commits).toBe(1);
     expect(deletes).toEqual([
       "terms/t1",
       "academicYears/y1",
-      "sessionChanges/sc_1",
+      "sessionChanges/sc_s1_c1_2026-12-09 after 1",
+      "sessionChanges/se_s1_c1_t1 after 1",
+    ]);
+  });
+
+  it("deletes the term's session changes with it when its year holds other terms", async () => {
+    counts = { terms: 2 };
+    sessionIds = ["sc_s1_c1_2026-12-09"];
+    await deleteBlockTerm({ institutionId: "i1", termId: "t1", yearId: "y1" });
+    expect(deletes).toEqual([
+      "terms/t1",
+      "sessionChanges/sc_s1_c1_2026-12-09 after 1",
     ]);
   });
 
