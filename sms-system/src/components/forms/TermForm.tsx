@@ -10,6 +10,8 @@ import InputField from "../InputField";
 import { validateTermDates } from "@/lib/assignmentDates";
 import { useTermDateSave } from "@/hooks/useTermDateSave";
 import { TermEditNotice } from "../terms/TermEditNotice";
+import { useBlockTermSave } from "@/hooks/useBlockTermSave";
+import { BlockDatesRefusals } from "../terms/BlockDatesRefusals";
 
 const schema = z
   .object({
@@ -51,6 +53,9 @@ const TermForm = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   // New dates move or strand the term's assignments only after a second Save (S24, S25): useTermDateSave.ts.
   const termSave = useTermDateSave(institutionId);
+  // A custom time block's term saves with its year doc (SESSION_CHANGES_SPEC.md 6.1): useBlockTermSave.ts.
+  const blockSave = useBlockTermSave(type === "update" ? (data?.id as string | undefined) : undefined);
+  const saving = blockSave.block ? blockSave : termSave;
 
   const {
     register,
@@ -73,12 +78,15 @@ const TermForm = ({
         const id = data?.id;
         if (DATA_MODE !== "live") return;
         if (!id) return;
-        const saved = await termSave.save({
-          termId: String(id),
-          original: savedDates(data),
-          next: { startDate: formData.startDate, endDate: formData.endDate },
-          saveTerm: () => updateDoc(institutionDoc(institutionId, "terms", String(id)), { ...formData }),
-        });
+        // A block's status follows its dates (termStatusFor), as when it was made.
+        const saved = blockSave.block
+          ? await blockSave.save(formData)
+          : await termSave.save({
+              termId: String(id),
+              original: savedDates(data),
+              next: { startDate: formData.startDate, endDate: formData.endDate },
+              saveTerm: () => updateDoc(institutionDoc(institutionId, "terms", String(id)), { ...formData }),
+            });
         if (!saved) return;
       }
       onClose?.();
@@ -132,15 +140,16 @@ const TermForm = ({
           )}
         </div>
       </div>
-      {termSave.notice && <TermEditNotice lines={termSave.notice} />}
-      {(submitError || termSave.error) && (
-        <p className="text-xs text-red-400">{submitError ?? termSave.error}</p>
+      <BlockDatesRefusals lines={blockSave.refusals} />
+      {saving.notice && <TermEditNotice lines={saving.notice} />}
+      {(submitError || saving.error) && (
+        <p className="text-xs text-red-400">{submitError ?? saving.error}</p>
       )}
       <button
         className="bg-blue-400 text-white p-2 rounded-md disabled:opacity-50"
         disabled={isSubmitting}
       >
-        {submitLabel(isSubmitting, type, termSave.confirming)}
+        {submitLabel(isSubmitting, type, saving.confirming)}
       </button>
     </form>
   );

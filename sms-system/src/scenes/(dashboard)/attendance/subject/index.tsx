@@ -25,6 +25,7 @@ import {
 } from "@/lib/generalAttendanceLogic";
 import { buildSubjectRecords, effectiveRecordOf, registerWeekSessions } from "@/lib/subjectAttendanceLogic";
 import { DayOffSessionsNote } from "./DayOffSessionsNote";
+import { BlockDatesNote } from "./BlockDatesNote";
 import { useRegisterOutbox } from "@/hooks/useRegisterOutbox";
 import { OutboxNotices } from "@/components/attendance/OutboxNotices";
 import { subjectTargetKey } from "@/lib/offline/registerQueue";
@@ -450,6 +451,7 @@ export default function SubjectAttendancePage() {
             isReadOnly={isReadOnly}
           />
 
+          <BlockDatesNote role={role} isCustomMode={isCustomMode} year={effectiveYear} term={effectiveTerm} />
           <DayOffSessionsNote
             sessions={dayOffSessions}
           />
