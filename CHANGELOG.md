@@ -6,7 +6,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** A monthly check for schools with time blocks: it finds blocks whose two date ranges differ, years left without a term, and terms outside every block. It fixes what it safely can, with an Audit Log entry by "Admin Script", and lists the rest to fix on the Academic Calendar.
+- **Deploy notes** Nothing to deploy. After the merge, run `node scripts/check-time-block-dates.mjs --key=<path> --project=<id>` (a dry run) and read its report before any `--apply`.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
