@@ -130,7 +130,7 @@ function ScheduleBody({ page, title }: { page: Page; title?: string }) {
         />
       </>
     );
-  } else if (week.lessonCount === 0) {
+  } else if (week.cardCount === 0) {
     main = (
       <p
         id="tour-schedule-timetable"

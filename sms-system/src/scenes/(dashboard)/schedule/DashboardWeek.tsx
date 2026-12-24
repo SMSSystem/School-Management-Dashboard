@@ -182,7 +182,7 @@ export default function DashboardWeek({
         />
       </>
     ) : null;
-  } else if (week.lessonCount === 0) {
+  } else if (week.cardCount === 0) {
     main = (
       <p className="text-sm text-gray-500 dark:text-gray-400">
         {emptyWeekMessage(week, calendar.mode)}

@@ -124,7 +124,7 @@ export function scheduleEdgeNote<S extends ScheduleSlot>(
   );
 }
 
-/** The dates of the week with at least one lesson (their day chips get a dot). */
+/** The dates of the week with at least one lesson that takes place (their day chips get a dot). */
 export function datesWithClasses<S extends ScheduleSlot>(
   week: WeekSchedule<S>,
 ): Set<string> {
@@ -132,7 +132,9 @@ export function datesWithClasses<S extends ScheduleSlot>(
     week.days
       .filter((d) =>
         week.rows.some(
-          (r) => r.kind === "lessons" && week.at(d.date, r.start).length > 0,
+          (r) =>
+            r.kind === "lessons" &&
+            week.at(d.date, r.start).some((c) => c.status?.kind !== "away"),
         ),
       )
       .map((d) => d.date),

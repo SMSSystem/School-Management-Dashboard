@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import LessonCard from "../../scenes/(dashboard)/schedule/LessonCard";
+import { datesWithClasses } from "../../scenes/(dashboard)/schedule/schedulePageView";
 import changesHookRaw from "../../scenes/(dashboard)/schedule/useScheduleChanges.ts?raw";
 import changesQueryRaw from "../sessionChangesQuery.ts?raw";
 import { flat } from "./sourceText";
@@ -376,6 +377,26 @@ describe("a lesson card with a session change", () => {
 });
 
 describe("pre-PR review fixes", () => {
+  const cancelledWed = change({
+    id: "wed",
+    kind: "cancelled",
+    originalDate: "2026-11-25",
+  });
+
+  it("keeps the greyed cards of a week whose every lesson is taken away", () => {
+    const week = buildWeek([MON_WED], "2026-11-23", CAL, NOW, [
+      TBD,
+      cancelledWed,
+    ]);
+    expect(week.lessonCount).toBe(0);
+    expect(week.cardCount).toBe(2);
+  });
+
+  it("puts the day chips' dot only on days with a lesson that takes place", () => {
+    const week = buildWeek([MON_WED], "2026-11-23", CAL, NOW, [cancelledWed]);
+    expect([...datesWithClasses(week)]).toEqual(["2026-11-23"]);
+  });
+
   it("reads students', parents' and a class's changes by class, and a teacher's week by term", () => {
     const hook = flat(changesHookRaw);
     expect(hook).toContain(

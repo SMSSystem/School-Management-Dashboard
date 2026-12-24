@@ -9,7 +9,7 @@
 //
 // Terms (D5, D14): the week decides the term. A lesson shows on a date only when its slot's term teaches that day.
 // The calendar loaded covers only the active academic year (academic mode) or the active time blocks (custom mode),
-// so the page never goes outside `bounds`.
+// so the page never goes outside `bounds`, except to reach a session moved past their end (`movedUntil`, session changes).
 //
 // Custom mode (D16-D18): time blocks can run at the same time, each with its own school days and non-school days.
 // A day is off only when no running term or block teaches; otherwise each lesson follows its own block, and the
@@ -29,6 +29,7 @@ import {
   type ExtraMeeting,
   type SlotChanges,
 } from "@/lib/sessions/slotChanges";
+import { weekDayOffsets, withMovedDays } from "./weekChanges";
 import type { SessionChange } from "@/lib/sessions/types";
 
 /** Whose week: a class's, a teacher's, or a student's merged week (students and parents only, D15). */
@@ -130,6 +131,8 @@ export type WeekSchedule<S extends ScheduleSlot> = {
   clashes: number;
   /** The lessons that take place: postponed and cancelled ones are not counted. */
   lessonCount: number;
+  /** Every card, postponed and cancelled ones included: a week with none says "Nothing is scheduled". */
+  cardCount: number;
   /** Name the term or block on each card: true when lessons of two or more are shown (D17). */
   showTermNames: boolean;
   /** The first week inside the bounds: the "previous week" arrow is disabled. */
@@ -417,26 +420,6 @@ function lessonsOf<S extends ScheduleSlot>(
   return [...lessons, ...extra];
 }
 
-/**
- * A day that holds a moved or added lesson is not "No classes" or outside the terms any more: that label goes. A
- * holiday keeps its name, so a lesson moved onto one shows where it falls.
- */
-function withMovedLessons<S extends ScheduleSlot>(
-  days: WeekDay[],
-  lessons: Lesson<S>[],
-): WeekDay[] {
-  const moved = new Set(
-    lessons
-      .filter((l) => l.status && l.status.kind !== "away")
-      .map((l) => l.date),
-  );
-  return days.map((d) =>
-    moved.has(d.date) && d.off && d.off.kind !== "nonSchool"
-      ? { ...d, off: null }
-      : d,
-  );
-}
-
 function extraLesson<S extends ScheduleSlot>(m: ExtraMeeting<S>): Lesson<S> {
   const start = minutesOf(m.startTime) ?? 0;
   return {
@@ -499,7 +482,7 @@ function cellsOf<S extends ScheduleSlot>(
   return cells;
 }
 
-/** Saturday shows when a term meets on Saturdays or a slot uses it; Sunday never does. */
+/** Saturday shows when a term meets on Saturdays or a slot uses it; Sunday only for a moved session (`dayOffsets`). */
 function showsSaturday(
   slots: ScheduleSlot[],
   calendar: CalendarInput,
@@ -508,30 +491,6 @@ function showsSaturday(
     calendar.terms.some((t) => t.schoolWeekDays.includes(6)) ||
     slots.some((s) => (s.days ?? []).includes("sat"))
   );
-}
-
-/**
- * Monday to Friday, Saturday as above, and a Saturday or Sunday that a moved or added session of this week falls on
- * (SESSION_CHANGES_SPEC.md, section 7).
- */
-function dayOffsets<S extends ScheduleSlot>(
-  slots: S[],
-  monday: string,
-  calendar: CalendarInput,
-  changes: SessionChange[],
-): number[] {
-  const { meetings } = slotChanges(
-    slots,
-    changes,
-    monday,
-    addDaysIso(monday, 6),
-  );
-  const moved = new Set(meetings.map((m) => m.date));
-  const offsets = [0, 1, 2, 3, 4];
-  if (showsSaturday(slots, calendar) || moved.has(addDaysIso(monday, 5)))
-    offsets.push(5);
-  if (moved.has(addDaysIso(monday, 6))) offsets.push(6);
-  return offsets;
 }
 
 /** One line of the day view: a time row with that day's lessons, or a free stretch between them. */
@@ -577,7 +536,11 @@ export function buildWeek<S extends ScheduleSlot>(
   const monday = mondayOfIso(weekStart);
   const days = weekDays(
     monday,
-    dayOffsets(slots, monday, calendar, changes),
+    weekDayOffsets(
+      showsSaturday(slots, calendar),
+      slotChanges(slots, changes, monday, addDaysIso(monday, 6)).meetings,
+      monday,
+    ),
     calendar,
     isoDate(now),
   );
@@ -586,11 +549,15 @@ export function buildWeek<S extends ScheduleSlot>(
   const bounds = calendar.bounds;
   return {
     weekStart: monday,
-    days: withMovedLessons(days, lessons),
+    days: withMovedDays(
+      days,
+      lessons.filter((l) => l.status && l.status.kind !== "away"),
+    ),
     rows: rowsOf(lessons),
     at: (date, rowStart) => cells.get(`${date}|${rowStart}`) ?? [],
     clashes: [...cells.values()].flat().filter((c) => c.clash).length,
     lessonCount: lessons.filter((l) => l.status?.kind !== "away").length,
+    cardCount: lessons.length,
     showTermNames: new Set(lessons.map((l) => l.slot.termId)).size > 1,
     atStart: !bounds || monday <= mondayOfIso(bounds.start),
     atEnd:
