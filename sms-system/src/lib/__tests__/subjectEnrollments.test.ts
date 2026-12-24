@@ -124,9 +124,12 @@ describe('deleting a subject removes its enrollments', () => {
 
   it('queries the enrollments by subject and deletes them with the subject in one batch', () => {
     expect(block).toContain('where("subjectId", "==", id)');
-    expect(block).toContain('enrollments.docs.forEach((d) => batch.delete(d.ref));');
-    expect(block).toContain('batch.delete(institutionDoc(institutionId, collectionNameFor(table), id));');
-    expect(block.indexOf('enrollments.docs.forEach')).toBeLessThan(block.indexOf('await batch.commit();'));
+    // Since SC-C1 the subject's batch is deleteWithSessions (with its session changes): the enrollments go in as `extra`.
+    expect(block).toContain('enrollments.docs.map((d) => d.ref),');
+    const helper = formModal.slice(formModal.indexOf('async function deleteWithSessions('));
+    expect(helper).toContain('extra.forEach((ref) => batch.delete(ref));');
+    expect(helper).toContain('batch.delete(institutionDoc(institutionId, collectionNameFor(table), id));');
+    expect(helper.indexOf('extra.forEach')).toBeLessThan(helper.indexOf('await batch.commit();'));
   });
 });
 

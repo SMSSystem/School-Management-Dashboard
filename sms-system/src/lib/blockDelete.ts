@@ -4,12 +4,12 @@ import {
   query,
   where,
   writeBatch,
-  type DocumentReference,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { queryClient } from "@/lib/queryClient";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { termsQueryKey } from "@/lib/termsQuery";
+import { sessionDocsWhere } from "@/lib/sessionChangesData";
 import {
   BLOCK_USE_KINDS,
   blockDeleteRefusal,
@@ -75,13 +75,16 @@ export async function deleteBlockTerm(p: {
   institutionId: string;
   termId: string;
   yearId: string;
-  /** The term's session changes and subject-end docs, from SC-C; none before then. */
-  extraDeletes?: DocumentReference[];
 }): Promise<void> {
-  if ((await countYearTerms(p.institutionId, p.yearId)) > 1) {
+  // The term's session changes and subject-end docs go in the same batch (the rules allow it once the term is gone).
+  const [yearTerms, sessions] = await Promise.all([
+    countYearTerms(p.institutionId, p.yearId),
+    sessionDocsWhere(p.institutionId, "termId", p.termId),
+  ]);
+  if (yearTerms > 1) {
     const batch = writeBatch(db);
     batch.delete(institutionDoc(p.institutionId, "terms", p.termId));
-    (p.extraDeletes ?? []).forEach((ref) => batch.delete(ref));
+    sessions.refs.forEach((ref) => batch.delete(ref));
     await batch.commit();
     void queryClient.invalidateQueries({
       queryKey: termsQueryKey(p.institutionId),
@@ -104,7 +107,7 @@ export async function deleteBlockTerm(p: {
   batch.delete(institutionDoc(p.institutionId, "academicYears", p.yearId));
   // Holidays from the rules too: the rules allow them once the year is gone in the same batch (SC24).
   days.docs.forEach((d) => batch.delete(d.ref));
-  (p.extraDeletes ?? []).forEach((ref) => batch.delete(ref));
+  sessions.refs.forEach((ref) => batch.delete(ref));
   await batch.commit();
 
   void queryClient.invalidateQueries({
