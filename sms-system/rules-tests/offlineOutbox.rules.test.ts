@@ -121,7 +121,7 @@ describe("reading a register before saving it", () => {
     }
   });
 
-  it("is refused for a senior teacher, who can't save subject registers", async () => {
+  it("is refused for a senior teacher who doesn't teach the subject", async () => {
     await assertFails(
       getDoc(doc(as("seniorSame"), path(`subjectAttendance/${NEW_REGISTER}`))),
     );

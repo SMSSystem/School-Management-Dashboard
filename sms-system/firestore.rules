@@ -4105,19 +4105,22 @@ service cloud.firestore {
         && inMyInstitution(institutionId)
         && (
           canReadAdminData()
+          // The subject's teachers, regular and senior: senior teachers see the register to change its sessions
+          // (SESSION_CHANGES_SPEC.md section 8); saving a register stays with admins and regular teachers.
           || (
-            myRole() == 'regular_teacher'
+            isTeacher()
             && request.auth.uid in get(
                  /databases/$(database)/documents/institutions/$(institutionId)/subjects/$(resource.data.subjectId)
                ).data.teacherIds
           )
           || (
             // A register that doesn't exist yet: the offline outbox reads it before its first save
-            // (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice C). Allowed to a teacher of the subject
-            // named in its fixed id, sa_{subjectId}_{classId}_{date} (src/lib/attendanceRegisters.ts); Firestore's
-            // own ids contain no underscore.
+            // (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice C), and a session-change save reads it by id
+            // (SESSION_CHANGES_SPEC.md 5.4). Allowed to a teacher of the subject named in its fixed id,
+            // sa_{subjectId}_{classId}_{date} (src/lib/attendanceRegisters.ts); Firestore's own ids contain no
+            // underscore.
             resource == null
-            && myRole() == 'regular_teacher'
+            && isTeacher()
             && docId.matches('sa_[^_]+_[^_]+_[0-9]{4}-[0-9]{2}-[0-9]{2}')
             && request.auth.uid in get(
                  /databases/$(database)/documents/institutions/$(institutionId)/subjects/$(docId.split('_')[1])
