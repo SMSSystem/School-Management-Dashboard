@@ -83,6 +83,8 @@ export default function AcademicCalendarPage() {
           mayEdit={mayEdit}
           onCreateAnother={mayEdit ? () => setCreatingAnotherBlock(true) : undefined}
           onEditBlock={mayEdit ? setEditingBlock : undefined}
+          // Years and days off are institution admins' (SC25; firestore.rules isAdmin()).
+          mayEditDates={role === 'institution_admin'}
         />
         {creatingAnotherBlock && (
           <QuickTimeBlockModal
