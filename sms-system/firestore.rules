@@ -1687,10 +1687,16 @@ service cloud.firestore {
         && institutionFieldMatchesPath(institutionId)
         && validNonSchoolDay(request.resource.data)
         && request.resource.data.get('holidayKey', null) == resource.data.get('holidayKey', null);
-      // A holiday from the rules is turned off, never deleted (H9); a day an admin added can be deleted.
+      // A holiday from the rules is turned off, never deleted (H9); a day an admin added can be deleted. The one
+      // exception (SESSION_CHANGES_SPEC.md SC24): a custom time block's term delete takes the block's year doc and all
+      // its days off in one batch, so a rule holiday may go when its year is gone after the same write. One existsAfter
+      // call; every day in the batch names the same year path, so the batch spends one call on it.
       allow delete: if isAdmin()
         && inMyInstitution(institutionId)
-        && !('holidayKey' in resource.data);
+        && (!('holidayKey' in resource.data)
+          || ('academicYearId' in resource.data
+            && resource.data.academicYearId is string
+            && !existsAfter(/databases/$(database)/documents/institutions/$(institutionId)/academicYears/$(resource.data.academicYearId))));
     }
 
     match /institutions/{institutionId}/academicYears/{yearId} {

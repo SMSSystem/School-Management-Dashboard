@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { onSnapshot } from "firebase/firestore";
 import { institutionCollection } from "@/lib/paths";
 import FormModal from "@/components/FormModal";
@@ -18,6 +19,8 @@ type Term = {
   startDate: string;
   endDate: string;
   status: "upcoming" | "active" | "completed";
+  /** Set on a custom time block's term: its year doc's id. */
+  academicYearId?: string;
 };
 
 function formatDate(iso: string): string {
@@ -61,7 +64,14 @@ const statusLabel: Record<Term["status"], string> = {
 };
 
 const TermListPage = () => {
-  const { role, institutionId } = useAuth();
+  const { role, institutionId, institution } = useAuth();
+  // Custom mode (SESSION_CHANGES_SPEC.md SC25, SC26): terms are made as time blocks on the Academic Calendar, so no
+  // Create here; a block's Edit and Delete write its year doc, which only institution admins may write.
+  const custom = institution?.calendarMode === "custom";
+  const mayCreate =
+    !custom && (role === "institution_admin" || role === "super_admin");
+  const mayChange =
+    role === "institution_admin" || (!custom && role === "super_admin");
   const [page, setPage] = useState(1);
   const [liveTerms, setLiveTerms] = useState<Term[]>([]);
   const [loading, setLoading] = useState(!USE_MOCK);
@@ -102,10 +112,10 @@ const TermListPage = () => {
       <td>
         <div className="flex items-center gap-2">
           {!USE_MOCK && <ViewDetailsButton to={`/dashboard/list/terms/${item.id}`} name={item.name} />}
-          {(role === "institution_admin" || role === "super_admin") && (
+          {mayChange && (
             <>
               <FormModal table="term" type="update" data={item} />
-              <FormModal table="term" type="delete" id={item.id} />
+              <FormModal table="term" type="delete" id={item.id} data={item} />
             </>
           )}
         </div>
@@ -119,11 +129,22 @@ const TermListPage = () => {
       <div className="flex items-center justify-between">
         <h1 className="hidden md:block text-lg font-semibold">All Terms</h1>
         <div className="flex items-center gap-4">
-          {(role === "institution_admin" || role === "super_admin") && (
-            <FormModal table="term" type="create" />
-          )}
+          {mayCreate && <FormModal table="term" type="create" />}
         </div>
       </div>
+      {custom && role === "institution_admin" && (
+        <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+          In this school, terms are made as time blocks: add one on the{" "}
+          <Link
+            to="/dashboard/academic-calendar"
+            title="Open the Academic Calendar to add a time block"
+            className="font-medium underline"
+          >
+            Academic Calendar
+          </Link>
+          .
+        </p>
+      )}
       {/* LIST */}
       <Table columns={columns} renderRow={renderRow} data={paginatedData} loading={loading} />
       {/* PAGINATION */}

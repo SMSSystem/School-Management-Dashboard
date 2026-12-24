@@ -92,12 +92,14 @@ describe("the delete path and the dialog", () => {
   });
 
   it("disables Delete while the counts load or students are sitting, and shows why", () => {
-    expect(formModal).toContain("disabled={deleting || examBlocked}");
+    expect(formModal).toContain(
+      "disabled={deleting || examBlocked || blockDelete.blocked}",
+    );
     expect(formModal).toContain("examDelete.sitting > 0");
     expect(formModal).toContain("<ExamDeleteNotice preflight={examDelete} />");
     expect(flat(formModal)).toContain(
       flat(
-        "err instanceof ExamDeleteBlockedError || err instanceof GroupSetsInUseError ? err.message",
+        "err instanceof ExamDeleteBlockedError || err instanceof GroupSetsInUseError || err instanceof BlockInUseError ? err.message",
       ),
     );
   });

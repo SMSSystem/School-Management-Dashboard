@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.123.0 · **Last updated:** 2026-12-24
+**Current version:** v2.124.0 · **Last updated:** 2026-12-24
 
 ## Unreleased
 
@@ -10,8 +10,18 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.123.0"></a>
+<a id="v2.124.0"></a>
 <details open>
+<summary><strong>v2.124.0</strong> · 2026-12-24 · Delete Time Blocks Safely and Terms List in Custom Mode</summary>
+
+- **Changed** Deleting a time block's term from the Terms list now deletes the whole time block, with its days off and public holidays, so nothing is left behind. It is refused while classes, timetable slots, assignments, registers or report data still use the block; the dialog says how many of each.
+- **Changed** In a school with time blocks, the Terms list no longer offers Create: it points to the Academic Calendar, where time blocks are added. Only institution admins see Edit and Delete there.
+- **Deploy notes** Deploy `firestore.rules` before the app: a public holiday may now be deleted together with its time block.
+
+</details>
+
+<a id="v2.123.0"></a>
+<details>
 <summary><strong>v2.123.0</strong> · 2026-12-24 · Edit Time Block Dates and Dates Differ Notice</summary>
 
 - **Added** Time blocks have an **Edit dates** button for institution admins. A longer block lists the public holidays in the added days; a shorter one is refused while registers are saved on the days it leaves out, and offers to delete the days off you added there.

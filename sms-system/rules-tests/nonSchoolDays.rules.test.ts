@@ -59,6 +59,12 @@ afterAll(stopEnv);
 beforeEach(async () => {
   await resetAndSeedUsers();
   await seed(async (db) => {
+    // The days' year exists, as in real data: a holiday from the rules may be deleted only once it is gone (SC24).
+    await setDoc(doc(db, `institutions/${INST}/academicYears/y1`), {
+      institutionId: INST,
+      name: "2026-2027",
+      status: "active",
+    });
     await setDoc(doc(db, path("ph_y1_2027_labour_day")), holiday());
     await setDoc(doc(db, path("closure1")), closure());
   });

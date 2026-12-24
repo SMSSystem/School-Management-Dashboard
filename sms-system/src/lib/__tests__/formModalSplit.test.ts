@@ -168,7 +168,7 @@ describe("the dialog", () => {
     );
     expect(flat(formModal)).toContain(
       flat(
-        'await deleteRecord(table, institutionId!, String(id), user ? { uid: user.uid, name: displayName ?? "" } : undefined);',
+        'await deleteRecord(table, institutionId!, String(id), user ? { uid: user.uid, name: displayName ?? "" } : undefined, { blockYearId: blockDelete.yearId });',
       ),
     );
     expect(formModal).toContain('"Failed to delete. Please try again."');
