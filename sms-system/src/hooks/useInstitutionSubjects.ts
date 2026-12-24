@@ -48,12 +48,19 @@ export function useInstitutionSubjects({
 // "subjects I teach." Shares the same unfiltered cache entry
 // (["subjects", institutionId]) that useInstitutionSubjects() already
 // produces for every non-regular_teacher caller.
-export function useAllInstitutionSubjects() {
+/** `enabled: false` reads nothing, for a form that needs the subjects only in some cases (TermForm in custom mode). */
+export function useAllInstitutionSubjects({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
   const { institutionId } = useAuth();
   return useQuery({
     queryKey: subjectsQueryKey(institutionId ?? "", null, undefined),
     queryFn: () => fetchSubjects(institutionId as string, null, undefined),
     staleTime: REFERENCE_STALE_MS,
-    enabled: DATA_MODE === "live" && !!institutionId && institutionId !== "*",
+    enabled:
+      enabled &&
+      DATA_MODE === "live" &&
+      !!institutionId &&
+      institutionId !== "*",
   });
 }

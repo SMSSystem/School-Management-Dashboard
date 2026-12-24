@@ -5,9 +5,12 @@ import {
   blockDatesRefusals,
   datesDiffer,
   daysOffOutside,
+  holidaysToReview,
   removedRanges,
   shortRange,
+  termFormRefusal,
 } from "../blockDates";
+import type { WizardHoliday } from "../academicCalendarLogic";
 
 const OLD = { startDate: "2026-10-05", endDate: "2026-12-18" };
 
@@ -142,5 +145,64 @@ describe("audit detail", () => {
 
   it("is cut to the Audit Log's limit", () => {
     expect(blockDatesAuditDetail("x".repeat(400), OLD, OLD)).toHaveLength(300);
+  });
+});
+
+describe("holidaysToReview", () => {
+  const covered = { startDate: "2026-10-05", endDate: "2026-12-18" };
+  const row = (over: Partial<WizardHoliday>): WizardHoliday =>
+    ({
+      id: 1,
+      name: "Christmas Day",
+      isoDate: "2026-12-25",
+      key: "christmas",
+      rule: { statutoryDate: "2026-12-25", observedDate: "2026-12-25" },
+      confirmed: true,
+      interacted: false,
+      ...over,
+    }) as WizardHoliday;
+
+  it("lists a rule holiday of the added days that isn't stored", () => {
+    expect(holidaysToReview([row({})], covered, [], "y1")).toHaveLength(1);
+  });
+
+  it("leaves out the old range's holidays and a stored date", () => {
+    const inside = row({ isoDate: "2026-10-19", key: "heroes_day" });
+    const stored = [{ id: "d1", date: "2026-12-25" }];
+    expect(holidaysToReview([inside, row({})], covered, stored, "y1")).toEqual(
+      [],
+    );
+  });
+
+  it("leaves out a rule holiday whose stored doc an admin moved to another date", () => {
+    // Its fixed id is taken, so writing the rule's date would undo the admin's edit.
+    const stored = [{ id: "ph_y1_2026_christmas", date: "2026-12-28" }];
+    expect(holidaysToReview([row({})], covered, stored, "y1")).toEqual([]);
+  });
+
+  it("keeps a holiday the admin adds in the list, whatever its date", () => {
+    const gazette = row({
+      key: undefined,
+      rule: undefined,
+      isoDate: "2026-11-02",
+    });
+    expect(holidaysToReview([gazette], covered, [], "y1")).toEqual([gazette]);
+  });
+});
+
+describe("termFormRefusal", () => {
+  const year = { startDate: "2026-10-05", endDate: "2026-12-14" };
+
+  it("sends dates that add days to the year to Edit dates", () => {
+    expect(
+      termFormRefusal(year, { startDate: "2026-10-05", endDate: "2026-12-18" }),
+    ).toMatch(/Use Edit dates on the Academic Calendar/);
+  });
+
+  it("lets a rename or shorter dates save", () => {
+    expect(termFormRefusal(year, year)).toBeNull();
+    expect(
+      termFormRefusal(year, { startDate: "2026-10-12", endDate: "2026-12-11" }),
+    ).toBeNull();
   });
 });

@@ -1,7 +1,9 @@
-import { addDaysIso } from "@/lib/isoDate";
+import { addDaysIso, inRangeIso } from "@/lib/isoDate";
 import { MAX_AUDIT_DETAIL } from "@/lib/auditEntry";
 import type { NonSchoolDayDocument } from "@/types/institution";
 import type { SessionChange } from "@/lib/sessions";
+import type { WizardHoliday } from "@/lib/academicCalendarLogic";
+import { publicHolidayDocId } from "@/lib/publicHolidayDocs";
 
 // A custom time block's dates (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 6): the rules behind Edit
 // dates and "Dates differ" that need no database. The save is in blockDatesSave.ts.
@@ -27,11 +29,6 @@ export function removedRanges(old: DateRange, next: DateRange): DateRange[] {
 /** Whether a new range adds days the old one didn't have, so its public holidays need a review. */
 export function addsDays(old: DateRange, next: DateRange): boolean {
   return next.startDate < old.startDate || next.endDate > old.endDate;
-}
-
-/** Whether a date falls in the old range, so a day off there is already the block's and isn't offered again. */
-export function inRange(date: string, range: DateRange): boolean {
-  return date >= range.startDate && date <= range.endDate;
 }
 
 /** A block whose year doc and term doc disagree on its dates (ISSUES_AND_GAPS item 96). */
@@ -70,6 +67,47 @@ export function daysOffOutside<D extends StoredDayOff>(
   };
 }
 
+/**
+ * The public holidays Edit dates lists for a longer block: those of the days the old (year) range didn't cover. A day
+ * already stored is left out, matched by its date or by a rule holiday's fixed id, so a holiday kept from an earlier
+ * shrink, turned off, or moved to another date by an admin is never written over. A holiday the admin adds in the
+ * list (no rule key) always stays.
+ */
+export function holidaysToReview(
+  rows: WizardHoliday[],
+  covered: DateRange,
+  stored: { id: string; date?: string; startDate?: string }[],
+  yearId: string,
+): WizardHoliday[] {
+  const dates = new Set(stored.map((d) => d.date ?? d.startDate));
+  const ids = new Set(stored.map((d) => d.id));
+  return rows.filter((h) => {
+    if (!h.key) return true;
+    const id = h.rule
+      ? publicHolidayDocId(yearId, h.key, h.rule.statutoryDate)
+      : null;
+    return (
+      !inRangeIso(h.isoDate, covered.startDate, covered.endDate) &&
+      !dates.has(h.isoDate) &&
+      !(id && ids.has(id))
+    );
+  });
+}
+
+/**
+ * The Terms list's Edit saves a time block's term with its year, but can't list the public holidays of added days, so
+ * dates that add days to the year (a longer block, or a drifted one matched to a wider term) are sent to Edit dates
+ * (SESSION_CHANGES_SPEC.md 6.1). Null when the form may save.
+ */
+export function termFormRefusal(
+  year: DateRange,
+  next: DateRange,
+): string | null {
+  return addsDays(year, next)
+    ? "These dates add days to the time block. Use Edit dates on the Academic Calendar, so the public holidays of the added days can be checked."
+    : null;
+}
+
 /** A saved register on a date the new range leaves out, named by class and subject (no student names). */
 export type RegisterOutside = {
   className: string;
@@ -99,7 +137,10 @@ export function blockDatesRefusals({
   );
   const latest = addDaysIso(next.endDate, MAX_DAYS_PAST_END);
   for (const c of sessionChanges) {
-    if (c.originalDate && !inRange(c.originalDate, next))
+    if (
+      c.originalDate &&
+      !inRangeIso(c.originalDate, next.startDate, next.endDate)
+    )
       lines.push(
         `A session change on ${shortDate(c.originalDate)} would fall outside the new dates.`,
       );
