@@ -4,7 +4,8 @@
 // Reads (spec §5, free tier): a class or teacher week is one cached getDocs per class or teacher and term set
 // (useWeekTimetable, memory only); a student's or parent's week shares the dashboard's cached class timetable
 // (useClassTimetable). Moving between weeks of the same term reads nothing. The people lists are the shared cached
-// ones, loaded only for the roles that use them.
+// ones, loaded only for the roles that use them. Session changes are one more cached read (useScheduleChanges): the
+// shown classes' changes, or for a teacher's week, those of the active terms.
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";

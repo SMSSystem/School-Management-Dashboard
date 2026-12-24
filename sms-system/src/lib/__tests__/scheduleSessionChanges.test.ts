@@ -4,6 +4,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import LessonCard from "../../scenes/(dashboard)/schedule/LessonCard";
+import changesHookRaw from "../../scenes/(dashboard)/schedule/useScheduleChanges.ts?raw";
+import changesQueryRaw from "../sessionChangesQuery.ts?raw";
+import { flat } from "./sourceText";
 import {
   buildWeek,
   clampWeek,
@@ -369,5 +372,33 @@ describe("a lesson card with a session change", () => {
     const html = card(null);
     expect(html).not.toContain("Postponed");
     expect(html).not.toContain("Moved from");
+  });
+});
+
+describe("pre-PR review fixes", () => {
+  it("reads students', parents' and a class's changes by class, and a teacher's week by term", () => {
+    const hook = flat(changesHookRaw);
+    expect(hook).toContain(
+      flat("useSessionChanges(iid, byClass ? [] : termIds)"),
+    );
+    expect(hook).toContain(flat("useClassSessionChanges(iid, classIds)"));
+    const queries = flat(changesQueryRaw);
+    expect(queries).toContain(
+      flat('fetchSessionDocs(institutionId as string, "classId", ids)'),
+    );
+    expect(queries).toContain(
+      flat('fetchSessionDocs(institutionId as string, "termId", ids)'),
+    );
+  });
+
+  it("keeps only the calendar's terms before the arrows and the week use the changes", () => {
+    const hook = flat(changesHookRaw);
+    const filter = hook.indexOf(
+      flat("read.filter((c) => terms.has(c.termId))"),
+    );
+    expect(filter).toBeGreaterThan(-1);
+    expect(
+      hook.indexOf(flat("withMovedSessions(calendar, changes)")),
+    ).toBeGreaterThan(filter);
   });
 });
