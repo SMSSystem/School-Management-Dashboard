@@ -1488,6 +1488,37 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 - **Effect:** the dark scrollbar rules were written for `.dark *`, which matches everything inside `<html>` but not `<html>` itself, whose scrollbar is the page's own. Pages that scroll the whole window (the sign-in, register and forgot-password pages) kept a light track in dark mode.
 - **Fixed (2026-12-23):** the rules match `.dark` as well (`scrollbar-color` and the WebKit track, thumb and corner). Checked in a browser: the page's scrollbar turns dark with the theme and back.
 
+
+---
+
+### 96. A custom time block's two date ranges drift apart
+
+**Files:** `src/components/forms/TermForm.tsx`, `src/lib/termEditSave.ts`, `src/hooks/useInstitutionAcademicCalendar.ts`. Found 2026-12-23 while writing [SESSION_CHANGES_SPEC.md](miscellaneous-specs/SESSION_CHANGES_SPEC.md).
+
+- **Effect:** a custom time block is a year doc plus a term doc. The Terms list's Edit changes the term's dates only, so the two disagree; in production most of one school's blocks do. Registers, the Schedule and Home use the term's dates, while Days off and the holiday review use the year's, so a day off can fall outside the registers' range or a register date outside the days off.
+- **Fix:** session changes PR SC-B: one block-date save (`saveBlockDates`) for the block card and TermForm, a "Dates differ" notice that makes the pair match, and a repair script (spec section 6).
+
+### 97. Deleting a custom block's term leaves its year behind
+
+**Files:** `src/lib/deleteRecord.ts`, `src/hooks/useInstitutionAcademicCalendar.ts` (`activeTimeBlocks`). Found 2026-12-23 while writing SESSION_CHANGES_SPEC.md.
+
+- **Effect:** the Terms list's Delete removes only the term doc (and its group sets). The block's year doc and its days off stay, still `active`. `activeTimeBlocks` pairs a year with its term, so the year is hidden from the block cards but stays in the data. The delete also runs while classes, slots and registers still point to the block.
+- **Fix:** SC-B: deleting a custom block's term deletes its year, days off and session changes too, and only when nothing uses the block (spec SC21, SC27). The repair script deletes unused years already left behind (SC14).
+
+### 98. The Terms list can create a term outside every custom block
+
+**Files:** `src/components/forms/TermForm.tsx`. Found 2026-12-23 while writing SESSION_CHANGES_SPEC.md. The standard-mode side is in BACKLOG.md, "Terms created by `TermForm` without an academic year".
+
+- **Effect:** in custom mode, Create on the Terms list saves a term with no `academicYearId`, so it joins no time block: it has no days off, no holidays and no block card.
+- **Fix:** SC-B hides Create in custom mode and points to the Academic Calendar (spec SC26); the repair script reports any such term.
+
+### 99. Custom time blocks never finish
+
+**Files:** `src/lib/academicCalendarSave.ts` (`createTimeBlock`). Found 2026-12-23 while writing SESSION_CHANGES_SPEC.md.
+
+- **Effect:** a custom block's year and term are saved `active` and stay `active` after their end date. Nothing marks a block over, so only its dates tell a past block from a current one.
+- **Fix:** none planned yet: BACKLOG.md, "Finish a time block".
+
 ---
 
 ## 🟡 Open Questions Blocking Implementation
