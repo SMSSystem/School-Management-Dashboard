@@ -109,6 +109,7 @@ Extending the block would keep all five classes meeting into the new year. So th
 | **Original date**   | The pattern date a postponement or cancellation takes away.                                                                       |
 | **New date**        | Where a postponed or added session is; `null` while TBD.                                                                          |
 | **TBD**             | "To be determined": a postponed session with no new date yet.                                                                     |
+| **Standard mode**   | `calendarMode: "academic_year"`: years that hold terms. **Custom mode** is `calendarMode: "custom"` (time blocks).                |
 | **Block dates**     | A time block's start and end (its year doc and term doc together).                                                                |
 | **Runs past**       | A subject whose moved or added session falls after its block's end (custom mode only).                                            |
 | **Subject end**     | For one class, the later of the block's end and the subject's latest session: the end its register, Schedule and assignments use. |
@@ -151,7 +152,7 @@ Rules of the engine:
 - A **moved-to** or **added** date counts even on a day that isn't one of the block's week days, Sunday included (an evening make-up on another day is normal). It is **not** checked against days off: the dialog warns instead (section 9.1).
 - Past the block's end, days off are unknown, so the dialog checks the public holiday rules (`publicHolidaysFor()`, `src/lib/publicHolidays.ts`).
 - A change whose original date is no longer in the pattern (the subject's days were edited later) is kept, shown as "no longer matches the timetable", and ignored by counts.
-- Docs of kind `end` (section 5.2), changes for a subject or class that no longer exists, and changes whose `termId` isn't the class's current term (SC29, until they are deleted) are skipped.
+- Docs of kind `end` (section 5.2), changes for a subject or class that no longer exists or are no longer linked (the class left the subject's `classIds`; the admin list shows them with Delete), and changes whose `termId` isn't the class's current term (SC29, until they are deleted) are skipped.
 - Dates are Jamaica's (`src/lib/isoDate.ts`).
 
 The engine replaces, behind the same tests:
@@ -237,6 +238,8 @@ Only institution admins edit block dates (SC25).
 
 TermForm, for a term that belongs to a custom block, calls the same save, so the pair can no longer drift. In custom mode the Terms list offers Edit to institution admins only and no Create (SC25, SC26).
 
+In standard mode TermForm keeps `useTermDateSave`, with the same refusal added: a term's dates can't shrink past a session change's original or new date (the list says which subject and class). Standard mode has no `se_` docs.
+
 ### 6.2 "Dates differ" (SC11, SC12)
 
 When a block's year and term dates disagree:
@@ -309,7 +312,7 @@ Prevention:
 - a date with a saved register can't be chosen (disabled, with the reason);
 - a change whose new date has a saved register can't be edited, undone or cancelled (SC23; the dialog says an admin must delete that register first);
 - a new date that is already a session of the subject and class is refused;
-- a new date on a day off or public holiday warns;
+- a new date on a day off or public holiday warns; the other way round, adding a day off on a date with a moved or added session warns in the Days off dialog and lists those sessions (as PUBLIC_HOLIDAYS_SPEC.md H6 warns about registers);
 - a new date before the block's (term's) start, past the term's end in standard mode, or more than 120 days past it in custom mode, is refused (SC18);
 - a change or undo that would leave an assignment due after the subject end lists it and is refused (5.2);
 - offline, the dialog says it needs a connection and Save is disabled (SC9).
@@ -382,7 +385,7 @@ Rules deploy before the app in every PR that changes them.
 
 ## 15. Test plan
 
-- **Unit (Vitest):** the engine in a table (weekly, fortnightly, custom; move later, earlier, twice; TBD; cancel; add on a non-week day and on a Sunday; past the block's end; pattern edited after a move; orphan and `end` docs skipped); `subjectEnd`; the date limits; the script's planning (termless year with and without use); audit detail length; no "Overdue" tag on a postponed or cancelled column; `weekDays` with a Sunday session; deleting a custom block's term takes its year, days off and changes (SC21); a block extension deletes the `se_` docs it overtakes; the Terms list in custom mode (no Create; no Edit or Delete for super admins); the script reports a term with no year, skips a block whose chosen range would cut a register or change ("needs the app"), and keeps a termless year that a register or report card comment points to; a block in use is not deleted and the dialog lists what uses it (SC27); `dateWarnings` with a postponed and a moved date (no "outside" warning past the block's end); `outdatedReasons` for a run-past subject before and after its subject end; grade-entry tracking puts a due date after the term's end in the last period (SC28); a class term change deletes the old-term changes and `se_` docs and resets the assignments (SC29); the assignment plan when the subject end grows, shrinks and goes.
+- **Unit (Vitest):** the engine in a table (weekly, fortnightly, custom; move later, earlier, twice; TBD; cancel; add on a non-week day and on a Sunday; past the block's end; pattern edited after a move; orphan and `end` docs skipped); `subjectEnd`; the date limits; the script's planning (termless year with and without use); audit detail length; no "Overdue" tag on a postponed or cancelled column; `weekDays` with a Sunday session; deleting a custom block's term takes its year, days off and changes (SC21); a block extension deletes the `se_` docs it overtakes; the Terms list in custom mode (no Create; no Edit or Delete for super admins); the script reports a term with no year, skips a block whose chosen range would cut a register or change ("needs the app"), and keeps a termless year that a register or report card comment points to; a block in use is not deleted and the dialog lists what uses it (SC27); `dateWarnings` with a postponed and a moved date (no "outside" warning past the block's end); `outdatedReasons` for a run-past subject before and after its subject end; grade-entry tracking puts a due date after the term's end in the last period (SC28); a class term change deletes the old-term changes and `se_` docs and resets the assignments (SC29); a standard-mode term edit that would cut a change is refused; a change for a class no longer in the subject's `classIds` is skipped; the assignment plan when the subject end grows, shrinks and goes.
 - **Property tests** (a dev dependency such as `fast-check`, owner's OK needed): no duplicate dates; no moved-from date in the result; every moved-to date in it; adding then removing a change gives back the pattern.
 - **Mutation tests** (a dev tool such as Stryker on `src/lib/sessions/`, owner's OK needed) to show the tests catch changed logic.
 - **Rules (emulator):** teacher of the subject (regular and senior) / other teacher / student / parent / spectator / other school; bad fields, long reason, id mismatch, changed original date; a cancelled change with a `newDate`; postponed ↔ cancelled allowed, added → cancelled refused; a saved register on the original date (refused) and on the new date (update and delete refused, SC23); 120 and 121 days past the end; a day before the term's start; standard mode past the term; a 6-session transaction allowed and a 7-session one refused by the 20-document limit; a `termId` that isn't the class's (refused); deleting a change after its class moved term (allowed, even with a register on the original date, SC29); an `se_` doc written alone, or naming a change with another date (refused); an `sc_` undo that leaves the `se_` doc naming it (refused); an assignment rewritten to the new `se_` end in the same transaction (allowed) and to an end that matches neither (refused); a rule holiday deleted with its year (allowed) and alone (refused, SC24); a super admin deleting a year (refused, SC25); the `se_` doc and the assignment path; both audit events by role.
@@ -474,3 +477,12 @@ Each pass checked the spec against the code on `main` and recorded what it chang
 
 - added SC29 (owner): a class's term can be changed on the Class form, which would have left its session changes naming the old term and, under the seventh review's term check, impossible to edit or undo; now they are deleted with notice, the engine skips any left over, and the rules allow that delete;
 - checked and unchanged: `REFERENCE_STALE_MS` (10 minutes), the register page's 552 lines, 17 Academic audit types, nine audit entry keys, and the stripped rules size (about 172 KB).
+
+### Twelfth review (2026-12-23)
+
+Traced the other admin actions that touch session changes:
+
+- standard-mode term edits (TermForm, `useTermDateSave`) now refuse to shrink past a change, as custom blocks already did (6.1);
+- a class taken off a subject's `classIds` leaves its changes skipped, and the admin list offers Delete;
+- adding a day off on a moved or added date warns in the Days off dialog;
+- the terminology names the two `calendarMode` values; a school's mode is set once (CUSTOM_CALENDAR_MODE_SPEC.md section 4), so a mode switch needs no handling.
