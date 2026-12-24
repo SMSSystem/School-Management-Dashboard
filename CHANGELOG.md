@@ -2,19 +2,27 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.124.1 · **Last updated:** 2026-12-24
+**Current version:** v2.124.2 · **Last updated:** 2026-12-24
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.124.2"></a>
+<details open>
+<summary><strong>v2.124.2</strong> · 2026-12-24 · Session Changes Data, Rules and Clean-up</summary>
 
 - **Changed** Deleting a subject, class or term also deletes its session changes, ready for postponing, cancelling and adding sessions in the next releases.
 - **Changed** A term's or time block's new dates are refused while a session change would fall outside them.
 - **Security** New rules for session changes: only the school's admins and the subject's teachers may make them, never on a session whose register is saved, and at most 120 days past a time block's end.
 - **Deploy notes** Deploy `firestore.rules` before the app: saving a term's or time block's dates, and deleting a subject, class or term, now read the new `sessionChanges` collection.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.124.1"></a>
-<details open>
+<details>
 <summary><strong>v2.124.1</strong> · 2026-12-24 · Monthly Time Block Check and Registration List Sync</summary>
 
 - **Added** A monthly check for schools with time blocks: it finds blocks whose two date ranges differ, years left without a term, and terms outside every block. It fixes what it safely can, with an Audit Log entry by "Admin Script", keeps the public registration list in step with the school's time blocks, and lists the rest to fix on the Academic Calendar.
