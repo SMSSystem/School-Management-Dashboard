@@ -394,9 +394,9 @@ The Flutter app (same Firebase project) builds its own register dates. Until it 
 | SC-B2 | Term delete in custom mode (SC21) with the rule-holiday delete rule (SC24) and the unused-block check (SC27); the Terms list in custom mode (SC25, SC26)                                                                                                                      | minor; deploy rules |
 | SC-B3 | The repair script (SC13–SC15)                                                                                                                                                                                                                                                 | patch               |
 | SC-C1 | Session changes, data: the collection and its rules with the `se_` doc, the `session_change` audit event (no writer yet), `INSTITUTION_TREE`, the subject, class and term deletes taking their changes, the block-date refusals with the real changes and the `se_` clean-up, the standard-mode term refusal | patch; deploy rules |
-| SC-C2 | The Change session dialog with undo (the save and its planner) and the subject register (columns, Overdue tag, offline-register flag, TBD panel) | minor |
+| SC-C2 | The Change session dialog with undo (the save and its planner) and the subject register (columns, Overdue tag, offline-register flag, TBD panel); senior teachers' register read; the user guide for the register | minor; deploy rules |
 | SC-C3 | Schedule (Sunday column), Home, the overdue count, the offline prefetch, the class term change (SC29), the mobile note | minor |
-| SC-D  | TBD reminder, admin list, assignment limit (SC7) with `termEndAt` following the subject end (the assignments rule's `se_` end, the "never past an assignment" refusal, and SC29's reset of assignments), grade-entry tracking (SC28), lesson-plan L5 and the outdated flag, tours and user guide; a lone `se_` delete checks that its change no longer runs past the end (SC-C1 pre-PR review) | minor; deploy rules |
+| SC-D  | TBD reminder, admin list, assignment limit (SC7) with `termEndAt` following the subject end (the assignments rule's `se_` end, the "never past an assignment" refusal, and SC29's reset of assignments), grade-entry tracking (SC28), lesson-plan L5 and the outdated flag, tours, and the user guide for what SC-C3 and SC-D add; a lone `se_` delete checks that its change no longer runs past the end (SC-C1 pre-PR review) | minor; deploy rules |
 
 Rules deploy before the app in every PR that changes them.
 
@@ -593,3 +593,12 @@ Traced the other admin actions that touch session changes:
 - an undo asks for no reason: its audit entry says "… undone";
 - a week whose only columns are postponed or cancelled dates still shows the grid, so the change can be undone there;
 - one PR, minor; the e2e spec (`37-session-changes.spec.ts`) is written and runs only on the owner's word.
+
+### SC-C2 pre-PR review (2026-12-24)
+
+- an undo is refused while another session of the subject and class now falls on the original date (moved or added there once it was free): `sessionDatesFor` keeps one session per date, so the other session would have vanished from both dates. The message asks to move or undo that session first;
+- Add a session refuses a missing or invalid date in the planner; the dialog has no form, so `required` alone let an empty date reach the rules, which showed a connection error;
+- a postponed or cancelled date that another session now falls on is a "shared" away column: it shows neither that session's register marks nor "Saved after this session was changed", and stays locked while the date's register exists (SC19);
+- after a save, the notice of what it did shows above the grid and takes focus, as the button that opened the dialog may have become another column (WCAG 2.4.3);
+- a rules test runs the register's week query as a senior teacher of the subject, and as another; e2e 37 skips a week with no sessions instead of failing;
+- the user guide's section 3.10 covers changing and adding sessions now, for teachers, senior teachers and admins, with the Audit Log row; tours stay in SC-D (owner).
