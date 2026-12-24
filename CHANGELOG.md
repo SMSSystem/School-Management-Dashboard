@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** Time blocks have an **Edit dates** button for institution admins. A longer block lists the public holidays in the added days; a shorter one is refused while registers are saved on the days it leaves out, and offers to delete the days off you added there.
+- **Added** A block whose two date ranges disagree shows **This block's dates differ** on its card, with **Make them match**. Teachers see a short note on the subject register meanwhile.
+- **Changed** On a custom-calendar school, editing a time block's term from the Terms list now changes the whole block, so its dates can no longer drift apart.
+- **Deploy notes** Deploy `firestore.rules` before the app: the Audit Log accepts the new "Time block dates edited" event.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

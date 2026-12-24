@@ -1,6 +1,6 @@
 # Session Changes and Time Block Dates: Spec
 
-> **Status (2026-12-24): spec merged (SMS-143); PR SC-A built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
+> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
 >
 > **Scope of this document:** how a single session of a subject is postponed, cancelled or added; how a time block's dates are edited; how the app repairs blocks whose dates disagree; who may do what; how every page that shows or counts sessions follows; the rules, the Audit Log, the Firebase cost, accessibility and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -228,10 +228,10 @@ Every entry has the nine keys of `AUDIT_ENTRY_KEYS` (`src/lib/auditEntry.ts`). B
 
 ### 6.1 Edit dates (custom mode)
 
-An **Edit dates** button on each block card (`CustomTimeBlocksSummaryView.tsx`), beside "Edit session days" and "Days off". One shared save, `saveBlockDates()` in `academicCalendarSave.ts`:
+An **Edit dates** button on each block card (`CustomTimeBlocksSummaryView.tsx`), beside "Edit session days" and "Days off". One shared save, `saveBlockDates()` in `src/lib/blockDatesSave.ts` (its own file, as `academicCalendarSave.ts` is near the line limit), with the pure rules in `src/lib/blockDates.ts`:
 
 1. **Plan:** `planTermEdit` (`termEditSave.ts`) lists the assignments the new dates affect; for each class of the block, one `limit(1)` read for general registers (`classId` + `date`) and one per subject (`subjectId` + `classId` + `sessionDate`) on each side outside the new range, on the existing indexes (section 1.2), so no new index; the session changes and days off outside it come from what the page already holds.
-2. **Refuse** to shrink past a saved register, a session change or an `se_` end; **warn** about days off left outside (they stop counting) and offer to delete them.
+2. **Refuse** to shrink past a saved register, a session change or an `se_` end; **warn** about days off left outside (they stop counting) and offer to delete the ones an admin added. Holidays from the rules can't be deleted (H9), so they stay stored and count again if the block grows back over them (owner, 2026-12-24). Until SC-C the refusal check gets no session changes: `blockDatesRefusals` takes them as a list, and SC-C passes the real ones and adds the `se_` end.
 3. **Extending** offers the public holidays in the added range for review (`BlockHolidays`, `useBlockHolidayReview`, as when a block is created).
 4. **Write:** the assignments first (`applyTermEdit`), then one batch with the year doc, the term doc (same dates, `status` by `termStatusFor`), any reviewed holidays, `holidayRebuildPending: true` when general registers exist (H11 of the public holidays spec), and the `time_block_dates_edit` audit entry.
 5. **Clean up:** the same batch deletes any subject-end doc (`se_…`) the new end reaches or passes, since those sessions no longer run past, and rewrites the `termEndAt` of the assignments that carried its end (section 5.2).
@@ -377,13 +377,15 @@ The Flutter app (same Firebase project) builds its own register dates. Until it 
 
 ## 14. Pull requests
 
-| PR   | Content                                                                                                                                                                                                                                                                       | Version             |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| Spec | This document                                                                                                                                                                                                                                                                 | none                |
-| SC-A | Session engine and the shared date generator, tests (with `fast-check` property tests). One visible fix: the subject register shows no session before the term's start or after its end. The offline prefetch shares `mayMeetOn` and reads no calendar.                       | patch               |
-| SC-B | Block dates: `saveBlockDates`, Edit dates, Dates differ, TermForm routing, term delete (SC21) with the rule-holiday delete rule (SC24), the Terms list in custom mode (SC25, SC26), audit event, the repair script                                                            | minor; deploy rules |
-| SC-C | Session changes: collection, rules, `se_` doc, dialog with undo, register (Overdue tag, offline-register flag) and Schedule (Sunday column) and Home, overdue, prefetch, audit event, `INSTITUTION_TREE`, subject and class delete, class term change (SC29), the mobile note | minor; deploy rules |
-| SC-D | TBD reminder, admin list, assignment limit (SC7) with `termEndAt` following the subject end, grade-entry tracking (SC28), lesson-plan L5 and the outdated flag, tours and user guide                                                                                          | minor; deploy rules |
+| PR    | Content                                                                                                                                                                                                                                                                       | Version             |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Spec  | This document                                                                                                                                                                                                                                                                 | none                |
+| SC-A  | Session engine and the shared date generator, tests (with `fast-check` property tests). One visible fix: the subject register shows no session before the term's start or after its end. The offline prefetch shares `mayMeetOn` and reads no calendar.                       | patch               |
+| SC-B1 | Block dates in the app: `saveBlockDates` (in `src/lib/blockDatesSave.ts`), Edit dates, Dates differ, TermForm routing, the `time_block_dates_edit` audit event                                                                                                                | minor; deploy rules |
+| SC-B2 | Term delete in custom mode (SC21) with the rule-holiday delete rule (SC24) and the unused-block check (SC27); the Terms list in custom mode (SC25, SC26)                                                                                                                      | minor; deploy rules |
+| SC-B3 | The repair script (SC13–SC15)                                                                                                                                                                                                                                                 | patch               |
+| SC-C  | Session changes: collection, rules, `se_` doc, dialog with undo, register (Overdue tag, offline-register flag) and Schedule (Sunday column) and Home, overdue, prefetch, audit event, `INSTITUTION_TREE`, subject and class delete, class term change (SC29), the mobile note | minor; deploy rules |
+| SC-D  | TBD reminder, admin list, assignment limit (SC7) with `termEndAt` following the subject end, grade-entry tracking (SC28), lesson-plan L5 and the outdated flag, tours and user guide                                                                                          | minor; deploy rules |
 
 Rules deploy before the app in every PR that changes them.
 
@@ -507,3 +509,12 @@ Traced the other admin actions that touch session changes:
 - a read-only check of production found no subject register dated outside its term in a term's first or last week (3 schools, 113 subject and class pairs, 85 reads), so the register's term-edge fix hides no saved register;
 - the days-off index is not rebuilt per date: `indexNonSchoolDays` keeps one lookup per list, so the engine over a whole term builds it once;
 - `subjectEnd` counts every change passed to it; section 4 now says SC-C passes only the ones the engine applies.
+
+### SC-B planned and SC-B1 built (2026-12-24)
+
+- the owner split SC-B into three PRs (section 14): SC-B1 the app's block dates, SC-B2 the custom-mode term delete and Terms list, SC-B3 the repair script;
+- days off outside a shrink: only the ones an admin added are offered for deletion; holidays from the rules stay (H9 unchanged, no rules change);
+- the session-change and `se_` refusals are a hook that SC-C fills;
+- `saveBlockDates` lives in `src/lib/blockDatesSave.ts`; the extension's holiday review lists only the added days not already stored, so a holiday the admin turned off is never switched back on;
+- TermForm routes a custom block's term through `saveBlockDates` for institution admins only; a super admin's term edit stays term-only until SC-B2 hides it (SC25);
+- a rename alone writes no Audit Log entry; when only the year's dates move ("Make them match" with the term's range), the entry shows the year's old range.
