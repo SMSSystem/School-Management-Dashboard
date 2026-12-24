@@ -54,6 +54,8 @@ Extending the block would keep all five classes meeting into the new year. So th
 | Register indexes          | `firestore.indexes.json`                                                                             | General registers: `classId` + `date`. Subject registers: `subjectId` + `classId` + `sessionDate` (their date field). None on `termId` or `academicYearId` with a date.                                                                        |
 | School deletion           | `scripts/deleteInstitutionLogic.mjs` `INSTITUTION_TREE`                                              | Lists every collection a school owns; a test fails when `firestore.rules` has one it doesn't list.                                                                                                                                             |
 
+Since SC-A (2026-12-24), the register session days and the offline prefetch's rule live in `src/lib/sessions/` (`isSubjectSessionDay`, `mayMeetOn`, `sessionDatesFor`, `dayOffSessionsFor`), and the subject register page is 549 lines.
+
 ### 1.3 Problems found on the way
 
 - **Block dates drift.** A custom block is a year doc plus a term doc (CUSTOM_CALENDAR_MODE_SPEC.md section 2). TermForm edits the term only, so the two disagree; in production most of one school's blocks do. Registers, the Schedule and Home use the **term's** dates; Days off and the holiday review use the **year's**.
@@ -137,7 +139,7 @@ type SessionChange = {
 /** The subject's sessions for one class between two dates: the pattern, minus moved-away and cancelled dates, plus moved-to and added dates. */
 sessionDatesFor(subject, classId, calendar, changes, from, to): SessionDate[];
 
-/** The later of the block's end and the latest moved-to or added date (custom mode); the block's end otherwise. */
+/** The later of the block's end and the latest moved-to or added date among the changes passed (custom mode); the block's end otherwise. */
 subjectEnd(blockEnd, changes, calendarMode): string;
 
 /** Postponed sessions with no date yet. */
@@ -154,6 +156,7 @@ Rules of the engine:
 - A change whose original date is no longer in the pattern (the subject's days were edited later) is kept, shown as "no longer matches the timetable", and ignored by counts.
 - Docs of kind `end` (section 5.2), changes for a subject or class that no longer exists or are no longer linked (the class left the subject's `classIds`; the admin list shows them with Delete), and changes whose `termId` isn't the class's current term (SC29, until they are deleted) are skipped.
 - **Times:** a moved session without `startTime` keeps the original day's slots (their times and count, so a day of two slots stays two meetings). An added session without `startTime` uses the subject's earliest slot of the week. A set `startTime` and `duration` replace these with one meeting. When the subject and class have no slot at all, the dialog requires a time.
+- `subjectEnd` counts every change it is given, so its caller (SC-C) passes only the changes `sessionDatesFor` applies; a postponement whose original date left the pattern must not extend the subject's end.
 - Dates are Jamaica's (`src/lib/isoDate.ts`).
 
 The engine replaces, behind the same tests:
@@ -397,7 +400,7 @@ Rules deploy before the app in every PR that changes them.
 ## 16. Documentation to update
 
 - **This spec:** status as PRs land.
-- CUSTOM_CALENDAR_MODE_SPEC.md (status note, section 2 pair kept in step, term delete takes the year: SC21), SCHEDULE_PAGE_REDESIGN_SPEC.md, PUBLIC_HOLIDAYS_SPEC.md (moved dates and days off; the H9 exception, SC24), OFFLINE_ATTENDANCE_SPEC.md (exact prefetch, online-only changes), AUDIT_LOG_ACCOUNT_ACTIONS_SPEC.md (two events), LESSON_PLANS_FEATURE_SPEC.md (L5, the outdated flag), SUBMISSION_FILES_SPEC.md (due-date limit; `termEndAt` and file removal follow the subject end), `docs/GRADE_ENTRY_TRACKING.md` (SC28).
+- CUSTOM_CALENDAR_MODE_SPEC.md (status note, section 2 pair kept in step, term delete takes the year: SC21), SCHEDULE_PAGE_REDESIGN_SPEC.md, PUBLIC_HOLIDAYS_SPEC.md (moved dates and days off; the H9 exception, SC24), OFFLINE_ATTENDANCE_SPEC.md (calendar-free prefetch since SC-A, online-only changes), AUDIT_LOG_ACCOUNT_ACTIONS_SPEC.md (two events), LESSON_PLANS_FEATURE_SPEC.md (L5, the outdated flag), SUBMISSION_FILES_SPEC.md (due-date limit; `termEndAt` and file removal follow the subject end), `docs/GRADE_ENTRY_TRACKING.md` (SC28).
 - `docs/firebase/firebase-rules.md`, `docs/guides/USER_GUIDE.md`, `docs/ISSUES_AND_GAPS.md`, `docs/BACKLOG.md`, `scripts/README.md`, `docs/maintenance/RECURRING_TASKS.md`, and the data inventory in `docs/compliance/LEGAL_AND_PRIVACY_COMPLIANCE.md` (section 3.3: `reason`, `createdByName`).
 - Internal (git-ignored): DATA_MODEL.md, the mobile note (section 12), the SQLite brainstorm's read-store list.
 - In-code comments: the engine's header (what counts as a session), the rules block, `saveBlockDates`.
@@ -498,3 +501,9 @@ Traced the other admin actions that touch session changes:
 - the owner chose a calendar-free prefetch: `mayMeetOn` replaces `meetsOn` with the same rule, so no calendar reads are added (section 4, the SC-A row);
 - the subject register now stops at the term's start and end, as the session pattern (section 3) defines; before, the first and last weeks showed pattern dates outside the term;
 - `fast-check` is a dev dependency for the engine's property tests; no mutation testing.
+
+### Pre-PR review of SC-A (2026-12-24)
+
+- a read-only check of production found no subject register dated outside its term in a term's first or last week (3 schools, 113 subject and class pairs, 85 reads), so the register's term-edge fix hides no saved register;
+- the days-off index is not rebuilt per date: `indexNonSchoolDays` keeps one lookup per list, so the engine over a whole term builds it once;
+- `subjectEnd` counts every change passed to it; section 4 now says SC-C passes only the ones the engine applies.
