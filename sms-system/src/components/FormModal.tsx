@@ -18,7 +18,10 @@ import { deleteRecord } from "@/lib/deleteRecord";
 import { ExamDeleteBlockedError } from "@/lib/examDelete";
 import { GroupSetsInUseError } from "@/lib/groupSets/setUseLogic";
 import { useExamDeletePreflight } from "@/hooks/useExamDeletePreflight";
+import { useBlockDelete } from "@/hooks/useBlockDelete";
+import { BlockInUseError } from "@/lib/blockDelete";
 import ExamDeleteNotice from "./exam/ExamDeleteNotice";
+import BlockDeleteNotice from "./terms/BlockDeleteNotice";
 import AssignmentDeleteNotice from "./AssignmentDeleteNotice";
 import { renderForm, type FormRecord } from "./formRegistry";
 
@@ -125,7 +128,9 @@ function DeleteConfirm({
   closeModal: () => void;
 }) {
   const { institutionId, user, displayName } = useAuth();
-  const dialog = deleteDialogFor(table);
+  // A custom time block's term takes its year and days off with it, and only an unused block goes (SC21, SC27).
+  const blockDelete = useBlockDelete(table, String(id), data);
+  const dialog = deleteDialogFor(table, { block: !!blockDelete.yearId });
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const additionalStudents = useAdditionalClassStudents(
@@ -165,6 +170,7 @@ function DeleteConfirm({
       )}
       <AdditionalClassNote count={additionalStudents} />
       {table === "exam" && <ExamDeleteNotice preflight={examDelete} />}
+      <BlockDeleteNotice preflight={blockDelete.preflight} />
       <AssignmentDeleteNotice
         table={table}
         institutionId={institutionId}
@@ -186,7 +192,7 @@ function DeleteConfirm({
         )}
         <button
           type="button"
-          disabled={deleting || examBlocked}
+          disabled={deleting || examBlocked || blockDelete.blocked}
           className="bg-red-700 text-white py-2 px-4 rounded-md border-none w-max self-center disabled:opacity-50"
           onClick={async () => {
             setDeleting(true);
@@ -197,12 +203,14 @@ function DeleteConfirm({
                 institutionId!,
                 String(id),
                 user ? { uid: user.uid, name: displayName ?? "" } : undefined,
+                { blockYearId: blockDelete.yearId },
               );
               closeModal();
             } catch (err) {
               setDeleteError(
                 err instanceof ExamDeleteBlockedError ||
-                  err instanceof GroupSetsInUseError
+                  err instanceof GroupSetsInUseError ||
+                  err instanceof BlockInUseError
                   ? err.message
                   : "Failed to delete. Please try again.",
               );

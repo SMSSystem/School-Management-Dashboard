@@ -11,8 +11,8 @@ import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
  * The Terms list's Edit for a custom time block's term (SESSION_CHANGES_SPEC.md 6.1): the name and dates save to the
  * block's year doc too, through the same save as Edit dates, so the pair can't drift. `block` is undefined when the
  * term is not a block's, or the user is not an institution admin (only they write years, SC25); TermForm then saves
- * the term alone, as before. A super admin's edit stays term-only until SC-B2 hides it. Dates that add days are sent to
- * Edit dates, which lists their public holidays (termFormRefusal).
+ * the term alone, as before. In custom mode the Terms list shows Edit to institution admins only (SC25, SC-B2). Dates
+ * that add days are sent to Edit dates, which lists their public holidays (termFormRefusal).
  */
 export function useBlockTermSave(termId: string | undefined) {
   const { institutionId, institution, role, user, displayName } = useAuth();
