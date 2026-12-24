@@ -40,7 +40,6 @@ type Input = {
   term: { id: string; startDate: string; endDate: string } | null;
   nonSchoolDays: NonSchoolDayDocument[];
   weekDates: string[];
-  onSaved: (message: string) => void;
 };
 
 function calendarOf(p: Input): SessionCalendar | null {
@@ -79,6 +78,12 @@ function contextOf(
 
 export function useRegisterSessions(p: Input) {
   const [target, setTarget] = useState<ChangeSessionTarget | null>(null);
+  // What the last save did. Shown above the grid and focused, as the button that opened the dialog may be gone.
+  const [notice, setNotice] = useState<string | null>(null);
+  const open = (next: ChangeSessionTarget) => {
+    setNotice(null);
+    setTarget(next);
+  };
   const { data } = useSessionChanges(
     p.institutionId,
     p.term ? [p.term.id] : [],
@@ -116,13 +121,14 @@ export function useRegisterSessions(p: Input) {
     ctx,
     target,
     openChange: ctx
-      ? (ref: SessionRef) => setTarget({ kind: "change", ref })
+      ? (ref: SessionRef) => open({ kind: "change", ref })
       : undefined,
-    openAdd: ctx ? () => setTarget({ kind: "add" }) : undefined,
+    openAdd: ctx ? () => open({ kind: "add" }) : undefined,
     close: () => setTarget(null),
+    notice,
     saved: (message: string) => {
       setTarget(null);
-      p.onSaved(message);
+      setNotice(message);
     },
   };
 }

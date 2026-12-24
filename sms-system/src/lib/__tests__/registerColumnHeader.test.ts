@@ -2,11 +2,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RegisterColumnHeader } from "../../scenes/(dashboard)/attendance/subject/RegisterColumnHeader";
+import { RegisterSessionTools } from "../../scenes/(dashboard)/attendance/subject/RegisterSessionTools";
+import type { RegisterSessions } from "../../scenes/(dashboard)/attendance/subject/useRegisterSessions";
 import type { RegisterColumn, SessionChange } from "../sessions";
 
 // The subject register's column headers with session changes (SESSION_CHANGES_SPEC.md sections 7 and 9.2, PR SC-C2):
 // no Overdue tag on a postponed or cancelled date, Change session only where no register is saved (SC19, SC23), and
-// the offline-register flag.
+// the offline-register flag; and the notice that takes focus after a save.
 
 const change = (over: Partial<SessionChange>): SessionChange => ({
   id: "sc_s1_c1_2026-10-12",
@@ -138,5 +140,33 @@ describe("RegisterColumnHeader", () => {
         canChange: false,
       }),
     ).not.toContain("Change session");
+  });
+});
+
+describe("RegisterSessionTools after a save", () => {
+  const tools = (notice: string | null) =>
+    renderToStaticMarkup(
+      createElement(RegisterSessionTools, {
+        sessions: {
+          tbd: [],
+          openAdd: () => {},
+          openChange: () => {},
+          ctx: null,
+          target: null,
+          notice,
+          close: () => {},
+          saved: () => {},
+        } as unknown as RegisterSessions,
+      }),
+    );
+
+  it("says what the save did in a status message that can take focus", () => {
+    const html = tools("Session cancelled.");
+    expect(html).toMatch(
+      /<p[^>]*role="status"[^>]*tabindex="-1"[^>]*>Session cancelled\.<\/p>/,
+    );
+  });
+  it("shows no message before a save", () => {
+    expect(tools(null)).not.toContain('role="status"');
   });
 });

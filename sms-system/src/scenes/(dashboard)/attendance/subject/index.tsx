@@ -97,14 +97,10 @@ export default function SubjectAttendancePage() {
   const weekEnd = weekDates[6];
 
   // Session changes (SESSION_CHANGES_SPEC.md section 7): the week's columns, the subject end, Change session
-  function showSaved(message: string) {
-    setSaveSuccess(message);
-    setTimeout(() => setSaveSuccess(null), 3000);
-  }
   const sessions = useRegisterSessions({
     institutionId, role, user, displayName, calendarMode: institution?.calendarMode,
     subject: selectedSubject, classId: selectedClassId, className: selectedClassName,
-    year: effectiveYear, term: effectiveTerm, nonSchoolDays: effectiveNonSchoolDays, weekDates, onSaved: showSaved,
+    year: effectiveYear, term: effectiveTerm, nonSchoolDays: effectiveNonSchoolDays, weekDates,
   });
   const { sessionDates, dayOffSessions, subjectEndDate } = sessions;
 

@@ -1,5 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { doc, getDoc, getDocs, collection, setDoc } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+} from "firebase/firestore";
 import {
   CLASS_A,
   INST,
@@ -232,6 +240,22 @@ describe("senior teachers and subject registers (section 8)", () => {
         ),
       ),
     );
+  });
+
+  it("lets a senior teacher of the subject run the register's week query, and refuses another", async () => {
+    const week = (uid: string) =>
+      getDocs(
+        query(
+          collection(as(uid), `${base}/subjectAttendance`),
+          where("subjectId", "==", "s1"),
+          where("classId", "==", CLASS_A),
+          where("sessionDate", ">=", "2026-11-23"),
+          where("sessionDate", "<=", "2026-11-29"),
+        ),
+      );
+    const snap = await assertSucceeds(week("seniorSame"));
+    expect(snap.size).toBe(1);
+    await assertFails(week("seniorOther"));
   });
 
   it("refuses a senior teacher who doesn't teach the subject", async () => {

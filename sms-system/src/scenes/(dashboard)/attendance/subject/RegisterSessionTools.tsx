@@ -1,12 +1,12 @@
-import { lazy, Suspense, useId, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { PostponedText } from "@/components/sessions/TbdText";
 import { formatDateLabel, formatDayLabel } from "@/lib/generalAttendanceLogic";
 import type { RegisterSessions } from "./useRegisterSessions";
 
-// Above the subject register (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 7): Add a session, and the
-// subject and class's TBD sessions, each with Change session (teachers can't open the Academic Calendar, where the
-// admins' list is). The Change session dialog loads only when opened.
+// Above the subject register (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 7): what the last session
+// change did, Add a session, and the subject and class's TBD sessions, each with Change session (teachers can't open
+// the Academic Calendar, where the admins' list is). The Change session dialog loads only when opened.
 
 const ChangeSessionDialog = lazy(
   () => import("@/components/sessions/ChangeSessionDialog"),
@@ -24,10 +24,25 @@ export function RegisterSessionTools({
 }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const { tbd, openAdd, openChange, ctx, target } = sessions;
+  const { tbd, openAdd, openChange, ctx, target, notice } = sessions;
   const count = tbd.length;
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  // After a save, focus goes to what it did: the column whose button opened the dialog may have become another column.
+  useEffect(() => {
+    if (notice) noticeRef.current?.focus();
+  }, [notice]);
   return (
     <>
+      {notice && (
+        <p
+          ref={noticeRef}
+          role="status"
+          tabIndex={-1}
+          className="mb-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 focus-visible:outline focus-visible:outline-2 dark:bg-green-950/40 dark:text-green-300"
+        >
+          {notice}
+        </p>
+      )}
       {(openAdd || count > 0) && (
         <div className="mb-3 flex flex-wrap items-start gap-2">
           {openAdd && (
