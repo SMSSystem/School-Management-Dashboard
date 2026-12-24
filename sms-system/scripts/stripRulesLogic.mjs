@@ -32,7 +32,7 @@ export function stripRuleComments(text) {
 
 // Words of the rules language and its built-in names: never renamed, and never used as a short name.
 const RESERVED = new Set(
-  "rules_version service match allow if function return let true false null in is read write list create update delete request resource database exists existsAfter get getAfter duration timestamp math string int float bool path hashing latlng debug map list number bytes constraint".split(
+  "rules_version service match allow if function return let true false null in is read write list create update delete request resource database exists existsAfter get getAfter duration timestamp math string int float bool path hashing latlng debug map list set map_diff number bytes constraint".split(
     " ",
   ),
 );
@@ -47,13 +47,26 @@ function stringEnd(text, start) {
   return i + 1;
 }
 
-/** Each name in the text, with its position, outside strings. */
+/** Where the comment that opens at `start` ends: at its line break. */
+function commentEnd(text, start) {
+  const end = text.indexOf("\n", start);
+  return end === -1 ? text.length : end;
+}
+
+/**
+ * Each name in the text, with its position, outside strings and comments. `stripRuleComments` keeps a comment after
+ * code, and a quote in one ("don't") must not open a string.
+ */
 function nameTokens(text) {
   const out = [];
   let i = 0;
   while (i < text.length) {
     if (text[i] === "'" || text[i] === '"') {
       i = stringEnd(text, i);
+      continue;
+    }
+    if (text.startsWith("//", i)) {
+      i = commentEnd(text, i);
       continue;
     }
     IDENT.lastIndex = i;

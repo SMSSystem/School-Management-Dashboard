@@ -102,6 +102,27 @@ describe("shortenRuleNames", () => {
       expect(sample).not.toMatch(new RegExp(`\\b${short}\\b`));
   });
 
+  it("skips a comment after code, even with a quote in it", () => {
+    const withComment = [
+      "function isOwner(studentId) {",
+      "  return studentId != null; // don't rename studentId here",
+      "}",
+      "match /a/{studentId} { allow read: if isOwner(studentId); }",
+    ].join("\n");
+    const out = shortenRuleNames(withComment);
+    expect(out.text).toContain("// don't rename studentId here");
+    expect(out.text).toContain(
+      `if ${out.names.isOwner}(${out.names.studentId});`,
+    );
+  });
+
+  it("never renames a type word such as set", () => {
+    const withSet = "function isSet(set) { return set is set; }";
+    const out = shortenRuleNames(withSet);
+    expect(out.names.set).toBeUndefined();
+    expect(out.text).toContain("return set is set;");
+  });
+
   it("shortens firestore.rules without touching its strings or fields", () => {
     const stripped = stripRuleComments(rulesRaw);
     const strings = (t: string) => t.match(/'[^']*'/g) ?? [];
