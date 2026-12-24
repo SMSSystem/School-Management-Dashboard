@@ -1497,7 +1497,7 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 
 - **Effect:** a custom time block is a year doc plus a term doc. The Terms list's Edit changes the term's dates only, so the two disagree; in production most of one school's blocks do. Registers, the Schedule and Home use the term's dates, while Days off and the holiday review use the year's, so a day off can fall outside the registers' range or a register date outside the days off.
 - **Fix:** session changes PR SC-B: one block-date save (`saveBlockDates`) for the block card and TermForm, a "Dates differ" notice that makes the pair match, and a repair script (spec section 6).
-- **Status:** the app's part shipped in SC-B1 (v2.123.0: Edit dates, Dates differ, TermForm). SC-B3 adds `scripts/check-time-block-dates.mjs`, a monthly check that lists drifted pairs and fixes those whose year gets no longer; the rest are fixed from the block's card (Make them match).
+- **Status:** the app's part shipped in SC-B1 (v2.123.0: Edit dates, Dates differ, TermForm). SC-B3 adds `scripts/check-time-block-dates.mjs`, a monthly check that lists drifted pairs and fixes those whose year gets no longer; the rest are fixed from the block's card (Make them match). Production was checked on 2026-12-24: no pair differs.
 
 ### 97. Deleting a custom block's term leaves its year behind
 
@@ -1505,7 +1505,7 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 
 - **Effect:** the Terms list's Delete removes only the term doc (and its group sets). The block's year doc and its days off stay, still `active`. `activeTimeBlocks` pairs a year with its term, so the year is hidden from the block cards but stays in the data. The delete also runs while classes, slots and registers still point to the block.
 - **Fix:** SC-B: deleting a custom block's term deletes its year, days off and session changes too, and only when nothing uses the block (spec SC21, SC27). The repair script deletes unused years already left behind (SC14).
-- **Status:** the delete ships in SC-B2: the term, year and days off go in one batch after 18 count reads find nothing that uses the block (the session changes join in SC-C). A term whose year holds other terms is deleted alone, as in standard mode. Years already left behind are deleted by the SC-B3 script when nothing names them, and reported otherwise.
+- **Status:** the delete ships in SC-B2: the term, year and days off go in one batch after 18 count reads find nothing that uses the block (the session changes join in SC-C). A term whose year holds other terms is deleted alone, as in standard mode. Years already left behind are deleted by the SC-B3 script when nothing names them, and reported otherwise; production's one was deleted on 2026-12-24. A deleted block stays on the public registration list (`registration_directory`) until an admin opens Institution Profile or the monthly script runs; a registration for it is refused by the rules.
 
 ### 98. The Terms list can create a term outside every custom block
 
@@ -1513,7 +1513,7 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 
 - **Effect:** in custom mode, Create on the Terms list saves a term with no `academicYearId`, so it joins no time block: it has no days off, no holidays and no block card.
 - **Fix:** SC-B hides Create in custom mode and points to the Academic Calendar (spec SC26); the repair script reports any such term.
-- **Status:** Create is hidden in SC-B2; the SC-B3 script reports terms already made this way, to fix in the app.
+- **Status:** Create is hidden in SC-B2; the SC-B3 script reports terms already made this way, to fix in the app. Production had none on 2026-12-24.
 
 ### 99. Custom time blocks never finish
 

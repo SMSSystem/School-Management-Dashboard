@@ -264,6 +264,8 @@ When a block's year and term dates disagree:
   - with `--use-year`, a saved register in a day the term loses (one `limit(1)` query per class of the block, per lost span and per subject, as `findRegistersOutside`);
   - with `--use-year`, a term whose end moves while it has assignments (one count read): Edit dates moves them, so no `termEndAt` is left mismatched;
   - from SC-C, a session change or `se_` end outside the new dates.
+- A pair where either doc lacks an ISO start or end date is reported "needs the app: a date is missing" and never written.
+- **The public registration list:** `registration_directory/{id}.openTimeBlocks` offers every active year as a programme, and the app refreshes it only when an admin opens Institution Profile (`RegistrationDirectoryToggle.tsx`), so a deleted or re-dated year stays listed until then (the rules' `exists()` refuses a registration for a deleted year). After its own fixes the script compares the list with the school's active years (one read) and, with `--apply`, rewrites only `openTimeBlocks`, `updatedAt` and `updatedBy`; when no time block stays open it reports "needs the app" instead, as the app leaves the list then too.
 - The date helpers repeat `src/lib/blockDates.ts` and `termStatusFor` in plain JavaScript; `checkTimeBlockDates.test.ts` keeps them in step, and `YEAR_USE_COLLECTIONS` equal to the year kinds of `BLOCK_USE_KINDS`.
 - Listed in `scripts/README.md`; a monthly row in `docs/maintenance/RECURRING_TASKS.md`.
 
@@ -351,7 +353,7 @@ A visible label or `aria-label`, and a `title` (owner's design principles); keyb
 | Writes                 | Per change: 1–2 docs + 1 audit entry, plus one write per assignment of that class when its subject end moves (5.2). Block-date edit: a few docs + assignments moved (existing cost).        |
 | Save checks            | 1–2 register reads by id per chosen date, inside the transaction.                                                                                                                           |
 | Block checks           | Edit dates: 2–4 reads per class of the block. Term delete (SC27): about 19 count reads (18 kinds and the year's terms) when the dialog opens and again on Delete, plus 1 per day off.                                                                                                           |
-| Script                 | Monthly: 2 counts and the years and terms per custom-mode school, 8 reads per termless year, and with `--use-year` the school's subjects and a few register queries per class. `--apply` writes 2 docs per fixed block and 1 per deleted year and day off. |
+| Script                 | Monthly: 2 counts, the years and terms and 1 registration-list read per custom-mode school, 8 reads per termless year, and with `--use-year` the school's subjects and a few register queries per class. `--apply` writes 2 docs per fixed block, 1 per deleted year and day off, and 1 per out-of-date registration list. |
 | Indexes, Storage, RTDB | None new.                                                                                                                                                                                   |
 
 **Daily estimate:** a school of 300 users, each opening Home or the Schedule in about three separate 10-minute windows a day, with 5 changes in its terms: 300 × 3 × 5 ≈ 4,500 reads a day. That is the high end: a term with no changes costs 1 read a query. Spark allows 50,000 reads and 20,000 writes a day for the whole project. Writes stay small: a change is 2–3 writes plus that class's assignments when the subject end moves. Watch the usage page after SC-C ships.
@@ -552,3 +554,10 @@ Traced the other admin actions that touch session changes:
 - the spec had the script list assignments whose `termEndAt` no longer matches after a `--use-year` fix; that would leave them refused by the rules, so the owner chose "needs the app" whenever the term's end moves while it has assignments;
 - each date fix writes a `time_block_dates_edit` Audit Log entry by "Admin Script", as the password-reset scripts do;
 - a year that holds several terms is reported, not touched (SC-B2 pre-PR review).
+
+### SC-B3 pre-PR review (2026-12-24)
+
+- the public registration list offers every active year and is refreshed only when an admin opens Institution Profile; after the script deleted a termless year in production, the list still offered it. The owner chose to have the script check the list and, with `--apply`, rewrite its programmes;
+- a pair with a missing date would have crashed the report; it is now "needs the app";
+- the updates carry no precondition: a block changed in the app in the seconds between the script's read and its write is overwritten. Accepted for an owner-run script;
+- the app's block delete (SC-B2) leaves the same gap until Institution Profile is opened; the monthly script catches it (ISSUES_AND_GAPS item 97).
