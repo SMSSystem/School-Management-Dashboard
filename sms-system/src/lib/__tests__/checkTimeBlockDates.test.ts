@@ -5,19 +5,24 @@ import {
   addsDays as scriptAddsDays,
   auditDetail,
   datesDiffer as scriptDatesDiffer,
+  directoryPlan,
   fixVerb,
+  isIsoDate,
+  openBlocksAfter,
   jamaicaTodayIso,
   pairBlocks,
   pairPlan,
   parseCheckArgs,
   readGuard,
   removedRanges as scriptRemovedRanges,
+  sameOpenBlocks,
   termStatusFor as scriptTermStatusFor,
   termlessYearPlan,
 } from "../../../scripts/checkTimeBlockDatesLogic.mjs";
 import scriptRaw from "../../../scripts/check-time-block-dates.mjs?raw";
 import readme from "../../../scripts/README.md?raw";
 import recurring from "../../../docs/maintenance/RECURRING_TASKS.md?raw";
+import toggleRaw from "../../components/RegistrationDirectoryToggle.tsx?raw";
 import {
   addsDays,
   blockDatesAuditDetail,
@@ -160,6 +165,110 @@ describe("fixVerb", () => {
   });
 });
 
+describe("the date guard", () => {
+  it("knows an ISO date and sends a block with a missing date to the app", () => {
+    expect(isIsoDate("2026-10-05")).toBe(true);
+    expect(isIsoDate("5 Oct 2026")).toBe(false);
+    expect(isIsoDate(undefined)).toBe(false);
+    expect(
+      pairPlan({
+        year: r("2026-10-05", "2026-12-18"),
+        term: { startDate: "2026-10-05" } as never,
+      }),
+    ).toEqual({ action: "needs-app", reason: "a date is missing" });
+  });
+});
+
+describe("the registration list", () => {
+  const years = [
+    {
+      id: "y1",
+      name: "Q4",
+      status: "active",
+      ...r("2026-10-05", "2026-12-18"),
+    },
+    {
+      id: "y2",
+      name: "Old",
+      status: "active",
+      ...r("2026-10-10", "2027-01-23"),
+    },
+    {
+      id: "y3",
+      name: "Done",
+      status: "completed",
+      ...r("2026-01-05", "2026-03-20"),
+    },
+    { id: "y4", status: "active", ...r("2026-09-11", "2026-12-04") },
+  ];
+  const listed = (id: string, name: string, range: ReturnType<typeof r>) => ({
+    academicYearId: id,
+    name,
+    ...range,
+  });
+
+  it("offers the active years after the run, less deleted ones and with new dates", () => {
+    expect(
+      openBlocksAfter(years, {
+        deleted: ["y2"],
+        yearDates: { y1: r("2026-10-05", "2026-12-14") },
+      }),
+    ).toEqual([
+      listed("y1", "Q4", r("2026-10-05", "2026-12-14")),
+      listed("y4", "y4", r("2026-09-11", "2026-12-04")),
+    ]);
+  });
+
+  it("compares lists in any order", () => {
+    const a = [
+      listed("y1", "Q4", r("2026-10-05", "2026-12-18")),
+      listed("y4", "y4", r("2026-09-11", "2026-12-04")),
+    ];
+    expect(sameOpenBlocks(a, [a[1], a[0]])).toBe(true);
+    expect(sameOpenBlocks(a, [a[0]])).toBe(false);
+    expect(sameOpenBlocks(a, [a[0], { ...a[1], endDate: "2026-12-05" }])).toBe(
+      false,
+    );
+  });
+
+  it("updates a list that takes registrations and differs, and leaves the rest", () => {
+    const blocks = [listed("y1", "Q4", r("2026-10-05", "2026-12-18"))];
+    expect(directoryPlan(null, blocks)).toEqual({ action: "none" });
+    expect(
+      directoryPlan(
+        { acceptingRegistrations: false, openTimeBlocks: [] },
+        blocks,
+      ),
+    ).toEqual({ action: "none" });
+    expect(
+      directoryPlan({ acceptingRegistrations: true, openTimeBlocks: blocks }, [
+        ...blocks,
+      ]),
+    ).toEqual({ action: "none" });
+    expect(
+      directoryPlan(
+        { acceptingRegistrations: true, openTimeBlocks: [] },
+        blocks,
+      ),
+    ).toEqual({ action: "update", openTimeBlocks: blocks });
+    expect(
+      directoryPlan(
+        { acceptingRegistrations: true, openTimeBlocks: blocks },
+        [],
+      ),
+    ).toMatchObject({ action: "needs-app" });
+  });
+
+  it("builds and compares the list as Institution Profile does", () => {
+    const toggle = flat(toggleRaw);
+    expect(toggle).toContain(flat("where('status', '==', 'active')"));
+    expect(toggle).toContain(
+      flat("`${x.academicYearId}|${x.name}|${x.startDate}|${x.endDate}`"),
+    );
+    expect(toggle).toContain(flat("name: (d.data().name as string) ?? d.id,"));
+  });
+});
+
 describe("termlessYearPlan", () => {
   it("keeps a year that a record names and deletes one nothing names", () => {
     expect(termlessYearPlan(["generalAttendance"], 4)).toEqual({
@@ -226,7 +335,7 @@ describe("check-time-block-dates.mjs", () => {
     expect(src).toContain(flat("if (!opts.apply) {"));
     expect(src).toContain(flat("projectKeyOrExit(opts)"));
     expect(src.indexOf(flat("readGuard(docs, opts.maxReads)"))).toBeLessThan(
-      src.indexOf(flat('.select("name", "startDate", "endDate")')),
+      src.indexOf(flat('.select("name", "startDate", "endDate", "status")')),
     );
     expect(src).toContain(flat('writeRunLog("check-time-block-dates"'));
     expect(src).toContain(flat("const verb = fixVerb(opts.apply);"));
@@ -234,6 +343,14 @@ describe("check-time-block-dates.mjs", () => {
     expect(src).toContain(flat("${verb} delete (with"));
     expect(src).not.toContain("would use:");
     expect(src).not.toContain("would delete");
+    expect(src).toContain(flat('.collection("registration_directory")'));
+    expect(src).toContain(
+      flat(`.update({
+    openTimeBlocks,
+    updatedAt: FieldValue.serverTimestamp(),
+    updatedBy: "script:check-time-block-dates",
+  });`),
+    );
   });
 
   it("writes each fix with an Audit Log entry by the Admin Script, and refuses an unknown --use-year before writing", () => {

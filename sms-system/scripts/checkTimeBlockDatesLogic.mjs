@@ -188,6 +188,13 @@ export function auditDetail(name, before, next) {
 
 const range = (d) => ({ startDate: d.startDate, endDate: d.endDate });
 
+/** Whether `s` is an ISO date (YYYY-MM-DD). */
+export function isIsoDate(s) {
+  return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+}
+
+const hasDates = (d) => isIsoDate(d.startDate) && isIsoDate(d.endDate);
+
 /**
  * What to do with a pair. By default the year takes the term's dates (registers follow the term), unless that makes the
  * year longer: its added days' public holidays need Make them match in the app. With useYear the term takes the year's
@@ -203,6 +210,8 @@ export function pairPlan({
   registersOutside = 0,
   assignmentCount = 0,
 }) {
+  if (![year, term].every(hasDates))
+    return { action: "needs-app", reason: "a date is missing" };
   if (!datesDiffer({ year, term })) return { action: "none" };
   if (!useYear) {
     const next = range(term);
@@ -229,6 +238,49 @@ export function pairPlan({
       reason: "the term's end would move; Edit dates moves its assignments",
     };
   return { action: "write-term", before: range(term), next };
+}
+
+/**
+ * The programmes the public registration list should offer after this run: every active year, as the app's
+ * RegistrationDirectoryToggle builds them, less the years the run deletes and with the dates it gives a year.
+ * `yearDates` maps a year id to its new { startDate, endDate }.
+ */
+export function openBlocksAfter(years, { deleted = [], yearDates = {} } = {}) {
+  return years
+    .filter((y) => y.status === "active" && !deleted.includes(y.id))
+    .map((y) => ({
+      academicYearId: y.id,
+      name: y.name ?? y.id,
+      startDate: yearDates[y.id]?.startDate ?? y.startDate,
+      endDate: yearDates[y.id]?.endDate ?? y.endDate,
+    }));
+}
+
+const blockKey = (x) =>
+  `${x.academicYearId}|${x.name}|${x.startDate}|${x.endDate}`;
+
+/** Whether two lists offer the same programmes, in any order (as the app's keep-fresh compares them). */
+export function sameOpenBlocks(a, b) {
+  if (a.length !== b.length) return false;
+  const keys = new Set(a.map(blockKey));
+  return b.every((x) => keys.has(blockKey(x)));
+}
+
+/**
+ * What to do with a school's public registration list. Nothing when it has no entry, takes no registrations or already
+ * matches; an update to the new list; or the app, when no time block stays open (the app leaves the list then too).
+ */
+export function directoryPlan(entry, blocks) {
+  if (!entry || entry.acceptingRegistrations !== true)
+    return { action: "none" };
+  if (sameOpenBlocks(entry.openTimeBlocks ?? [], blocks))
+    return { action: "none" };
+  if (blocks.length === 0)
+    return {
+      action: "needs-app",
+      reason: "no time block is open; an admin turns registrations off",
+    };
+  return { action: "update", openTimeBlocks: blocks };
 }
 
 /** The report's verb for a fix: "will" when the run writes (--apply), "would" in a dry run. */

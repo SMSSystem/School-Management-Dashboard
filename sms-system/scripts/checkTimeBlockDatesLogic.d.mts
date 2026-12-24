@@ -21,7 +21,17 @@ export interface BlockPairs<Y extends Row, T extends Row> {
 export type PairPlan =
   | { action: "none" }
   | { action: "write-year" | "write-term"; before: DateRange; next: DateRange }
-  | { action: "needs-app"; next: DateRange; reason: string };
+  | { action: "needs-app"; next?: DateRange; reason: string };
+export interface OpenTimeBlock {
+  academicYearId: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+}
+export type DirectoryPlan =
+  | { action: "none" }
+  | { action: "update"; openTimeBlocks: OpenTimeBlock[] }
+  | { action: "needs-app"; reason: string };
 export type TermlessYearPlan =
   | { action: "keep"; usedBy: string[] }
   | { action: "delete"; dayCount: number };
@@ -62,6 +72,23 @@ export function pairPlan(args: {
   registersOutside?: number;
   assignmentCount?: number;
 }): PairPlan;
+export function isIsoDate(s: unknown): boolean;
+export function openBlocksAfter(
+  years: ({
+    id: string;
+    status?: unknown;
+    name?: unknown;
+  } & Partial<DateRange>)[],
+  fixes?: { deleted?: string[]; yearDates?: Record<string, DateRange> },
+): OpenTimeBlock[];
+export function sameOpenBlocks(a: OpenTimeBlock[], b: OpenTimeBlock[]): boolean;
+export function directoryPlan(
+  entry:
+    | { acceptingRegistrations?: unknown; openTimeBlocks?: OpenTimeBlock[] }
+    | null
+    | undefined,
+  blocks: OpenTimeBlock[],
+): DirectoryPlan;
 export function fixVerb(apply: boolean): "will" | "would";
 export function termlessYearPlan(
   usedBy: string[],

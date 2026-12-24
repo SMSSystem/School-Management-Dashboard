@@ -9,7 +9,9 @@
  *      block;
  *   4. with --apply, gives a drifted year the term's dates (or, for a block named by --use-year, the term the year's
  *      dates), with a "Time block dates edited" Audit Log entry by "Admin Script", and deletes each year with no term
- *      that nothing names, with its days off.
+ *      that nothing names, with its days off;
+ *   5. keeps the school's public registration list (registration_directory/{id}.openTimeBlocks, every active year) in
+ *      step with those years, as Institution Profile does when an admin opens it.
  * A fix that needs a person is reported "needs the app": a year that would get longer (Make them match lists the
  * public holidays of the added days), a term that would lose a day with a saved register, or a term whose end would
  * move while it has assignments (Edit dates moves them). Shared years and terms outside every block are fixed in the
@@ -30,9 +32,12 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import {
   YEAR_USE_COLLECTIONS,
   auditDetail,
+  directoryPlan,
   fixVerb,
   inBatches,
+  isIsoDate,
   jamaicaTodayIso,
+  openBlocksAfter,
   pairBlocks,
   pairPlan,
   parseCheckArgs,
@@ -182,6 +187,26 @@ async function planTermless(school, year) {
   return termlessYearPlan(usedBy, dayCount);
 }
 
+/** The school's public registration list after this run's fixes: one read of its entry. */
+async function planDirectory(db, institutionId, years, pairs, termless) {
+  const entry = await db
+    .collection("registration_directory")
+    .doc(institutionId)
+    .get();
+  const yearDates = Object.fromEntries(
+    pairs
+      .filter((p) => p.plan.action === "write-year")
+      .map((p) => [p.year.id, p.plan.next]),
+  );
+  const deleted = termless
+    .filter((t) => t.plan.action === "delete")
+    .map((t) => t.year.id);
+  return directoryPlan(
+    entry.exists ? entry.data() : null,
+    openBlocksAfter(years, { deleted, yearDates }),
+  );
+}
+
 /** Reads and plans one school. */
 async function planSchool(db, institutionId, opts) {
   const school = db.collection("institutions").doc(institutionId);
@@ -194,7 +219,7 @@ async function planSchool(db, institutionId, opts) {
   const years = rowsOf(
     await school
       .collection("academicYears")
-      .select("name", "startDate", "endDate")
+      .select("name", "startDate", "endDate", "status")
       .get(),
   );
   const terms = rowsOf(
@@ -227,43 +252,62 @@ async function planSchool(db, institutionId, opts) {
     named: blocks.pairs.map((p) => p.term.id),
     pairs,
     termless,
+    directory: await planDirectory(db, institutionId, years, pairs, termless),
     shared: blocks.shared,
     outside: blocks.outside,
   };
 }
 
 const label = (d) => `"${d.name ?? "(no name)"}" (${d.id})`;
+const rangeText = (d) =>
+  isIsoDate(d.startDate) && isIsoDate(d.endDate)
+    ? shortRange(d)
+    : "a date is missing";
+
+function printPair({ year, term, useYear, plan }, verb) {
+  console.log(`  Dates differ: ${label(term)}`);
+  console.log(`    registers (term): ${rangeText(term)}`);
+  console.log(`    days off (year):  ${rangeText(year)}`);
+  console.log(
+    plan.action === "needs-app"
+      ? `    needs the app: ${plan.reason}`
+      : `    ${verb} use: ${useYear ? "year" : "term"} (${shortRange(plan.next)})`,
+  );
+}
+
+function printTermless({ year, plan }, verb) {
+  console.log(
+    plan.action === "keep"
+      ? `  Year with no term ${label(year)}: kept, in use by ${plan.usedBy.join(", ")}`
+      : `  Year with no term ${label(year)}: ${verb} delete (with ${plan.dayCount} day(s) off)`,
+  );
+}
 
 function printSchool(r, verb) {
   console.log("");
   console.log(`School ${r.institutionId}:`);
-  for (const { year, term, useYear, plan } of r.pairs) {
-    console.log(`  Dates differ: ${label(term)}`);
-    console.log(`    registers (term): ${shortRange(term)}`);
-    console.log(`    days off (year):  ${shortRange(year)}`);
-    console.log(
-      plan.action === "needs-app"
-        ? `    needs the app: ${plan.reason}`
-        : `    ${verb} use: ${useYear ? "year" : "term"} (${shortRange(plan.next)})`,
-    );
-  }
-  for (const { year, plan } of r.termless)
-    console.log(
-      plan.action === "keep"
-        ? `  Year with no term ${label(year)}: kept, in use by ${plan.usedBy.join(", ")}`
-        : `  Year with no term ${label(year)}: ${verb} delete (with ${plan.dayCount} day(s) off)`,
-    );
+  r.pairs.forEach((pair) => printPair(pair, verb));
+  r.termless.forEach((t) => printTermless(t, verb));
   for (const { year, terms } of r.shared)
     console.log(
       `  Year shared by ${terms.length} terms ${label(year)}: fix in the app`,
     );
   for (const term of r.outside)
     console.log(`  Term outside every block ${label(term)}: fix in the app`);
-  if (
-    r.pairs.length + r.termless.length + r.shared.length + r.outside.length ===
-    0
-  )
+  printDirectory(r.directory, verb);
+  const found =
+    r.pairs.length + r.termless.length + r.shared.length + r.outside.length;
+  if (found === 0 && r.directory.action === "none")
     console.log("  No blocks need a fix.");
+}
+
+function printDirectory(plan, verb) {
+  if (plan.action === "update")
+    console.log(
+      `  Registration list out of date: ${verb} update (${plan.openTimeBlocks.length} programme(s))`,
+    );
+  else if (plan.action === "needs-app")
+    console.log(`  Registration list out of date: ${plan.reason}`);
 }
 
 /** One batch per fixed pair: the doc and its Audit Log entry. */
@@ -313,6 +357,15 @@ async function deleteTermless(db, institutionId, year) {
   return days.size;
 }
 
+/** Rewrites only the programmes of the school's registration list (Admin SDK: not subject to the rules). */
+async function updateDirectory(db, institutionId, openTimeBlocks) {
+  await db.collection("registration_directory").doc(institutionId).update({
+    openTimeBlocks,
+    updatedAt: FieldValue.serverTimestamp(),
+    updatedBy: "script:check-time-block-dates",
+  });
+}
+
 /** A school's result for the run log: ids and actions only. */
 function logOf(r) {
   return {
@@ -326,6 +379,7 @@ function logOf(r) {
     termless: r.termless.map((t) => ({ yearId: t.year.id, ...t.plan })),
     shared: r.shared.map((s) => s.year.id),
     outside: r.outside.map((t) => t.id),
+    directory: r.directory.action,
   };
 }
 
@@ -333,6 +387,7 @@ function logOf(r) {
 async function applyAll(db, results) {
   let fixed = 0;
   let deleted = 0;
+  let lists = 0;
   for (const r of results) {
     for (const pair of r.pairs.filter((p) => p.plan.action !== "needs-app")) {
       await applyPair(db, r.institutionId, pair);
@@ -344,8 +399,12 @@ async function applyAll(db, results) {
       await deleteTermless(db, r.institutionId, year);
       deleted++;
     }
+    if (r.directory.action === "update") {
+      await updateDirectory(db, r.institutionId, r.directory.openTimeBlocks);
+      lists++;
+    }
   }
-  return { fixed, deleted };
+  return { fixed, deleted, lists };
 }
 
 async function main() {
@@ -385,12 +444,17 @@ async function main() {
     return;
   }
 
-  const { fixed, deleted } = await applyAll(db, results);
+  const { fixed, deleted, lists } = await applyAll(db, results);
   console.log("");
   console.log(
-    `Fixed ${fixed} block(s) and deleted ${deleted} year(s) with no term.`,
+    `Fixed ${fixed} block(s), deleted ${deleted} year(s) with no term and updated ${lists} registration list(s).`,
   );
-  writeRunLog("check-time-block-dates", true, { schools: log, fixed, deleted });
+  writeRunLog("check-time-block-dates", true, {
+    schools: log,
+    fixed,
+    deleted,
+    lists,
+  });
 }
 
 main()
