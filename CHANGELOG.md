@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The Schedule page and the weekly schedule on Home show session changes: a postponed or cancelled lesson stays greyed in its place with its reason, and a moved or added lesson shows on its new date.
+- **Added** A Saturday or Sunday column appears in a week with a lesson moved there, and the week arrows reach a lesson moved past the last block's end.
+- **Changed** A postponed or cancelled lesson no longer counts as a lesson or a clash in the week's totals.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

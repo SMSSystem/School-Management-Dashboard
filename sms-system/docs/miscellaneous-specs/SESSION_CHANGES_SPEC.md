@@ -1,6 +1,6 @@
 # Session Changes and Time Block Dates: Spec
 
-> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
+> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 merged (SMS-150, v2.125.0); SC-C3 split into C3a and C3b; SC-C3a built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
 >
 > **Scope of this document:** how a single session of a subject is postponed, cancelled or added; how a time block's dates are edited; how the app repairs blocks whose dates disagree; who may do what; how every page that shows or counts sessions follows; the rules, the Audit Log, the Firebase cost, accessibility and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -395,7 +395,8 @@ The Flutter app (same Firebase project) builds its own register dates. Until it 
 | SC-B3 | The repair script (SC13–SC15)                                                                                                                                                                                                                                                 | patch               |
 | SC-C1 | Session changes, data: the collection and its rules with the `se_` doc, the `session_change` audit event (no writer yet), `INSTITUTION_TREE`, the subject, class and term deletes taking their changes, the block-date refusals with the real changes and the `se_` clean-up, the standard-mode term refusal | patch; deploy rules |
 | SC-C2 | The Change session dialog with undo (the save and its planner) and the subject register (columns, Overdue tag, offline-register flag, TBD panel); senior teachers' register read; the user guide for the register | minor; deploy rules |
-| SC-C3 | Schedule (Sunday column), Home, the overdue count, the offline prefetch, the class term change (SC29), the mobile note | minor |
+| SC-C3a | The Schedule page and the dashboards' week: postponed and cancelled lessons muted in place with the reason, moved and added ones on their new dates, a Saturday or Sunday column when one falls there, and weeks past the block's end; the mobile note | minor |
+| SC-C3b | Home's next class and month marks, the overdue count, the offline prefetch, the class term change (SC29) | minor |
 | SC-D  | TBD reminder, admin list, assignment limit (SC7) with `termEndAt` following the subject end (the assignments rule's `se_` end, the "never past an assignment" refusal, and SC29's reset of assignments), grade-entry tracking (SC28), lesson-plan L5 and the outdated flag, tours, and the user guide for what SC-C3 and SC-D add; a lone `se_` delete checks that its change no longer runs past the end (SC-C1 pre-PR review) | minor; deploy rules |
 
 Rules deploy before the app in every PR that changes them.
@@ -602,3 +603,12 @@ Traced the other admin actions that touch session changes:
 - after a save, the notice of what it did shows above the grid and takes focus, as the button that opened the dialog may have become another column (WCAG 2.4.3);
 - a rules test runs the register's week query as a senior teacher of the subject, and as another; e2e 37 skips a week with no sessions instead of failing;
 - the user guide's section 3.10 covers changing and adding sessions now, for teachers, senior teachers and admins, with the Audit Log row; tours stay in SC-D (owner).
+
+### SC-C3 planned and SC-C3a built (2026-12-24)
+
+- the owner split SC-C3 into C3a (the Schedule page and the dashboards' week) and C3b (Home's next class and month marks, the overdue count, the prefetch and SC29), and asked for the mobile note first: it is written (internal, not in the repository) for the owner to send;
+- the owner chose to show a postponed or cancelled lesson's reason on its card, on one line, with the whole reason in its title and its accessible name;
+- slots carry no subject pattern, so `slotChanges` (`src/lib/sessions/slotChanges.ts`) matches a change to slots by subject, class **and term**: a change of another term (SC29's leftovers) matches nothing, and a postponement whose original weekday no slot of the subject and class meets on any more is stale and shows nothing. A moved or added meeting never doubles a lesson the slot already has that day;
+- the week arrows reach the latest session moved past the last block's end through `movedUntil`; a day holding a moved or added lesson drops its "No classes" or "outside the terms" label, while a holiday keeps its name (found in e2e 38's production run); a teacher's week has no class list before its slots load, so any change of the terms lets its arrows go on (an empty week shows as such);
+- a moved or added lesson has no Edit or Delete on the Schedule page, as it is not the slot itself;
+- no rules, index or write changes: one cached `sessionChanges` query of the calendar's terms per page (section 10).
