@@ -1,8 +1,7 @@
 import type { DraftRecord } from '@/lib/attendanceDraft';
 import type { StudentRow } from '@/lib/generalAttendanceLogic';
-import type { SubjectDocument } from '@/lib/firebase';
 import { jamaicaNow } from '@/lib/isoDate';
-import type { NonSchoolDayDocument } from '@/types/institution';
+import type { NonSchoolDayDocument, SubjectDocument } from '@/types/institution';
 import type { NonSchoolRange } from '@/lib/nonSchoolDays';
 import { dayOffSessionsFor, sessionDatesFor } from '@/lib/sessions';
 
