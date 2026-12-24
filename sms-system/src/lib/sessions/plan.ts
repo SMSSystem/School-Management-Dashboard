@@ -1,4 +1,4 @@
-import { addDaysIso } from "@/lib/isoDate";
+import { addDaysIso, isIsoDateString } from "@/lib/isoDate";
 import { indexNonSchoolDays } from "@/lib/nonSchoolDays";
 import { publicHolidaysBetween } from "@/lib/publicHolidays";
 import { applicableChanges, subjectEnd, type EngineSubject } from "./engine";
@@ -250,6 +250,27 @@ function clashError(
   return null;
 }
 
+/**
+ * An undo brings a session back on its original date; refused while another session of the subject and class now
+ * falls on that date (moved or added there once it was free), or the two would share one date and one register.
+ */
+function restoreError(
+  p: PlanInput,
+  after: SessionChange[],
+  writes: PlannedWrite[],
+): string | null {
+  const applied = applicableChanges(p.subject, p.classId, p.calendar, after);
+  for (const w of writes) {
+    if (w.op !== "delete" || w.before.kind === "added") continue;
+    const original = w.before.originalDate;
+    if (!original || writes.some((x) => x.op !== "delete" && x.id === w.id))
+      continue;
+    if (applied.some((c) => c.kind !== "cancelled" && c.newDate === original))
+      return `${day(original)} now holds another session of this subject and class. Move or undo that session first.`;
+  }
+  return null;
+}
+
 /** The class's subject-end doc after the save (section 5.2): custom mode only, when a session runs past the end. */
 function planEnd(p: PlanInput, after: SessionChange[]): PlannedEnd | null {
   const id = subjectEndId(p.subject.id, p.classId, p.termId);
@@ -309,6 +330,8 @@ export function planSessionSave(p: PlanInput): SessionPlan | { error: string } {
     if (!p.time)
       return { error: "Give the added session a start time and length." };
     const newDate = p.action.newDate;
+    if (!isIsoDateString(newDate))
+      return { error: "Pick a date for the added session." };
     const fields: ChangeFields = { ...baseFields(p), kind: "added", newDate };
     writes.push({
       op: "create",
@@ -334,7 +357,7 @@ export function planSessionSave(p: PlanInput): SessionPlan | { error: string } {
   if (new Set(newDates).size < newDates.length)
     return { error: "Give each session a different new date." };
   const after = changesAfter(p.changes, writes);
-  const clash = clashError(p, after, writes);
+  const clash = clashError(p, after, writes) ?? restoreError(p, after, writes);
   if (clash) return { error: clash };
   return {
     writes,

@@ -18,6 +18,18 @@ function SavedMark({ state }: { state: AttendanceState | null }) {
   );
 }
 
+/**
+ * A postponed or cancelled date: no cells, only the marks of a register saved after the change. The page passes no
+ * state when another session now falls on the date, as the register is that session's.
+ */
+function AwayCell({ state }: { state: AttendanceState | null }) {
+  return (
+    <td className="px-1 py-2 text-center bg-gray-50 dark:bg-gray-800/40">
+      {state && <SavedMark state={state} />}
+    </td>
+  );
+}
+
 // The register: one row per enrolled student, one column per date (RegisterColumnHeader.tsx), and a cell button (or
 // just the saved mark when the viewer cannot write). A postponed or cancelled date has no cells; a register saved
 // for it after the change (sent from the offline outbox) shows its marks read-only.
@@ -88,16 +100,12 @@ export function RegisterGrid({
               <td className="sticky left-0 bg-white dark:bg-gray-900 px-3 py-2 text-gray-900 dark:text-gray-100 whitespace-nowrap">
                 {student.name}
               </td>
-              {columns.map(({ kind, date: dateISO }) => {
+              {columns.map((column) => {
+                const dateISO = column.date;
                 const savedDoc = savedDocs.find((d) => d.sessionDate === dateISO);
                 const savedState = (savedDoc?.records[student.uid]?.state ?? null) as AttendanceState | null;
-                // A postponed or cancelled date: no cells, only the marks of a register saved after the change.
-                if (kind === 'away')
-                  return (
-                    <td key={`away-${dateISO}`} className="px-1 py-2 text-center bg-gray-50 dark:bg-gray-800/40">
-                      {savedState && <SavedMark state={savedState} />}
-                    </td>
-                  );
+                if (column.kind === 'away')
+                  return <AwayCell key={`away-${dateISO}`} state={column.shared ? null : savedState} />;
                 const isFuture = dateISO > today;
                 const cellDraft = draft[dateISO]?.[student.uid];
                 const displayState = (cellDraft?.state ?? savedState) as AttendanceState | null;

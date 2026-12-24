@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  changeId,
   registerColumns,
   type SessionCalendar,
   type SessionChange,
@@ -50,6 +51,31 @@ describe("registerColumns", () => {
       ["session", "2026-10-14"],
     ]);
     expect(cols[1]).toMatchObject({ origin: "moved", change: moved });
+    expect(cols[0]).toMatchObject({ kind: "away", shared: false });
+  });
+
+  it("marks an away column shared when another session was moved onto its date", () => {
+    const away = change({ newDate: null });
+    const onto = change({
+      id: changeId("s1", "c1", "2026-10-14"),
+      originalDate: "2026-10-14",
+      newDate: "2026-10-12",
+    });
+    const cols = registerColumns(
+      subject,
+      "c1",
+      calendar,
+      [away, onto],
+      "2026-10-12",
+      "2026-10-18",
+    );
+    expect(cols.map((c) => [c.kind, c.date])).toEqual([
+      ["session", "2026-10-12"],
+      ["away", "2026-10-12"],
+      ["away", "2026-10-14"],
+    ]);
+    expect(cols[1]).toMatchObject({ shared: true });
+    expect(cols[2]).toMatchObject({ shared: false });
   });
 
   it("keeps a TBD postponement and a cancellation as away columns, and an added session as a session", () => {

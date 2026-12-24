@@ -346,6 +346,63 @@ describe("refusals", () => {
   });
 });
 
+describe("undo and add checks (pre-PR review)", () => {
+  // 12 Oct is postponed to TBD, and 19 Oct's session is moved onto the free 12 Oct.
+  const away = change({ newDate: null });
+  const movedOnto = change({
+    id: changeId("s1", "c1", "2026-10-19"),
+    originalDate: "2026-10-19",
+    newDate: "2026-10-12",
+  });
+  const undo = (changes: SessionChange[]) =>
+    err(
+      input({
+        changes,
+        sessions: [{ date: "2026-10-12", change: away }],
+        action: { kind: "undo" },
+        reason: "Undone",
+      }),
+    );
+
+  it("refuses an undo while another session now falls on the original date", () => {
+    expect(undo([away, movedOnto])).toMatch(
+      /12 Oct 2026 now holds another session/,
+    );
+  });
+  it("refuses it for a session added on that date too", () => {
+    const added = change({
+      id: addedChangeId("s1", "c1", "2026-10-12"),
+      kind: "added",
+      originalDate: undefined,
+      newDate: "2026-10-12",
+    });
+    expect(undo([away, added])).toMatch(/now holds another session/);
+  });
+  it("allows the undo once the other session is elsewhere or cancelled", () => {
+    expect(undo([away])).toBeUndefined();
+    expect(
+      undo([away, { ...movedOnto, newDate: "2026-10-13" }]),
+    ).toBeUndefined();
+    expect(
+      undo([away, { ...movedOnto, kind: "cancelled", newDate: null }]),
+    ).toBeUndefined();
+  });
+  it.each([[""], ["2026-02-30"], ["14/10/2026"]])(
+    "refuses Add a session with the date %j",
+    (newDate) => {
+      expect(
+        err(
+          input({
+            sessions: [],
+            action: { kind: "add", newDate },
+            time: { startTime: "09:00", duration: 60 },
+          }),
+        ),
+      ).toBe("Pick a date for the added session.");
+    },
+  );
+});
+
 describe("warnings", () => {
   it("warns about a day off, and a public holiday past the block's end", () => {
     expect(

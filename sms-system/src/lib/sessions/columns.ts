@@ -11,7 +11,13 @@ import type { SessionCalendar, SessionChange, SessionDate } from "./types";
 
 export type RegisterColumn =
   | ({ kind: "session" } & SessionDate)
-  | { kind: "away"; date: string; change: SessionChange };
+  | {
+      kind: "away";
+      date: string;
+      change: SessionChange;
+      /** Another session (moved or added) now falls on this date, so the date's register is that session's. */
+      shared: boolean;
+    };
 
 /** The sessions between two dates (inclusive), with the postponed and cancelled pattern dates among them, by date. */
 export function registerColumns(
@@ -22,20 +28,16 @@ export function registerColumns(
   from: string,
   to: string,
 ): RegisterColumn[] {
-  const sessions: RegisterColumn[] = sessionDatesFor(
+  const sessions = sessionDatesFor(
     subject,
     classId,
     calendar,
     changes,
     from,
     to,
-  ).map((d) => ({ kind: "session", ...d }));
-  const away: RegisterColumn[] = applicableChanges(
-    subject,
-    classId,
-    calendar,
-    changes,
-  )
+  ).map((d): RegisterColumn => ({ kind: "session", ...d }));
+  const sessionDays = new Set(sessions.map((c) => c.date));
+  const away = applicableChanges(subject, classId, calendar, changes)
     .filter(
       (c) =>
         c.kind !== "added" &&
@@ -43,11 +45,14 @@ export function registerColumns(
         c.originalDate >= from &&
         c.originalDate <= to,
     )
-    .map((change) => ({
-      kind: "away",
-      date: change.originalDate as string,
-      change,
-    }));
+    .map(
+      (change): RegisterColumn => ({
+        kind: "away",
+        date: change.originalDate as string,
+        change,
+        shared: sessionDays.has(change.originalDate as string),
+      }),
+    );
   return [...sessions, ...away].sort((a, b) =>
     a.date === b.date
       ? a.kind.localeCompare(b.kind) * -1

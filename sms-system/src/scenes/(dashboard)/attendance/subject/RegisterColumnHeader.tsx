@@ -76,7 +76,7 @@ function AwayHeader({
           {postponed ? <PostponedText movedTo={movedTo} /> : "Cancelled"}
         </span>
       </div>
-      {saved && (
+      {saved && !column.shared && (
         <div className="mt-1 font-normal italic">
           Saved after this session was changed
         </div>

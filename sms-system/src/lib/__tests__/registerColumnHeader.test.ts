@@ -56,6 +56,7 @@ describe("RegisterColumnHeader", () => {
       kind: "away",
       date: "2026-10-12",
       change: change({}),
+      shared: false,
     });
     expect(html).not.toContain("Overdue");
     expect(html).toContain("Postponed · moved to Oct 14");
@@ -69,6 +70,7 @@ describe("RegisterColumnHeader", () => {
         kind: "away",
         date: "2026-10-12",
         change: change({ newDate: null }),
+        shared: false,
       }),
     ).toContain(">TBD<");
     expect(
@@ -76,17 +78,28 @@ describe("RegisterColumnHeader", () => {
         kind: "away",
         date: "2026-10-12",
         change: change({ kind: "cancelled", newDate: null }),
+        shared: false,
       }),
     ).toContain("Cancelled");
   });
 
   it("flags a register saved after the change, with no Change session", () => {
     const html = header(
-      { kind: "away", date: "2026-10-12", change: change({}) },
+      { kind: "away", date: "2026-10-12", change: change({}), shared: false },
       ["2026-10-12"],
     );
     expect(html).toContain("Saved after this session was changed");
     expect(html).not.toContain("Change session");
+  });
+
+  it("doesn't claim the register of another session that now falls on the date, and stays locked", () => {
+    const html = header(
+      { kind: "away", date: "2026-10-12", change: change({}), shared: true },
+      ["2026-10-12"],
+    );
+    expect(html).not.toContain("Saved after this session was changed");
+    expect(html).not.toContain("Change session");
+    expect(html).toContain("Postponed · moved to Oct 14");
   });
 
   it("says where a moved session came from, and locks it once its register is saved (SC23)", () => {
