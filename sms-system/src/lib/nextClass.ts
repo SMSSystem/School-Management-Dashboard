@@ -60,6 +60,35 @@ export function formatClassTime(start: Date, end: Date): string {
   return `${start.toLocaleTimeString(undefined, opts)} – ${end.toLocaleTimeString(undefined, opts)}`;
 }
 
+type SlotOccurrence = { day: Date; iso: string; slot: SlotLite; start: Date; end: Date };
+
+// Every class occurrence from `firstDay` to `lastDay` (both local dates, inclusive), day by day in slot order: a slot
+// meets on its weekly days, inside its term's dates, never on a non-school day, and only with a valid start time.
+// The one date loop behind upcomingClasses ("what is next?") and classDatesInRange ("which dates?").
+function* slotOccurrences(
+  slots: SlotLite[],
+  termRanges: Record<string, DateRange>,
+  nonSchoolDays: DateRange[],
+  firstDay: Date,
+  lastDay: Date,
+): Generator<SlotOccurrence> {
+  const last = lastDay.getTime();
+  for (let day = firstDay; day.getTime() <= last; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
+    const iso = isoDate(day);
+    if (nonSchoolDays.some((r) => inRangeIso(iso, r.start, r.end))) continue;
+    const key = DAY_KEYS[day.getDay()];
+    for (const slot of slots) {
+      if (!slot.days.includes(key)) continue;
+      const term = termRanges[slot.termId];
+      if (term && !inRangeIso(iso, term.start, term.end)) continue;
+      const [h, m] = slot.startTime.split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) continue;
+      const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+      yield { day, iso, slot, start, end: new Date(start.getTime() + slot.duration * 60_000) };
+    }
+  }
+}
+
 // The next `limit` class occurrences at or after `now` (a class already under
 // way counts, flagged inProgress). Looks `horizonDays` ahead, which comfortably
 // covers a week plus a holiday gap.
@@ -72,33 +101,21 @@ export function upcomingClasses(
   horizonDays = 14,
 ): UpcomingClass[] {
   const found: UpcomingClass[] = [];
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const lastDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + horizonDays);
 
-  for (let offset = 0; offset <= horizonDays; offset++) {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-    const iso = isoDate(day);
-    if (nonSchoolDays.some((r) => inRangeIso(iso, r.start, r.end))) continue;
-    const key = DAY_KEYS[day.getDay()];
-
-    for (const slot of slots) {
-      if (!slot.days.includes(key)) continue;
-      const term = termRanges[slot.termId];
-      if (term && !inRangeIso(iso, term.start, term.end)) continue;
-      const [h, m] = slot.startTime.split(':').map(Number);
-      if (Number.isNaN(h) || Number.isNaN(m)) continue;
-      const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
-      const end = new Date(start.getTime() + slot.duration * 60_000);
-      if (end.getTime() <= now.getTime()) continue; // already over
-      found.push({
-        slotId: slot.id,
-        subjectName: slot.subjectName,
-        teacherName: slot.teacherName,
-        room: slot.room,
-        start,
-        end,
-        inProgress: start.getTime() <= now.getTime(),
-        dayLabel: dayLabel(start, now),
-      });
-    }
+  for (const { slot, start, end } of slotOccurrences(slots, termRanges, nonSchoolDays, today, lastDay)) {
+    if (end.getTime() <= now.getTime()) continue; // already over
+    found.push({
+      slotId: slot.id,
+      subjectName: slot.subjectName,
+      teacherName: slot.teacherName,
+      room: slot.room,
+      start,
+      end,
+      inProgress: start.getTime() <= now.getTime(),
+      dayLabel: dayLabel(start, now),
+    });
   }
 
   return found.sort((a, b) => a.start.getTime() - b.start.getTime()).slice(0, limit);
@@ -110,8 +127,7 @@ function parseIso(iso: string): Date {
 }
 
 // Every ISO date in [startIso, endIso] (inclusive) on which at least one slot
-// has a class: the same rules as upcomingClasses (weekly-recurring days, limited
-// to the slot's term, skipping non-school days), but answering "which dates?"
+// has a class: the same rules as upcomingClasses, but answering "which dates?"
 // instead of "what is next?". Used to mark class days on the dashboard calendar.
 export function classDatesInRange(
   slots: SlotLite[],
@@ -122,23 +138,8 @@ export function classDatesInRange(
 ): Set<string> {
   const found = new Set<string>();
   if (slots.length === 0) return found;
-  const last = parseIso(endIso).getTime();
-
-  for (let day = parseIso(startIso); day.getTime() <= last; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
-    const iso = isoDate(day);
-    if (nonSchoolDays.some((r) => inRangeIso(iso, r.start, r.end))) continue;
-    const key = DAY_KEYS[day.getDay()];
-
-    for (const slot of slots) {
-      if (!slot.days.includes(key)) continue;
-      const term = termRanges[slot.termId];
-      if (term && !inRangeIso(iso, term.start, term.end)) continue;
-      const [h, m] = slot.startTime.split(':').map(Number);
-      if (Number.isNaN(h) || Number.isNaN(m)) continue;
-      found.add(iso);
-      break;
-    }
+  for (const { iso } of slotOccurrences(slots, termRanges, nonSchoolDays, parseIso(startIso), parseIso(endIso))) {
+    found.add(iso);
   }
-
   return found;
 }
