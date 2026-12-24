@@ -1583,6 +1583,7 @@ service cloud.firestore {
                  'lesson_note_edit','sign_in_email_sent',
                  'exam_edit','exam_publish','exam_grade','exam_release','exam_finalize','exam_paper_download',
                  'rubric_file_edit','assignment_delete','lesson_plan_edit','lesson_plan_review','group_set_edit',
+                 'time_block_dates_edit',
                  'password_change_link_sent','password_change_request_rejected',
                  'forgot_password_opened','forgot_password_closed',
                  'password_change_heads_up_sent','password_changed_notice_sent'

@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.122.1 · **Last updated:** 2026-12-24
+**Current version:** v2.123.0 · **Last updated:** 2026-12-24
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.122.1"></a>
+<a id="v2.123.0"></a>
 <details open>
+<summary><strong>v2.123.0</strong> · 2026-12-24 · Edit Time Block Dates and Dates Differ Notice</summary>
+
+- **Added** Time blocks have an **Edit dates** button for institution admins. A longer block lists the public holidays in the added days; a shorter one is refused while registers are saved on the days it leaves out, and offers to delete the days off you added there.
+- **Added** A block whose two date ranges disagree shows **This block's dates differ** on its card, with **Make them match**. Teachers see a short note on the subject register meanwhile.
+- **Changed** On a custom-calendar school, editing a time block's term from the Terms list now changes the whole block, so its dates can no longer drift apart. Making a block longer is done from Edit dates, and its status follows its dates.
+- **Deploy notes** Deploy `firestore.rules` before the app: the Audit Log accepts the new "Time block dates edited" event.
+
+</details>
+
+<a id="v2.122.1"></a>
+<details>
 <summary><strong>v2.122.1</strong> · 2026-12-24 · Session Engine and Shared Date Generator</summary>
 
 - **Fixed** The subject register no longer shows session days before a term starts or after it ends, in the first and last weeks of a term.

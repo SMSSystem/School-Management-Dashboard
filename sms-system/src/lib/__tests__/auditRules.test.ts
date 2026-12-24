@@ -71,6 +71,12 @@ describe("audit_log rules event types", () => {
     }
   });
 
+  it("keeps a time block's date edit to admins, in the academic category (SESSION_CHANGES_SPEC.md 5.5)", () => {
+    expect(lists[0]).toContain("time_block_dates_edit");
+    expect(lists[1]).not.toContain("time_block_dates_edit");
+    expect(ACADEMIC_EVENT_TYPES).toContain("time_block_dates_edit");
+  });
+
   it("keeps the teacher events out of the security category", () => {
     for (const t of TEACHER_TYPES)
       expect(SECURITY_EVENT_TYPES).not.toContain(t);

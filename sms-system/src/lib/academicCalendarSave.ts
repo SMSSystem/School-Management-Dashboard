@@ -171,7 +171,7 @@ function setYearTerms(
  * read back keeps its own id; new closures and Gazette days get automatic ids. Returns the ids it wrote over, so a draft
  * save knows which stored days it kept.
  */
-function setYearDays(
+export function setYearDays(
   batch: WriteBatch,
   institutionId: string,
   academicYearId: string,

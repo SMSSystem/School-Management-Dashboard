@@ -1497,6 +1497,7 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 
 - **Effect:** a custom time block is a year doc plus a term doc. The Terms list's Edit changes the term's dates only, so the two disagree; in production most of one school's blocks do. Registers, the Schedule and Home use the term's dates, while Days off and the holiday review use the year's, so a day off can fall outside the registers' range or a register date outside the days off.
 - **Fix:** session changes PR SC-B: one block-date save (`saveBlockDates`) for the block card and TermForm, a "Dates differ" notice that makes the pair match, and a repair script (spec section 6).
+- **Status:** the app's part ships in SC-B1 (Edit dates, Dates differ, TermForm). The repair script follows in SC-B3; until then each pair is fixed from its card.
 
 ### 97. Deleting a custom block's term leaves its year behind
 

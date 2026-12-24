@@ -3,7 +3,11 @@ import { Pencil } from 'lucide-react';
 import type { ActiveTimeBlock } from '@/hooks/useInstitutionAcademicCalendar';
 import { formatDate } from '@/lib/academicCalendarLogic';
 import DialogShell from '@/components/DialogShell';
+import type { DateRange } from '@/lib/blockDates';
+import { datesDiffer } from '@/lib/blockDates';
 import { NonSchoolDaysSection } from './NonSchoolDaysSection';
+import { DatesDifferNotice } from './DatesDifferNotice';
+import { EditBlockDatesDialog } from './EditBlockDatesDialog';
 
 // ─── Custom Time Blocks Summary (post-item-4/5 routing fix) ───────────────────
 //
@@ -15,14 +19,16 @@ import { NonSchoolDaysSection } from './NonSchoolDaysSection';
 // plus the quick-create trigger above. Per-block editing is limited to
 // session days (EditTimeBlockDaysModal, above) and the block's days off:
 // Days off opens the year's holiday manager for that block in a dialog
-// (PUBLIC_HOLIDAYS_SPEC.md 7.3), read-only for a spectator. Editing a block's
-// name or dates remains out of scope.
+// (PUBLIC_HOLIDAYS_SPEC.md 7.3), read-only for a spectator. Edit dates moves the
+// block's year and term together, and "Dates differ" shows when the two disagree
+// (SESSION_CHANGES_SPEC.md section 6; institution admins only, SC25).
 export function CustomTimeBlocksSummaryView({
   blocks,
   institutionId,
   mayEdit,
   onCreateAnother,
   onEditBlock,
+  mayEditDates = false,
 }: {
   blocks: ActiveTimeBlock[];
   /** The school whose days off Days off shows; '*' (a super admin across schools) shows no Days off. */
@@ -31,9 +37,17 @@ export function CustomTimeBlocksSummaryView({
   // Omitted for a read-only role: the buttons below are then not rendered.
   onCreateAnother?: () => void;
   onEditBlock?: (block: ActiveTimeBlock) => void;
+  /** Institution admins only (SC25): Edit dates, and Make them match with the chosen range. */
+  mayEditDates?: boolean;
 }) {
   const [daysOffBlock, setDaysOffBlock] = useState<ActiveTimeBlock | null>(null);
+  // The block whose Edit dates is open, and the range Make them match chose.
+  const [editingDates, setEditingDates] = useState<{ block: ActiveTimeBlock; initial?: DateRange } | null>(null);
   const showDaysOff = !!institutionId && institutionId !== '*';
+  const onEditDates =
+    mayEditDates && showDaysOff
+      ? (block: ActiveTimeBlock, initial?: DateRange) => setEditingDates({ block, initial })
+      : undefined;
   return (
     <div className="p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -69,21 +83,50 @@ export function CustomTimeBlocksSummaryView({
               )}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              {formatDate(b.year.startDate)} → {formatDate(b.year.endDate)}
+              {formatDate(b.term.startDate)} → {formatDate(b.term.endDate)}
             </p>
-            {showDaysOff && (
-              <button
-                type="button"
-                onClick={() => setDaysOffBlock(b)}
-                aria-label={`Days off for ${b.year.name}`}
-                className="mt-2 inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50 dark:text-sky-300 dark:ring-sky-800 dark:hover:bg-sky-950/40"
-              >
-                Days off
-              </button>
+            {datesDiffer(b) && (
+              <DatesDifferNotice
+                year={b.year}
+                term={b.term}
+                onMatch={onEditDates ? (range) => onEditDates(b, range) : undefined}
+              />
             )}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {onEditDates && (
+                <button
+                  type="button"
+                  onClick={() => onEditDates(b)}
+                  title={`Edit the dates of ${b.year.name}`}
+                  aria-label={`Edit dates of ${b.year.name}`}
+                  className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50 dark:text-sky-300 dark:ring-sky-800 dark:hover:bg-sky-950/40"
+                >
+                  Edit dates
+                </button>
+              )}
+              {showDaysOff && (
+                <button
+                  type="button"
+                  onClick={() => setDaysOffBlock(b)}
+                  aria-label={`Days off for ${b.year.name}`}
+                  title={`Days off for ${b.year.name}`}
+                  className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-sky-700 ring-1 ring-sky-200 hover:bg-sky-50 dark:text-sky-300 dark:ring-sky-800 dark:hover:bg-sky-950/40"
+                >
+                  Days off
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>
+      {editingDates && onEditDates && institutionId && (
+        <EditBlockDatesDialog
+          block={editingDates.block}
+          initial={editingDates.initial}
+          institutionId={institutionId}
+          onClose={() => setEditingDates(null)}
+        />
+      )}
       {daysOffBlock && showDaysOff && (
         <DialogShell title={`Days off: ${daysOffBlock.year.name}`} onClose={() => setDaysOffBlock(null)} wide>
           <NonSchoolDaysSection

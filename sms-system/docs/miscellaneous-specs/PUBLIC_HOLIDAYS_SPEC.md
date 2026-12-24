@@ -124,6 +124,8 @@ The owner wants three things:
 | **Refresh**        | Recomputing a scope's public holidays from the rules, adding the missing ones and turning off old weekend entries they replace (H10), without touching any holiday an admin edited or turned off. |
 | **Turn off**       | Setting `isActive: false`. The day stops counting but stays in the list and can be turned on again. The only way to remove a holiday from the rules (H9).                                         |
 
+Since session changes PR SC-B1, a time block made shorter keeps its holidays from the rules stored outside its new dates (H9): they stop counting there, and count again if the block grows back over them (SESSION_CHANGES_SPEC.md 6.1). Days an admin added may be deleted with the date change.
+
 Use "public holiday" in the UI, never "bank holiday" or "stat holiday". "Non-school day" stays the name of the wider list.
 
 ## 4. The holiday rules
