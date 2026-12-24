@@ -1,6 +1,6 @@
 # Session Changes and Time Block Dates: Spec
 
-> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
+> **Status (2026-12-24): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 merged (SMS-150, v2.125.0); SC-C3 split into C3a and C3b; SC-C3a built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
 >
 > **Scope of this document:** how a single session of a subject is postponed, cancelled or added; how a time block's dates are edited; how the app repairs blocks whose dates disagree; who may do what; how every page that shows or counts sessions follows; the rules, the Audit Log, the Firebase cost, accessibility and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -350,7 +350,7 @@ A visible label or `aria-label`, and a `title` (owner's design principles); keyb
 
 | Cost                   | Size                                                                                                                                                                                        |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reads                  | One `sessionChanges` query per page per user, cached 10 minutes (`REFERENCE_STALE_MS`; kept off `PERSISTABLE_QUERY_ROOTS`, since it holds names); each costs the docs returned, at least 1. |
+| Reads                  | One `sessionChanges` query per page per user, cached 10 minutes (`REFERENCE_STALE_MS`; kept off `PERSISTABLE_QUERY_ROOTS`, since it holds names); each costs the docs returned, at least 1. Students', parents' and a class's views read only their classes' changes (`classId in`); staff pages (the register, a teacher's week) read a term's (`termId in`). |
 | Writes                 | Per change: 1–2 docs + 1 audit entry, plus one write per assignment of that class when its subject end moves (5.2). Block-date edit: a few docs + assignments moved (existing cost).        |
 | Save checks            | 1–2 register reads by id per chosen date, inside the transaction.                                                                                                                           |
 | Block checks           | Edit dates: 2–4 reads per class of the block, plus one `sessionChanges` query of the term at each Save (also for a standard term's dates). Term delete (SC27): about 19 count reads (18 kinds and the year's terms) when the dialog opens and again on Delete, plus 1 per day off. |
@@ -358,7 +358,7 @@ A visible label or `aria-label`, and a `title` (owner's design principles); keyb
 | Script                 | Monthly: 2 counts, the years and terms and 1 registration-list read per custom-mode school, 8 reads per termless year, and with `--use-year` the school's subjects and a few register queries per class. `--apply` writes 2 docs per fixed block, 1 per deleted year and day off, and 1 per out-of-date registration list. |
 | Indexes, Storage, RTDB | None new.                                                                                                                                                                                   |
 
-**Daily estimate:** a school of 300 users, each opening Home or the Schedule in about three separate 10-minute windows a day, with 5 changes in its terms: 300 × 3 × 5 ≈ 4,500 reads a day. That is the high end: a term with no changes costs 1 read a query. Spark allows 50,000 reads and 20,000 writes a day for the whole project. Writes stay small: a change is 2–3 writes plus that class's assignments when the subject end moves. Watch the usage page after SC-C ships.
+**Daily estimate:** a school of 300 users, each opening Home or the Schedule in about three separate 10-minute windows a day. Changes stay until undone, so they pile up over a term; at 100 in the term and about 5 per class: 270 students and parents × 3 × 5 ≈ 4,000 reads, plus 30 staff × 3 × 100 ≈ 9,000, about 13,000 a day. Read by term for everyone, the same school would cost about 90,000, which is why students and parents read by class (SC-C3a pre-PR review). A term with no changes costs 1 read a query. Spark allows 50,000 reads and 20,000 writes a day for the whole project. Writes stay small: a change is 2–3 writes plus that class's assignments when the subject end moves. Watch the usage page after SC-C ships.
 
 ## 11. Security
 
@@ -395,7 +395,8 @@ The Flutter app (same Firebase project) builds its own register dates. Until it 
 | SC-B3 | The repair script (SC13–SC15)                                                                                                                                                                                                                                                 | patch               |
 | SC-C1 | Session changes, data: the collection and its rules with the `se_` doc, the `session_change` audit event (no writer yet), `INSTITUTION_TREE`, the subject, class and term deletes taking their changes, the block-date refusals with the real changes and the `se_` clean-up, the standard-mode term refusal | patch; deploy rules |
 | SC-C2 | The Change session dialog with undo (the save and its planner) and the subject register (columns, Overdue tag, offline-register flag, TBD panel); senior teachers' register read; the user guide for the register | minor; deploy rules |
-| SC-C3 | Schedule (Sunday column), Home, the overdue count, the offline prefetch, the class term change (SC29), the mobile note | minor |
+| SC-C3a | The Schedule page and the dashboards' week: postponed and cancelled lessons muted in place with the reason, moved and added ones on their new dates, a Saturday or Sunday column when one falls there, and weeks past the block's end; the mobile note | minor |
+| SC-C3b | Home's next class and month marks, the overdue count, the offline prefetch, the class term change (SC29) | minor |
 | SC-D  | TBD reminder, admin list, assignment limit (SC7) with `termEndAt` following the subject end (the assignments rule's `se_` end, the "never past an assignment" refusal, and SC29's reset of assignments), grade-entry tracking (SC28), lesson-plan L5 and the outdated flag, tours, and the user guide for what SC-C3 and SC-D add; a lone `se_` delete checks that its change no longer runs past the end (SC-C1 pre-PR review) | minor; deploy rules |
 
 Rules deploy before the app in every PR that changes them.
@@ -407,7 +408,7 @@ Rules deploy before the app in every PR that changes them.
 - **Mutation tests** (a dev tool such as Stryker on `src/lib/sessions/`, owner's OK needed) to show the tests catch changed logic.
 - **Rules (emulator):** teacher of the subject (regular and senior) / other teacher / student / parent / spectator / other school; bad fields, long reason, id mismatch, changed original date; a cancelled change with a `newDate`; postponed ↔ cancelled allowed, added → cancelled refused; a saved register on the original date (refused) and on the new date (update and delete refused, SC23); 120 and 121 days past the end; a day before the term's start; standard mode past the term; a 6-session transaction allowed and a 7-session one refused by the 20-document limit; a `termId` that isn't the class's (refused); deleting a change after its class moved term (allowed, even with a register on the original date, SC29); an `se_` doc written alone, or naming a change with another date (refused); an `sc_` undo that leaves the `se_` doc naming it (refused); an assignment rewritten to the new `se_` end in the same transaction (allowed) and to an end that matches neither (refused); a rule holiday deleted with its year (allowed) and alone (refused, SC24); a super admin deleting a year (refused, SC25); the `se_` doc and the assignment path; both audit events by role.
 - **Drift tests:** `INSTITUTION_TREE` against the rules (existing test); the audit allow-list guard.
-- **E2E** (one new spec, `37-session-changes.spec.ts`, against production only on the owner's word): postpone a QA session to a date and to TBD, see it on the register and Schedule, undo, cancel, clean up.
+- **E2E** (against production only on the owner's word): `37-session-changes.spec.ts` postpones a QA session to a date and to TBD on the register, undoes it, cancels, and cleans up; `38-schedule-session-changes.spec.ts` seeds a subject, a slot and two changes and checks a class's Schedule week (the greyed cancelled lesson with its reason, the moved one in a Saturday column), then removes them.
 - **Manual:** keyboard only, NVDA and VoiceOver on the TBD text, phone and tablet widths (DevTools device toolbar), dark mode.
 
 ## 16. Documentation to update
@@ -602,3 +603,21 @@ Traced the other admin actions that touch session changes:
 - after a save, the notice of what it did shows above the grid and takes focus, as the button that opened the dialog may have become another column (WCAG 2.4.3);
 - a rules test runs the register's week query as a senior teacher of the subject, and as another; e2e 37 skips a week with no sessions instead of failing;
 - the user guide's section 3.10 covers changing and adding sessions now, for teachers, senior teachers and admins, with the Audit Log row; tours stay in SC-D (owner).
+
+### SC-C3 planned and SC-C3a built (2026-12-24)
+
+- the owner split SC-C3 into C3a (the Schedule page and the dashboards' week) and C3b (Home's next class and month marks, the overdue count, the prefetch and SC29), and asked for the mobile note first: it is written (internal, not in the repository) for the owner to send;
+- the owner chose to show a postponed or cancelled lesson's reason on its card, on one line, with the whole reason in its title and its accessible name;
+- slots carry no subject pattern, so `slotChanges` (`src/lib/sessions/slotChanges.ts`) matches a change to slots by subject, class **and term**: a change of another term (SC29's leftovers) matches nothing, and a postponement whose original weekday no slot of the subject and class meets on any more is stale and shows nothing. A moved or added meeting never doubles a lesson the slot already has that day;
+- the week arrows reach the latest session moved past the last block's end through `movedUntil`; a day holding a moved or added lesson drops its "No classes" or "outside the terms" label, while a holiday keeps its name (found in e2e 38's production run); a teacher's week has no class list before its slots load, so any change of the terms lets its arrows go on (an empty week shows as such);
+- a moved or added lesson has no Edit or Delete on the Schedule page, as it is not the slot itself;
+- no rules, index or write changes: one cached `sessionChanges` query of the calendar's terms per page (section 10).
+
+### SC-C3a pre-PR review (2026-12-24)
+
+- free tier: the Schedule and Home read every change of the school's terms for every viewer, and changes pile up over a term (at 100 changes, a 300-user school would read about 90,000 a day). Students', parents' and a class's views now read only their classes' changes (`classId in`, no index, allowed by the read rule); a teacher's week, staff only, keeps the term read. Only the changes of the calendar's terms are kept, so a class's earlier terms never extend the arrows. Section 10's estimate is redone;
+- a week whose every lesson is postponed or cancelled showed "Nothing is scheduled this week" and hid the greyed cards that explain it; the empty message now waits for a week with no card at all (`cardCount`);
+- the day chips' dot marks only days with a lesson that takes place;
+- e2e 38 ran in production on the owner's word and passed after two test fixes (live data, an exact reason match); it also found a moved lesson's day still labelled "No classes", now dropped (a holiday keeps its name);
+- out-of-date comments fixed; SCHEDULE_PAGE_REDESIGN_SPEC.md notes the session changes (days shown, cards, the read).
+- a second review found nothing new in the code; it added rules tests for the two list queries (by class as a student and a parent, by term as a teacher, refused for another school), and e2e 38 passed again in production on the class read, leaving nothing behind.

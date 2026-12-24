@@ -101,7 +101,7 @@ const slot = {
 function card(over: Record<string, unknown> = {}) {
   return renderToStaticMarkup(
     createElement(LessonCard, {
-      cell: { slot, end: "09:10", now: false, clash: true },
+      cell: { key: slot.id, slot, status: null, end: "09:10", now: false, clash: true },
       start: "08:30",
       rowEnd: "09:10",
       viewBy: "class",
@@ -127,7 +127,7 @@ describe("a lesson card", () => {
 
   it("marks the lesson on now, in its accessible name too", () => {
     const html = card({
-      cell: { slot, end: "09:10", now: true, clash: false },
+      cell: { key: slot.id, slot, status: null, end: "09:10", now: true, clash: false },
     });
     expect(html).toContain(">On now<");
     expect(html).toMatch(/aria-label="[^"]*, on now"/);
@@ -231,7 +231,8 @@ describe("the page's reads and rules (source)", () => {
         "useDepartmentTeachers(departmentId, { enabled: isSenior && mayEdit })",
       ),
     );
-    expect(page).toContain(flat("page.canEditSlot(cell.slot) ?"));
+    expect(page).toContain(flat("page.canEditSlot(cell.slot) &&"));
+    expect(page).toContain(flat("mayEditCell(cell) ?"));
     expect(page).toContain("showClash={staff}");
   });
 

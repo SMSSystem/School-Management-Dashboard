@@ -9,7 +9,7 @@
 //
 // Terms (D5, D14): the week decides the term. A lesson shows on a date only when its slot's term teaches that day.
 // The calendar loaded covers only the active academic year (academic mode) or the active time blocks (custom mode),
-// so the page never goes outside `bounds`.
+// so the page never goes outside `bounds`, except to reach a session moved past their end (`movedUntil`, session changes).
 //
 // Custom mode (D16-D18): time blocks can run at the same time, each with its own school days and non-school days.
 // A day is off only when no running term or block teaches; otherwise each lesson follows its own block, and the
@@ -24,6 +24,13 @@ import {
 } from "@/lib/isoDate";
 import { nonSchoolRangeOn, type NonSchoolRange } from "@/lib/nonSchoolDays";
 import { DAY_KEYS, type DayKey } from "@/lib/scheduleDay";
+import {
+  slotChanges,
+  type ExtraMeeting,
+  type SlotChanges,
+} from "@/lib/sessions/slotChanges";
+import { weekDayOffsets, withMovedDays } from "./weekChanges";
+import type { SessionChange } from "@/lib/sessions/types";
 
 /** Whose week: a class's, a teacher's, or a student's merged week (students and parents only, D15). */
 export type ScheduleOf = { by: "class" | "teacher" | "student"; id: string };
@@ -48,6 +55,11 @@ export type CalendarInput = {
   terms: ScheduleTerm[];
   /** The first and last date the page may show (D14); null when no term or block is active. */
   bounds: DateRange | null;
+  /**
+   * The latest moved or added session past `bounds.end` (SESSION_CHANGES_SPEC.md, section 7): the week arrows reach
+   * it. Its days read as outside the terms unless they hold a moved or added lesson.
+   */
+  movedUntil?: string;
 };
 
 /** Why a whole day has no lessons. */
@@ -59,7 +71,8 @@ export type DayOff =
 
 export type WeekDay = {
   date: string;
-  key: DayKey;
+  /** Sunday shows only in a week with a moved or added session that day (SESSION_CHANGES_SPEC.md, section 7). */
+  key: DayKey | "sun";
   /** "Mon". */
   weekday: string;
   /** "23 Nov". */
@@ -78,14 +91,29 @@ export type WeekRow = { kind: "lessons" | "gap"; start: string; end: string };
 export type ScheduleSlot = {
   id: string;
   termId: string;
+  /** Which subject and class: how session changes find the slot. */
+  subjectId?: string;
+  classId?: string;
   subjectName: string;
   days?: string[];
   startTime?: string;
   duration: number;
 };
 
+/**
+ * A session change on a card: "away" is the slot's lesson on a postponed or cancelled date, shown muted in place;
+ * "moved" and "added" are meetings the change put on this date.
+ */
+export type CellStatus =
+  | { kind: "away"; change: SessionChange }
+  | { kind: "moved" | "added"; change: SessionChange };
+
 export type WeekCell<S extends ScheduleSlot> = {
+  /** Unique within its date and row (a list key). */
+  key: string;
   slot: S;
+  /** Null for a lesson of the timetable as it stands. */
+  status: CellStatus | null;
   /** "HH:mm" end of this lesson (it can differ from its row's end). */
   end: string;
   now: boolean;
@@ -99,9 +127,12 @@ export type WeekSchedule<S extends ScheduleSlot> = {
   rows: WeekRow[];
   /** The lessons starting at `rowStart` on `date`, ordered by subject. */
   at: (date: string, rowStart: string) => WeekCell<S>[];
-  /** Lessons that overlap another lesson. */
+  /** Lessons that overlap another lesson (a postponed or cancelled one never does). */
   clashes: number;
+  /** The lessons that take place: postponed and cancelled ones are not counted. */
   lessonCount: number;
+  /** Every card, postponed and cancelled ones included: a week with none says "Nothing is scheduled". */
+  cardCount: number;
   /** Name the term or block on each card: true when lessons of two or more are shown (D17). */
   showTermNames: boolean;
   /** The first week inside the bounds: the "previous week" arrow is disabled. */
@@ -221,12 +252,19 @@ export function isTeachingDate(iso: string, calendar: CalendarInput): boolean {
   return dayInfo(iso, calendar).teachingTermIds.length > 0;
 }
 
+/** The last date the page may show: the bounds' end, or a later moved or added session's date. */
+export function lastScheduleDate(calendar: CalendarInput): string | null {
+  const end = calendar.bounds?.end ?? null;
+  const moved = calendar.movedUntil;
+  return end && moved && moved > end ? moved : end;
+}
+
 /** `weekStart`'s Monday, kept inside the bounds. */
 export function clampWeek(weekStart: string, calendar: CalendarInput): string {
   const monday = mondayOfIso(weekStart);
   if (!calendar.bounds) return monday;
   const first = mondayOfIso(calendar.bounds.start);
-  const last = mondayOfIso(calendar.bounds.end);
+  const last = mondayOfIso(lastScheduleDate(calendar) ?? calendar.bounds.end);
   if (monday < first) return first;
   if (monday > last) return last;
   return monday;
@@ -255,25 +293,29 @@ export function defaultWeek(today: string, calendar: CalendarInput): string {
 // ── The week ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 type Lesson<S extends ScheduleSlot> = {
+  key: string;
   slot: S;
   date: string;
   start: number;
   end: number;
+  status: CellStatus | null;
 };
 
+const WEEK_KEYS = [...DAY_KEYS, "sun"] as const;
+
+/** The days shown, as offsets from Monday: Monday to Friday, then Saturday and Sunday when asked for. */
 function weekDays(
   weekStart: string,
-  showSaturday: boolean,
+  offsets: number[],
   calendar: CalendarInput,
   today: string,
 ): WeekDay[] {
-  const count = showSaturday ? 6 : 5;
-  return Array.from({ length: count }, (_, i) => {
+  return offsets.map((i) => {
     const date = addDaysIso(weekStart, i);
     const d = parseIso(date);
     return {
       date,
-      key: DAY_KEYS[i],
+      key: WEEK_KEYS[i],
       weekday: WEEKDAY_SHORT[d.getDay()],
       label: `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`,
       today: date === today,
@@ -325,26 +367,69 @@ function meetsOn(slot: ScheduleSlot, day: WeekDay): boolean {
   );
 }
 
-/** The week's lessons: each slot on each day it meets, skipping slots without a usable start time. */
-function lessonsOf<S extends ScheduleSlot>(
+/** Each slot on each day it meets, skipping slots without a usable start time; a lesson taken away is "away". */
+function patternLessons<S extends ScheduleSlot>(
   slots: S[],
   days: WeekDay[],
+  awayOn: SlotChanges<S>["awayOn"],
 ): Lesson<S>[] {
-  const lessons: Lesson<S>[] = [];
-  for (const day of days) {
-    for (const slot of slots) {
+  return days.flatMap((day) =>
+    slots.flatMap((slot): Lesson<S>[] => {
       const start = minutesOf(slot.startTime);
-      if (start !== null && meetsOn(slot, day)) {
-        lessons.push({
+      if (start === null || !meetsOn(slot, day)) return [];
+      const away = awayOn(slot, day.date);
+      return [
+        {
+          key: slot.id,
           slot,
           date: day.date,
           start,
           end: start + slot.duration,
-        });
-      }
-    }
-  }
-  return lessons;
+          status: away ? { kind: "away", change: away } : null,
+        },
+      ];
+    }),
+  );
+}
+
+/**
+ * The week's lessons: the timetable's, a lesson a postponement or cancellation took away staying in place, marked
+ * "away"; then the moved and added meetings, on any day shown (a day off or past the block's end included), unless
+ * the slot already meets that day.
+ */
+function lessonsOf<S extends ScheduleSlot>(
+  slots: S[],
+  days: WeekDay[],
+  changes: SessionChange[],
+): Lesson<S>[] {
+  const dates = days.map((d) => d.date);
+  const { awayOn, meetings } = slotChanges(
+    slots,
+    changes,
+    dates[0] ?? "",
+    dates[dates.length - 1] ?? "",
+  );
+  const lessons = patternLessons(slots, days, awayOn);
+  const shown = new Set(dates);
+  const taken = new Set(
+    lessons.filter((l) => !l.status).map((l) => `${l.slot.id}|${l.date}`),
+  );
+  const extra = meetings
+    .filter((m) => shown.has(m.date) && !taken.has(`${m.slot.id}|${m.date}`))
+    .map(extraLesson);
+  return [...lessons, ...extra];
+}
+
+function extraLesson<S extends ScheduleSlot>(m: ExtraMeeting<S>): Lesson<S> {
+  const start = minutesOf(m.startTime) ?? 0;
+  return {
+    key: `${m.slot.id}:${m.change.id}`,
+    slot: m.slot,
+    date: m.date,
+    start,
+    end: start + m.duration,
+    status: { kind: m.kind, change: m.change },
+  };
 }
 
 /** Lessons whose times overlap another lesson's on the same date (touching end to start is not a clash). */
@@ -352,8 +437,9 @@ function clashingOf<S extends ScheduleSlot>(
   lessons: Lesson<S>[],
 ): Set<Lesson<S>> {
   const clashing = new Set<Lesson<S>>();
-  lessons.forEach((a, i) => {
-    for (const b of lessons.slice(i + 1)) {
+  const held = lessons.filter((l) => l.status?.kind !== "away");
+  held.forEach((a, i) => {
+    for (const b of held.slice(i + 1)) {
       if (a.date === b.date && a.start < b.end && b.start < a.end) {
         clashing.add(a);
         clashing.add(b);
@@ -375,11 +461,16 @@ function cellsOf<S extends ScheduleSlot>(
   for (const l of lessons) {
     const key = `${l.date}|${hhmmOf(l.start)}`;
     const running =
-      l.date === today && l.start <= nowMinutes && nowMinutes < l.end;
+      l.status?.kind !== "away" &&
+      l.date === today &&
+      l.start <= nowMinutes &&
+      nowMinutes < l.end;
     cells.set(key, [
       ...(cells.get(key) ?? []),
       {
+        key: l.key,
         slot: l.slot,
+        status: l.status,
         end: hhmmOf(l.end),
         now: running,
         clash: clashing.has(l),
@@ -391,7 +482,7 @@ function cellsOf<S extends ScheduleSlot>(
   return cells;
 }
 
-/** Saturday shows when a term meets on Saturdays or a slot uses it; Sunday never does. */
+/** Saturday shows when a term meets on Saturdays or a slot uses it; Sunday only for a moved session (`dayOffsets`). */
 function showsSaturday(
   slots: ScheduleSlot[],
   calendar: CalendarInput,
@@ -431,32 +522,46 @@ export function dayItems<S extends ScheduleSlot>(
   return items;
 }
 
-/** Build one week of a timetable. `slots` are the slots of the viewed class, teacher or student. */
+/**
+ * Build one week of a timetable. `slots` are the slots of the viewed class, teacher or student; `changes` the
+ * session changes of their terms (SESSION_CHANGES_SPEC.md, section 7).
+ */
 export function buildWeek<S extends ScheduleSlot>(
   slots: S[],
   weekStart: string,
   calendar: CalendarInput,
   now: Date,
+  changes: SessionChange[] = [],
 ): WeekSchedule<S> {
   const monday = mondayOfIso(weekStart);
   const days = weekDays(
     monday,
-    showsSaturday(slots, calendar),
+    weekDayOffsets(
+      showsSaturday(slots, calendar),
+      slotChanges(slots, changes, monday, addDaysIso(monday, 6)).meetings,
+      monday,
+    ),
     calendar,
     isoDate(now),
   );
-  const lessons = lessonsOf(slots, days);
+  const lessons = lessonsOf(slots, days, changes);
   const cells = cellsOf(lessons, now);
   const bounds = calendar.bounds;
   return {
     weekStart: monday,
-    days,
+    days: withMovedDays(
+      days,
+      lessons.filter((l) => l.status && l.status.kind !== "away"),
+    ),
     rows: rowsOf(lessons),
     at: (date, rowStart) => cells.get(`${date}|${rowStart}`) ?? [],
     clashes: [...cells.values()].flat().filter((c) => c.clash).length,
-    lessonCount: lessons.length,
+    lessonCount: lessons.filter((l) => l.status?.kind !== "away").length,
+    cardCount: lessons.length,
     showTermNames: new Set(lessons.map((l) => l.slot.termId)).size > 1,
     atStart: !bounds || monday <= mondayOfIso(bounds.start),
-    atEnd: !bounds || monday >= mondayOfIso(bounds.end),
+    atEnd:
+      !bounds ||
+      monday >= mondayOfIso(lastScheduleDate(calendar) ?? bounds.end),
   };
 }

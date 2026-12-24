@@ -3,12 +3,14 @@
 
 import type { Role } from "@/lib/firebase";
 import type { ScheduleChoices } from "@/lib/schedule/scheduleChoices";
-import type {
-  CalendarMode,
-  DateRange,
-  ScheduleOf,
-  ScheduleSlot,
-  WeekSchedule,
+import {
+  lastScheduleDate,
+  type CalendarInput,
+  type CalendarMode,
+  type DateRange,
+  type ScheduleOf,
+  type ScheduleSlot,
+  type WeekSchedule,
 } from "@/lib/schedule/weekSchedule";
 import {
   SCHEDULE_TEXT,
@@ -110,7 +112,19 @@ export function edgeNoteFor<S extends ScheduleSlot>(
   return null;
 }
 
-/** The dates of the week with at least one lesson (their day chips get a dot). */
+/** The edge note for the page's calendar: the last week is the bounds' end, or a later moved session's week. */
+export function scheduleEdgeNote<S extends ScheduleSlot>(
+  week: WeekSchedule<S>,
+  calendar: CalendarInput,
+): string | null {
+  const end = lastScheduleDate(calendar);
+  return edgeNoteFor(
+    week,
+    calendar.bounds && end ? { ...calendar.bounds, end } : null,
+  );
+}
+
+/** The dates of the week with at least one lesson that takes place (their day chips get a dot). */
 export function datesWithClasses<S extends ScheduleSlot>(
   week: WeekSchedule<S>,
 ): Set<string> {
@@ -118,7 +132,9 @@ export function datesWithClasses<S extends ScheduleSlot>(
     week.days
       .filter((d) =>
         week.rows.some(
-          (r) => r.kind === "lessons" && week.at(d.date, r.start).length > 0,
+          (r) =>
+            r.kind === "lessons" &&
+            week.at(d.date, r.start).some((c) => c.status?.kind !== "away"),
         ),
       )
       .map((d) => d.date),

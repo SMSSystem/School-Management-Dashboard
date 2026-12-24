@@ -12,6 +12,9 @@ import {
   type NonSchoolDayLike,
   type NonSchoolRange,
 } from "@/lib/nonSchoolDays";
+import { addDaysIso } from "@/lib/isoDate";
+import type { SessionChange } from "@/lib/sessions/types";
+import { latestMovedDate } from "@/lib/sessions/slotChanges";
 import type { CalendarInput, ScheduleTerm } from "./weekSchedule";
 
 type TermLike = {
@@ -88,4 +91,40 @@ export function calendarInputFrom(source: CalendarSource): CalendarInput {
     terms: valid,
     bounds,
   };
+}
+
+/**
+ * The calendar with `movedUntil` set from the session changes of the classes shown (SESSION_CHANGES_SPEC.md, section
+ * 7), so the week arrows reach a session moved or added past the last block's end. Unchanged when there is none.
+ */
+export function withMovedSessions(
+  calendar: CalendarInput,
+  changes: SessionChange[],
+): CalendarInput {
+  const latest = latestMovedDate(changes);
+  if (!calendar.bounds || !latest || latest <= calendar.bounds.end)
+    return calendar;
+  return { ...calendar, movedUntil: latest };
+}
+
+/**
+ * The terms a week's slots are read for: the terms covering the week, and the terms of sessions moved or added into
+ * it (a week past its block's end has no covering term).
+ */
+export function weekTermIds(
+  covering: string[],
+  monday: string,
+  changes: SessionChange[],
+): string[] {
+  const sunday = addDaysIso(monday, 6);
+  const moved = changes
+    .filter(
+      (c) =>
+        (c.kind === "postponed" || c.kind === "added") &&
+        !!c.newDate &&
+        c.newDate >= monday &&
+        c.newDate <= sunday,
+    )
+    .map((c) => c.termId);
+  return [...new Set([...covering, ...moved])];
 }

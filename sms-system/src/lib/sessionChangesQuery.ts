@@ -9,9 +9,11 @@ import {
   type SubjectEnd,
 } from "@/lib/sessions";
 
-// The session changes of a page's terms (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 10): one query per
-// page per user, `where('termId', 'in', …)` on a single field (no index), cached 10 minutes. Kept out of
-// PERSISTABLE_QUERY_ROOTS: the docs hold names (`createdByName`). Firestore's `in` takes at most 30 values.
+// The session changes a page reads (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 10): one query per page
+// per user, on a single field (no index), cached 10 minutes. Staff pages read a term's changes (`termId in`); students',
+// parents' and a class's views read only their classes' changes (`classId in`), as a term's changes grow with the
+// school. Kept out of PERSISTABLE_QUERY_ROOTS: the docs hold names (`createdByName`). Firestore's `in` takes at most
+// 30 values.
 
 const ROOT = "sessionChanges";
 const MAX_IN = 30;
@@ -20,15 +22,16 @@ type TermSessionDocs = { changes: SessionChange[]; ends: SubjectEnd[] };
 
 const EMPTY: TermSessionDocs = { changes: [], ends: [] };
 
-async function fetchTermSessionDocs(
+async function fetchSessionDocs(
   institutionId: string,
-  termIds: string[],
+  field: "termId" | "classId",
+  ids: string[],
 ): Promise<TermSessionDocs> {
-  if (termIds.length === 0) return EMPTY;
+  if (ids.length === 0) return EMPTY;
   const snap = await getDocs(
     query(
       institutionCollection(institutionId, ROOT),
-      where("termId", "in", termIds.slice(0, MAX_IN)),
+      where(field, "in", ids.slice(0, MAX_IN)),
     ),
   );
   return splitSessionDocs(snap.docs.map((d) => ({ id: d.id, data: d.data() })));
@@ -42,8 +45,22 @@ export function useSessionChanges(
   const ids = [...new Set(termIds.filter(Boolean))].sort();
   return useQuery({
     queryKey: [ROOT, institutionId ?? "", ...ids],
-    queryFn: () => fetchTermSessionDocs(institutionId as string, ids),
+    queryFn: () => fetchSessionDocs(institutionId as string, "termId", ids),
     enabled: !!institutionId && ids.length > 0,
+    staleTime: REFERENCE_STALE_MS,
+  });
+}
+
+/** The session changes and subject ends of the given classes, every term (the caller keeps the terms it shows). */
+export function useClassSessionChanges(
+  institutionId: string | null | undefined,
+  classIds: string[] | null,
+) {
+  const ids = [...new Set((classIds ?? []).filter(Boolean))].sort();
+  return useQuery({
+    queryKey: [ROOT, institutionId ?? "", "class", ...ids],
+    queryFn: () => fetchSessionDocs(institutionId as string, "classId", ids),
+    enabled: !!institutionId && classIds !== null && ids.length > 0,
     staleTime: REFERENCE_STALE_MS,
   });
 }

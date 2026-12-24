@@ -1,13 +1,16 @@
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
@@ -26,7 +29,7 @@ import { buildAuditEntry } from "../src/lib/auditEntry";
 
 // Session changes (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 5.3), PR SC-C1: who may change a
 // session, the shape and id of a change, saved registers, the date limits, the subject-end doc, and the clean-up
-// deletes. Block A runs 5 Oct–18 Dec 2026; Maths (s1) is taught to class A by teacherA and seniorSame.
+// deletes. SC-C3a adds the two list queries the Schedule and the dashboards run (by class and by term). Block A runs 5 Oct–18 Dec 2026; Maths (s1) is taught to class A by teacherA and seniorSame.
 
 const base = `institutions/${INST}`;
 const changePath = (id: string) => `${base}/sessionChanges/${id}`;
@@ -152,6 +155,28 @@ describe("reading session changes", () => {
 
   it("refuses another school", async () => {
     await assertFails(getDoc(doc(as("outsiderAdmin"), changePath(SC))));
+  });
+
+  // SC-C3a: students', parents' and a class's weeks read by class; a teacher's week reads by term.
+  const listBy = (uid: string, field: "classId" | "termId", value: string) =>
+    getDocs(
+      query(
+        collection(as(uid), `${base}/sessionChanges`),
+        where(field, "in", [value]),
+      ),
+    );
+
+  it("lets students and parents list their class's changes, and a teacher a term's (SC-C3a)", async () => {
+    for (const uid of ["studentA", "parentA"]) {
+      const snap = await assertSucceeds(listBy(uid, "classId", CLASS_A));
+      expect(snap.size).toBe(1);
+    }
+    const snap = await assertSucceeds(listBy("teacherA", "termId", "t1"));
+    expect(snap.size).toBe(1);
+  });
+
+  it("refuses another school's list query (SC-C3a)", async () => {
+    await assertFails(listBy("outsiderAdmin", "classId", CLASS_A));
   });
 });
 
