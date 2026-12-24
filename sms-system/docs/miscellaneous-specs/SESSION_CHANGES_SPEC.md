@@ -369,8 +369,8 @@ The Flutter app (same Firebase project) builds its own register dates. Until it 
 - New UI in its own files under `src/scenes/(dashboard)/attendance/subject/` and `src/components/sessions/`, so `attendance/subject/index.tsx` stays under 600 lines.
 - The dialog and the admin list load with `import()`.
 - The Subject form warns when its days differ from its timetable slots' days.
-- **BACKLOG:** "Finish a time block" (blocks never leave `active`); email reminders for TBD sessions; session changes in the offline outbox.
-- **ISSUES_AND_GAPS:** block date drift, the termless block and terms with no year (until the script has run and SC-B ships); blocks never finish.
+- **BACKLOG:** "Finish a time block" (blocks never leave `active`); email reminders for TBD sessions; session changes in the offline outbox. Added in the spec PR.
+- **ISSUES_AND_GAPS:** items 96–99: block date drift, the termless block and terms with no year (until the script has run and SC-B ships); blocks never finish. Added in the spec PR.
 
 ## 14. Pull requests
 

@@ -78,6 +78,12 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** the queue does not need SQL, and IndexedDB needs no download, worker or WebAssembly. SQLite adds about 130 to 180 KB gzipped plus a `.wasm` file (an estimate), and one-connection limits that are awkward with per-tab sign-in. Its browser persistence is also still maturing, which matters for the only copy of unsent work.
 - **Starts when:** the SQLite test build passes its checks and shows that one engine is simpler than two.
 
+### Session changes in the offline outbox
+
+- **What:** let a teacher postpone, cancel or add a session with no connection, queued like registers and sent later.
+- **Why it waits:** spec decision SC9 keeps session changes online only: each save is a transaction that checks saved registers and other editors, which can't be done offline, and a queued change could clash with a register saved meanwhile.
+- **Starts when:** teachers say they need to move sessions where there is no connection.
+
 ## Navigation and refreshing
 
 ### Refresh button in the top bar
@@ -265,6 +271,21 @@ These were set aside by decision in the public holidays spec (`docs/miscellaneou
 - **Why it waits:** the public holidays work covers years made by the academic calendar wizard; the term form was logged, not changed.
 - **Needs:** a decision to retire the term form or to have it ask for a year, and a fix for terms already saved without one.
 - **Starts when:** a school is found using `TermForm` terms for attendance.
+- **Custom mode:** SESSION_CHANGES_SPEC.md SC26 hides Create there (ISSUES_AND_GAPS item 98).
+
+### Finish a time block
+
+Found while planning session changes ([SESSION_CHANGES_SPEC.md](miscellaneous-specs/SESSION_CHANGES_SPEC.md)), as are the next item and "Session changes in the offline outbox".
+
+- **What:** mark a custom time block finished after its end date (its year and term leave `active`), by hand or on the next visit after the end, so the app can tell past blocks from current ones without reading their dates. ISSUES_AND_GAPS item 99.
+- **Why it waits:** the session changes spec kept to postponing sessions and editing block dates; a block whose subject runs past its end (spec SC6) must not finish while that subject still meets.
+- **Starts when:** schools have enough old blocks that the lists get long, or after session changes PR SC-D.
+
+### Email reminders for TBD sessions
+
+- **What:** email a subject's teachers, and the school's admins, when a postponed session still has no date after a set time.
+- **Why it waits:** spec decision SC5 keeps the reminder in the app (a Home banner and a count on the register). Email needs a template, a schedule and an unsubscribe, and EmailJS has a monthly limit.
+- **Starts when:** TBD sessions are found forgotten for weeks.
 
 ## Lesson plans and planning
 
