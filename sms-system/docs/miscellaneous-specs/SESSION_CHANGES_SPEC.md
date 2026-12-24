@@ -620,3 +620,4 @@ Traced the other admin actions that touch session changes:
 - the day chips' dot marks only days with a lesson that takes place;
 - e2e 38 ran in production on the owner's word and passed after two test fixes (live data, an exact reason match); it also found a moved lesson's day still labelled "No classes", now dropped (a holiday keeps its name);
 - out-of-date comments fixed; SCHEDULE_PAGE_REDESIGN_SPEC.md notes the session changes (days shown, cards, the read).
+- a second review found nothing new in the code; it added rules tests for the two list queries (by class as a student and a parent, by term as a teacher, refused for another school), and e2e 38 passed again in production on the class read, leaving nothing behind.
