@@ -6,18 +6,19 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** Deleting a subject, class or term also deletes its session changes, ready for postponing, cancelling and adding sessions in the next releases.
+- **Changed** A term's or time block's new dates are refused while a session change would fall outside them.
+- **Security** New rules for session changes: only the school's admins and the subject's teachers may make them, never on a session whose register is saved, and at most 120 days past a time block's end.
+- **Deploy notes** Deploy `firestore.rules` before the app: saving a term's or time block's dates, and deleting a subject, class or term, now read the new `sessionChanges` collection.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
 <a id="v2.124.2"></a>
 <details open>
-<summary><strong>v2.124.2</strong> · 2026-12-24 · Session Changes Data, Rules and Clean-up</summary>
+<summary><strong>v2.124.2</strong> · 2026-12-24 · Shorter Deployed Firestore Rules Under the Compiled Size Limit</summary>
 
-- **Changed** Deleting a subject, class or term also deletes its session changes, ready for postponing, cancelling and adding sessions in the next releases.
-- **Changed** A term's or time block's new dates are refused while a session change would fall outside them.
-- **Security** New rules for session changes: only the school's admins and the subject's teachers may make them, never on a session whose register is saved, and at most 120 days past a time block's end.
-- **Deploy notes** Deploy `firestore.rules` before the app: saving a term's or time block's dates, and deleting a subject, class or term, now read the new `sessionChanges` collection.
+- **Changed** The Firestore rules are now deployed with short internal names, which makes room under Firebase's size limit for the rules of the next features. What each rule allows is unchanged.
+- **Deploy notes** Deploy `firestore.rules` (`npm run firebase:deploy:rules`) after the merge or before it; the rules behave the same either way. If a deploy reports a 409 "Release … already exists", run it again with `--debug` to see the real error.
 
 </details>
 
