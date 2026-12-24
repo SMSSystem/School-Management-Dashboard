@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** Change session on the Subject Register: postpone a session to a new date or "to be determined", cancel it, or undo the change, for up to six sessions at once, with a reason students and parents can see.
+- **Added** Add a session to a subject and class, with its date and time.
+- **Added** The register shows moved and added sessions, keeps a postponed or cancelled date as a greyed column (never marked Overdue), and lists the sessions still waiting for a new date.
+- **Changed** Senior teachers can open the Subject Register for the subjects they teach, to see it and change its sessions; saving registers stays with admins and regular teachers.
+- **Deploy notes** Deploy `firestore.rules` (`npm run firebase:deploy:rules`) before the app: senior teachers need the new rule to read their subjects' registers.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
