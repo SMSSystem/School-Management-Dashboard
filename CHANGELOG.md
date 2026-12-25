@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.128.0 · **Last updated:** 2026-12-24
+**Current version:** v2.129.0 · **Last updated:** 2026-12-24
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.128.0"></a>
+<a id="v2.129.0"></a>
 <details open>
+<summary><strong>v2.129.0</strong> · 2026-12-24 · Remind Staff of Sessions Waiting for a Date and List Each Time Block's Session Changes</summary>
+
+- **Added** Home shows a banner while postponed sessions of the current term or time block wait for a new date, with links to up to five of them. Admins see every subject's; teachers see their own.
+- **Added** Each time block on the Academic Calendar has a Session changes button. It lists the block's postponed, cancelled and added sessions, waiting ones first, with a subject filter and a link to the Subject Register.
+- **Added** Admins can see there which changed sessions later got a saved register. They can also delete changes that no longer apply, such as one whose class was taken off the subject.
+- **Changed** The Subject Register can open at a given subject, class, time block and week from a link.
+- **Deploy notes** Deploy the Firestore rules before the app: `npm run firebase:deploy:rules` from `sms-system/`. No new index, script or environment variable.
+
+</details>
+
+<a id="v2.128.0"></a>
+<details>
 <summary><strong>v2.128.0</strong> · 2026-12-24 · Let Assignments Follow Sessions Moved Past a Time Block's End</summary>
 
 - **Added** In a school with time blocks, an assignment may be due up to its subject's last session when that session was moved past the block's end; the form says so.

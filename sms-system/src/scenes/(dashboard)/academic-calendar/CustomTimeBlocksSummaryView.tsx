@@ -8,6 +8,7 @@ import { datesDiffer } from '@/lib/blockDates';
 import { NonSchoolDaysSection } from './NonSchoolDaysSection';
 import { DatesDifferNotice } from './DatesDifferNotice';
 import { EditBlockDatesDialog } from './EditBlockDatesDialog';
+import { SessionChangesButton } from './SessionChangesButton';
 
 // ─── Custom Time Blocks Summary (post-item-4/5 routing fix) ───────────────────
 //
@@ -21,7 +22,8 @@ import { EditBlockDatesDialog } from './EditBlockDatesDialog';
 // Days off opens the year's holiday manager for that block in a dialog
 // (PUBLIC_HOLIDAYS_SPEC.md 7.3), read-only for a spectator. Edit dates moves the
 // block's year and term together, and "Dates differ" shows when the two disagree
-// (SESSION_CHANGES_SPEC.md section 6; institution admins only, SC25).
+// (SESSION_CHANGES_SPEC.md section 6; institution admins only, SC25). Session changes opens the block's list
+// (section 7): institution admins may delete leftovers there, a spectator only reads, a super admin doesn't see it.
 export function CustomTimeBlocksSummaryView({
   blocks,
   institutionId,
@@ -29,6 +31,7 @@ export function CustomTimeBlocksSummaryView({
   onCreateAnother,
   onEditBlock,
   mayEditDates = false,
+  sessionList = 'none',
 }: {
   blocks: ActiveTimeBlock[];
   /** The school whose days off Days off shows; '*' (a super admin across schools) shows no Days off. */
@@ -39,6 +42,8 @@ export function CustomTimeBlocksSummaryView({
   onEditBlock?: (block: ActiveTimeBlock) => void;
   /** Institution admins only (SC25): Edit dates, and Make them match with the chosen range. */
   mayEditDates?: boolean;
+  /** The block's Session changes list: 'manage' for institution admins, 'read' for a spectator (SC25). */
+  sessionList?: 'manage' | 'read' | 'none';
 }) {
   const [daysOffBlock, setDaysOffBlock] = useState<ActiveTimeBlock | null>(null);
   // The block whose Edit dates is open, and the range Make them match chose.
@@ -114,6 +119,14 @@ export function CustomTimeBlocksSummaryView({
                 >
                   Days off
                 </button>
+              )}
+              {showDaysOff && sessionList !== 'none' && (
+                <SessionChangesButton
+                  institutionId={institutionId}
+                  termId={b.term.id}
+                  blockName={b.year.name}
+                  mayDelete={sessionList === 'manage'}
+                />
               )}
             </div>
           </div>

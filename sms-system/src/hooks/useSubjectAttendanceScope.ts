@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useInstitutionAcademicCalendar } from '@/hooks/useInstitutionAcademicCalendar';
 import { useInstitutionClasses } from '@/hooks/useInstitutionClasses';
 import { useInstitutionSubjects } from '@/hooks/useInstitutionSubjects';
 import { getPersistedFilter, setPersistedFilter } from '@/lib/filterPersistence';
+import { REGISTER_LINK_KEYS } from '@/lib/sessions/registerLink';
 import { classesForSubjectDropdown, needsClassSelector } from '@/lib/subjectAttendanceLogic';
 
 const FILTER_PAGE = 'subject_attendance';
@@ -13,6 +15,7 @@ const FILTER_PAGE = 'subject_attendance';
 // and non-school days that follow from them. Moved from the page as it was.
 export function useSubjectAttendanceScope() {
   const { institution, role, user } = useAuth();
+  const linked = useRegisterLink();
   const {
     activeYear, activeTerm, nonSchoolDays,
     activeTimeBlocks, nonSchoolDaysByTermId,
@@ -33,7 +36,7 @@ export function useSubjectAttendanceScope() {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [rawSubjects, role, uid],
   );
-  const [selectedSubjectId, setSelectedSubjectId] = useState(() => getPersistedFilter(FILTER_PAGE, 'selectedSubjectId'));
+  const [selectedSubjectId, setSelectedSubjectId] = useState(() => linked('subject', 'selectedSubjectId'));
   const selectedSubject = subjects.find((s) => s.id === selectedSubjectId) ?? null;
 
   // All institution classes (used for institution-scoped subjects and the class dropdown)
@@ -42,7 +45,7 @@ export function useSubjectAttendanceScope() {
     () => [...rawAllClasses].sort((a, b) => a.name.localeCompare(b.name)),
     [rawAllClasses],
   );
-  const [selectedClassId, setSelectedClassId] = useState(() => getPersistedFilter(FILTER_PAGE, 'selectedClassId'));
+  const [selectedClassId, setSelectedClassId] = useState(() => linked('class', 'selectedClassId'));
   const selectedClassName = allClasses.find((c) => c.id === selectedClassId)?.name ?? '';
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export function useSubjectAttendanceScope() {
   // senior_teacher case) — subjects aren't themselves time-block-scoped, so
   // there's no single unambiguous class to derive a fallback from here, and
   // the dropdown is always visible for the admin to correct manually.
-  const [selectedBlockTermId, setSelectedBlockTermId] = useState(() => getPersistedFilter(FILTER_PAGE, 'selectedBlockTermId'));
+  const [selectedBlockTermId, setSelectedBlockTermId] = useState(() => linked('block', 'selectedBlockTermId'));
   useEffect(() => {
     setPersistedFilter(FILTER_PAGE, 'selectedBlockTermId', selectedBlockTermId);
   }, [selectedBlockTermId]);
@@ -130,4 +133,19 @@ export function useSubjectAttendanceScope() {
     classesForDropdown,
     showClassSelector,
   };
+}
+
+// A link from Home's TBD banner or the Academic Calendar's Session changes list (lib/sessions/registerLink.ts) opens the
+// page at its subject, class and block, over the remembered choice; an id that isn't offered falls back as usual. Once
+// the first render has read them (here and the page's week), the link's parameters are dropped without a new history
+// entry, so a reload after changing the picks keeps the new ones.
+function useRegisterLink() {
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (!REGISTER_LINK_KEYS.some((k) => params.has(k))) return;
+    const rest = new URLSearchParams(params);
+    for (const k of REGISTER_LINK_KEYS) rest.delete(k);
+    setParams(rest, { replace: true });
+  }, [params, setParams]);
+  return (key: string, filter: string) => params.get(key) || getPersistedFilter(FILTER_PAGE, filter);
 }

@@ -37,16 +37,20 @@ async function fetchSessionDocs(
   return splitSessionDocs(snap.docs.map((d) => ({ id: d.id, data: d.data() })));
 }
 
-/** The session changes and subject ends of the given terms. */
+/**
+ * The session changes and subject ends of the given terms. `read: false` only watches the cache, never reading (the
+ * Academic Calendar's "Session changes (N)" button shows N once its list has been opened).
+ */
 export function useSessionChanges(
   institutionId: string | null | undefined,
   termIds: string[],
+  read = true,
 ) {
   const ids = [...new Set(termIds.filter(Boolean))].sort();
   return useQuery({
     queryKey: [ROOT, institutionId ?? "", ...ids],
     queryFn: () => fetchSessionDocs(institutionId as string, "termId", ids),
-    enabled: !!institutionId && ids.length > 0,
+    enabled: read && !!institutionId && ids.length > 0,
     staleTime: REFERENCE_STALE_MS,
   });
 }

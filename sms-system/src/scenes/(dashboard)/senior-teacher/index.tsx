@@ -9,6 +9,7 @@ import SeniorTeacherKPIs from "@/components/SeniorTeacherKPIs";
 import SeniorTeacherQuickActions from "@/components/SeniorTeacherQuickActions";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
 import { HomeUngradedReminder } from "@/components/HomeUngradedReminder";
+import { HomeTbdReminder } from "@/components/HomeTbdReminder";
 import { useAuth } from "@/lib/AuthContext";
 import { USE_MOCK } from "@/lib/data";
 import { institutionCollection } from "@/lib/paths";
@@ -84,6 +85,11 @@ const SeniorTeacherPage = () => {
       {/* UNGRADED-WORK REMINDER — a term's last 14 days only (S28) */}
       <CardErrorBoundary>
         <HomeUngradedReminder />
+      </CardErrorBoundary>
+
+      {/* TBD REMINDER — postponed sessions still waiting for a date (session changes SC5) */}
+      <CardErrorBoundary>
+        <HomeTbdReminder />
       </CardErrorBoundary>
 
       {/* OVERDUE REGISTER ALERT */}
