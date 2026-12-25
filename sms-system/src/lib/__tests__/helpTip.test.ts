@@ -7,9 +7,11 @@ import {
 } from "../helpTip";
 import helpTipSource from "../../components/HelpTip.tsx?raw";
 import choiceView from "../../scenes/(auth)/login/ChoiceView.tsx?raw";
+import publicCard from "../../components/PublicCard.tsx?raw";
 import { flat } from "./sourceText";
 
-// The help tip's open and close rules (WCAG 1.4.13) and its wiring on the login page's first screen.
+// The help tip's open and close rules (WCAG 1.4.13) and its wiring on the login page's first screen: one tip in the
+// card's top-right corner that explains both Sign In and Register.
 
 const run = (events: HelpTipEvent[], from: HelpTipState = HELP_TIP_CLOSED) =>
   events.reduce(helpTipReducer, from);
@@ -96,11 +98,38 @@ describe("help tip wiring", () => {
     expect(helpTipSource).not.toMatch(/\bpopover=|showPopover|togglePopover/);
   });
 
-  it("gives each choice on the first screen its own tip, named apart from the buttons", () => {
+  it("has no title, since the bubble is its tooltip", () => {
+    expect(helpTipSource).not.toMatch(/\btitle=/);
+  });
+
+  it("sits in the card's top-right corner, with the bubble under it", () => {
+    expect(tip).toContain("absolute top-2 right-2");
+    expect(tip).toContain("absolute inset-x-4 top-14");
+    expect(tip).toContain("origin-top-right");
+    // Open looks different from hover and from the default.
+    expect(tip).toContain("aria-expanded:bg-panel aria-expanded:text-ink");
+  });
+
+  it("gives the first screen one corner tip for both choices, named apart from the buttons", () => {
     const choice = flat(choiceView);
-    expect(choice).toContain(flat('<HelpTip label="More about signing in">'));
-    expect(choice).toContain(flat('<HelpTip label="More about registering">'));
+    expect(choiceView.match(/<HelpTip\b/g)).toHaveLength(1);
+    expect(choice).toContain(
+      flat('corner={ <HelpTip label="Help with signing in and registering">'),
+    );
+    expect(choice).toContain(flat("<strong className={LEAD_CLS}>Sign In</strong>"));
+    expect(choice).toContain(flat("<strong className={LEAD_CLS}>Register</strong>"));
+    expect(choice).toContain(flat("Staff and parents don't register;"));
+    // The lines above the buttons stay, without tips of their own.
+    expect(choice).toContain(
+      flat("<p className={LINE_CLS}>Already have an account? Sign in.</p>"),
+    );
     // The e2e login() helper clicks a button by a loose "Sign In" match: no tip may be named with those words.
     expect(choiceView).not.toMatch(/label="[^"]*sign in[^"]*"/i);
+  });
+
+  it("places the card's corner right after the heading, against a relative card box", () => {
+    const card = flat(publicCard);
+    expect(card).toContain(flat("headingRef={headingRef} /> {corner} </>"));
+    expect(card).toContain(flat('className={`relative bg-card rounded-2xl'));
   });
 });
