@@ -165,6 +165,10 @@ describe("pre-PR review fixes", () => {
     const dialog = flat(dialogRaw);
     expect(dialog).toContain(flat("<TbdText />"));
     expect(dialog.match(/inline-flex min-h-11 items-center/g)).toHaveLength(2);
+    // The confirm takes a plain string, so it spells the words out.
+    expect(dialog).toContain(
+      flat(`deleting.what.replace(/TBD$/, "to be determined")`),
+    );
   });
 
   it("drops the link's parameters once read, without a new history entry", () => {

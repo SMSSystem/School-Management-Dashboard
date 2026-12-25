@@ -92,7 +92,7 @@ export default function SessionChangesDialog({
       {deleting && (
         <ConfirmDialog
           title="Delete this session change?"
-          message={`${deleting.subjectName} · ${deleting.className}: ${deleting.what}. ${deleting.leftover} It can't be undone; the Audit Log records it.`}
+          message={`${deleting.subjectName} · ${deleting.className}: ${deleting.tbd ? deleting.what.replace(/TBD$/, "to be determined") : deleting.what}. ${deleting.leftover} It can't be undone; the Audit Log records it.`}
           confirmLabel="Delete"
           tone="danger"
           busy={busy}
