@@ -104,10 +104,11 @@ describe('classOptionsFor and teacherOptionsFor', () => {
   const classes = [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }];
   const subject = { classScope: 'class', classIds: ['c1', 'c3'], teacherIds: ['u1', 'u2'], teacherNames: ['Ms One'] };
 
-  it('offers every class with no subject, for an institution-wide subject and for one with no class list', () => {
+  it('offers every class with no subject and for an institution-wide subject, and none for a class-scoped subject with no class list', () => {
     expect(classOptionsFor(undefined, classes)).toBe(classes);
     expect(classOptionsFor({ ...subject, classScope: 'institution' }, classes)).toBe(classes);
-    expect(classOptionsFor({ ...subject, classIds: [] }, classes)).toBe(classes);
+    // One rule app-wide (lib/scopeLinking.ts): a class-scoped subject is for the classes it lists, so none here.
+    expect(classOptionsFor({ ...subject, classIds: [] }, classes)).toEqual([]);
   });
 
   it('offers only the subject’s classes otherwise', () => {

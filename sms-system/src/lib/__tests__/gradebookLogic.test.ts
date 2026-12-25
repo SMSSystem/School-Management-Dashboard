@@ -232,27 +232,22 @@ describe("visibleClassesFor", () => {
     ).toBe(classes); // t2 teaches PE, institution-wide
   });
 
-  it("shows a regular teacher every class when a subject they teach lists no class", () => {
+  it("shows a regular teacher no class for a class-scoped subject that lists none (one rule app-wide, lib/scopeLinking.ts)", () => {
     const noList: SubjectDoc[] = [
       { id: "music", name: "Music", teacherIds: ["t3"] },
       { id: "drama", name: "Drama", classIds: [], teacherIds: ["t4"] },
     ];
-    expect(
-      visibleClassesFor({
-        ...base,
-        subjects: noList,
-        role: "regular_teacher",
-        uid: "t3",
-      }),
-    ).toBe(classes);
-    expect(
-      visibleClassesFor({
-        ...base,
-        subjects: noList,
-        role: "regular_teacher",
-        uid: "t4",
-      }),
-    ).toBe(classes);
+    for (const uid of ["t3", "t4"]) {
+      expect(
+        visibleClassesFor({
+          ...base,
+          subjects: noList,
+          role: "regular_teacher",
+          uid,
+        }),
+        uid,
+      ).toEqual([]);
+    }
   });
 
   describe("the selected term", () => {
