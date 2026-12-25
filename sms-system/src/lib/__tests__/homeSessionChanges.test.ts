@@ -7,7 +7,7 @@ import {
   type DateRange,
   type SlotLite,
 } from "../nextClass";
-import { slotChanges } from "../sessions/slotChanges";
+import { currentTermChanges, slotChanges } from "../sessions/slotChanges";
 import type { SessionChange } from "../sessions";
 import { todaysSubjectClasses } from "../offline/todaysRegisters";
 import {
@@ -16,7 +16,14 @@ import {
 } from "../../components/forms/classTermChangeText";
 import classFormRaw from "../../components/forms/ClassForm.tsx?raw";
 import termChangeRaw from "../../components/forms/useClassTermChange.ts?raw";
-import noticeRaw from "../../components/forms/ClassTermNotice.tsx?raw";
+import {
+  ClassTermFailure,
+  ClassTermWarning,
+} from "../../components/forms/ClassTermNotice";
+import homeHookRaw from "../../hooks/useHomeSessionChanges.ts?raw";
+import scheduleHookRaw from "../../scenes/(dashboard)/schedule/useScheduleChanges.ts?raw";
+import attendanceTermRaw from "../../hooks/useAttendanceTerm.ts?raw";
+import classTermsRaw from "../../hooks/useClassTerms.ts?raw";
 import dataRaw from "../sessionChangesData.ts?raw";
 import { flat } from "./sourceText";
 
@@ -179,14 +186,70 @@ describe("a class moved to another term (SC29)", () => {
     );
   });
 
-  it("shows the warning as a status line under Term", () => {
-    const html = renderToStaticMarkup(
-      createElement("p", { role: "status" }, classTermWarning(2)),
+  it("shows the warning as a status line under Term, and a failed clean-up as an alert", () => {
+    const warning = renderToStaticMarkup(
+      createElement(ClassTermWarning, { warning: classTermWarning(2) }),
     );
-    expect(html).toContain('role="status"');
+    expect(warning).toContain('role="status"');
+    expect(warning).toContain("2 session changes");
+    expect(
+      renderToStaticMarkup(createElement(ClassTermWarning, { warning: null })),
+    ).toBe("");
+    const failure = renderToStaticMarkup(
+      createElement(ClassTermFailure, { failed: true }),
+    );
+    expect(failure).toContain('role="alert"');
+    expect(failure).toContain("Save again");
+    expect(
+      renderToStaticMarkup(createElement(ClassTermFailure, { failed: false })),
+    ).toBe("");
     expect(flat(classFormRaw)).toContain(
       flat("<ClassTermWarning warning={termChange.warning} />"),
     );
-    expect(flat(noticeRaw)).toContain(flat('<p role="status"'));
+  });
+});
+
+describe("only the changes of each class's current term (SC29 leftovers)", () => {
+  const terms: Record<string, string | null> = { c1: "t2", gone: null };
+  const termOf = (classId: string) =>
+    classId in terms ? terms[classId] : undefined;
+
+  it("drops another term's and a deleted class's changes, and keeps the rest while a class loads", () => {
+    const kept = currentTermChanges(
+      [
+        change({ id: "a", classId: "c1", termId: "t2" }),
+        change({ id: "b", classId: "c1", termId: "t1" }),
+        change({ id: "c", classId: "gone", termId: "t2" }),
+        change({ id: "d", classId: "loading", termId: "t1" }),
+      ],
+      termOf,
+    );
+    expect(kept.map((c) => c.id)).toEqual(["a", "d"]);
+  });
+
+  it("asks for the terms of the classes with changes only, on Home and the Schedule", () => {
+    expect(flat(homeHookRaw)).toContain(
+      flat("useShownChanges(read, Object.keys(termRanges))"),
+    );
+    expect(flat(scheduleHookRaw)).toContain(
+      flat("useShownChanges(read, termIds)"),
+    );
+    const shared = flat(classTermsRaw);
+    expect(shared).toContain(flat("inTerms.map((c) => c.classId)"));
+    expect(shared).toContain(flat("useClassTerms(changedClasses)"));
+    expect(shared).toContain(flat("currentTermChanges(inTerms, termOf)"));
+  });
+
+  it("shares the class read with the attendance term", () => {
+    expect(flat(attendanceTermRaw)).toContain(
+      flat("queryKey: classTermKey(institutionId, classId!)"),
+    );
+    expect(flat(attendanceTermRaw)).toContain(flat("fetchClassTermId("));
+    expect(flat(classTermsRaw)).toContain(
+      flat('return ["class", institutionId, classId] as const;'),
+    );
+    expect(flat(termChangeRaw)).toContain(
+      flat("queryKey: classTermKey(institutionId, classId)"),
+    );
   });
 });

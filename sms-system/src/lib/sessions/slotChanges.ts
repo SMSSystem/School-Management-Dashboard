@@ -181,3 +181,18 @@ export function latestMovedDate(changes: SessionChange[]): string | null {
     null,
   );
 }
+
+/**
+ * The changes whose term is still their class's term (SC29): a class moved to another term leaves its old term's
+ * changes behind only when the Class form's clean-up stopped part-way, and they show nowhere. `termOf` gives the
+ * class's term, null for a class that no longer exists, or undefined while it loads (the change is kept meanwhile).
+ */
+export function currentTermChanges(
+  changes: SessionChange[],
+  termOf: (classId: string) => string | null | undefined,
+): SessionChange[] {
+  return changes.filter((c) => {
+    const term = termOf(c.classId);
+    return term === undefined || term === c.termId;
+  });
+}

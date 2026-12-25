@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useAuth } from "@/lib/AuthContext";
+import { useShownChanges } from "@/hooks/useClassTerms";
 import { DATA_MODE } from "@/lib/data";
 import {
   useClassSessionChanges,
@@ -19,7 +20,8 @@ const NONE: SessionChange[] = [];
  * `classId in` query, so a student's or parent's page costs only their classes' changes. Null for a teacher's week,
  * whose classes are known only from its slots: it reads the calendar's terms (staff only), and any change of them
  * lets the arrows go on (a week with nothing of the teacher's shows as empty). Either way only the changes of the
- * calendar's terms are kept: the class read also returns the classes' earlier terms.
+ * calendar's terms are kept: the class read also returns the classes' earlier terms. Then only those of each class's
+ * current term (SC29: a clean-up that stopped part-way leaves the old term's; useShownChanges).
  */
 export function useScheduleChanges(
   calendar: CalendarInput,
@@ -34,11 +36,7 @@ export function useScheduleChanges(
   const ofClasses = useClassSessionChanges(iid, classIds);
   const query = byClass ? ofClasses : byTerm;
   const read = query.data?.changes ?? NONE;
-  const termKey = termIds.join(",");
-  const changes = useMemo(() => {
-    const terms = new Set(termKey.split(","));
-    return read.filter((c) => terms.has(c.termId));
-  }, [read, termKey]);
+  const changes = useShownChanges(read, termIds);
   const withMoved = useMemo(
     () => withMovedSessions(calendar, changes),
     [calendar, changes],

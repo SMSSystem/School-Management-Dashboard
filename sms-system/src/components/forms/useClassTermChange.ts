@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { classTermKey } from "@/hooks/useClassTerms";
+import { queryClient } from "@/lib/queryClient";
 import { USE_MOCK } from "@/lib/data";
 import {
   classTermSessionDocs,
@@ -67,6 +69,10 @@ export function useClassTermChange(
       newTermId === savedTermId
     )
       return true;
+    // The class's new term, for the pages' current-term filter on this device (useClassTerms).
+    void queryClient.invalidateQueries({
+      queryKey: classTermKey(institutionId, classId),
+    });
     try {
       const { refs } = await classTermSessionDocs(
         institutionId,

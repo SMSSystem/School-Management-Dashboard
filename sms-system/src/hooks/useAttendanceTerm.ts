@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getDoc } from 'firebase/firestore';
 import { useAuth } from '@/lib/AuthContext';
 import { DATA_MODE } from '@/lib/data';
-import { institutionDoc } from '@/lib/paths';
 import { useInstitutionAcademicCalendar } from '@/hooks/useInstitutionAcademicCalendar';
+import { classTermKey, fetchClassTermId } from '@/hooks/useClassTerms';
 import { resolveAttendanceTerm, type AttendanceTerm } from '@/lib/attendanceTerm';
 import { REFERENCE_STALE_MS } from '@/lib/queryPolicies';
 
@@ -33,11 +32,9 @@ export function useAttendanceTerm(classId: string | null | undefined): {
     DATA_MODE === 'live' && isCustomMode && !!classId && !!institutionId && institutionId !== '*';
 
   const classQuery = useQuery({
-    queryKey: ['class', institutionId, classId],
-    queryFn: async (): Promise<string | null> => {
-      const snap = await getDoc(institutionDoc(institutionId!, 'classes', classId!));
-      return (snap.data()?.termId as string | undefined) ?? null;
-    },
+    // Shared with useClassTerms (the session changes' current-term filter).
+    queryKey: classTermKey(institutionId, classId!),
+    queryFn: () => fetchClassTermId(institutionId!, classId!),
     enabled: classEnabled,
     staleTime: REFERENCE_STALE_MS,
   });
