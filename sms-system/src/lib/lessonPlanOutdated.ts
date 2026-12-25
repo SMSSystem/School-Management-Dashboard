@@ -7,6 +7,8 @@
 // classes still run past the block's end: the latest subject end decides.
 
 import type { SubjectEnd } from "./sessions";
+import { DAYS_PAST_END } from "./sessions/plan";
+import { addDaysIso } from "./isoDate";
 
 export type OutdatedReason = "term-ended" | "old-template" | "not-updated";
 
@@ -74,6 +76,25 @@ export type OutdatedContext = {
   /** The school's subject ends (custom mode); none in a standard calendar. */
   subjectEnds?: readonly SubjectEnd[];
 };
+
+/** Firestore's limit on the values of one `in` filter. */
+const MAX_IN = 30;
+
+/**
+ * The terms whose subject ends can still be ahead: ended before today, at most DAYS_PAST_END days ago (no session may
+ * fall later). Latest first, at most 30, the values one query may ask for; empty for most of the year.
+ */
+export function recentlyEndedTermIds(
+  terms: readonly OutdatedTerm[],
+  today: string,
+): string[] {
+  const from = addDaysIso(today, -DAYS_PAST_END);
+  return terms
+    .filter((t) => !!t.endDate && t.endDate < today && t.endDate >= from)
+    .sort((a, b) => (b.endDate ?? "").localeCompare(a.endDate ?? ""))
+    .slice(0, MAX_IN)
+    .map((t) => t.id);
+}
 
 /** The latest subject end of the plan's term, subject and classes; null when none runs past the block. */
 export function planSubjectEnd(

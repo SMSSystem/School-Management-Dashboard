@@ -5,7 +5,11 @@ import {
   planSessionDays,
   type PlanTermDays,
 } from "../lessonPlanDates";
-import { outdatedReasons, planSubjectEnd } from "../lessonPlanOutdated";
+import {
+  outdatedReasons,
+  planSubjectEnd,
+  recentlyEndedTermIds,
+} from "../lessonPlanOutdated";
 import {
   generateGradeTrackingPeriods,
   periodFilterRange,
@@ -16,6 +20,7 @@ import { flat } from "./sourceText";
 import timingRaw from "../../scenes/(dashboard)/lesson-plans/edit/usePlanTiming.ts?raw";
 import editorRaw from "../../scenes/(dashboard)/lesson-plans/edit/useLessonPlanEditor.ts?raw";
 import outdatedRaw from "../../hooks/useLessonPlanOutdated.ts?raw";
+import queryRaw from "../sessionChangesQuery.ts?raw";
 import trackingRaw from "../../scenes/(dashboard)/admin/grade-entry-tracking/index.tsx?raw";
 
 // Session changes PR SC-D3 (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md section 7, SC28): lesson-plan date
@@ -200,6 +205,27 @@ describe("the outdated flag waits for the latest subject end", () => {
       outdatedReasons(plan, { ...ctx("2027-01-20"), subjectEnds: undefined }),
     ).toEqual(["term-ended"]);
   });
+
+  it("reads only the ends of blocks that ended in the last 120 days", () => {
+    const today = "2027-01-20";
+    const terms = [
+      { id: "ended10", endDate: "2027-01-10" },
+      { id: "ended120", endDate: "2026-09-22" },
+      { id: "ended121", endDate: "2026-09-21" },
+      { id: "endsToday", endDate: "2027-01-20" },
+      { id: "running", endDate: "2027-03-26" },
+      { id: "noDates" },
+    ];
+    expect(recentlyEndedTermIds(terms, today)).toEqual(["ended10", "ended120"]);
+    expect(recentlyEndedTermIds([], today)).toEqual([]);
+    const many = Array.from({ length: 35 }, (_, i) => ({
+      id: `t${i}`,
+      endDate: `2027-01-${String((i % 19) + 1).padStart(2, "0")}`,
+    }));
+    const picked = recentlyEndedTermIds(many, today);
+    expect(picked).toHaveLength(30);
+    expect(picked[0]).toBe("t18");
+  });
 });
 
 describe("grade-entry tracking counts dates after the term in its last period (SC28)", () => {
@@ -282,11 +308,22 @@ describe("SC-D3 wiring", () => {
     );
   });
 
-  it("reads subject ends for the outdated flag in custom mode only", () => {
+  it("reads recent blocks' subject ends for the outdated flag in custom mode only", () => {
     const hook = flat(outdatedRaw);
     expect(hook).toContain(
       flat(
-        `useSubjectEnds(institutionId, institution?.calendarMode === "custom")`,
+        `useSubjectEnds(institutionId, recentlyEnded, institution?.calendarMode === "custom")`,
+      ),
+    );
+    expect(hook).toContain(
+      flat(
+        `recentlyEndedTermIds((terms ?? []) as OutdatedTerm[], todayIso(new Date()))`,
+      ),
+    );
+    expect(flat(queryRaw)).toContain(flat(`where("termId", "in", ids)`));
+    expect(flat(queryRaw)).toContain(
+      flat(
+        `read && !!institutionId && institutionId !== "*" && ids.length > 0`,
       ),
     );
     expect(hook).toContain("yearStart, subjectEnds})");
