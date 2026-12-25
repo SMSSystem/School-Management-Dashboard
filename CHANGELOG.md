@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** Home's next-class card and month calendar show session changes: a postponed or cancelled lesson is left out, and a moved or added lesson shows on its new date.
+- **Added** Moving a class to another term warns how many session changes it has in its old term, and saving deletes them.
+- **Changed** The overdue-register alert no longer counts a session postponed or cancelled today, and counts one moved or added to today.
+- **Changed** Teachers' registers kept for offline use include a session moved or added to today.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

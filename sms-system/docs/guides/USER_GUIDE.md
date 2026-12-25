@@ -343,6 +343,8 @@ Classes are the teaching groups that students are enrolled in and teachers are a
 
 Edit and delete controls follow the standard pattern.
 
+**Moving a class to another term:** a class's postponed, cancelled, moved and added sessions belong to its term. When you pick another **Term** while editing a class that has any, a line under **Term** says how many there are, for example _This class has 3 session changes in its old term; saving deletes them._ Saving moves the class and deletes them. If the deletion stops part-way, a message asks you to save again; until then the leftovers are not shown anywhere.
+
 The class list shows each class's **Population**: the number of active students in it out of its capacity (for example _12 of 30_, in red if the class is over capacity). Deactivated students are not counted. The number is read when the page opens and after a student is saved, moved, imported or deleted; it is not live. The class page (eye button) and a house's page list active students only, so they match.
 
 To see a class at a glance, click the round **eye** button on its row. The class page shows its grade, supervisor and how many students are enrolled (for example _12 of 30_, in red if the class is over capacity), the enrolled students A–Z (click a name to open that student), and the subjects the class studies. Teachers can open this page too; it is read-only.
@@ -716,7 +718,7 @@ The General Attendance Register is the primary tool for recording daily student 
 
 **Unmarked students:** if you submit (or use **Save All**) while some students still have no mark, the confirmation lists those students by name, per session, before you choose to save anyway. They are not counted in any attendance total.
 
-**Subject registers and session changes:** administrators open **Subject Register** (under **ATTENDANCE**) to see any subject's register, and can postpone, cancel, move, add or undo its sessions there, as teachers do (Section 3.10).
+**Subject registers and session changes:** administrators open **Subject Register** (under **ATTENDANCE**) to see any subject's register, and can postpone, cancel, move, add or undo its sessions there, as teachers do (Section 3.10). The overdue-register alert on Home follows those changes from 3 pm: a session postponed or cancelled today isn't overdue, and one moved or added to today is, until its register is saved.
 
 ---
 
@@ -1098,8 +1100,8 @@ You can see your own entries on your profile: open **User Profile**, then the **
 
 Your home dashboard shows:
 
-- A colorful **Next class** card with the subject, time, and day or date of your next class, and the few classes after it. If nothing is scheduled for the next two weeks it says so. Open **Schedule** in the sidebar for your full weekly timetable.
-- A **calendar** for the current month. Every date on which your class has a lesson shows a small dot and a faint tint in your school's colour, with a **Class day** key underneath. Today and the day you select keep their own highlight, and the dot still shows on them. Public holidays show a party popper and a rose bar, and days the school is closed show a closed door and a grey bar; the key under the calendar explains each mark. **Upcoming days off** lists the next three. Dates outside the current term are not marked.
+- A colorful **Next class** card with the subject, time, and day or date of your next class, and the few classes after it. A lesson your teacher postponed or cancelled is left out, and a moved or added one shows on its new date and time. If nothing is scheduled for the next two weeks it says so. Open **Schedule** in the sidebar for your full weekly timetable.
+- A **calendar** for the current month. Every date on which your class has a lesson shows a small dot and a faint tint in your school's colour, with a **Class day** key underneath. Today and the day you select keep their own highlight, and the dot still shows on them. Public holidays show a party popper and a rose bar, and days the school is closed show a closed door and a grey bar; the key under the calendar explains each mark. **Upcoming days off** lists the next three. A postponed or cancelled lesson's date loses its dot, and the date it moved to, or an added lesson's, gets one, even past the term's end. Other dates outside the current term are not marked.
 - **Quick Actions** that jump to your lessons, assignments, results, and attendance.
 
 **Using the app on a phone:** the sidebar becomes a menu. Tap the **menu button** (three lines) at the top left to open it, tap a page to go there (the menu closes by itself), or tap outside it or press **Esc** to close it. Lists such as assignments and results show as cards on a small screen and as tables on a larger one.
@@ -1206,7 +1208,7 @@ You can view your school's profile information (name, contact details, logo) at 
 Your home dashboard shows:
 
 - A **weekly schedule** of your child's lessons: the same week grid as the **Schedule** page, for this week (or the next school week during a break), with public holidays and school closures marked in their day's column header. **Open Schedule** opens the full page. On a phone it shows one day at a time.
-- A **calendar** for the current month, with a dot and a faint tint on every date your child's class has a lesson (see **Class day** under it). Public holidays and days the school is closed are marked too, as the key under the calendar explains, and **Upcoming days off** lists the next three. Dates outside the current term are not marked.
+- A **calendar** for the current month, with a dot and a faint tint on every date your child's class has a lesson (see **Class day** under it). Public holidays and days the school is closed are marked too, as the key under the calendar explains, and **Upcoming days off** lists the next three. A postponed or cancelled lesson's date loses its dot, and the date it moved to, or an added lesson's, gets one. Other dates outside the current term are not marked.
 - **Quick Actions**, and an **Announcements** card that says announcements are coming soon (the feature is not built yet).
 
 If more than one child is linked to your account, a **Showing** row with each child's name appears above the schedule. Select a child to switch both calendars to that child's class. Your children's names and classes are remembered for a few minutes, and the weekly schedule refreshes at the same pace rather than live, so if an administrator has just changed a child's class or links, reload the page after a few minutes. If a child you expect is missing, contact your Institution Administrator to confirm they are linked correctly.
