@@ -1,8 +1,9 @@
 import { formatDateLabel } from "@/lib/generalAttendanceLogic";
 
 // The registers' week bar (general and subject): previous and next week buttons, the week's first date, and the
-// read-only (past term) badge.
+// read-only (past term) badge. `id` lets a page tour spotlight it (the Subject Register's).
 export function WeekNavigator({
+  id,
   prevWeek,
   nextWeek,
   canGoBack,
@@ -16,9 +17,10 @@ export function WeekNavigator({
   canGoNext: boolean;
   weekDates: string[];
   isReadOnly: boolean;
+  id?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 mb-4">
+    <div id={id} className="flex items-center gap-3 mb-4">
       <button
         type="button"
         onClick={prevWeek}

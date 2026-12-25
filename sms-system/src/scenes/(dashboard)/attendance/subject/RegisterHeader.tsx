@@ -1,9 +1,11 @@
 import type { SubjectDocument } from '@/lib/firebase';
 import type { ActiveTimeBlock } from '@/hooks/useInstitutionAcademicCalendar';
+import TourButton from '@/components/TourButton';
 
 type Option = { id: string; name: string };
 
-// The register's title and its selectors: the time block (custom calendar mode), the subject and the class.
+// The register's title and its selectors: the time block (custom calendar mode), the subject and the class; and "Take a
+// tour" (lib/subjectRegisterTourSteps.ts) once the register itself is drawn, so every spotlighted target exists.
 export function RegisterHeader({
   isCustomMode,
   selectedBlock,
@@ -20,6 +22,7 @@ export function RegisterHeader({
   classesForDropdown,
   setSaveAttempted,
   setSaveError,
+  showTour,
 }: {
   isCustomMode: boolean;
   selectedBlock: ActiveTimeBlock | null;
@@ -36,10 +39,11 @@ export function RegisterHeader({
   classesForDropdown: Option[];
   setSaveAttempted: (attempted: boolean) => void;
   setSaveError: (error: string | null) => void;
+  showTour: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-      <div>
+      <div id="tour-register-heading">
         <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Subject Attendance Register</h1>
         {selectedSubject && selectedClassName && (
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
@@ -48,51 +52,54 @@ export function RegisterHeader({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {/* Time Block selector (§3.2, custom-mode only) — scopes classesForDropdown */}
-        {isCustomMode && (
-          <select
-            value={selectedBlock?.term.id ?? ''}
-            onChange={(e) => setSelectedBlockTermId(e.target.value)}
-            className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-          >
-            {activeTimeBlocks.map((b) => (
-              <option key={b.term.id} value={b.term.id}>{b.year.name}</option>
-            ))}
-          </select>
-        )}
+      <div className="flex flex-wrap items-start gap-2">
+        {showTour && <TourButton tour="subjectRegister" />}
+        <div id="tour-register-picks" className="flex flex-wrap gap-2">
+          {/* Time Block selector (§3.2, custom-mode only) — scopes classesForDropdown */}
+          {isCustomMode && (
+            <select
+              value={selectedBlock?.term.id ?? ''}
+              onChange={(e) => setSelectedBlockTermId(e.target.value)}
+              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+            >
+              {activeTimeBlocks.map((b) => (
+                <option key={b.term.id} value={b.term.id}>{b.year.name}</option>
+              ))}
+            </select>
+          )}
 
-        <select
-          value={selectedSubjectId}
-          onChange={(e) => {
-            setSelectedSubjectId(e.target.value);
-            setSaveAttempted(false);
-            setSaveError(null);
-          }}
-          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-        >
-          <option value="">Select a subject…</option>
-          {subjects.map((s) => (
-            <option key={s.id} value={s.id}>{s.name}</option>
-          ))}
-        </select>
-
-        {showClassSelector && (
           <select
-            value={selectedClassId}
+            value={selectedSubjectId}
             onChange={(e) => {
-              setSelectedClassId(e.target.value);
+              setSelectedSubjectId(e.target.value);
               setSaveAttempted(false);
               setSaveError(null);
             }}
             className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
           >
-            <option value="">Select a class…</option>
-            {classesForDropdown.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
+            <option value="">Select a subject…</option>
+            {subjects.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
-        )}
+
+          {showClassSelector && (
+            <select
+              value={selectedClassId}
+              onChange={(e) => {
+                setSelectedClassId(e.target.value);
+                setSaveAttempted(false);
+                setSaveError(null);
+              }}
+              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+            >
+              <option value="">Select a class…</option>
+              {classesForDropdown.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
     </div>
   );

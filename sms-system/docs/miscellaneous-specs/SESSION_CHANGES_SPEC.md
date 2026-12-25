@@ -1,6 +1,6 @@
 # Session Changes and Time Block Dates: Spec
 
-> **Status (2026-12-25): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 merged (SMS-150, v2.125.0); SC-C3 split into C3a and C3b; SC-C3a merged (SMS-151, v2.126.0); SC-C3b merged (SMS-152, v2.127.0); SC-D split into D1–D4; SC-D1 merged (SMS-153, v2.128.0); SC-D2 merged (SMS-154, v2.129.0); SC-D3 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
+> **Status (2026-12-25): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 merged (SMS-150, v2.125.0); SC-C3 split into C3a and C3b; SC-C3a merged (SMS-151, v2.126.0); SC-C3b merged (SMS-152, v2.127.0); SC-D split into D1–D4; SC-D1 merged (SMS-153, v2.128.0); SC-D2 merged (SMS-154, v2.129.0); SC-D3 merged (SMS-155, v2.130.0); SC-D4 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
 >
 > **Scope of this document:** how a single session of a subject is postponed, cancelled or added; how a time block's dates are edited; how the app repairs blocks whose dates disagree; who may do what; how every page that shows or counts sessions follows; the rules, the Audit Log, the Firebase cost, accessibility and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -687,3 +687,11 @@ Traced the other admin actions that touch session changes:
 - `useSubjectEnds` (`sessionChangesQuery.ts`) reads the `se_` docs for the outdated flag, under the session changes' key, so a save refreshes it; the pre-PR review limited it to blocks that ended in the last 120 days (`recentlyEndedTermIds`, `lessonPlanOutdated.ts`), as the school's whole set grows each year;
 - `periodFilterRange` (`gradeTrackingPeriods.ts`) opens the last period's end;
 - unit tests and pins only; no rules, index or script.
+
+### SC-D4 built (2026-12-25)
+
+- owner's answers: a new Subject Register tour; a "Changed lessons" step in the Schedule tour; the lesson plan editor's and the assignment list's tour wording updated; no change to the admin's first-visit tour (Academic Calendar); steps whose target a week may lack are centred; the guide gets the tours and a check for gaps;
+- `subjectRegisterTourSteps.ts`: spotlights the heading, the picks and the week bar (`WeekNavigator` takes an `id`), then centred steps; the button (`RegisterHeader.tsx`) shows once a subject and class are chosen; tour text spells out "to be determined";
+- the guide's gap check found two gaps, now filled: the admin's Home banner for sessions waiting for a date, and a register saved offline after its session changed ("Saved after this session was changed");
+- unit tests (`subjectRegisterTourTargets.test.ts`); no reads, writes, rules or index.
+- pre-PR review (2026-12-25): offline saving is mentioned only "where your school has offline saving on" (the institution's outbox switch); the admin step, now "Where changes are listed", names each time block's Session changes list only for schools with time blocks; assignments "may then be due as late as" the last session; a spectator gets a short read-only tour and a super admin none (no button); the button's missing `title`, older than this PR, went to BACKLOG.md.

@@ -386,6 +386,7 @@ The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` 
   - **Admin:** All, To review, the outdated indicator and the confirm screen, the template settings, Mark Ready.
   - **Spectator:** a short read-only tour of the list and a plan.
 - Targets that are not always shown become centred steps. `lessonPlanTourTargets.test.ts` checks every target id for each role, as `scheduleTourTargets.test.ts` does.
+- Since session changes PR SC-D4, the editor's Lesson dates step also says a warning names a class whose session on a date was moved, postponed or cancelled, and that a moved-to or added date counts as a lesson day.
 - Cards fit phones (`TourCard` width from #130).
 
 ## 13. Order of work

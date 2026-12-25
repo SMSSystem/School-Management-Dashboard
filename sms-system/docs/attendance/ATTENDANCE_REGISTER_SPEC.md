@@ -358,6 +358,8 @@ Option A is chosen for write simplicity. For a school setting, classmates knowin
 
 ## 4. Subject Attendance Register — Phase 2
 
+> **Since session changes PR SC-D4 (2026-12-25):** the register has a page tour, `subjectRegister` (`src/lib/subjectRegisterTourSteps.ts`), started by **Take a tour** beside the menus once a subject and class are chosen: the heading, the picks and the week bar, then centred steps on marking and saving, changing and adding sessions and changed columns (admins also get where changes are listed). A spectator gets a short read-only tour; a super admin gets none and sees no button.
+
 > **Since session changes PR SC-D2 (2026-12-24):** the register opens from a link, `/dashboard/attendance/subject?subject=&class=&block=&week=` (`src/lib/sessions/registerLink.ts`), used by Home's TBD banner and the Academic Calendar's Session changes list. On first load the link's subject, class and time block take priority over the remembered picks (an id the page doesn't offer falls back as before), and the week opens on the Monday of `week`, never later than this week. The page then drops the parameters without a new history entry, so a reload keeps whatever the user picked since.
 
 ### 4.1 What

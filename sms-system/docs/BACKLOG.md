@@ -135,6 +135,13 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Needs:** `InputField` giving every label a `for` (as its roomy look does), the two dropdowns moved onto `PickerField` or given labels, darker button and hint colours, and an axe run across the forms in both themes.
 - **Starts when:** the owner schedules an accessibility pass, or before the app is offered more widely.
 
+### A title on the Take a tour button
+
+- **What:** the shared **Take a tour** button (`src/components/TourButton.tsx`), used by every page tour on about 15 pages, has no `title`, against the rule that every control gets one. Found in the review of session changes PR SC-D4 (2026-12-25).
+- **Why it waits:** it predates session changes and touches every page tour, so it was kept out of that PR.
+- **Needs:** one `title` on the button (for example "Take a tour of this page"), and a check of the tests that pin the button's markup.
+- **Starts when:** the next accessibility pass, or the next PR that adds or changes a page tour.
+
 ### Proportional scaling across the dashboard
 
 - **What:** dialogs grow in proportion on very wide screens since v2.71.0 (their sizes are multiples of `--dialog-unit` in `src/index.css`, the landing page's curve: 16px up to 1440px wide, then growing with no upper limit). The rest of the dashboard, and text written in `rem` inside dialogs, stays at 16px. Grow it all the way the landing page does: the root font size `max(100%, calc(50% + 0.556vw))` with sizes in `rem`, then check every page from a narrow phone to a 3840px screen. *Signed-out pages done (v2.120.0):* `.public-scale` in `src/index.css` re-sets Tailwind 4's theme variables (`--spacing`, `--text-*`, `--radius-*`, `--container-*`) from a `--public-unit` on this curve, so every utility class inside `PublicPageShell` scales with no markup changes. The dashboard could use the same method in place of rewriting its sizes in `rem`. Since v2.121.0 `--public-unit` is written in `dvw` (see "Dialog and page sizes in dvw").
