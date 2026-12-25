@@ -83,7 +83,7 @@ describe("sign in / sign out wording", () => {
     'const url = "https://example.com/login"; // then Log in',
     '<span className="hidden sm:inline">Sign Out</span>',
     'useState<"choice" | "login">("choice")',
-    "<div className={LINE_CLS}>Already have an account? Sign in.<HelpTip",
+    "<p className={LINE_CLS}>Already have an account? Sign in.</p>",
     "throw new BlobStoreError('Sign in again to download this file.');",
     "<p>Sign in to see your classes.</p>",
     "<button>Sign Out Anyway</button>",
