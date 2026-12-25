@@ -8,7 +8,8 @@ import type { PeopleTourName } from "@/lib/peopleTourSteps";
 // lib/examReviewTourSteps.ts), on Password requests ("passwordRequests", lib/passwordRequestsTourSteps.ts), and on the
 // Assignments list and an assignment's page ("assignments", "assignmentPage", and "groupAssignmentPage" on a group
 // assignment, lib/assignmentTourSteps.ts), and on Student Groups and a set's groups ("studentGroups",
-// "groupSetEditor", lib/studentGroupsTourSteps.ts): each page tour starts only from this button, never by itself,
+// "groupSetEditor", lib/studentGroupsTourSteps.ts), and on the Subject Register ("subjectRegister",
+// lib/subjectRegisterTourSteps.ts): each page tour starts only from this button, never by itself,
 // and only once the page has drawn what it spotlights.
 
 export default function TourButton({
@@ -25,6 +26,7 @@ export default function TourButton({
     | "groupAssignmentPage"
     | "studentGroups"
     | "groupSetEditor"
+    | "subjectRegister"
     | PeopleTourName;
 }) {
   const { startNextStep } = useNextStep();

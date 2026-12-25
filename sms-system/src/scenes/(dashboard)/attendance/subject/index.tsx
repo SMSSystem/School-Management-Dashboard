@@ -399,6 +399,9 @@ export default function SubjectAttendancePage() {
     );
   }
 
+  // The register itself (week bar, grid, saving) shows once a subject with a schedule and a class are chosen.
+  const registerDrawn = !!selectedSubject && !hasNoSchedule && !!selectedClassId;
+
   return (
     <div className="p-4 sm:p-6">
       {/* Header + selectors */}
@@ -418,6 +421,7 @@ export default function SubjectAttendancePage() {
         classesForDropdown={classesForDropdown}
         setSaveAttempted={setSaveAttempted}
         setSaveError={setSaveError}
+        showTour={registerDrawn}
       />
 
       {/* Info states */}
@@ -438,7 +442,7 @@ export default function SubjectAttendancePage() {
         )}
 
       {/* Main register content */}
-      {selectedSubject && !hasNoSchedule && selectedClassId && (
+      {registerDrawn && (
         <>
           <CopyNotice savedAt={copySavedAt} />
           <OutboxNotices
@@ -450,6 +454,7 @@ export default function SubjectAttendancePage() {
 
           {/* Week navigator */}
           <WeekNavigator
+            id="tour-register-week"
             prevWeek={prevWeek}
             nextWeek={nextWeek}
             canGoBack={canGoBack}

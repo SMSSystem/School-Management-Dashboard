@@ -18,6 +18,7 @@ import {
   groupAssignmentPageTourSteps,
 } from '@/lib/assignmentTourSteps';
 import { groupSetEditorTourSteps, studentGroupsTourSteps } from '@/lib/studentGroupsTourSteps';
+import { subjectRegisterTourSteps } from '@/lib/subjectRegisterTourSteps';
 import { useForgotPasswordEntry } from '@/hooks/useForgotPasswordSwitch';
 import { isForgotPasswordOpen } from '@/lib/forgotPasswordSwitch';
 
@@ -456,6 +457,8 @@ export function useTourSteps(institutionId: string | null | undefined): {
       { tour: 'groupAssignmentPage', steps: groupAssignmentPageTourSteps(role) },
       { tour: 'studentGroups', steps: studentGroupsTourSteps(role) },
       { tour: 'groupSetEditor', steps: groupSetEditorTourSteps(role) },
+      // The Subject Register (session changes PR SC-D4, SESSION_CHANGES_SPEC.md section 14).
+      { tour: 'subjectRegister', steps: subjectRegisterTourSteps(role) },
       { tour: 'super_admin', steps: stub },
       { tour: 'senior_teacher', steps: stub },
       { tour: 'regular_teacher', steps: stub },
