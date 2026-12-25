@@ -250,7 +250,9 @@ describe("no session changes once a block's window has closed", () => {
     );
     expect(hook).toContain(flat("openChange: ctx"));
     expect(flat(toolsRaw)).toContain(
-      flat("its sessions can no longer be added, changed or undone."),
+      flat(
+        "This time block ended more than {DAYS_PAST_END} days ago, so its sessions can no longer be added, changed or undone.",
+      ),
     );
   });
 });

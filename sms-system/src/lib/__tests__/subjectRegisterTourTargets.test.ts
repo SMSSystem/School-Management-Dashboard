@@ -134,6 +134,11 @@ describe("the subject register tour", () => {
     expect(content("Changing a session")).toContain(
       "may then be due as late as that last session",
     );
+    // SMS-157: both buttons go once a time block is past its window.
+    for (const title of ["Changing a session", "Adding a session"])
+      expect(content(title)).toContain(
+        "this button stays only while the block's dates allow: until 120 days after it ends.",
+      );
   });
 
   it("spotlights only what is always drawn; what a week may lack is centred", () => {

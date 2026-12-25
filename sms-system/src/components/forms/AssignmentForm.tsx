@@ -22,7 +22,7 @@ import { useAssignmentSubmit } from "@/hooks/useAssignmentSubmit";
 import { useSubjectEnd } from "@/hooks/useSubjectEnd";
 import { SubjectEndHint } from "./assignment/SubjectEndHint";
 import { dueDateLimits } from "@/lib/assignmentDates";
-import { usePickableTerms } from "@/hooks/useRunOnTerms";
+import { usePickableTerms } from "@/hooks/usePickableTerms";
 import { AssignmentScopeFields } from "./assignment/AssignmentScopeFields";
 import { AssignmentTypeFields } from "./assignment/AssignmentTypeFields";
 import { AssignmentGradingFields } from "./assignment/AssignmentGradingFields";
@@ -87,7 +87,7 @@ const AssignmentForm = ({
   const watchedGradingMode = watch("gradingMode");
   const selectedSubject = subjects.find((s) => s.id === watchedSubjectId);
   // Finished terms are not offered, except the assignment's own when editing (SUBMISSION_FILES_SPEC.md S20) and an
-  // ended time block whose subject still runs past its end for the class (SC7, useRunOnTerms.ts).
+  // ended time block whose subject still runs past its end for the class (SC7, usePickableTerms.ts).
   const terms = usePickableTerms(
     allTerms,
     { keepTermId: data?.termId as string | undefined, subjectId: watchedSubjectId, classId: watchedClassId, termId: watchedTermId },

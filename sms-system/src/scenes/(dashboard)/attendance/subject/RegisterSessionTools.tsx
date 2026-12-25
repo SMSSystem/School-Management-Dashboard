@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { PostponedText } from "@/components/sessions/TbdText";
 import { formatDateLabel, formatDayLabel } from "@/lib/generalAttendanceLogic";
+import { DAYS_PAST_END } from "@/lib/sessions/plan";
 import type { RegisterSessions } from "./useRegisterSessions";
 
 // Above the subject register (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 7): what the last session
@@ -47,8 +48,8 @@ export function RegisterSessionTools({
       )}
       {changesClosed && (
         <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
-          This time block ended more than 120 days ago, so its sessions can no
-          longer be added, changed or undone.
+          This time block ended more than {DAYS_PAST_END} days ago, so its
+          sessions can no longer be added, changed or undone.
         </p>
       )}
       {(openAdd || count > 0) && (
