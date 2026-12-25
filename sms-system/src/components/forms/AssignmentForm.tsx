@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useMissingRecordNotice } from "./MissingRecordNotice";
@@ -21,8 +21,8 @@ import {
 import { useAssignmentSubmit } from "@/hooks/useAssignmentSubmit";
 import { useSubjectEnd } from "@/hooks/useSubjectEnd";
 import { SubjectEndHint } from "./assignment/SubjectEndHint";
-import { dueDateLimits, pickableTerms } from "@/lib/assignmentDates";
-import { todayIso } from "@/lib/isoDate";
+import { dueDateLimits } from "@/lib/assignmentDates";
+import { usePickableTerms } from "@/hooks/usePickableTerms";
 import { AssignmentScopeFields } from "./assignment/AssignmentScopeFields";
 import { AssignmentTypeFields } from "./assignment/AssignmentTypeFields";
 import { AssignmentGradingFields } from "./assignment/AssignmentGradingFields";
@@ -52,11 +52,6 @@ const AssignmentForm = ({
   const uploadPolicy = largeUploadPolicy(role);
 
   const { terms: allTerms, subjects, classes } = useAssignmentFormLists();
-  // Finished terms are not offered, except the assignment's own when editing (SUBMISSION_FILES_SPEC.md S20).
-  const terms = useMemo(
-    () => pickableTerms(allTerms, todayIso(), data?.termId as string | undefined),
-    [allTerms, data?.termId],
-  );
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // The attachment as stored, and whether it was changed here (useAssignmentAttachment.ts).
@@ -91,6 +86,13 @@ const AssignmentForm = ({
   const watchedType = watch("type");
   const watchedGradingMode = watch("gradingMode");
   const selectedSubject = subjects.find((s) => s.id === watchedSubjectId);
+  // Finished terms are not offered, except the assignment's own when editing (SUBMISSION_FILES_SPEC.md S20) and an
+  // ended time block whose subject still runs past its end for the class (SC7, usePickableTerms.ts).
+  const terms = usePickableTerms(
+    allTerms,
+    { keepTermId: data?.termId as string | undefined, subjectId: watchedSubjectId, classId: watchedClassId, termId: watchedTermId },
+    setValue,
+  );
   // A subject whose sessions for the class run past a custom block's end may be due up to that subject end (SC7).
   const { terms: datedTerms, subjectEnd } = useSubjectEnd(terms, {
     subjectId: watchedSubjectId,

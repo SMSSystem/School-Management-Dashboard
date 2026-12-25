@@ -1499,13 +1499,14 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 - **Fix:** session changes PR SC-B: one block-date save (`saveBlockDates`) for the block card and TermForm, a "Dates differ" notice that makes the pair match, and a repair script (spec section 6).
 - **Status:** the app's part shipped in SC-B1 (v2.123.0: Edit dates, Dates differ, TermForm). SC-B3 adds `scripts/check-time-block-dates.mjs`, a monthly check that lists drifted pairs and fixes those whose year gets no longer; the rest are fixed from the block's card (Make them match). Production was checked on 2026-12-24: no pair differs.
 
-### 97. Deleting a custom block's term leaves its year behind
+### 97. Deleting a custom block's term leaves its year behind ✅ Resolved (SMS-157)
 
 **Files:** `src/lib/deleteRecord.ts`, `src/hooks/useInstitutionAcademicCalendar.ts` (`activeTimeBlocks`). Found 2026-12-23 while writing SESSION_CHANGES_SPEC.md.
 
 - **Effect:** the Terms list's Delete removes only the term doc (and its group sets). The block's year doc and its days off stay, still `active`. `activeTimeBlocks` pairs a year with its term, so the year is hidden from the block cards but stays in the data. The delete also runs while classes, slots and registers still point to the block.
 - **Fix:** SC-B: deleting a custom block's term deletes its year, days off and session changes too, and only when nothing uses the block (spec SC21, SC27). The repair script deletes unused years already left behind (SC14).
-- **Status:** the delete ships in SC-B2: the term, year and days off go in one batch after 18 count reads find nothing that uses the block (the session changes join in SC-C). A term whose year holds other terms is deleted alone, as in standard mode. Years already left behind are deleted by the SC-B3 script when nothing names them, and reported otherwise; production's one was deleted on 2026-12-24. A deleted block stays on the public registration list (`registration_directory`) until an admin opens Institution Profile or the monthly script runs; a registration for it is refused by the rules.
+- **Status:** the delete ships in SC-B2: the term, year and days off go in one batch after 18 count reads find nothing that uses the block (the session changes join in SC-C). A term whose year holds other terms is deleted alone, as in standard mode. Years already left behind are deleted by the SC-B3 script when nothing names them, and reported otherwise; production's one was deleted on 2026-12-24.
+- **Fixed (2026-12-25, SMS-157):** the deleted block also leaves the school's public registration list (`registration_directory`, `src/lib/registrationDirectorySync.ts`): one read and, when the list names the year, one write. When no block would stay listed the list is left for an admin to turn registrations off, as the monthly script does. Before this, it caught up only when an admin opened Institution Profile or the script ran. A deleted block stays on the public registration list (`registration_directory`) until an admin opens Institution Profile or the monthly script runs; a registration for it is refused by the rules.
 
 ### 98. The Terms list can create a term outside every custom block
 
@@ -1522,12 +1523,12 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 - **Effect:** a custom block's year and term are saved `active` and stay `active` after their end date. Nothing marks a block over, so only its dates tell a past block from a current one.
 - **Fix:** none planned yet: BACKLOG.md, "Finish a time block".
 
-### 100. New assignments can't use a time block that has ended
+### 100. New assignments can't use a time block that has ended ✅ Resolved (SMS-157)
 
 **Files:** `src/lib/assignmentDates.ts` (`pickableTerms`), `src/components/forms/AssignmentForm.tsx`. Found 2026-12-24 in the review of session changes PR SC-D1 (SESSION_CHANGES_SPEC.md, SC7).
 
 - **Effect:** when a subject's sessions for a class were moved past a custom block's end, its assignments may be due up to the last session. But once the block's end date has passed, the form no longer offers that block's term, so a new assignment can't be created for that subject and class. Editing one already saved still works (its own term stays offered).
-- **Fix:** none planned yet: BACKLOG.md, "Create assignments after a block's end".
+- **Fixed (2026-12-25, SMS-157):** the form also offers an ended block's term while the chosen subject's sessions for the class run past its end (`src/hooks/usePickableTerms.ts`). It reads the subject-end docs of blocks that ended in the last 120 days, one query cached 10 minutes, in schools with time blocks only. The rules already accepted the subject end.
 
 ---
 

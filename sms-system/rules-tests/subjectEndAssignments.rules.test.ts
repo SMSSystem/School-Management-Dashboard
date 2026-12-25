@@ -130,6 +130,8 @@ beforeEach(async () => {
 
 describe("an assignment ends at its class's subject end (SC7)", () => {
   it("accepts a due date up to the subject end, with that end", async () => {
+    // Block t1 ended on 18 Dec 2026, so this is also a new assignment in an ended block, as the form offers since
+    // SMS-157 (ISSUES_AND_GAPS item 100): no rule compares the term's end with today.
     await storeChange("2027-01-12");
     await storeEnd();
     await assertSucceeds(

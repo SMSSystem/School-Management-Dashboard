@@ -11,12 +11,18 @@ import { writeAssignmentUpdates } from "@/lib/termEditSave";
 // loses its old term's subject ends, so its old-term assignments that ended at one (past the block's end) go back on
 // the old term's end, due and closing dates capped there, as a term edit does. Found by their stored end, not by the
 // subject-end docs, so a second save still finishes the job after those docs are gone. Admins only (the Class form).
+// Deleting a leftover for a class taken off its subject (the block's Session changes list) resets only that subject's
+// assignments of the class, as its subject end goes with the leftover.
 
-/** Puts the class's old-term assignments that end after the term's end back on it. One term read, one query. */
+/**
+ * Puts the class's old-term assignments that end after the term's end back on it, only `subjectId`'s when given. One
+ * term read, one query (filtered here, so no new index).
+ */
 export async function resetRunPastAssignments(
   institutionId: string,
   classId: string,
   termId: string,
+  subjectId?: string,
 ): Promise<void> {
   const term = (
     await getDoc(institutionDoc(institutionId, "terms", termId))
@@ -34,6 +40,7 @@ export async function resetRunPastAssignments(
   );
   const runPast: TermAssignment[] = snap.docs
     .filter((d) => {
+      if (subjectId && d.data().subjectId !== subjectId) return false;
       const end = d.data().termEndAt as { toMillis?: () => number } | undefined;
       return typeof end?.toMillis === "function" && end.toMillis() > termEnd;
     })

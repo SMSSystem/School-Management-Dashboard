@@ -1,6 +1,7 @@
 import type { Step } from "nextstepjs";
 import { pageTourStep } from "./pageTourStep";
 import type { Role } from "@/types/people";
+import { DAYS_PAST_END } from "./sessions/plan";
 
 // The Subject Register's tour (session changes PR SC-D4, SESSION_CHANGES_SPEC.md section 14). It is started by the
 // page's "Take a tour" button, never by itself, and it never opens a dialog or asks anyone to act. The button shows
@@ -43,17 +44,20 @@ const WEEK = step(
 
 const MARKING = step(
   "Marking and saving",
-  "Mark each student in a session's column, or use Fill to mark the whole column at once. Each session date has its own Save button. Where your school has offline saving on, a save made without internet waits on this device and goes through when you're back online.",
+  "Mark each student in a session's column, or use Fill to mark the whole column at once. Once you mark a session date, it gets its own Save button. Where your school has offline saving on, a save made without internet waits on this device and goes through when you're back online.",
 );
+
+// SMS-157: the register drops both buttons once a time block is past its window.
+const WINDOW = `In a school with time blocks, this button stays only while the block's dates allow: until ${DAYS_PAST_END} days after it ends.`;
 
 const CHANGE = step(
   "Changing a session",
-  "Change session under a date moves it to another date, postpones it with the new date to be determined, cancels it, or undoes an earlier change. Give a reason: the class sees it. A session whose register is already saved can't be changed. In a school with time blocks, a session can move up to 120 days past the block's end, and the class's assignments for that subject may then be due as late as that last session.",
+  `Change session under a date moves it to another date, postpones it with the new date to be determined, cancels it, or undoes an earlier change. Give a reason: the class sees it. A session whose register is already saved can't be changed. In a school with time blocks, a session can move up to ${DAYS_PAST_END} days past the block's end, and the class's assignments for that subject may then be due as late as that last session. ${WINDOW}`,
 );
 
 const ADD = step(
   "Adding a session",
-  "Add a session, above the grid, holds an extra lesson: give its date, start time and length.",
+  `Add a session, above the grid, holds an extra lesson: give its date, start time and length. ${WINDOW}`,
 );
 
 const CHANGED = {

@@ -2,13 +2,16 @@ import { useState } from "react";
 import type { User } from "firebase/auth";
 import type { Role } from "@/lib/firebase";
 import { actorName, staffFallback } from "@/lib/auditLog";
+import { todayIso } from "@/lib/isoDate";
 import { useSessionChanges } from "@/lib/sessionChangesQuery";
 import { registerWeekSessions } from "@/lib/subjectAttendanceLogic";
 import {
   applicableChanges,
+  weekTakesSessions,
   type SessionCalendar,
   type SessionChange,
   mayChangeSessions,
+  sessionWindowOpen,
   subjectEnd,
   tbdSessions,
   type SessionRef,
@@ -52,7 +55,10 @@ function calendarOf(p: Input): SessionCalendar | null {
   };
 }
 
-/** What the Change session dialog needs, or null when this person may not change the subject's sessions (SC2). */
+/**
+ * What the Change session dialog needs, or null when this person may not change the subject's sessions (SC2), or
+ * when the block's window has closed: more than 120 days past a custom block's end, no date can be given (SMS-157).
+ */
 function contextOf(
   p: Input,
   calendar: SessionCalendar | null,
@@ -61,7 +67,7 @@ function contextOf(
   const uid = p.user?.uid;
   if (!p.subject || !p.term || !calendar || !p.institutionId || !uid)
     return null;
-  if (!mayChangeSessions(p.role, uid, p.subject.teacherIds)) return null;
+  if (!mayChangeNow(p)) return null;
   return {
     institutionId: p.institutionId,
     uid,
@@ -75,6 +81,27 @@ function contextOf(
     changes,
     allAssignments: p.role === "institution_admin" || p.role === "super_admin",
   };
+}
+
+/** Whether this person may change the subject's sessions (SC2: admins, and the subject's teachers). */
+function mayChange(p: Input): boolean {
+  return (
+    !!p.user &&
+    !!p.subject &&
+    mayChangeSessions(p.role, p.user.uid, p.subject.teacherIds)
+  );
+}
+
+/** Whether this person may change the subject's sessions now: allowed (SC2), and the block's window still open. */
+function mayChangeNow(p: Input): boolean {
+  return mayChange(p) && !windowClosed(p);
+}
+
+/** Whether the block's window for session changes has closed (SMS-157): more than 120 days past a custom block's end. */
+function windowClosed(p: Input): boolean {
+  return (
+    !!p.term && !sessionWindowOpen(p.term.endDate, p.calendarMode, todayIso())
+  );
 }
 
 export function useRegisterSessions(p: Input) {
@@ -120,11 +147,18 @@ export function useRegisterSessions(p: Input) {
       : "",
     tbd: ctx ? tbdSessions(applied) : [],
     ctx,
+    /** Someone who could change the subject's sessions, on a block whose window has closed: the register says why. */
+    changesClosed: !ctx && windowClosed(p) && mayChange(p),
     target,
     openChange: ctx
       ? (ref: SessionRef) => open({ kind: "change", ref })
       : undefined,
-    openAdd: ctx ? () => open({ kind: "add" }) : undefined,
+    // Add a session only on a week that overlaps the dates one may be added on (the term, and up to 120 days past a
+    // custom block's end): a past term's week offers nothing to add.
+    openAdd:
+      ctx && weekTakesSessions(p.weekDates, p.term, p.calendarMode)
+        ? () => open({ kind: "add" })
+        : undefined,
     close: () => setTarget(null),
     notice,
     saved: (message: string) => {

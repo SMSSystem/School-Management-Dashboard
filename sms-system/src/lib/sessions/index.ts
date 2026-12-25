@@ -17,6 +17,8 @@ export {
   MAX_REASON,
   MAX_SESSIONS_PER_SAVE,
   latestSessionDate,
+  weekTakesSessions,
+  sessionWindowOpen,
   planSessionSave,
 } from "./plan";
 export type {

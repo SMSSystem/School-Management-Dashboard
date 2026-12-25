@@ -135,3 +135,20 @@ describe("the steps each role sees", () => {
     }
   });
 });
+
+// Session changes PR SC-D4 (SESSION_CHANGES_SPEC.md section 14): a centred step on changed lessons.
+describe("the schedule tour's changed lessons", () => {
+  it("follows the timetable step for every role that has it, as a centred step", () => {
+    for (const role of ROLES) {
+      const list = scheduleTourSteps(role);
+      const timetable = list.findIndex((s) => s.title === "The timetable");
+      const changes = list.findIndex((s) => s.title === "Changed lessons");
+      if (timetable === -1) {
+        expect(changes, role).toBe(-1);
+        continue;
+      }
+      expect(changes, role).toBe(timetable + 1);
+      expect(list[changes].selector, role).toBeUndefined();
+    }
+  });
+});

@@ -9,6 +9,7 @@ import { reportError } from "@/lib/reportError";
 import { REFERENCE_STALE_MS } from "@/lib/queryPolicies";
 import { useSessionChanges } from "@/lib/sessionChangesQuery";
 import { deleteLeftover, savedAfterChange } from "@/lib/sessionLeftovers";
+import { resetRunPastAssignments } from "@/lib/classTermAssignments";
 import { registerLink } from "@/lib/sessions/registerLink";
 import { TbdText } from "@/components/sessions/TbdText";
 import type { SubjectEnd } from "@/lib/sessions";
@@ -20,7 +21,9 @@ import { listRows, type ListRow } from "./sessionChangesListRows";
 // SC-D2), loaded only when an admin or a spectator opens it from the block's card. TBD first, then by date, with a
 // Subject filter. Each row opens the Subject Register at that subject, class and week, where Change session and Undo
 // live; a change that no longer applies (a leftover) can instead be deleted here, by an institution admin. For an
-// admin, a row whose original date later got a saved register says so, to undo or keep from the register.
+// admin or a spectator, a row whose original date later got a saved register says so, to undo or keep from the
+// register. Deleting a leftover for a class taken off its subject also puts that class's assignments of the subject
+// that ran past the block's end back on it, as its subject end goes too.
 
 // Both row actions are at least 44 px tall (spec 9.2).
 const linkCls =
@@ -259,6 +262,7 @@ function useLeftoverDelete(institutionId: string, ends: readonly SubjectEnd[]) {
         uid: user.uid,
         name: actorName(displayName, user.email, staffFallback(role)),
       });
+      if (resetsAssignments(deleting, ends)) await resetAfterDelete(deleting);
     } catch (err) {
       reportError(err, { what: "a session change", quiet: true });
       setError(
@@ -271,7 +275,28 @@ function useLeftoverDelete(institutionId: string, ends: readonly SubjectEnd[]) {
     }
   }
 
+  // The change is already deleted, so a failure here only leaves the assignments' dates to move by hand.
+  async function resetAfterDelete(row: ListRow) {
+    const { classId, termId, subjectId } = row.change;
+    try {
+      await resetRunPastAssignments(institutionId, classId, termId, subjectId);
+    } catch (err) {
+      reportError(err, { what: "the class's assignments", quiet: true });
+      setError(
+        `The session change was deleted, but ${row.className}'s ${row.subjectName} assignments due after the block's end couldn't be moved back inside it. Edit their due dates.`,
+      );
+    }
+  }
+
   return { deleting, setDeleting, busy, error, confirmDelete };
+}
+
+/** A class taken off its subject loses its subject end with the leftover, so its run-past assignments go back too. */
+function resetsAssignments(row: ListRow, ends: readonly SubjectEnd[]): boolean {
+  return (
+    row.leftoverKind === "class-unlinked" &&
+    ends.some((e) => e.changeId === row.change.id)
+  );
 }
 
 /** The block's changes as rows, with the subject ends a delete needs and the read's state. */
@@ -280,6 +305,9 @@ function useBlockRows(
   termId: string,
   mayDelete: boolean,
 ) {
+  const { role } = useAuth();
+  // Admins and spectators may read registers, so both see the "saved after" flag.
+  const readSaved = mayDelete || role === "spectator";
   const docs = useSessionChanges(institutionId, [termId]);
   const subjectsQuery = useInstitutionSubjects();
   const classesQuery = useInstitutionClasses();
@@ -301,8 +329,7 @@ function useBlockRows(
       ...changes.map((c) => c.id).sort(),
     ],
     queryFn: () => savedAfterChange(institutionId, changes),
-    // Registers are read by admins only; a spectator's list has no "saved after" flag.
-    enabled: mayDelete && changes.length > 0,
+    enabled: readSaved && changes.length > 0,
     staleTime: REFERENCE_STALE_MS,
   });
   const rows = useMemo(

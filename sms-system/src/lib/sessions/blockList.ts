@@ -1,5 +1,6 @@
 import { shortDate } from "@/lib/blockDates";
 import type { SessionChange } from "./types";
+import { sessionWindowOpen } from "./plan";
 
 // The session changes Home's TBD banner and the Academic Calendar's Session changes list show
 // (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, SC5 and section 7, PR SC-D2). No Firebase import.
@@ -103,6 +104,23 @@ export function bannerChanges(
         leftoverReason(c, subjects, classes) === null,
     ),
   );
+}
+
+/**
+ * The terms Home's banner may list: the active term, or the active blocks' terms while a postponed session can still
+ * be given a date (up to the latest session date: a block's end plus DAYS_PAST_END). Blocks stay active after their
+ * end until "Finish a time block" (BACKLOG.md) is built, so their dates decide.
+ */
+export function bannerTermIds(
+  activeTerm: { id: string; endDate: string } | null,
+  activeBlocks: readonly { term: { id: string; endDate: string } }[],
+  today: string,
+  calendarMode: string | undefined,
+): string[] {
+  const open = (t: { endDate: string }) =>
+    sessionWindowOpen(t.endDate, calendarMode, today);
+  if (activeTerm) return open(activeTerm) ? [activeTerm.id] : [];
+  return activeBlocks.filter((b) => open(b.term)).map((b) => b.term.id);
 }
 
 /** "Maths · 1A · postponed from 5 Oct 2026", one banner link. */

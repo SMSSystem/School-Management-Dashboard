@@ -135,13 +135,6 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Needs:** `InputField` giving every label a `for` (as its roomy look does), the two dropdowns moved onto `PickerField` or given labels, darker button and hint colours, and an axe run across the forms in both themes.
 - **Starts when:** the owner schedules an accessibility pass, or before the app is offered more widely.
 
-### A title on the Take a tour button
-
-- **What:** the shared **Take a tour** button (`src/components/TourButton.tsx`), used by every page tour on about 15 pages, has no `title`, against the rule that every control gets one. Found in the review of session changes PR SC-D4 (2026-12-25).
-- **Why it waits:** it predates session changes and touches every page tour, so it was kept out of that PR.
-- **Needs:** one `title` on the button (for example "Take a tour of this page"), and a check of the tests that pin the button's markup.
-- **Starts when:** the next accessibility pass, or the next PR that adds or changes a page tour.
-
 ### Proportional scaling across the dashboard
 
 - **What:** dialogs grow in proportion on very wide screens since v2.71.0 (their sizes are multiples of `--dialog-unit` in `src/index.css`, the landing page's curve: 16px up to 1440px wide, then growing with no upper limit). The rest of the dashboard, and text written in `rem` inside dialogs, stays at 16px. Grow it all the way the landing page does: the root font size `max(100%, calc(50% + 0.556vw))` with sizes in `rem`, then check every page from a narrow phone to a 3840px screen. *Signed-out pages done (v2.120.0):* `.public-scale` in `src/index.css` re-sets Tailwind 4's theme variables (`--spacing`, `--text-*`, `--radius-*`, `--container-*`) from a `--public-unit` on this curve, so every utility class inside `PublicPageShell` scales with no markup changes. The dashboard could use the same method in place of rewriting its sizes in `rem`. Since v2.121.0 `--public-unit` is written in `dvw` (see "Dialog and page sizes in dvw").
@@ -282,19 +275,11 @@ These were set aside by decision in the public holidays spec (`docs/miscellaneou
 
 ### Finish a time block
 
-Found while planning session changes ([SESSION_CHANGES_SPEC.md](miscellaneous-specs/SESSION_CHANGES_SPEC.md)), as are the next item and "Session changes in the offline outbox".
+Found while planning session changes ([SESSION_CHANGES_SPEC.md](miscellaneous-specs/SESSION_CHANGES_SPEC.md)), as is "Session changes in the offline outbox".
 
 - **What:** mark a custom time block finished after its end date (its year and term leave `active`), by hand or on the next visit after the end, so the app can tell past blocks from current ones without reading their dates. ISSUES_AND_GAPS item 99.
 - **Why it waits:** the session changes spec kept to postponing sessions and editing block dates; a block whose subject runs past its end (spec SC6) must not finish while that subject still meets.
 - **Starts when:** schools have enough old blocks that the lists get long, or after session changes PR SC-D.
-
-### Create assignments after a block's end
-
-Found in the review of session changes PR SC-D1.
-
-- **What:** offer an ended custom time block's term in the assignment form while one of the school's subjects still has sessions past its end (spec SC7), so a teacher can set new work for that subject and class up to its last session. ISSUES_AND_GAPS item 100.
-- **Why it waits:** the form would need a query of the school's subject-end (`se_`) docs to know which ended terms still run on. Editing assignments already saved for such a subject works today.
-- **Starts when:** a school asks for it, or with "Finish a time block".
 
 ### Email reminders for TBD sessions
 

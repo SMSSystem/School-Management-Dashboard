@@ -251,6 +251,8 @@ Owner decisions, 2026-12-09.
 | S40 | **Return is disabled once the assignment has closed**, with the reason beside it. The rules refuse a Return when `request.time > submissionsCloseAt`                                                                                                                                                                                                                                                                                                                                | The student could no longer resubmit, so a Return would only erase the grade.                                                                   |
 | S41 | **The sweep script also deletes whole records past their 182-day `deleteAt`**: submissions, attempts, tombstones, uploads, chunks and gates, releasing any counter bytes. Dry run by default; PR E                                                                                                                                                                                                                                                                                  | Nothing deletes them today (TTL is off, and the trim script only strips old file data), so the Privacy Notice's 182-day wording would be false. |
 
+Since SMS-157 (session changes follow-ups), S20's term picker also offers an ended time block's term while the chosen subject's sessions for the class run past its end (SESSION_CHANGES_SPEC.md SC7).
+
 ### 2.6 Out of scope
 
 | #   | Decision                                                                                                                                     |
@@ -730,7 +732,9 @@ Ask the owner for a version bump before each pull request.
 | E4a  | _(Built 2026-12-14, v2.102.0; PR E4 split by the owner, 2026-12-14.)_ The ungraded-work reminder on the assignment page (banner, ungraded first) and the Assignments list (badges, "Has ungraded work" filter). No index. | minor |
 | E4b  | _(Built 2026-12-14, v2.103.0.)_ The Home banners for teachers, senior teachers and admins, with the admins' collection-group count and its index (section 4.7). | minor |
 | F1   | _(Built 2026-12-14; PR F split by the owner.)_ USER_GUIDE (the reminder, the monthly clean-up, safe opening of files), the Privacy Notice and compliance wording, the Assignments spec note, BACKLOG and this close-out. Docs only. | none |
-| F2   | _(Built 2026-12-14, v2.104.0.)_ Tours for the Assignments list and the assignment page, worded per role (none for a super_admin), started only by "Take a tour". Since session changes PR SC-D4, the list's + step says a due date may run to the subject's last session when its sessions run past a time block's end.                                                                                                                                                                                                                                                                                                                                     | minor          |
+| F2   | _(Built 2026-12-14, v2.104.0.)_ Tours for the Assignments list and the assignment page, worded per role (none for a super_admin), started only by "Take a tour".                                                                                                                                                                                                                                                                                                                                     | minor          |
+
+Since session changes PR SC-D4 (SMS-156), the Assignments list tour's + step also says a due date may run to the subject's last session when its sessions run past a time block's end.
 
 **Deploy notes:**
 

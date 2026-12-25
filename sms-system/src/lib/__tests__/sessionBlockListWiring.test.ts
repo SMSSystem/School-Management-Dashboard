@@ -109,9 +109,12 @@ describe("the block's Session changes list", () => {
     expect(dialog.match(/title=/g)).toHaveLength(3 + 2);
   });
 
-  it("reads registers for the saved flag only for admins, one query per subject and class", () => {
+  it("reads registers for the saved flag for admins and spectators (SMS-157), one query per subject and class", () => {
     expect(flat(dialogRaw)).toContain(
-      flat("enabled: mayDelete && changes.length > 0,"),
+      flat('const readSaved = mayDelete || role === "spectator";'),
+    );
+    expect(flat(dialogRaw)).toContain(
+      flat("enabled: readSaved && changes.length > 0,"),
     );
     const leftovers = flat(leftoversRaw);
     expect(leftovers).toContain(flat(`where("sessionDate", "in", dates)`));
@@ -151,9 +154,10 @@ describe("the register's link", () => {
 describe("pre-PR review fixes", () => {
   it("keeps the banner to terms the register can open now, from the calendar Home already reads", () => {
     const hook = flat(hookRaw);
+    // SMS-157: and only while a postponed session can still get a date (bannerTermIds, sessionFollowups.test.ts).
     expect(hook).toContain(
       flat(
-        `activeTerm ? [activeTerm.id] : activeTimeBlocks.map((b) => b.term.id)`,
+        `bannerTermIds(activeTerm, activeTimeBlocks, todayIso(), calendarMode)`,
       ),
     );
     expect(hook).toContain(

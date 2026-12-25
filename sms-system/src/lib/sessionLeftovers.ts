@@ -20,8 +20,8 @@ import type { SessionChange, SubjectEnd } from "@/lib/sessions";
 
 /**
  * The ids of the changes whose original date has a saved register: one query per subject and class (on the
- * subjectId + classId + sessionDate index), each reading only the registers found (at least one read). Admins only:
- * a spectator can't read registers.
+ * subjectId + classId + sessionDate index), each reading only the registers found (at least one read). Admins and
+ * spectators: both may read registers.
  */
 export async function savedAfterChange(
   institutionId: string,

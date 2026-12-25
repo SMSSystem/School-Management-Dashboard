@@ -1,6 +1,6 @@
 # Session Changes and Time Block Dates: Spec
 
-> **Status (2026-12-25): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 merged (SMS-150, v2.125.0); SC-C3 split into C3a and C3b; SC-C3a merged (SMS-151, v2.126.0); SC-C3b merged (SMS-152, v2.127.0); SC-D split into D1–D4; SC-D1 merged (SMS-153, v2.128.0); SC-D2 merged (SMS-154, v2.129.0); SC-D3 merged (SMS-155, v2.130.0); SC-D4 built, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
+> **Status (2026-12-25): spec merged (SMS-143); SC-A merged (SMS-144, v2.122.1); SC-B1 merged (SMS-145, v2.123.0); SC-B2 merged (SMS-146, v2.124.0); SC-B3 merged (SMS-147, v2.124.1); SC-C split into C1, C2 and C3; SC-C1 merged (SMS-148, v2.124.3); SC-C2 merged (SMS-150, v2.125.0); SC-C3 split into C3a and C3b; SC-C3a merged (SMS-151, v2.126.0); SC-C3b merged (SMS-152, v2.127.0); SC-D split into D1–D4; SC-D1 merged (SMS-153, v2.128.0); SC-D2 merged (SMS-154, v2.129.0); SC-D3 merged (SMS-155, v2.130.0); SC-D4 merged (SMS-156, v2.131.0). Spec complete; follow-ups built in SMS-157, not merged.** Written against app v2.122.0 (`e625c6e2`). The owner made decisions SC1–SC29 (section 2) on 2026-12-23, prompted by a request from a custom-calendar school. The review history is in section 17.
 >
 > **Scope of this document:** how a single session of a subject is postponed, cancelled or added; how a time block's dates are edited; how the app repairs blocks whose dates disagree; who may do what; how every page that shows or counts sessions follows; the rules, the Audit Log, the Firebase cost, accessibility and the test plan. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -98,6 +98,8 @@ Since SC-A (2026-12-24), the register session days and the offline prefetch's ru
 | SC27 | **Only an unused block can be deleted:** before SC21's delete, one count read each on the 11 `termId` collections by the term and the 7 `academicYearId` collections by the year (section 1.2; `src/lib/blockUse.ts`). If anything points to the block, the dialog lists what (by kind and count, no names) and refuses. A year that holds several terms (from before the school chose custom mode) is shared, so its term is deleted alone, as in standard mode.                                                                           |
 | SC28 | **Grade-entry tracking:** a due date after the term's end counts in the term's last period (`gradeEntryTracking.ts`, `gradeTrackingPeriods.ts`). The period labels and dates don't change.                                                                                                                                                                                                      |
 | SC29 | **A class moved to another term loses its session changes:** the Class form warns "This class has N session changes in its old term; saving deletes them.", and the save deletes them and their `se_` docs (SC-C3b). Since SC-D1 the save also puts that class's assignments of the old term back on the old term's end.                                                                                                       |
+
+Since SMS-157 (owner, 2026-12-25), SC19 holds only while a block's window is open: once today is past its latest session date (120 days after a time block's end), the app stops offering Add a session, Change session and Undo for it. The rules keep SC19 as written. See section 17, "Follow-ups (SMS-157)".
 
 ## 3. Terminology (also for code comments)
 
@@ -266,7 +268,7 @@ When a block's year and term dates disagree:
   - with `--use-year`, a term whose end moves while it has assignments (one count read): Edit dates moves them, so no `termEndAt` is left mismatched;
   - from SC-C, a session change or `se_` end outside the new dates.
 - A pair where either doc lacks an ISO start or end date is reported "needs the app: a date is missing" and never written.
-- **The public registration list:** `registration_directory/{id}.openTimeBlocks` offers every active year as a programme, and the app refreshes it only when an admin opens Institution Profile (`RegistrationDirectoryToggle.tsx`), so a deleted or re-dated year stays listed until then (the rules' `exists()` refuses a registration for a deleted year). After its own fixes the script compares the list with the school's active years (one read) and, with `--apply`, rewrites only `openTimeBlocks`, `updatedAt` and `updatedBy`; when no time block stays open it reports "needs the app" instead, as the app leaves the list then too.
+- **The public registration list:** `registration_directory/{id}.openTimeBlocks` offers every active year as a programme, and the app refreshes it when an admin opens Institution Profile (`RegistrationDirectoryToggle.tsx`) and, since SMS-157, drops a deleted block from it (`registrationDirectorySync.ts`), so a re-dated year stays listed as it was until then (the rules' `exists()` refuses a registration for a deleted year). After its own fixes the script compares the list with the school's active years (one read) and, with `--apply`, rewrites only `openTimeBlocks`, `updatedAt` and `updatedBy`; when no time block stays open it reports "needs the app" instead, as the app leaves the list then too.
 - The date helpers repeat `src/lib/blockDates.ts` and `termStatusFor` in plain JavaScript; `checkTimeBlockDates.test.ts` keeps them in step, and `YEAR_USE_COLLECTIONS` equal to the year kinds of `BLOCK_USE_KINDS`.
 - Listed in `scripts/README.md`; a monthly row in `docs/maintenance/RECURRING_TASKS.md`.
 
@@ -666,7 +668,7 @@ Traced the other admin actions that touch session changes:
 - the Subject Register now opens from a link (`?subject=&class=&block=&week=`), over the remembered choice; a week after this one opens this week;
 - the banner keeps only sessions that still apply (the class still in that term, the subject still there and teaching the class), the same test the list uses for its leftovers, so a leftover never shows on Home;
 - the list works out leftovers only once the subjects and classes have loaded, so nothing looks deletable while they load;
-- spectators get the list without the saved flag, because the register read rule doesn't include them;
+- spectators got the list without the saved flag, on the belief that the register read rule left them out; it doesn't (`canReadAdminData()`), and SMS-157 gives them the flag;
 - the flag reads by query (one per subject and class) rather than by id: the register read rule checks the stored doc's school, so a read of a register that was never saved is refused rather than returned empty.
 
 ### SC-D2 pre-PR review (2026-12-24)
@@ -693,5 +695,19 @@ Traced the other admin actions that touch session changes:
 - owner's answers: a new Subject Register tour; a "Changed lessons" step in the Schedule tour; the lesson plan editor's and the assignment list's tour wording updated; no change to the admin's first-visit tour (Academic Calendar); steps whose target a week may lack are centred; the guide gets the tours and a check for gaps;
 - `subjectRegisterTourSteps.ts`: spotlights the heading, the picks and the week bar (`WeekNavigator` takes an `id`), then centred steps; the button (`RegisterHeader.tsx`) shows once a subject and class are chosen; tour text spells out "to be determined";
 - the guide's gap check found two gaps, now filled: the admin's Home banner for sessions waiting for a date, and a register saved offline after its session changed ("Saved after this session was changed");
-- unit tests (`subjectRegisterTourTargets.test.ts`); no reads, writes, rules or index.
+- unit tests (`subjectRegisterTourTargets.test.ts`; the Schedule step's check moved to `scheduleTourTargets.test.ts` in SMS-157); no reads, writes, rules or index.
 - pre-PR review (2026-12-25): offline saving is mentioned only "where your school has offline saving on" (the institution's outbox switch); the admin step, now "Where changes are listed", names each time block's Session changes list only for schools with time blocks; assignments "may then be due as late as" the last session; a spectator gets a short read-only tour and a super admin none (no button); the button's missing `title`, older than this PR, went to BACKLOG.md.
+
+### Follow-ups (SMS-157, 2026-12-25)
+
+The Known limits of SMS-147 to SMS-156, in one PR. Owner's answers: hide Add a session only where nothing fits; Home's banner drops a block 120 days after its end; a leftover delete resets the stranded assignments; build new assignments after a block's end; spectators get the saved flag.
+
+- the register offers **Add a session** only on a week that overlaps the dates a session may be added on, from the term's start to its latest session date (`weekTakesSessions`, `sessions/plan.ts`): a year-calendar school's past-term weeks lose it, a block's 120-day tail keeps it;
+- Home's TBD banner keeps an active block's term only while a postponed session can still get a date, up to 120 days past its end (`bannerTermIds`, `sessions/blockList.ts`); blocks stay active until "Finish a time block" (BACKLOG.md) is built;
+- the same window closes the register's session tools: once today is past a block's latest session date (`sessionWindowOpen`, `sessions/plan.ts`), Add a session, Change session and Undo are gone and a line says why. This narrows SC19 (past sessions can be changed anywhere in the block) to the block's window, in the app only: the rules keep the date limits alone (owner, 2026-12-25; the rules file is near its size limit);
+- deleting a leftover for a class taken off its subject also puts that class's assignments of the subject that end after the block's end back on it (`resetRunPastAssignments` with a subject, after the delete); a failure says the dates still need moving;
+- the assignment form offers an ended block's term while the chosen subject's sessions for the class run past its end (ISSUES_AND_GAPS item 100): `usePickableTerms.ts` reads the `se_` docs of blocks ended in the last 120 days (`useSubjectEnds`, the Outdated flag's key), one query cached 10 minutes, custom mode only; the rules already accept the subject end;
+- spectators see "Saved after this session was changed" in the block's list: the register read rule (`canReadAdminData()`) includes them; Delete stays the admins';
+- deleting a block's year drops it from the public registration list, unless no block would stay listed (as the monthly script does); ISSUES_AND_GAPS item 97;
+- the register tour says a session date gets its own Save button once marked; the shared Take a tour button has a title; the Schedule step's check moved to `scheduleTourTargets.test.ts`;
+- unit tests (`sessionFollowups.test.ts`) and rules tests (a spectator's register query, a teacher's assignment in an ended block); no rules, index or script change.

@@ -10,6 +10,7 @@ import { queryClient } from "@/lib/queryClient";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { termsQueryKey } from "@/lib/termsQuery";
 import { deleteSessionDocs, sessionDocsWhere } from "@/lib/sessionChangesData";
+import { dropBlockFromDirectory } from "@/lib/registrationDirectorySync";
 import {
   BLOCK_USE_KINDS,
   blockDeleteRefusal,
@@ -69,7 +70,8 @@ export async function countYearTerms(
 
 /**
  * Deletes a custom block's term with its year and days off, after checking nothing uses the block. A term whose year
- * holds other terms goes alone, as a standard term delete does, with no in-use check.
+ * holds other terms goes alone, as a standard term delete does, with no in-use check. When the year goes too, the
+ * block leaves the public registration list (lib/registrationDirectorySync.ts).
  */
 export async function deleteBlockTerm(p: {
   institutionId: string;
@@ -119,4 +121,6 @@ export async function deleteBlockTerm(p: {
   void queryClient.invalidateQueries({
     queryKey: ["nonSchoolDays", p.institutionId],
   });
+  // The block leaves the public registration list too (ISSUES_AND_GAPS item 97). Never throws.
+  await dropBlockFromDirectory(p.institutionId, p.yearId);
 }
