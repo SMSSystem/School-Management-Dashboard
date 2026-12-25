@@ -281,6 +281,14 @@ Found while planning session changes ([SESSION_CHANGES_SPEC.md](miscellaneous-sp
 - **Why it waits:** the session changes spec kept to postponing sessions and editing block dates; a block whose subject runs past its end (spec SC6) must not finish while that subject still meets.
 - **Starts when:** schools have enough old blocks that the lists get long, or after session changes PR SC-D.
 
+### Create assignments after a block's end
+
+Found in the review of session changes PR SC-D1.
+
+- **What:** offer an ended custom time block's term in the assignment form while one of the school's subjects still has sessions past its end (spec SC7), so a teacher can set new work for that subject and class up to its last session. ISSUES_AND_GAPS item 100.
+- **Why it waits:** the form would need a query of the school's subject-end (`se_`) docs to know which ended terms still run on. Editing assignments already saved for such a subject works today.
+- **Starts when:** a school asks for it, or with "Finish a time block".
+
 ### Email reminders for TBD sessions
 
 - **What:** email a subject's teachers, and the school's admins, when a postponed session still has no date after a set time.
