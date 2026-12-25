@@ -3,6 +3,7 @@ import { MyWeekCard } from "@/scenes/(dashboard)/schedule/DashboardWeek";
 import NoDepartmentNotice from "@/components/NoDepartmentNotice";
 import CardErrorBoundary from "@/components/CardErrorBoundary";
 import { HomeUngradedReminder } from "@/components/HomeUngradedReminder";
+import { HomeTbdReminder } from "@/components/HomeTbdReminder";
 
 const RegularTeacherPage = () => {
   return (
@@ -15,6 +16,11 @@ const RegularTeacherPage = () => {
       {/* UNGRADED-WORK REMINDER — a term's last 14 days only (S28) */}
       <CardErrorBoundary>
         <HomeUngradedReminder />
+      </CardErrorBoundary>
+
+      {/* TBD REMINDER — postponed sessions still waiting for a date (session changes SC5) */}
+      <CardErrorBoundary>
+        <HomeTbdReminder />
       </CardErrorBoundary>
 
       {/* SCHEDULE — full width */}
