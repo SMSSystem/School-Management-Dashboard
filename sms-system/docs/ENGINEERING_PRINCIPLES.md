@@ -1,0 +1,98 @@
+# Engineering principles
+
+How the code is written, tested and kept maintainable. These rules bind new code and any code a change touches; there are no retrospective refactor sweeps. They are adapted to this app's stack — React 19, TypeScript, Vite, Tailwind 4, Firebase — not stated in the abstract.
+
+**Last updated:** 2026-12-25
+
+Companion documents: [`DESIGN_PRINCIPLES.md`](DESIGN_PRINCIPLES.md) (how the UI looks and behaves) and [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md) (the security principles themselves). This document's **Security** section (§7) maps those principles to this app's real controls. Day-to-day rules for contributors are in [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md); the Fallow setup is in [`CODE_QUALITY.md`](CODE_QUALITY.md); versioning is in [`VERSIONING.md`](VERSIONING.md).
+
+---
+
+## 1. How we work
+
+Before the rules, the stance behind them:
+
+- **User-first.** End-user needs come first. Accessibility, performance and working functionality serve real teachers, learners and parents, often on a phone and a poor connection.
+- **Quality.** Hold to professional standards, and keep asking how the work can be measured and improved.
+- **Think long-term.** Write code to last. Avoid fire-and-forget fixes and fashions likely to age badly. The Firebase free tier is a real, lasting constraint, not a detail.
+- **Code responsibly.** Be accountable to the people who read and use this: semantics, validation, documentation, collaboration, and leaving the code teachable.
+- **Know your field.** Keep current with the standards and tools the app depends on; expertise is continuous learning.
+
+These are values, not checklist items. The binding, reviewable rules follow.
+
+## 2. Simplicity
+
+- **KISS / YAGNI.** Build the simplest thing that meets today's need. No options, props or abstractions added "for later". A second caller is not a reason to generalise; a third might be (§5, Rule of Three).
+- **Shallow nesting.** Guard clauses and early returns over deep nesting; extract a function rather than nest deeper than three levels. Fallow's complexity limits (cyclomatic 20, cognitive 15) stay advisory through `npm run quality`; a later change adds ESLint `max-depth`/`max-nested-callbacks` as **warnings** (see [`BACKLOG.md`](BACKLOG.md)).
+
+## 3. Separation of concerns (this stack, not the classic three files)
+
+The classic web rule — structure in HTML, presentation in CSS, behaviour in JS, each in its own file — is **explicitly not our model**. React 19 with Tailwind 4 deliberately colocates structure, style and behaviour in each component (JSX plus utility classes). Separation of concerns here is by **responsibility**, not by file type:
+
+- A **component** renders. It holds view state, nothing more.
+- A **hook** owns state and data (queries, mutations, subscriptions).
+- **`lib/`** holds pure logic and the Firestore access.
+
+One reason to change per file; the 600-line cap backs this up. This is SRP and SoC expressed for React.
+
+## 4. The SOLID ideas, for React
+
+- **SRP / cohesion** — see §3. One responsibility per file.
+- **OCP** — extend through props, `children`, slots and composition, not by adding a flag to a shared component for one caller.
+- **LSP** — a wrapper around a native element (button, input, link) accepts and forwards that element's props and behaves like it: `ref`, `disabled`/`aria-disabled`, focus.
+- **ISP** — narrow props. Pass what a component uses, not a whole document or context.
+- **DIP** — components call hooks or `lib/` helpers, not the Firebase SDK directly, so tests can swap them.
+
+## 5. DRY and the Rule of Three
+
+- **DRY applies to knowledge, not to look-alike lines.** Each rule, limit, piece of wording, colour, role list and Firestore path has one source: one `PAGE_SIZE`, one token, one path helper.
+- **Rule of Three.** Code that looks alike may repeat once; extract it on the third copy, when the shared shape is clear. Clones reviewed and deliberately kept stay in `ignoredClones` (see [`CODE_QUALITY.md`](CODE_QUALITY.md)); do not merge those.
+
+## 6. Naming, comments and errors
+
+- **Meaningful names** that reveal intent. No new abbreviations beyond the domain's own (ID, PDF, URL). Booleans read as `is`/`has`/`can`; handlers as `onX`/`handleX`.
+- **Comments explain why**, never restate the code: the reason, the constraint, the link to a spec or WCAG criterion, or the pin test a line protects.
+- **Error handling.** Every `catch` does one of: show a plain message, call `reportError`, rethrow, or carry a comment saying why ignoring is safe. No silent swallow. (A later change reviews the existing empty and comment-only catches; see [`BACKLOG.md`](BACKLOG.md).)
+
+## 7. Security (implementation)
+
+The principles themselves — CIA, least privilege, defence in depth, zero trust, fail securely, minimise attack surface, separation of duties, open design, and the operational-security and reverse-engineering notes — are in [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md). This section maps them to what the code actually does, so nothing is stated twice.
+
+- **The trust boundary is `firestore.rules`.** The client is untrusted; the rules decide what each user may read and write. A browser check is for the person's benefit, never a control. Roles live in each user's `users/{uid}` document (not custom claims today).
+- **Fail closed.** Rules deny by default and grant explicitly. A new collection is closed until its rules are written.
+- **App Check** (reCAPTCHA v3, `src/lib/firebase.ts`) attests the app; it has a local/CI escape hatch for tests.
+- **No long-lived secrets in the client.** The Firebase web config (`VITE_FIREBASE_*`) is public by design and is not a secret.
+- **Standard target:** OWASP ASVS 5.0 Level 2 for the chapters the front end and the rules can meet now (web frontend, encoding, validation, auth, session, authorization, data protection, logging and errors). Backend chapters are marked for the future backend. The gap review is in [`BACKLOG.md`](BACKLOG.md).
+- **Log hygiene.** `reportError`, `console.*` and any analytics carry **no PII**: pass codes and plain nouns ("classes"), never names, emails or the IDs of people. No PII in URLs or query strings.
+- **Crypto in practice.** Use the platform's crypto: `crypto.getRandomValues`/`crypto.randomUUID` for anything security-sensitive, **never `Math.random`** (which is fine for non-security IDs and shuffles). Never roll your own. Key management belongs to the future backend.
+- **Supply chain / build integrity (binding now):** the lockfile plus `npm ci`; least-privilege workflow permissions and trusted, pinned GitHub Actions; the daily dependency-security workflow; no secrets in the client or in CI logs. Heavier measures (provenance/SLSA, artifact signing, reproducible builds, pinning action SHAs, a KMS) are in [`BACKLOG.md`](BACKLOG.md) for when releases or the backend warrant them.
+- **Privacy.** Data minimisation and retention are stated as principles in [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md); the detail lives in `docs/compliance/` and `docs/backend/PII_SPLIT_DESIGN.md`.
+
+## 8. Testing and quality
+
+- **Unit tests** with Vitest; many tests pin source text — compare through `flat()` from `src/lib/__tests__/sourceText.ts`, and never weaken a guard to make it pass.
+- **Rules tests** in the emulator (`npm run test:rules`).
+- **End-to-end** with Playwright across Chromium, Firefox and WebKit (the owner runs the live ones; they use the production read quota).
+- **Fallow** (`npm run quality`) reports new dead code, duplication and complexity, and is advisory. See [`CODE_QUALITY.md`](CODE_QUALITY.md).
+- **Proposed tools**, each its own change with the owner's go-ahead (see [`BACKLOG.md`](BACKLOG.md)): the Fallow VS Code extension; StrykerJS mutation testing on pure helpers; fast-check property tests for the parsers and formatters (spreadsheet/Word imports, phones, dates, rubric files); a lint rule that fails on an empty or unexplained `catch`; a bundle-size budget and Lighthouse on the sign-in pages.
+
+## 9. Performance engineering
+
+- Budgets are in [`DESIGN_PRINCIPLES.md`](DESIGN_PRINCIPLES.md) §8 (Core Web Vitals; the read cost of a page).
+- Lazy routes, cached and shared TanStack Query listeners, and no new web fonts.
+- Lab checks (bundle budget, Lighthouse) come first; field measurement waits for the backend.
+
+## 10. Units and layout (where code meets design)
+
+- **`rem`** for type, spacing and sizes, or the scaling unit (`--dialog-unit`/`--public-unit`).
+- **`em`** for things that follow their text (padding in a chip, an icon inside text).
+- **`dvw`** for widths; **`svh`** for full-height shells and panels, with `dvh` only where a panel must follow the toolbar (the full-screen exam). Never plain `vh`/`h-screen`/`vw` in new code.
+- **`px`** only for 1–2px borders, outlines, shadows, hairline offsets and icon sizes (lucide's `size`). Icons in `px` do not follow the scaling curve above 1440px; size an icon beside scaled text with `1em`/`size-[1em]` where it must grow with it.
+- Media queries in `rem`.
+- The sweep to move the remaining `px`, `vw` and `h-screen` onto relative units is in [`BACKLOG.md`](BACKLOG.md).
+
+## 11. No-JavaScript baseline
+
+- The dashboard keeps its themed `<noscript>` notice.
+- The landing page is complete without JavaScript (enhancements turn on under `html.js`).
+- The sign-in pages (login, register, forgot password) should likewise render and explain themselves without JavaScript, pre-rendered like the landing page. This is a sizeable item in [`BACKLOG.md`](BACKLOG.md).
