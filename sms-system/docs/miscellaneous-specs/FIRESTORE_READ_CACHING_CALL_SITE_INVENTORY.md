@@ -207,7 +207,7 @@
 
 **onSnapshot — REUSABLE:**
 
-- `lib/CurrentTermContext.tsx:45` — no filters. useEffect. App-wide "current term" context (drives Gradebook, Schedule, Attendance Gridsheet, Report Card Comments, Grade-Entry Tracking).
+- `lib/CurrentTermContext.tsx:45` — no filters. useEffect. App-wide "current term" context (drives Gradebook, Schedule, Attendance Gridsheet, Report Card Comments, Grade-Entry Tracking). Since 2026-12-25 (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL10, TL11) only the Gradebook, Student Groups, Report Card Comments and Grade-Entry Tracking write it; the attendance registers and other term pickers only read it as their starting term.
 - `hooks/useInstitutionAcademicCalendar.ts:37-46` (`unsubT`) — `where('academicYearId','==',activeYear.id)`. useEffect. Feeds `activeTerm`/`allTerms` used across the dashboard.
 
 **onSnapshot — ONE-OFF:**

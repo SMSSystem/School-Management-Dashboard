@@ -743,7 +743,7 @@ The General Attendance Register is the primary tool for recording daily student 
 The Attendance Summary Register provides a read-only overview of all students' attendance across an entire month, suitable for exporting as a printable PDF.
 
 1. In the sidebar, click **Summary Register** (under **ATTENDANCE**).
-2. Select the **Class**, **Term**, and **Month** you want to view. The Term menu starts on the current term and lists every term, oldest first, so past terms can still be viewed; the Class menu lists only the classes of the chosen term (in a school with time blocks, that block's classes; otherwise that school year's). Choosing a term here doesn't change the term other pages show.
+2. Select the **Class**, **Term**, and **Month** you want to view. The Term menu starts on the current term and lists every term, in the same order as the Terms page, so past terms can still be viewed; the Class menu lists only the classes of the chosen term (in a school with time blocks, that block's classes; otherwise that school year's). Choosing a term here doesn't change the term other pages show.
 3. The gridsheet displays each student as a row and each school day of the selected month as a column, with AM and PM attendance codes.
 4. To export the gridsheet as a PDF, click **Export PDF**. The PDF is formatted for A3 landscape printing.
 5. Registers taken on a day that later became a public holiday or a closure are not counted. In the session summary that day is one column with the day-off icon and **H** in its cells; in the PDF and the spreadsheets, days off show **H**, explained by the line "H = public holiday or school closed".
