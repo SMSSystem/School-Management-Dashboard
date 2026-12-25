@@ -77,7 +77,7 @@ The principles themselves — CIA, least privilege, defence in depth, zero trust
 - **Log hygiene.** `reportError`, `console.*` and any analytics carry **no PII**: pass codes and plain nouns ("classes"), never names, emails or the IDs of people. No PII in URLs or query strings.
 - **Crypto in practice.** Use the platform's crypto: `crypto.getRandomValues`/`crypto.randomUUID` for anything security-sensitive, **never `Math.random`** (which is fine for non-security IDs and shuffles). Never roll your own. Key management belongs to the future backend.
 - **Supply chain / build integrity (binding now):** the lockfile plus `npm ci`; least-privilege workflow permissions and trusted GitHub Actions; the daily dependency-security workflow; no secrets in the client or in CI logs. Heavier measures (provenance/SLSA, artifact signing, reproducible builds, pinning action SHAs, a KMS) are in [`BACKLOG.md`](BACKLOG.md) for when releases or the backend warrant them.
-- **Privacy.** Data minimisation and retention are stated as principles in [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md); the detail lives in `docs/compliance/` and `docs/backend/PII_SPLIT_DESIGN.md`.
+- **Privacy.** Data minimisation and retention are stated as principles in [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md); the detail lives in [`compliance/`](compliance/) and [`backend/PII_SPLIT_DESIGN.md`](backend/PII_SPLIT_DESIGN.md).
 
 ## 9. Testing and quality
 

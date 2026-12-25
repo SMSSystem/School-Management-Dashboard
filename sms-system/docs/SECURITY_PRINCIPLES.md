@@ -71,7 +71,7 @@ Repository hygiene supports this and is stated for contributors in [`../../CONTR
 ## 6. Privacy and data minimisation
 
 - Collect and keep the least personal data the task needs; prefer pseudonymisation, and treat "anonymised" with care given re-identification and correlation risk.
-- Retention limits are a target; the detail — and the full privacy position — live in `docs/compliance/` (the privacy notice and compliance reviews) and in `docs/backend/PII_SPLIT_DESIGN.md`. This document links them rather than restating them.
+- Retention limits are a target; the detail — and the full privacy position — live in [`compliance/`](compliance/) (the privacy notice and compliance reviews) and in [`backend/PII_SPLIT_DESIGN.md`](backend/PII_SPLIT_DESIGN.md). This document links them rather than restating them.
 
 ## 7. Cryptography
 
@@ -88,4 +88,4 @@ Repository hygiene supports this and is stated for contributors in [`../../CONTR
 ## 9. Reporting and incident response
 
 - How to report a vulnerability, and what happens next, is in [`../../SECURITY.md`](../../SECURITY.md). Do not open a public issue for a security problem.
-- If a security incident or data breach happens: contain it, assess what was exposed, notify the people and authorities our legal and privacy obligations require (see `docs/compliance/`), and record the lesson so the next pass is stronger.
+- If a security incident or data breach happens: contain it, assess what was exposed, notify the people and authorities our legal and privacy obligations require (see [`compliance/`](compliance/)), and record the lesson so the next pass is stronger.
