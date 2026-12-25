@@ -64,7 +64,7 @@ Each principle gives the rule and what to check in a pull request. The compact m
 - Corner radius: `rounded-md` for controls, `rounded-lg`/`rounded-xl` for cards.
 
 **Icons.**
-- lucide icons only; the legacy PNG icons are retired.
+- New UI uses lucide icons only; no new PNG icons. The legacy PNG icons in `public/` and the starter template's `lama*` colour names are still in the tree and come out as screens are reworked.
 - An icon-only control always carries an accessible name, and where it also has a visible label the two match.
 
 **Focus.**
@@ -92,7 +92,7 @@ Each principle gives the rule and what to check in a pull request. The compact m
 
 **States.** Every interactive element has distinct default, hover, active, selected, focus and disabled states, told apart by more than colour. Every data view has distinct default, loading, error and success states.
 
-**Semantic HTML** (checked by jsx-a11y across `src`; see [`BACKLOG.md`](BACKLOG.md)):
+**Semantic HTML** (accessibility lint covers the landing pages today; widening jsx-a11y across `src` is in [`BACKLOG.md`](BACKLOG.md)):
 - One `<main>` per page, plus `<header>`, `<nav>` (labelled when there is more than one) and `<footer>`. A `<section>` only when it has a heading.
 - Lists are `<ul>`/`<ol>`. Tabular data is a `<table>` with a caption and `<th scope>`.
 - A `<button>` acts; an `<a href>` goes somewhere; never a clickable `<div>`.
@@ -103,6 +103,8 @@ Each principle gives the rule and what to check in a pull request. The compact m
 - Every interactive element carries a native `title` equal to its accessible name, for a hover hint. `title` is never the only name — a visible label or `aria-label` always carries it.
 - Icon-only buttons also use the shared themed `Tooltip` (on hover, on keyboard focus and on long-press, dismissible with Escape; WCAG 1.4.13).
 - A disabled control uses `aria-disabled` (it stays focusable, so the title and focus hint work; clicks do nothing) rather than `disabled`.
+
+**Assistive technology.** Check new and changed UI with a screen reader, not only by eye: NVDA with Firefox or Chrome on Windows, VoiceOver with Safari on macOS and iOS, and TalkBack with Chrome on Android. Names, roles, states and focus order should make sense read aloud.
 
 **Forms.** Label above the field; required and optional marked; errors tied to the field with `aria-invalid` and `aria-describedby`; focus moves to the first error on submit. A dialog warns before discarding typed changes.
 
@@ -120,6 +122,7 @@ Each principle gives the rule and what to check in a pull request. The compact m
 - The page where people sign in is "the login page". The verbs are **sign in** and **sign out** everywhere; buttons read **Sign In** and **Sign Out**. Never "Logout", "Log in" or "Log out" (a test enforces this).
 - One term per action across the app ("Back to sign in", not three different phrasings).
 - Error messages say what happened and how to fix it.
+- Dates and numbers in a consistent, unambiguous form: spell or abbreviate the month ("3 Apr 2027") rather than an all-numeric date that reads differently by locale.
 
 ## 8. Performance budgets
 
@@ -171,4 +174,4 @@ Tick each one for UI work (or say why it does not apply):
 
 ## 12. Known gaps
 
-The live app does not yet meet all of the above. The gaps — slate tokens, one button style, the 12px floor, the focus ring, page titles and a skip link, table semantics, target sizes, chart contrast, the device theme default and the rest — are tracked in [`BACKLOG.md`](BACKLOG.md) under **Accessibility** and **Design system**, each with what it is, why it waits and what would start it. Known bugs are in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
+The live app does not yet meet all of the above. The gaps — slate tokens, one button style, the 12px floor, the focus ring, page titles and a skip link, table semantics, target sizes, chart contrast and the rest — are tracked in [`BACKLOG.md`](BACKLOG.md) under **Accessibility** and **Design system**, each with what it is, why it waits and what would start it. (The device-theme default, once listed here, now ships: `src/lib/theme.ts` follows `prefers-color-scheme`.) Known bugs are in [`ISSUES_AND_GAPS.md`](ISSUES_AND_GAPS.md).
