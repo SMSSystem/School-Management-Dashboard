@@ -48,7 +48,7 @@ Several things in the codebase shape this design:
 | L2 | Review | A plan goes **Draft → Submitted → Reviewed**, or **Returned** with a comment, which takes it back to editing. The author can't edit a plan while it is Submitted. |
 | L3 | Reviewers | An admin reviews any plan. A senior teacher reviews regular teachers' plans in their own department, the same narrow rule as lesson notes and assignments. A senior teacher's own plan, and any plan whose author has no department or no senior teacher, is reviewed by an admin. |
 | L4 | Timing | A plan has a subject, one or more classes, a term or time block, and one or more lesson dates. Linking the matching timetable slot(s) is optional. |
-| L5 | Date checks | Lesson dates outside the term or time block, on a non-school day, or on a day the block doesn't meet show a **warning** but can still be saved (make-up classes happen). This applies in both calendar modes. |
+| L5 | Date checks | Lesson dates outside the term or time block, on a non-school day, or on a day the block doesn't meet show a **warning** but can still be saved (make-up classes happen). This applies in both calendar modes. Since session changes PR SC-D3, a date a chosen class's session was moved to, or added on, counts as a session, and a date whose session was postponed or cancelled warns, naming the class. |
 | L6 | Week | The week number is worked out from the first lesson date and the start of the term or block, in both modes. A copy is stored on the plan for filtering and grouping. |
 | L7 | Resources | A typed list of materials, web links (through the "You're leaving" dialog), links to existing Lesson Notes, Assignments, Rubrics and Exams, and uploaded files with the **same limits as Lesson Notes**: 12 files, 15 MB in total, up to 500 KB inline and up to 5 MB each through the Realtime Database. |
 | L8 | Sections | Objectives, key concepts, prior knowledge, activities and procedures with timing, resources, assessment, differentiation (Ready, Near Ready, Not Ready), homework and follow-up, and a reflection after the lesson. |
@@ -160,7 +160,7 @@ The author may withdraw a Submitted plan back to Draft before it is reviewed (ow
 
 A plan is "possibly outdated" when any of these is true:
 
-1. its term or time block has ended, or its academic year is completed. Since session changes PR SC-D3, a time block whose subject's sessions run past its end for one of the plan's classes hasn't ended for that plan until the latest of those subject ends (the `se_` docs, read once per school in custom mode, cached 10 minutes);
+1. its term or time block has ended, or its academic year is completed. Since session changes PR SC-D3, a time block whose subject's sessions run past its end for one of the plan's classes hasn't ended for that plan until the latest of those subject ends (the `se_` docs of blocks that ended in the last 120 days, read in custom mode only, cached 10 minutes, and not read when no block ended that recently);
 2. its `templateVersion` is lower than the template's `version`;
 3. neither `updatedAt` nor `confirmedCurrentAt` is within the last 12 months.
 
