@@ -15,6 +15,12 @@ let sessionIds: string[] = [];
 const sessionLookups: string[] = [];
 
 vi.mock("@/lib/firebase", () => ({ db: {} }));
+const dropped: string[] = [];
+vi.mock("@/lib/registrationDirectorySync", () => ({
+  dropBlockFromDirectory: vi.fn(async (i: string, y: string) => {
+    dropped.push(`${i}/${y}`);
+  }),
+}));
 const invalidate = vi.fn();
 vi.mock("@/lib/queryClient", () => ({
   queryClient: { invalidateQueries: (...a: unknown[]) => invalidate(...a) },
@@ -78,6 +84,7 @@ import {
 import { BLOCK_USE_KINDS } from "@/lib/blockUse";
 
 beforeEach(() => {
+  dropped.length = 0;
   deletes = [];
   commits = 0;
   counted = [];
@@ -126,6 +133,8 @@ describe("deleteBlockTerm", () => {
       "nonSchoolDays/ph_y1_2026_christmas",
       "nonSchoolDays/added1",
     ]);
+    // SMS-157: then the block leaves the public registration list (ISSUES_AND_GAPS item 97).
+    expect(dropped).toEqual(["i1/y1"]);
   });
 
   it("deletes only the term when its year holds other terms, with no use check", async () => {
@@ -135,6 +144,7 @@ describe("deleteBlockTerm", () => {
     expect(counted).toEqual(["terms|academicYearId=y1"]);
     expect(commits).toBe(1);
     expect(deletes).toEqual(["terms/t1"]);
+    expect(dropped).toEqual([]);
     expect(
       invalidate.mock.calls.map(
         (c) => (c[0] as { queryKey: unknown[] }).queryKey,

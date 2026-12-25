@@ -4,6 +4,7 @@ import {
   LEFTOVER_TEXT,
   leftoverReason,
   listOrder,
+  type LeftoverReason,
   type ListedChange,
 } from "@/lib/sessions/blockList";
 
@@ -21,6 +22,8 @@ export type ListRow = {
   savedAfter: boolean;
   /** Why the change no longer applies (it may be deleted), or null. */
   leftover: string | null;
+  /** The same reason as a key: a class taken off its subject also resets that class's run-past assignments. */
+  leftoverKind: LeftoverReason | null;
 };
 
 type Named = { id: string; name: string };
@@ -65,6 +68,7 @@ export function listRows(
       by: change.createdByName || null,
       savedAfter: savedIds.includes(change.id),
       leftover: reason ? LEFTOVER_TEXT[reason] : null,
+      leftoverKind: reason,
     };
   });
 }

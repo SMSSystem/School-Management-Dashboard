@@ -138,14 +138,18 @@ export function daysUntilIso(dueDate: string, today: string): number {
   return Math.round((Date.parse(`${dueDate}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
 }
 
-/** The terms the assignment form offers (S20): those not yet finished, plus the assignment's own term when editing. */
+/**
+ * The terms the assignment form offers (S20): those not yet finished, plus the assignment's own term when editing, and
+ * `alsoKeep`: ended time blocks whose subject still runs past their end (SC7, SMS-157).
+ */
 export function pickableTerms<T extends { id: string; endDate?: unknown }>(
   terms: readonly T[],
   today: string,
   keepTermId?: string,
+  alsoKeep: readonly string[] = [],
 ): T[] {
   return terms.filter(
-    (t) => t.id === keepTermId || !isIsoDateString(t.endDate) || t.endDate >= today,
+    (t) => t.id === keepTermId || alsoKeep.includes(t.id) || !isIsoDateString(t.endDate) || t.endDate >= today,
   );
 }
 

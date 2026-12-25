@@ -95,6 +95,32 @@ export function latestSessionDate(
     : termEnd;
 }
 
+/**
+ * Whether a term's sessions may still be changed on `today`: up to its latest session date (SMS-157). After that no
+ * new date can be given, so the register stops offering Add a session, Change session and Undo for it, and Home's
+ * banner stops listing it. Only the app checks this; the rules keep SC19's date limits.
+ */
+export function sessionWindowOpen(
+  termEnd: string,
+  calendarMode: string | undefined,
+  today: string,
+): boolean {
+  return !!termEnd && today <= latestSessionDate(termEnd, calendarMode);
+}
+
+/** Whether any date of the week is one a session may be added on: from the term's start to the latest session date. */
+export function weekTakesSessions(
+  weekDates: readonly string[],
+  term: { startDate: string; endDate: string } | null,
+  calendarMode: string | undefined,
+): boolean {
+  if (!term || weekDates.length === 0) return false;
+  return (
+    weekDates[weekDates.length - 1] >= term.startDate &&
+    weekDates[0] <= latestSessionDate(term.endDate, calendarMode)
+  );
+}
+
 /** Why a new date can't be used for the date limits (SC6, SC18), or null. */
 function newDateLimitError(
   date: string,

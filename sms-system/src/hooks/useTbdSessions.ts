@@ -6,7 +6,8 @@ import { DATA_MODE } from "@/lib/data";
 import { institutionCollection } from "@/lib/paths";
 import { REFERENCE_STALE_MS } from "@/lib/queryPolicies";
 import { splitSessionDocs } from "@/lib/sessions";
-import { bannerChanges } from "@/lib/sessions/blockList";
+import { bannerChanges, bannerTermIds } from "@/lib/sessions/blockList";
+import { todayIso } from "@/lib/isoDate";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { useInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
@@ -15,8 +16,9 @@ import { useInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 // sessions still waiting for a date, one query on two equality filters (no index), cached 10 minutes under the
 // session changes' key, so a save on this device refreshes it. Institution admins see every subject; regular and
 // senior teachers only theirs. Changes that every page skips (a leftover, lib/sessions/blockList.ts) are left out, and
-// so are those in a term the Subject Register can't open now (an ended term, a break), whose links would lead nowhere;
-// the calendar comes from the cache Home already reads.
+// so are those in a term the Subject Register can't open now (an ended term, a break), whose links would lead nowhere,
+// or in a time block more than 120 days past its end, when no new date can be set (bannerTermIds); the calendar comes
+// from the cache Home already reads.
 
 const BANNER_ROLES = new Set([
   "institution_admin",
@@ -25,7 +27,7 @@ const BANNER_ROLES = new Set([
 ]);
 
 export function useTbdSessions() {
-  const { institutionId, role, user } = useAuth();
+  const { institutionId, role, user, institution } = useAuth();
   const uid = user?.uid;
   const enabled =
     DATA_MODE === "live" &&
@@ -62,10 +64,10 @@ export function useTbdSessions() {
     [rawSubjects, role, uid],
   );
   const { activeTerm, activeTimeBlocks } = useInstitutionAcademicCalendar();
+  const calendarMode = institution?.calendarMode;
   const openTermIds = useMemo(
-    () =>
-      activeTerm ? [activeTerm.id] : activeTimeBlocks.map((b) => b.term.id),
-    [activeTerm, activeTimeBlocks],
+    () => bannerTermIds(activeTerm, activeTimeBlocks, todayIso(), calendarMode),
+    [activeTerm, activeTimeBlocks, calendarMode],
   );
   const changes = useMemo(
     () =>

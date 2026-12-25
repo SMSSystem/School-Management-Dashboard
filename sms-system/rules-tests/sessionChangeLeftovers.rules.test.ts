@@ -3,7 +3,10 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
+  query,
   setDoc,
+  where,
   writeBatch,
 } from "firebase/firestore";
 import {
@@ -145,5 +148,23 @@ describe("leftover deletes from the block's list (SC-D2)", () => {
     };
     await assertFails(send("teacherA"));
     await assertSucceeds(send("admin"));
+  });
+});
+
+// SMS-157: the list's "Saved after this session was changed" flag reads registers by query, and spectators see it too.
+describe("the saved-after query (SMS-157)", () => {
+  const savedQuery = (uid: string) =>
+    getDocs(
+      query(
+        collection(as(uid), `${base}/subjectAttendance`),
+        where("subjectId", "==", "s1"),
+        where("classId", "==", CLASS_A),
+        where("sessionDate", "in", [ORIGINAL]),
+      ),
+    );
+
+  it("lets a spectator and an admin read it", async () => {
+    await assertSucceeds(savedQuery("spectator"));
+    await assertSucceeds(savedQuery("admin"));
   });
 });
