@@ -62,7 +62,7 @@ export const OPEN_PLANS = {
   draft: [['Mathematics', 'class_g6A'], ['Science', 'class_g3B'], ['Social Studies', 'class_g5A']],
 };
 
-/** Easter Term week 1 drafts started over the break: the demo regular teacher's four classes and one each for the others. */
+/** Easter Term week 1 drafts started over the break: the demo regular teacher's four classes and one or two each for the other authors. */
 export const TERM2_DRAFTS = [
   ['Language Arts', 'class_g1A'], ['Language Arts', 'class_g2B'], ['Language Arts', 'class_g4A'], ['Language Arts', 'class_g5B'],
   ['Language Arts', 'class_g1B'], ['Language Arts', 'class_g2A'], ['Mathematics', 'class_g1A'], ['Mathematics', 'class_g1B'],
@@ -91,17 +91,21 @@ const AFTER_RETURN_NOTES = ['Thanks for the changes; approved.', 'Much clearer n
 const WHAT_WORKED = [
   (p) => `The "${p.firstActivity}" opening got everyone talking, and most students met the success criteria.`,
   (p) => `Group work went well: the pairs helped each other and the Near Ready group managed with the support materials.`,
-  (p) => `Students enjoyed the ${p.topic.toLowerCase()} activities; the exit task showed most understood the main idea.`,
-  (p) => `The hands-on task held their attention, and the closure showed clear progress from Monday.`,
+  (p) => `Students enjoyed this week's work on "${p.topic}"; the exit task showed most understood the main idea.`,
+  (p) => `The hands-on task held their attention, and the closure showed clear progress ${p.count > 1 ? 'across the week' : 'by the end of the lesson'}.`,
 ];
+// Each list keeps its length and order: the picks come from the plan's seeded draws, so only the wording may change.
 const WHAT_TO_CHANGE = [
-  () => 'Leave more time for the closure; we ran over on two days.',
-  (p) => `Prepare more ${p.material.toLowerCase()}: groups had to share and lost time.`,
+  (p) => `Leave more time for the closure; ${p.count > 1 ? 'we ran over on two days' : 'we ran past the end of the period'}.`,
+  (p) => `Have enough of the materials ready (${p.material}): groups had to share and lost time.`,
   () => 'Start with the Not Ready group next time; they needed more modelling before working on their own.',
   () => 'Give the Ready group the extension task earlier; some finished quickly and waited.',
 ];
 const NOTES = [
-  (p) => `Covers the week's ${p.count} ${p.subject} period${p.count === 1 ? '' : 's'}; the development task carries over between periods.`,
+  (p) =>
+    p.count === 1
+      ? `Covers the week's one ${p.subject} period; the closure sets up next week's lesson.`
+      : `Covers the week's ${p.count} ${p.subject} periods; the development task carries over between periods.`,
   () => 'Seat the Not Ready group near the board, and check in with them first.',
   () => 'Photocopies requested from the office on Thursday.',
 ];
@@ -391,11 +395,14 @@ function buildLessonPlans(institutionId, people, subjects, through) {
   return items;
 }
 
-/** The Term 1 plans the principal leaves unconfirmed: the reviewed plans with the lowest draws. */
+/**
+ * The Term 1 plans the principal leaves unconfirmed: the reviewed week 15 plans with the lowest draws. Week 15 is the
+ * newest Term 1 week, so all of them are in the first page the admin's list and outdated check read (100 plans).
+ */
 export function unconfirmedPlanIds(plans) {
   return new Set(
     plans
-      .filter((p) => p.plan.termName === CONTENT_TERM.name && p.plan.status === 'reviewed')
+      .filter((p) => p.plan.termName === CONTENT_TERM.name && p.plan.status === 'reviewed' && p.plan.week === WEEK_COUNT)
       .map((p) => ({ id: p.id, draw: rng(`unconfirmed|${p.id}`)() }))
       .sort((a, b) => a.draw - b.draw)
       .slice(0, UNCONFIRMED_COUNT)

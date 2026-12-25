@@ -229,6 +229,22 @@ describe('each plan fits the rest of the demo', () => {
       expect(p.date <= TODAY).toBe(true);
     }
   });
+
+  it('reads naturally: names keep their capitals, and the wording fits how many periods the week has', () => {
+    for (const p of plans) {
+      const periods = P(p).lessonDates.length;
+      // the topic and first material, lowercased, where that changes them (a text that holds one lost its capitals)
+      const lowered = [P(p).title.replace(/ \([^)]*\)$/, '') as string, B(p).materials[0] as string]
+        .filter((s) => s !== s.toLowerCase())
+        .map((s) => s.toLowerCase());
+      const texts = [B(p).notes as string, p.reflection?.whatWorked ?? '', p.reflection?.whatToChange ?? ''];
+      for (const text of texts) {
+        for (const s of lowered) expect(text, p.id).not.toContain(s);
+        expect(text, p.id).not.toContain('from Monday');
+        if (periods < 2) expect(text, p.id).not.toMatch(/two days|between periods/);
+      }
+    }
+  });
 });
 
 describe('the seed phases', () => {
@@ -257,6 +273,11 @@ describe('the seed phases', () => {
     const skipped = unconfirmedPlanIds(plans);
     expect(skipped.size).toBe(UNCONFIRMED_COUNT);
     expect(phases.lessonPlanConfirmations).toHaveLength(term1.length - UNCONFIRMED_COUNT);
+    // The admin's list and outdated check read the newest 100 plans by first lesson date (LESSON_PLANS_PAGE), so the
+    // unconfirmed ones are week 15 plans: all of them show without "Load more".
+    const newest = [...plans].sort((a, b) => P(b).firstLessonDate.localeCompare(P(a).firstLessonDate)).slice(0, 100);
+    expect(newest.filter((p) => skipped.has(p.id))).toHaveLength(UNCONFIRMED_COUNT);
+    for (const id of skipped) expect(P(plans.find((p) => p.id === id)!).week).toBe(WEEK_COUNT);
     for (const i of phases.lessonPlanConfirmations) {
       expect(i.mode).toBe('update');
       expect(Object.keys(i.data).sort()).toEqual(['confirmedCurrentAt', 'confirmedCurrentBy', 'confirmedCurrentByName']);
