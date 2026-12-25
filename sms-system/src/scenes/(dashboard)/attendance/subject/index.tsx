@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { registerStartWeek } from "@/lib/sessions/registerLink";
 import { useAuth } from "@/lib/AuthContext";
 import { actorName, staffFallback } from "@/lib/auditLog";
 import { USE_MOCK } from "@/lib/data";
@@ -20,7 +22,6 @@ import {
 import {
   addDays,
   formatDateLabel,
-  getWeekStart,
   toISO,
 } from "@/lib/generalAttendanceLogic";
 import { buildSubjectRecords, effectiveRecordOf } from "@/lib/subjectAttendanceLogic";
@@ -71,7 +72,11 @@ export default function SubjectAttendancePage() {
 
   // Week navigation
   // The week and today are Jamaica's (isoDate.ts), so after 7 pm the page doesn't jump to tomorrow or next week.
-  const [weekStart, setWeekStart] = useState<Date>(getWeekStart(jamaicaNow()));
+  // A link may open a given week (lib/sessions/registerLink.ts), never later than this one.
+  const [params] = useSearchParams();
+  const [weekStart, setWeekStart] = useState<Date>(() =>
+    registerStartWeek(params.get("week"), jamaicaNow()),
+  );
   const today = todayIso();
 
   // Draft state: keyed by dateISO
