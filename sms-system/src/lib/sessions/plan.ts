@@ -15,7 +15,7 @@ import type { SessionCalendar, SessionChange, SubjectEnd } from "./types";
 export const MAX_SESSIONS_PER_SAVE = 6;
 export const MAX_REASON = 200;
 /** A moved or added session may fall this many days past a custom block's end (SC18). */
-const DAYS_PAST_END = 120;
+export const DAYS_PAST_END = 120;
 
 /** A session the dialog acts on: its date on the register, and its change when it already has one. */
 export type SessionRef = { date: string; change?: SessionChange };

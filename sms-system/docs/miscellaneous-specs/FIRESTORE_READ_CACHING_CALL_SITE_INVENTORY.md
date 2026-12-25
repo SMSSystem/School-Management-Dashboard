@@ -520,6 +520,7 @@ _(No `onSnapshot`/`getDocs` reads against this collection outside generateReport
 - `lib/sessionChangesQuery.ts` `useSessionChanges` — `where(termId in [≤30])`, key `[root, iid, ...termIds]`. The Subject Register, a teacher's week and the Academic Calendar's per-block list (read only when its button is pressed; the button watches the same key with `enabled: false`).
 - `lib/sessionChangesQuery.ts` `useClassSessionChanges` — `where(classId in [≤30])`, key `[root, iid, "class", ...classIds]`. Students', parents' and a class's views; Home's next class and month marks.
 - `hooks/useTbdSessions.ts` — `where(kind==postponed), where(newDate==null)` (equality filters, no index), key `[root, iid, "tbd"]`. Home's TBD banner for institution admins and teachers; kept to the terms the register can open now.
+- `lib/sessionChangesQuery.ts` `useSubjectEnds` (SC-D3) — `where(kind==end)` + `where(termId in …)` for blocks ended in the last 120 days (at most 30), key `[root, iid, "ends", ...termIds]`, custom mode only, no read when none ended. The lesson plans' outdated flag (`hooks/useLessonPlanOutdated.ts`). The lesson-plan editor (`lesson-plans/edit/usePlanTiming.ts`) also reads `useSessionChanges` for the plan's term.
 - `hooks/useSubjectEnd.ts` — `getDoc` of one `se_` doc, key `[root, iid, "subjectEnd", id]`. The assignment form in custom mode.
 
 **getDocs — ONE-OFF:**
