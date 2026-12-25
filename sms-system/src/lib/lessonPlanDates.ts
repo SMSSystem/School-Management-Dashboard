@@ -1,5 +1,7 @@
 import { DAY_KEYS, type DayKey } from "./scheduleDay";
 import { weekdayOfIso } from "./isoDate";
+import { shortDate } from "./blockDates";
+import type { SessionChange } from "./sessions";
 import {
   nonSchoolLabel,
   nonSchoolRangeOn,
@@ -9,7 +11,9 @@ import {
 // Warnings about a lesson plan's dates and timing (LESSON_PLANS_FEATURE_SPEC.md section 5, L5), in both calendar modes.
 // They inform and never block saving: a date outside the chosen term or time block, on a weekday it doesn't meet, on
 // one of its non-school days, or on a day none of the chosen timetable slots meets; and activities that run longer
-// than the slot. Pure; dates are the app's 'YYYY-MM-DD' strings.
+// than the slot. Since session changes PR SC-D3 (SESSION_CHANGES_SPEC.md section 7), a date that is a moved or added
+// session of a chosen class counts as a session, and a postponed or cancelled one warns, naming the class. Pure; dates
+// are the app's 'YYYY-MM-DD' strings.
 
 /** The chosen term's or time block's facts (lib/schedule's ScheduleTerm, or a term with no calendar yet). */
 export type PlanTermDays = {
@@ -22,38 +26,93 @@ export type PlanTermDays = {
 
 export type PlanSlotDays = { days: readonly DayKey[]; duration: number };
 
+/** A chosen class's session taken away from a date: postponed (newDate null while TBD) or cancelled. */
+export type ChangedSession = {
+  className: string;
+  change: "postponed" | "cancelled";
+  newDate: string | null;
+};
+
+/** The plan's session changes, by date: where a chosen class has a moved or added session, and where one was taken away. */
+export type PlanSessionDays = {
+  held: ReadonlySet<string>;
+  changed: ReadonlyMap<string, readonly ChangedSession[]>;
+};
+
 export type DateWarning =
   | { kind: "outside" }
   | { kind: "notMeeting" }
   | { kind: "nonSchool"; range: NonSchoolRange }
-  | { kind: "notSlotDay" };
+  | { kind: "notSlotDay" }
+  | ({ kind: "changed" } & ChangedSession);
+
+/**
+ * The session changes of the plan's subject and chosen classes, by date. A moved (postponed with a new date) or added
+ * session holds its new date; a postponed or cancelled one marks its original date. A class missing from `classes`
+ * (no longer offered) is named "a class".
+ */
+export function planSessionDays(
+  changes: readonly SessionChange[],
+  subjectId: string,
+  classes: readonly { id: string; name: string }[],
+): PlanSessionDays {
+  const names = new Map(classes.map((c) => [c.id, c.name]));
+  const held = new Set<string>();
+  const changed = new Map<string, ChangedSession[]>();
+  for (const c of changes) {
+    if (c.subjectId !== subjectId || !names.has(c.classId)) continue;
+    if (c.newDate && c.kind !== "cancelled") held.add(c.newDate);
+    if (c.kind === "added" || !c.originalDate) continue;
+    const list = changed.get(c.originalDate) ?? [];
+    list.push({
+      className: names.get(c.classId) || "a class",
+      change: c.kind,
+      newDate: c.kind === "postponed" ? c.newDate : null,
+    });
+    changed.set(c.originalDate, list);
+  }
+  return { held, changed };
+}
 
 const dayKeyOf = (iso: string): DayKey | null => {
   const day = weekdayOfIso(iso);
   return day >= 1 && day <= 6 ? DAY_KEYS[day - 1] : null;
 };
 
-/** The warnings for one date; empty when it fits. */
+/** The term's warning for a date: outside it, on a day it doesn't meet, or a day off. A held date gets only the last. */
+function termWarning(
+  iso: string,
+  term: PlanTermDays,
+  held: boolean,
+): DateWarning | null {
+  if (!held && (iso < term.start || iso > term.end)) return { kind: "outside" };
+  if (!held && !term.schoolWeekDays.includes(weekdayOfIso(iso)))
+    return { kind: "notMeeting" };
+  const range = nonSchoolRangeOn(iso, term.nonSchool);
+  return range ? { kind: "nonSchool", range } : null;
+}
+
+/** Whether none of the chosen slots meets on that day of the week. */
+function offSlotDays(iso: string, slots: readonly PlanSlotDays[]): boolean {
+  const key = dayKeyOf(iso);
+  return !key || !slots.some((s) => s.days.includes(key));
+}
+
+/** The warnings for one date; empty when it fits. A held date (a moved or added session) is checked only for days off. */
 export function dateWarnings(
   iso: string,
   term: PlanTermDays | undefined,
   slots: readonly PlanSlotDays[],
+  sessions?: PlanSessionDays,
 ): DateWarning[] {
+  const held = !!sessions?.held.has(iso);
   const warnings: DateWarning[] = [];
-  if (term) {
-    if (iso < term.start || iso > term.end) warnings.push({ kind: "outside" });
-    else if (!term.schoolWeekDays.includes(weekdayOfIso(iso)))
-      warnings.push({ kind: "notMeeting" });
-    else {
-      const range = nonSchoolRangeOn(iso, term.nonSchool);
-      if (range) warnings.push({ kind: "nonSchool", range });
-    }
-  }
-  if (slots.length > 0) {
-    const key = dayKeyOf(iso);
-    if (!key || !slots.some((s) => s.days.includes(key)))
-      warnings.push({ kind: "notSlotDay" });
-  }
+  const fromTerm = term ? termWarning(iso, term, held) : null;
+  if (fromTerm) warnings.push(fromTerm);
+  for (const c of sessions?.changed.get(iso) ?? [])
+    warnings.push({ kind: "changed", ...c });
+  if (!held && slots.length > 0 && offSlotDays(iso, slots))
+    warnings.push({ kind: "notSlotDay" });
   return warnings;
 }
 
@@ -69,7 +128,20 @@ export function dateWarningText(w: DateWarning, termLabel: string): string {
       return `Not a school day. ${nonSchoolLabel(w.range)}.`;
     case "notSlotDay":
       return "None of the chosen timetable slots is on this day.";
+    case "changed":
+      return changedText(w);
   }
+}
+
+/** "1A's session on this date was moved to 19 Jan 2027." The text is plain, so "TBD" is spelled out (spec 9.3). */
+function changedText(c: ChangedSession): string {
+  const what =
+    c.change === "cancelled"
+      ? "was cancelled"
+      : c.newDate
+        ? `was moved to ${shortDate(c.newDate)}`
+        : "was postponed; its new date is to be determined";
+  return `${c.className}'s session on this date ${what}.`;
 }
 
 /** A note when the activities run longer than the longest chosen slot; null when they fit or no slot is chosen. */

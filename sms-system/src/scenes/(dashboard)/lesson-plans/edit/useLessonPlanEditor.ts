@@ -170,6 +170,7 @@ function usePlanNames(
     values,
     { start: term?.startDate, end: term?.endDate },
     saved,
+    options.classes,
   );
   const names = {
     ...namesFor(
