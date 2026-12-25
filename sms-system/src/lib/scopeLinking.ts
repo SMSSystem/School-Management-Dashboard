@@ -6,7 +6,8 @@ import { classInTerm, type GradebookTermScope } from "@/lib/gradebookLogic";
 // The data (src/types/institution.ts):
 //  - a class carries one termId; in an academic-year calendar it runs for the whole year of that term (classInTerm);
 //  - a subject carries no term: it is for the whole institution (classScope 'institution') or for the classes it
-//    lists (classIds). A class-scoped subject that lists no class is for no class.
+//    lists (classIds). A class-scoped subject that lists no class is for no class. A subject with no classScope
+//    (older data) is for the whole institution, as firestore.rules reads it (sessionCleanUp's default).
 // So Term narrows Class directly, Term narrows Subject through the term's classes, and Subject and Class narrow
 // each other.
 
@@ -16,13 +17,16 @@ export type ClassRef = { id: string; termId?: string };
 export type SubjectScopeRef = { classScope?: string; classIds?: string[] };
 export type SubjectRef = SubjectScopeRef & { id: string };
 
-/** Is the subject studied in the class? Every class for a whole-institution subject, else only the classes it lists. */
+/**
+ * Is the subject studied in the class? Every class for a whole-institution subject (or one with no classScope),
+ * else only the classes it lists.
+ */
 export function subjectCoversClass(
   subject: SubjectScopeRef,
   classId: string,
 ): boolean {
   return (
-    subject.classScope === "institution" ||
+    (subject.classScope ?? "institution") === "institution" ||
     (subject.classIds ?? []).includes(classId)
   );
 }

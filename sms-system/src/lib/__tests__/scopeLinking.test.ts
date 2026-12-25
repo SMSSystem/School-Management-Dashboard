@@ -50,7 +50,11 @@ describe("subjectCoversClass", () => {
     expect(subjectCoversClass(subjects[1], "8A")).toBe(true);
     expect(subjectCoversClass(subjects[1], "7B")).toBe(false);
     expect(subjectCoversClass(subjects[4], "7A")).toBe(false);
-    expect(subjectCoversClass({}, "7A")).toBe(false);
+  });
+
+  it("reads a subject with no classScope as whole-institution, as firestore.rules does", () => {
+    expect(subjectCoversClass({}, "7A")).toBe(true);
+    expect(subjectCoversClass({ classIds: ["8A"] }, "7A")).toBe(true);
   });
 });
 

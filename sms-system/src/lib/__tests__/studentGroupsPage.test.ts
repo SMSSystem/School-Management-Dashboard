@@ -33,6 +33,7 @@ const subjects = [
   {
     id: "maths",
     name: "Maths",
+    classScope: "class",
     classIds: ["c1"],
     teacherIds: ["t1"],
     departmentId: "d1",
@@ -40,6 +41,7 @@ const subjects = [
   {
     id: "art",
     name: "Art",
+    classScope: "class",
     classIds: ["c2"],
     teacherIds: ["t2"],
     departmentId: "d2",
