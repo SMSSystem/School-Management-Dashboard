@@ -139,7 +139,8 @@ The author may withdraw a Submitted plan back to Draft before it is reviewed (ow
   - the date is outside the chosen term or block;
   - it is a non-school day for that term or block;
   - it is a day of the week that block doesn't meet (custom mode);
-  - in the timing check, the total activity minutes exceed the lesson length (from the linked slot's duration when one is linked).
+  - in the timing check, the total activity minutes exceed the lesson length (from the linked slot's duration when one is linked);
+  - since session changes PR SC-D3 (SESSION_CHANGES_SPEC.md section 7), a session of a chosen class on that date was postponed or cancelled: one warning per class, naming it ("1A's session on this date was moved to 19 Jan 2027."; a date still to be set is spelled out). A date that is a moved or added session of a chosen class counts as a session: it isn't outside the block, on a day the block doesn't meet or off its slots' days, and is checked only for days off. The editor reads the term's session changes (the register's cached query).
 - **Week (L6):** the number of whole weeks from the Monday of the term or block's start week to the Monday of the first lesson date, plus one. It is stored as `week` and worked out again whenever the dates or the term change.
 - **Slots (L4):** `useWeekTimetable` (cache key `scheduleSlots`) lists the teacher's slots for that term, subject and class. Picking one checks its days against the chosen dates.
 
@@ -159,7 +160,7 @@ The author may withdraw a Submitted plan back to Draft before it is reviewed (ow
 
 A plan is "possibly outdated" when any of these is true:
 
-1. its term or time block has ended, or its academic year is completed;
+1. its term or time block has ended, or its academic year is completed. Since session changes PR SC-D3, a time block whose subject's sessions run past its end for one of the plan's classes hasn't ended for that plan until the latest of those subject ends (the `se_` docs, read once per school in custom mode, cached 10 minutes);
 2. its `templateVersion` is lower than the template's `version`;
 3. neither `updatedAt` nor `confirmedCurrentAt` is within the last 12 months.
 

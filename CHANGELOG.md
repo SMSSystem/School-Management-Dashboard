@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** The lesson plan editor says when a class's session on a lesson date was moved, postponed or cancelled, and treats a date a session was moved to, or added on, as a lesson day.
+- **Changed** In a school with time blocks, a lesson plan isn't marked outdated for an ended block while its subject's sessions still run past the block's end.
+- **Changed** Grade-entry tracking counts results and comments dated after the term's end in the term's last period.
+- **Deploy notes** Nothing to deploy: no rules, index, script or environment variable.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
