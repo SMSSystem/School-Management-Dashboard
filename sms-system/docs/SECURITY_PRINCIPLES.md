@@ -23,6 +23,10 @@ Specific current weaknesses, the hardening list, the living threat model and the
 - **Minimise the attack surface.** Fewer public entry points, fewer permissions, fewer dependencies. Collections not in use are closed, not left open "just in case".
 - **Separation of duties.** Sensitive actions are split so no single actor completes one alone — relevant mostly to the future backend and to administrative workflows.
 - **Open design.** Security rests on sound design and on secrets kept server-side, not on hiding the source. The web client is an open, public-source SPA; its safety does not depend on anyone not reading it.
+- **Secure transport.** All traffic is over HTTPS, and the browser is told to keep it that way (HSTS). The response-header specifics live in the web app's config and the internal note (§8), not here.
+- **Third-party trust.** The system leans on outside providers (hosting, authentication, bot defence, email). Each is part of the trust boundary and the attack surface: use reputable providers, grant them the least access they need, and share the least personal data the feature requires.
+- **Resilience and recovery.** Availability includes getting data back: it can be exported and restored, so a failure or a mistaken deletion is not final. The backup and data-portability plan is an internal, planned document.
+- **Security in the lifecycle.** Security is part of normal work, not a final gate: it is weighed in code review, dependencies are watched, and changes to the rules carry rules tests (see [`ENGINEERING_PRINCIPLES.md`](ENGINEERING_PRINCIPLES.md) §8).
 
 ## 2. Where each part stands
 
@@ -79,6 +83,7 @@ Repository hygiene supports this and is stated for contributors in [`../../CONTR
 - One **private `internal/` security note** (git-ignored, never committed) holds three things: the current weaknesses and hardening list, with any near-term items flagged; the living threat model and risk register; and the supply-chain and crypto specifics. The public backlog carries only neutrally-worded items.
 - When the repository goes private (planned, with the paid GitHub plan), the split can be revisited — but defence in depth keeps the most sensitive specifics internal either way, so nothing has to be redone when it flips.
 
-## 9. Reporting
+## 9. Reporting and incident response
 
-How to report a vulnerability, and what happens next, is in [`../../SECURITY.md`](../../SECURITY.md). Do not open a public issue for a security problem.
+- How to report a vulnerability, and what happens next, is in [`../../SECURITY.md`](../../SECURITY.md). Do not open a public issue for a security problem.
+- If a security incident or data breach happens: contain it, assess what was exposed, notify the people and authorities our legal and privacy obligations require (see `docs/compliance/`), and record the lesson so the next pass is stronger.
