@@ -1,8 +1,9 @@
 import { sortByName } from './sortByName';
+import { subjectCoversClass } from './scopeLinking';
 
 // Which subjects a class studies: every institution-wide subject, plus the
-// subjects scoped to specific classes that list this one. Pure, so the rule the
-// Class detail page uses is unit-tested.
+// subjects scoped to specific classes that list this one (subjectCoversClass in
+// lib/scopeLinking.ts). Pure, so the rule the Class detail page uses is unit-tested.
 
 type SubjectRef = {
   id: string;
@@ -12,9 +13,7 @@ type SubjectRef = {
 };
 
 export function subjectsForClass<T extends SubjectRef>(subjects: T[] | undefined, classId: string): T[] {
-  const covering = (subjects ?? []).filter(
-    (s) => s.classScope === 'institution' || (s.classIds ?? []).includes(classId),
-  );
+  const covering = (subjects ?? []).filter((s) => subjectCoversClass(s, classId));
   return sortByName(covering, (s) => s.name);
 }
 

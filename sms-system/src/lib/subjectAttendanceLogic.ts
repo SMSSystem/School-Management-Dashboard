@@ -2,6 +2,7 @@ import type { DraftRecord } from '@/lib/attendanceDraft';
 import type { StudentRow } from '@/lib/generalAttendanceLogic';
 import { jamaicaNow } from '@/lib/isoDate';
 import type { NonSchoolDayDocument, SubjectDocument } from '@/types/institution';
+import { classesForSubject } from '@/lib/scopeLinking';
 import type { NonSchoolRange } from '@/lib/nonSchoolDays';
 import { dayOffSessionsFor, registerColumns, type RegisterColumn, type SessionChange } from '@/lib/sessions';
 
@@ -107,11 +108,10 @@ export function classesForSubjectDropdown<C extends { id: string; termId?: strin
   isCustomMode: boolean,
   selectedBlock: { term: { id: string } } | null,
 ): C[] {
-  return (
-    subject?.classScope === 'institution'
-      ? allClasses
-      : allClasses.filter((c) => subject?.classIds.includes(c.id) ?? false)
-  ).filter((c) => !isCustomMode || !selectedBlock || c.termId === selectedBlock.term.id);
+  if (!subject) return [];
+  return classesForSubject(subject, allClasses).filter(
+    (c) => !isCustomMode || !selectedBlock || c.termId === selectedBlock.term.id,
+  );
 }
 
 /** The class picker shows only when the subject has more than one class to choose from. */
