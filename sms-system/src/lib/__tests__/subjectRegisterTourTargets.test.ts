@@ -1,11 +1,10 @@
-// Session changes PR SC-D4 (SESSION_CHANGES_SPEC.md section 14): the Subject Register's tour, and the session-change
-// step of the Schedule tour. A step whose target has gone shows its spotlight in the wrong place and nothing else would
+// Session changes PR SC-D4 (SESSION_CHANGES_SPEC.md section 14): the Subject Register's tour. (The Schedule tour's
+// changed-lessons step is checked in scheduleTourTargets.test.ts.) A step whose target has gone shows its spotlight in the wrong place and nothing else would
 // notice, so every target is pinned to the page's source, with the role filter and the rule that the button shows only
 // once the register itself is drawn (when every spotlighted target exists).
 import { describe, expect, it } from "vitest";
 import type { Role } from "@/types/people";
 import { subjectRegisterTourSteps } from "../subjectRegisterTourSteps";
-import { scheduleTourSteps } from "../scheduleTourSteps";
 import tourStepsRaw from "../useTourSteps.ts?raw";
 import tourButtonRaw from "../../components/TourButton.tsx?raw";
 import headerRaw from "../../scenes/(dashboard)/attendance/subject/RegisterHeader.tsx?raw";
@@ -38,6 +37,10 @@ describe("the subject register tour", () => {
       ),
     );
     expect(flat(tourButtonRaw)).toContain('| "subjectRegister"');
+    // Every control has a title (the shared button, for every page tour).
+    expect(flat(tourButtonRaw)).toContain(
+      flat('title="Take a tour of this page"'),
+    );
     expect(flat(headerRaw)).toContain(
       flat('{showTour && <TourButton tour="subjectRegister" />}'),
     );
@@ -152,21 +155,5 @@ describe("the subject register tour", () => {
     for (const role of ROLES)
       for (const s of steps(role))
         expect(String(s.content)).not.toMatch(/\bTBD\b/);
-  });
-});
-
-describe("the schedule tour's changed lessons", () => {
-  it("follows the timetable step for every role that has it, as a centred step", () => {
-    for (const role of ROLES) {
-      const list = scheduleTourSteps(role);
-      const timetable = list.findIndex((s) => s.title === "The timetable");
-      const changes = list.findIndex((s) => s.title === "Changed lessons");
-      if (timetable === -1) {
-        expect(changes, role).toBe(-1);
-        continue;
-      }
-      expect(changes, role).toBe(timetable + 1);
-      expect(list[changes].selector, role).toBeUndefined();
-    }
   });
 });

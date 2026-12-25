@@ -43,7 +43,7 @@ const WEEK = step(
 
 const MARKING = step(
   "Marking and saving",
-  "Mark each student in a session's column, or use Fill to mark the whole column at once. Each session date has its own Save button. Where your school has offline saving on, a save made without internet waits on this device and goes through when you're back online.",
+  "Mark each student in a session's column, or use Fill to mark the whole column at once. Once you mark a session date, it gets its own Save button. Where your school has offline saving on, a save made without internet waits on this device and goes through when you're back online.",
 );
 
 const CHANGE = step(

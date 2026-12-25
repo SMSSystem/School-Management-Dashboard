@@ -34,6 +34,7 @@ export default function TourButton({
   return (
     <button
       type="button"
+      title="Take a tour of this page"
       onClick={() => {
         collapseForTour();
         startNextStep(tour);
