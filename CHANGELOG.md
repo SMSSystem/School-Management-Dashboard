@@ -6,7 +6,12 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** In a school with time blocks, a new assignment can use a time block that has ended while the chosen subject's sessions for the class still run past its end.
+- **Added** The user guide explains the Grade-Entry Tracking page.
+- **Changed** Add a session shows only on register weeks where a session can still be added. Once a time block ended more than 120 days ago, its sessions can no longer be added, changed or undone, and Home's banner of sessions waiting for a date stops listing it.
+- **Changed** Spectators see which session changes had a register saved afterwards; the Take a tour button has a tooltip, and the register tour's Save wording is corrected.
+- **Fixed** Deleting a leftover session change for a class taken off its subject moves that class's assignments due after the time block's end back inside it, and deleting a time block removes it from the public registration list.
+- **Deploy notes** Nothing to deploy: no rules, index, script or environment change.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

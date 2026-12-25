@@ -215,7 +215,7 @@ The steps come from `scheduleTourSteps(role)`, from **the role only**, as `rubri
 
 A `scheduleTourTargets.test.ts`, like the existing `*TourTargets*` tests, checks every target id and the role filter.
 
-Since session changes PR SC-D4 (SESSION_CHANGES_SPEC.md section 14), a centred "Changed lessons" step follows the timetable step for every role: postponed and cancelled lessons greyed in place with the reason, moved and added ones on their new dates, and, for staff, the weekend column and weeks past a time block's end. `subjectRegisterTourTargets.test.ts` checks it.
+Since session changes PR SC-D4 (SESSION_CHANGES_SPEC.md section 14), a centred "Changed lessons" step follows the timetable step for every role: postponed and cancelled lessons greyed in place with the reason, moved and added ones on their new dates, and, for staff, the weekend column and weeks past a time block's end. `scheduleTourTargets.test.ts` checks it.
 
 ## 8. Gotchas
 

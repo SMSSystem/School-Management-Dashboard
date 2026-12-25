@@ -33,6 +33,7 @@
   - [2.15a Student Groups](#215a-student-groups)
   - [2.16 Results](#216-results)
   - [2.16a The Gradebook](#216a-the-gradebook)
+  - [2.16b Grade-Entry Tracking](#216b-grade-entry-tracking)
   - [2.17 Feedback Comments](#217-feedback-comments)
   - [2.18 Report Card Comments](#218-report-card-comments)
   - [2.19 Report Cards](#219-report-cards)
@@ -395,9 +396,9 @@ The Academic Calendar sets up your school's academic year structure, including t
 
 **Changing a time block's dates (institution admins):** press **Edit dates** on the block. Making it longer lists the public holidays in the added days to tick or untick. Making it shorter is refused while a register is saved on a day it would leave out; days off you added outside the new dates can be deleted with the save, and public holidays stay and count again if the block grows back. Assignments due after a new end date move to it after you confirm. If a block shows **This block's dates differ**, its days off and its registers follow different dates: choose a range (the one marked Recommended is what registers already use) and press **Make them match**. Teachers see a short note on the subject register until it is fixed. The Terms list's **Edit** changes a time block's name or makes it shorter; to make it longer, use **Edit dates**, so the new days' public holidays can be checked. A time block's status follows its dates. The Terms list's **Delete** on a time block's term deletes the whole block, its days off and public holidays too, but only when nothing uses it: if classes, timetable slots, assignments, registers or report data still point to it, the dialog lists them by kind and count, and Delete stays off. A term that shares its year with other terms (from before the school used time blocks) is deleted alone. New time blocks are added on the Academic Calendar; the Terms list has no Create button for a school with time blocks.
 
-**Session changes on a time block:** press **Session changes** on the block to see every session of it that was postponed, cancelled or added, with sessions still waiting for a new date first. Choose a subject to see only its changes. Each row says what happened, the reason and who changed it; **Open in register** opens the Subject Register at that subject, class and week, where you can change or undo it. A row says **Saved after this session was changed** when a register was later saved on the session's original date: undo the change, or leave it, in the register. A change that no longer applies, because its class moved to another time block, its subject or class was deleted, or its class was taken off the subject, says why and has **Delete** instead; the Audit Log records the delete. While postponed sessions of a current term or time block wait for a new date, Home shows a banner with up to five of them, each opening the register.
+**Session changes on a time block:** press **Session changes** on the block to see every session of it that was postponed, cancelled or added, with sessions still waiting for a new date first. Choose a subject to see only its changes. Each row says what happened, the reason and who changed it; **Open in register** opens the Subject Register at that subject, class and week, where you can change or undo it. A row says **Saved after this session was changed** when a register was later saved on the session's original date: undo the change, or leave it, in the register. A change that no longer applies, because its class moved to another time block, its subject or class was deleted, or its class was taken off the subject, says why and has **Delete** instead; the Audit Log records the delete. Deleting one for a class taken off its subject also moves that class's assignments of the subject that were due after the block's end back to the block's end. While postponed sessions of a current term or time block wait for a new date, Home shows a banner with up to five of them, each opening the register.
 
-Spectators see the lists without the buttons, and the session changes without the saved-register note.
+Spectators see the lists without the buttons, including the saved-register note.
 
 > Accurate academic calendar data is essential for the General Attendance Register and Attendance Summary Register. Set it up before recording attendance.
 
@@ -530,7 +531,7 @@ Assignments are coursework tasks due by a specific date, visible to students and
 2. Click **+** to add a new assignment. Enter the subject, class, due date, and description.
 3. Click **Create**.
 
-> The due date must fall within the assignment's term, and terms that have ended aren't offered. In a school with time blocks, when a subject's sessions for the class were moved past the block's end (Section 3.10), the form says so and the assignment may be due up to that last session. Work is due at 11:59 pm Jamaica time on the due date, unless an earlier **Due Time (Jamaica)** is picked. Once a term has ended, its assignments' due and closing dates can't change; for a subject whose sessions run past the block's end, that is once its last session has passed. A new assignment can't be created in a time block that has ended, even for such a subject.
+> The due date must fall within the assignment's term, and terms that have ended aren't offered. In a school with time blocks, when a subject's sessions for the class were moved past the block's end (Section 3.10), the form says so and the assignment may be due up to that last session. Work is due at 11:59 pm Jamaica time on the due date, unless an earlier **Due Time (Jamaica)** is picked. Once a term has ended, its assignments' due and closing dates can't change; for a subject whose sessions run past the block's end, that is once its last session has passed. After a time block has ended, its term is still offered for a subject whose sessions for the chosen class run past the block's end, until that last session; choose the subject and class first.
 
 > **Closing date.** Students can hand in work, late if need be, until **Submissions close on**, at 11:59 pm Jamaica time. Left blank, it is 3 days before the term ends (never before the due date), and the form shows that date. A later date, up to the term's last day, shows a warning that work handed in after the default may be removed at term end before it can be graded. When you shorten a term, the save lists any closing date that moves to the new end.
 
@@ -615,6 +616,19 @@ To update a score, click the pencil icon on the result's row.
 ### 2.16a The Gradebook
 
 Administrators use the Gradebook as teachers do (section 3.6a), for every class and subject. An administrator may delete any column except one an exam is using; to remove that, change the exam's Gradebook choice (section 2.14). A column whose exam was deleted is marked so, and only an administrator can delete it; its Delete warns that the exam's scores go with it.
+
+---
+
+### 2.16b Grade-Entry Tracking
+
+Grade-Entry Tracking shows how far teachers have got with entering marks for a term: each teacher's mark books (a subject and class they teach), how many assessment columns each has, how many marks are filled in, and who is behind. It only reads; nothing on it changes a mark. Spectators can open it too.
+
+1. In the sidebar, click **Grade Tracking** (under **OUTCOMES**).
+2. Choose a **Term**, then press **Load tracking**. It reads every result and feedback comment of the term, so it waits for you, and is kept for a few minutes so looking again costs nothing. **Refresh** reads it again.
+3. The cards give the teachers behind, the average completeness, the number of mark books and the marks missing. Press a name under **Teachers behind** to show only that teacher's mark books, or tick **Behind / not started only**.
+4. Each row gives the columns, the marks filled out of those expected, the percentage complete, the share of students with feedback, and a status: **Not started** (no columns), **Behind** (under 80% complete), **In progress** or **Complete**. A **~** marks a mark book worked out from the subject's teachers and classes because it has no timetable slot, so it may list a teacher for a class they don't teach.
+
+**Periods.** If **Grade-tracking frequency** is set to monthly or bi-monthly in Settings, a **Period** menu narrows the counts to results and comments dated in that month or pair of months; **All periods (whole term)** shows the whole term. An administrator can rename a period with **Rename**. The term's last period also counts results and comments dated after the term's end, such as those for sessions moved past a time block's end.
 
 ---
 
@@ -1083,11 +1097,11 @@ Regular Teachers have access to the Subject Attendance Register, which tracks at
 3. When moving, pick each new date, and a start time and length if they differ from the usual. The dialog warns when a new date is a day off or a public holiday.
 4. Give a reason. Students and parents can see it, so don't include personal details. Then press **Save**.
 
-To hold an extra lesson, press **Add a session** above the grid and give its date, start time and length. A moved session's column says **Moved from** and its original date; an added one says **Added**. A postponed or cancelled date stays as a greyed column with an icon and words, and is never marked Overdue. Sessions still waiting for a new date are listed under **N sessions with new date to be determined**, each with **Change session**, and Home shows a banner with them until each has a date or is cancelled (administrators see every subject's). Changing sessions needs a connection.
+To hold an extra lesson, press **Add a session** above the grid and give its date, start time and length. It shows on weeks where a session can still be added: inside the term, or in a school with time blocks up to 120 days past the block's end. Once a time block ended more than 120 days ago, the register says its sessions can no longer be added, changed or undone, and offers neither button. A moved session's column says **Moved from** and its original date; an added one says **Added**. A postponed or cancelled date stays as a greyed column with an icon and words, and is never marked Overdue. Sessions still waiting for a new date are listed under **N sessions with new date to be determined**, each with **Change session**, and Home shows a banner with them until each has a date or is cancelled (administrators see every subject's), or, in a school with time blocks, until 120 days after the block's end, when no new date can be given. Changing sessions needs a connection.
 
 A session can't be changed once a register is saved for its date: a saved register on the original date means it took place, and one on its new date locks the change until an administrator deletes that register. An undo is refused while another session of the subject and class now falls on the original date; move or undo that session first. Each change is recorded in the Audit Log.
 
-**Registers saved after a change.** A register saved offline and sent after its session was postponed or cancelled still saves. Its greyed column then says **Saved after this session was changed** and shows the marks, read-only. In a school with time blocks, an administrator sees it flagged in the block's **Session changes** list, to undo the change or keep it.
+**Registers saved after a change.** A register saved offline and sent after its session was postponed or cancelled still saves. Its greyed column then says **Saved after this session was changed** and shows the marks, read-only. In a school with time blocks, administrators and spectators see it flagged in the block's **Session changes** list, to undo the change or keep it.
 
 **Take a tour** (beside the menus) walks you through the register, changing and adding sessions, and how changed columns look. It appears once a subject and class are chosen.
 
