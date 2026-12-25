@@ -1,8 +1,10 @@
 import {
   subjectEndAssignmentPlan,
-  subjectEndRefusal,
   type SubjectEndAssignmentPlan,
+  type TermAssignment,
 } from "@/lib/assignmentDates";
+import { shortDate } from "@/lib/blockDates";
+import { reportError } from "@/lib/reportError";
 import type { SessionPlan, SubjectEnd } from "@/lib/sessions";
 import { loadAssignments, writeAssignmentUpdates } from "@/lib/termEditSave";
 
@@ -23,6 +25,21 @@ export type AssignmentEndInput = {
   /** The saver may read every assignment of the class (an admin), not only their own. */
   allAssignments?: boolean;
 };
+
+/** Why a session save would move a subject end back past assignments (5.2), naming them: "… on 18 Dec 2026, …". */
+export function subjectEndRefusal(
+  blocked: TermAssignment[],
+  newEndDate: string,
+): string {
+  const end = shortDate(newEndDate);
+  const names = blocked
+    .map(
+      (a) =>
+        `"${a.title || "Untitled"}" (due ${a.dueDate ? shortDate(a.dueDate) : "no date"})`,
+    )
+    .join(", ");
+  return `This would end the subject's sessions on ${end}, before ${names}. Move ${blocked.length === 1 ? "that assignment" : "those assignments"} to ${end} or earlier first.`;
+}
 
 /** The end a plan leaves: its new subject end, the term's when it deletes one, else the one before. */
 function endAfter(
@@ -70,7 +87,8 @@ export async function moveAssignmentEnds(
   try {
     await writeAssignmentUpdates(institutionId, moved.batches);
     return null;
-  } catch {
+  } catch (err) {
+    reportError(err, { what: "assignment ends", quiet: true });
     return `The sessions are saved, but ${count === 1 ? "an assignment" : "some of this class's assignments"} may still end on the old date. Open ${count === 1 ? "it" : "each one"} and save to move ${count === 1 ? "it" : "them"}.`;
   }
 }

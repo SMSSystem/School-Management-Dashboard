@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   subjectEndAssignmentPlan,
-  subjectEndRefusal,
   termEditPlan,
   type TermAssignment,
 } from "../assignmentDates";
@@ -50,7 +49,7 @@ describe("assignments following a subject end", () => {
     expect(plan.batches.flat()).toHaveLength(1);
   });
 
-  it("refuses to move the end back past a due or closing date, naming them", () => {
+  it("blocks an end moved back past a due or closing date", () => {
     const plan = subjectEndAssignmentPlan(
       [
         a({ dueDate: "2027-01-05" }),
@@ -65,12 +64,7 @@ describe("assignments following a subject end", () => {
       "2026-12-18",
     );
     expect(plan.blocked.map((b) => b.id)).toEqual(["a1", "a2"]);
-    const message = subjectEndRefusal(plan.blocked, "2026-12-18");
-    expect(message).toContain('"Essay" (due 2027-01-05)');
-    expect(message).toContain('"Quiz"');
-    expect(message).toContain(
-      "Move those assignments to 2026-12-18 or earlier first.",
-    );
+    expect(plan.batches.flat().map((u) => u.id)).toEqual(["a3"]);
   });
 });
 

@@ -256,11 +256,11 @@ service cloud.firestore {
         : (fromTerm < dueDayEnd ? dueDayEnd : fromTerm);
     }
 
-    // termEndAt must be the term's end. Up to one call (get on the term). An admin's update is trusted here: a term
-    // edit (admin only) rewrites its assignments before it saves the term (section 7.6), so their new termEndAt can't
-    // be compared with the term until it is saved (owner, 2026-12-11). A teacher's date change is always checked.
-    // The term's end, or (SC7) the end of the class's subject end doc when its sessions run past a custom block's end,
-    // read after the write so assignments rewritten in the same save pass. Up to two calls.
+    // termEndAt must be the term's end or (SC7, SC-D1) the end of the class's subject end doc, when the subject's
+    // sessions run past a custom block's end (read after the write). Up to two calls (the term, the se_ doc). An
+    // admin's update is trusted here: a term edit (admin only) rewrites its assignments before it saves the term
+    // (section 7.6), so their new termEndAt can't be compared with the term until it is saved (owner, 2026-12-11). A
+    // teacher's date change is always checked.
     function termEndMatchesTerm(institutionId, d) {
       let end = /databases/$(database)/documents/institutions/$(institutionId)/sessionChanges/$('se_' + d.subjectId + '_' + d.classId + '_' + d.termId);
       return (resource != null && isAdminOrAbove())
@@ -270,7 +270,8 @@ service cloud.firestore {
     }
 
     // Strict (PR B2): the due and closing moments must match the dates they come from, the closing date must fall from
-    // the due moment to the term's end (S23), and termEndAt must be the term's. Up to one call (termEndMatchesTerm).
+    // the due moment to the term's end (S23), and termEndAt must be the term's or the subject end's. Up to two calls
+    // (termEndMatchesTerm).
     function validAssignmentDates(institutionId, d) {
       return !assignmentDatesChanged() || (
         isIsoDate(d.dueDate)

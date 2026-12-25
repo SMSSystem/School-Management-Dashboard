@@ -316,9 +316,3 @@ export function subjectEndAssignmentPlan(
   }
   return { blocked, batches: inBatches(updates) };
 }
-
-/** Why a session save would move a subject end back past assignments (5.2), naming them. */
-export function subjectEndRefusal(blocked: TermAssignment[], newEndDate: string): string {
-  const names = blocked.map((a) => `"${a.title || "Untitled"}" (due ${a.dueDate})`).join(", ");
-  return `This would end the subject's sessions on ${newEndDate}, before ${names}. Move ${blocked.length === 1 ? "that assignment" : "those assignments"} to ${newEndDate} or earlier first.`;
-}
