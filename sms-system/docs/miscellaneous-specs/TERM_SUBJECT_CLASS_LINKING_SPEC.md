@@ -1,8 +1,8 @@
 # Linked Term, Subject and Class Dropdowns: Spec
 
-> **Status (2026-12-25): PR 1 (shared rules) in review; PRs 2–4 not started.** Written against app v2.134.0 (`9d71a8f2`). The owner made decisions TL1–TL14 (section 2) on 2026-12-23 and 2026-12-25.
+> **Status (2026-12-25): PR 1 merged (SMS-162, v2.134.1); PR 2 split into 2a, 2b and 2c; PR 2a (attendance registers) in review; PRs 2b, 2c, 3 and 4 not started.** Written against app v2.134.0 (`9d71a8f2`). The owner made decisions TL1–TL15 (section 2) on 2026-12-23 and 2026-12-25.
 >
-> **Scope of this document:** how every group of Term, Subject and Class dropdowns in the app narrows its options to fit the other choices; the shared rules; what each of the four pull requests changes; the Firebase cost; and the tests. Any step-by-step build plan is kept separately; this spec holds every decision.
+> **Scope of this document:** how every group of Term, Subject and Class dropdowns in the app narrows its options to fit the other choices; the shared rules; what each pull request changes; the Firebase cost; and the tests. Any step-by-step build plan is kept separately; this spec holds every decision.
 
 ## 1. Context
 
@@ -23,11 +23,12 @@ The goal: picking a term narrows the subjects and classes offered, and the subje
 | TL7 | **No new pickers and no reordering.** Every layout stays as it is. |
 | TL8 | **Places with no Term dropdown** (Class-only or Subject-only) quietly follow the app-wide current term (`CurrentTermContext`). |
 | TL9 | **Subject-only list filters** (Teachers, Assignments, Exams, Lesson Notes menus and chips) stay as they are. Subject-only **forms** follow the current term. |
-| TL10 | **Pages and forms with their own Term dropdown** start on the current term but never change it. |
+| TL10 | **Pages and forms with their own Term dropdown** start on the current term but never change it. Exception (2026-12-25): the Gradebook, Student Groups, Report Card Comments and Grade-Entry Tracking keep sharing the current term as before (DEV_NOTES item 6.2): their Term dropdown reads and writes it. |
 | TL11 | **Attendance registers:** in a custom calendar, General and Subject list active time blocks only, and the Summary Register lists every term, in calendar order. All three start on the current term (or the first active block) and none writes it; the Summary Register stops writing it. On the Subject Register both Subject and Class follow the term. In an academic-year school the registers' Class and Subject lists quietly follow the active term's year. The Attendance PDF scope dialog follows the General Register. |
 | TL12 | **Editing a saved record** always keeps its own term, subject and class listed and chosen, even when they no longer fit. |
 | TL13 | **The Result and Feedback Comment forms** still offer every student for a subject with no classes (a "defensive fallback" in `SUBJECT_FORM_SPEC.md`). They follow TL5 in PR 3, which rewrites their pickers. (2026-12-25) |
 | TL14 | **Delivery:** four patch pull requests; the owner picks each version bump. |
+| TL15 | **PR 2 ships as three** (2026-12-25): 2a the attendance registers and the PDF scope dialog, with the shared hooks; 2b Results, Report Card Comments, Report Builder and Grade-Entry Tracking; 2c the Lesson Plans list, Possibly Outdated Plans, the Lesson Plan editor, the Import gradebook step, and the Gradebook and Student Groups. |
 
 ## 3. Data facts
 
@@ -41,24 +42,33 @@ The goal: picking a term narrows the subjects and classes offered, and the subje
 Pure functions, unit-tested in `src/lib/__tests__/scopeLinking.test.ts`:
 
 - `subjectCoversClass(subject, classId)`: TL5 and TL6 in one place.
-- `classesInTerm(classes, termScope)`: TL1, through `classInTerm`.
+- `classInTerm(classTermId, termScope)` and `classesInTerm(classes, termScope)`: TL1 (`classInTerm` moved here from `gradebookLogic.ts` in PR 2a).
+- `subjectIsWholeInstitution(subject)`: TL6, shared with `teacherScope.subjectTeachesAllClasses`.
 - `subjectsInClasses(subjects, classes)`: TL2.
 - `classesForSubject(subject, classes)` and `subjectsForClassId(subjects, classId)`: TL3; no choice keeps every option.
 - `keepSaved(options, savedId, all)`: TL12.
+- `startingChoice(options, pickedId, currentId)`: TL10, the picked option, else the current term, else the first.
 - `linkScope({ terms, classes, subjects, isCustomMode, termId, classId, subjectId, saved?, autoPick? })`: returns the class and subject options and the class and subject to show (TL4). The lists passed in are already narrowed for the person's role.
 
-`teacherScope.subjectTeachesAllClasses`, `assignmentFormLogic.classOptionsFor`, `classSubjects.subjectsForClass` and `subjectAttendanceLogic.classesForSubjectDropdown` follow the same rule. A shared hook, `useLinkedScope`, arrives in PR 2 with its first callers.
+`teacherScope.subjectTeachesAllClasses`, `assignmentFormLogic.classOptionsFor` and `classSubjects.subjectsForClass` follow the same rule.
+
+Two hooks (PR 2a) put the rules on a page:
+
+- `useLinkedScope` (`src/hooks/useLinkedScope.ts`): the page keeps its own choices (remembered, from a link, or fixed for a role) and passes the lists it may pick from. The hook returns the linked options and, once the page says its lists have loaded, replaces a choice that no longer fits: cleared, or the only option left. It reads the cached terms and the calendar mode itself.
+- `useRegisterBlock` (`src/hooks/useRegisterBlock.ts`): the time block of the General and Subject registers and the PDF dialog: the one picked, else a preferred block (a register link's, or the dialog's class's), else the current term, else the first active block. It never writes the current term and remembers no block between visits.
 
 ## 5. Firebase cost
 
-None. No new queries, listeners, indexes or rules. Everything is computed in the browser over lists already cached for 10 minutes (`useInstitutionTerms`, `useInstitutionClasses`, `useInstitutionSubjects` / `useAllInstitutionSubjects`, `useInstitutionAcademicCalendar`). Lists only shrink. The one data change is in PR 2: `fetchGradebookSetupOptions` (`src/lib/importFetch.ts`) keeps the `termId` and `classIds` it already reads.
+None. No new queries, listeners, indexes or rules. Everything is computed in the browser over lists already cached for 10 minutes (`useInstitutionTerms`, `useInstitutionClasses`, `useInstitutionSubjects` / `useAllInstitutionSubjects`, `useInstitutionAcademicCalendar`). Lists only shrink. The one data change is in PR 2c: `fetchGradebookSetupOptions` (`src/lib/importFetch.ts`) keeps the `termId` and `classIds` it already reads.
 
-## 6. The four pull requests
+## 6. The pull requests
 
 | PR | Places | Status |
 |---|---|---|
-| 1. Shared rules | `scopeLinking.ts` and its tests; TL5 and TL6 aligned in the helpers above | In review |
-| 2. Pages with a Term dropdown | General, Subject and Summary registers and the Attendance PDF scope dialog; Report Card Comments; Results (Term ↔ Class ↔ Subject, and whole-institution subjects for regular teachers); Lesson Plans list; Possibly Outdated Plans and Grade-Entry Tracking (reset filters on a term change); Report Builder; the Import gradebook step; the Lesson Plan editor; Gradebook and Student Groups only if Term → Subject differs. Also: the `useLinkedScope` hook, and `classInTerm` moved into `scopeLinking.ts` so the Gradebook and Student Groups use `subjectCoversClass` | Not started |
+| 1. Shared rules | `scopeLinking.ts` and its tests; TL5 and TL6 aligned in the helpers above | Merged (SMS-162, v2.134.1) |
+| 2a. Attendance registers | The `useLinkedScope` and `useRegisterBlock` hooks; `classInTerm` moved into `scopeLinking.ts`; the General Register (Class follows the block or the active term's year), the Subject Register (Subject and Class follow the term), the Summary Register (every term in calendar order, starts on the current term, stops writing it; Class follows the term) and the Attendance PDF scope dialog (as the General Register) | In review |
+| 2b. Results and reports | Report Card Comments; Results (Term ↔ Class ↔ Subject, whole-institution subjects for regular teachers, and the Results page's copy of the Gradebook role filter replaced); Report Builder; Grade-Entry Tracking (reset the teacher filter on a term change) | Not started |
+| 2c. Plans, Import, Gradebook | Lesson Plans list; Possibly Outdated Plans (reset teacher and subject on a term change); the Lesson Plan editor; the Import gradebook step; the Gradebook and Student Groups (Term → Subject through the shared helper, and `subjectCoversClass` in `gradebookLogic.visibleSubjectsFor` and `groupSets/scope.ts`) | Not started |
 | 3. Forms with a Term dropdown | Assignment and Exam (respecting a locked place; assignments keep their pickable terms); Result and Feedback Comment (TL13); Timetable Slot; the Generate Report panel's batch mode. Disciplinary Action is unchanged (its class comes from the student) | Not started |
 | 4. Pickers with no Term dropdown | Students and Houses class filters; Schedule "Show a class"; home and additional classes in Create Account and Edit Student; the senior teacher's homeroom; the Subject form's classes checklist; Backfill Student Classes; the Lesson Note form; the Teacher form's subjects checklist | Not started |
 

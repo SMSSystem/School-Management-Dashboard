@@ -711,7 +711,7 @@ Each report card PDF is a single A4 landscape page designed to fold into a four-
 The General Attendance Register is the primary tool for recording daily student attendance by class, in morning (AM) and afternoon (PM) sessions.
 
 1. In the sidebar, click **General Register** (under **ATTENDANCE**).
-2. If prompted by the scope modal, select the **Class** and **Term** you want to record attendance for.
+2. Select the **Class** you want to record attendance for. In a school with time blocks, choose the **Time Block** first: it starts on the current term, and the Class menu lists only that block's classes. Otherwise the Class menu lists the classes of the current school year. Choosing a time block here doesn't change the term other pages show.
 3. The register displays the current week by default, with one column per school day (non-school days are skipped automatically based on your Academic Calendar). A public holiday's column says **Holiday** with a party popper, and a day the school is closed says **Closed** with a closed door; its cells are locked, and pointing at the date (or a screen reader) gives the day's name.
 4. Use the week navigation arrows to move to a different week.
 5. For each student row, click the attendance button for a given day and session to cycle through states:
@@ -743,7 +743,7 @@ The General Attendance Register is the primary tool for recording daily student 
 The Attendance Summary Register provides a read-only overview of all students' attendance across an entire month, suitable for exporting as a printable PDF.
 
 1. In the sidebar, click **Summary Register** (under **ATTENDANCE**).
-2. Select the **Class**, **Term**, and **Month** you want to view.
+2. Select the **Class**, **Term**, and **Month** you want to view. The Term menu starts on the current term and lists every term, oldest first, so past terms can still be viewed; the Class menu lists only the classes of the chosen term (in a school with time blocks, that block's classes; otherwise that school year's). Choosing a term here doesn't change the term other pages show.
 3. The gridsheet displays each student as a row and each school day of the selected month as a column, with AM and PM attendance codes.
 4. To export the gridsheet as a PDF, click **Export PDF**. The PDF is formatted for A3 landscape printing.
 5. Registers taken on a day that later became a public holiday or a closure are not counted. In the session summary that day is one column with the day-off icon and **H** in its cells; in the PDF and the spreadsheets, days off show **H**, explained by the line "H = public holiday or school closed".
@@ -1084,7 +1084,7 @@ For full instructions on these features, refer to Sections 2.20 and 2.21.
 Regular Teachers have access to the Subject Attendance Register, which tracks attendance per subject session rather than per school day. Senior Teachers can open it for the subjects they teach: they see the registers and can change sessions (below), but saving a register stays with regular teachers and administrators.
 
 1. In the sidebar, click **Subject Register** (under **ATTENDANCE**).
-2. Select the **Subject** and **Class** you are taking.
+2. Select the **Subject** and **Class** you are taking. Both lists follow the term: in a school with time blocks, choose the **Time Block** first (it starts on the current term); otherwise they follow the current school year. The Subject menu lists only subjects taught in that term's classes, and the Class menu only that subject's classes in the term. When the subject has one class there, it is chosen for you.
 3. The register shows each student in the class.
 4. Mark each student as **Present**, **Absent**, **Late**, or **Excused** for this session. To mark everyone who has no mark yet on a date, or to change everyone marked differently, use that date's **Fill** button (Excused is not offered).
 5. Click **Submit** to save. If some students are still unmarked, the confirmation names them before you choose to save anyway.
