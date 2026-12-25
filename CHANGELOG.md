@@ -2,9 +2,17 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.127.0 · **Last updated:** 2026-12-24
+**Current version:** v2.128.0 · **Last updated:** 2026-12-24
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.128.0"></a>
+<details open>
+<summary><strong>v2.128.0</strong> · 2026-12-24 · Let Assignments Follow Sessions Moved Past a Time Block's End</summary>
 
 - **Added** In a school with time blocks, an assignment may be due up to its subject's last session when that session was moved past the block's end; the form says so.
 - **Changed** Moving a session past the block's end, or back, moves the end of the class's assignments for that subject; a save that would leave an assignment due after the new end is refused and names it.
@@ -12,10 +20,10 @@ All notable changes to the School Management System, newest first. Versions foll
 - **Security** A subject's end-of-sessions record can be deleted on its own only once no session runs past the block's end.
 - **Deploy notes** Deploy `firestore.rules` (`npm run firebase:deploy:rules`) before the app: assignments ending at a subject end past the block's end need the new assignment rule.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.127.0"></a>
-<details open>
+<details>
 <summary><strong>v2.127.0</strong> · 2026-12-24 · Show Session Changes on Home, the Overdue Alert and Offline Registers</summary>
 
 - **Added** Home's next-class card and month calendar show session changes: a postponed or cancelled lesson is left out, and a moved or added lesson shows on its new date.
