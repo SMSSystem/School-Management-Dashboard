@@ -18,7 +18,7 @@ import {
 } from '@/lib/gradeEntryTracking';
 import { type TrackingData, TRACKING_STALE_MS, cachedTrackingData } from '@/lib/gradeTrackingCache';
 import { fetchTrackingData } from '@/lib/gradeTrackingLoader';
-import { generateGradeTrackingPeriods, type GradeTrackingPeriod } from '@/lib/gradeTrackingPeriods';
+import { generateGradeTrackingPeriods, periodFilterRange, type GradeTrackingPeriod } from '@/lib/gradeTrackingPeriods';
 import { useCurrentTerm } from '@/lib/CurrentTermContext';
 import { useInstitutionTerms, type InstitutionTerm } from '@/hooks/useInstitutionTerms';
 import { queryClient } from '@/lib/queryClient';
@@ -135,9 +135,10 @@ const GradeEntryTrackingPage = () => {
   const tracking: TrackingResult = useMemo(
     () =>
       computeTracking(assignments, results, rosters, feedback, {
-        periodRange: selectedPeriod ? { startDate: selectedPeriod.startDate, endDate: selectedPeriod.endDate } : undefined,
+        // The last period also counts dates after the term's end (SC28).
+        periodRange: selectedPeriod ? periodFilterRange(periods, selectedPeriod) : undefined,
       }),
-    [assignments, results, rosters, feedback, selectedPeriod],
+    [assignments, results, rosters, feedback, periods, selectedPeriod],
   );
 
   const startEditingLabel = () => {

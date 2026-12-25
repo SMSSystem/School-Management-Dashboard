@@ -68,3 +68,19 @@ export function generateGradeTrackingPeriods(
 
   return periods;
 }
+
+/**
+ * The dates a period's view counts results and comments in. The term's last period runs on with no end date (SC28,
+ * SESSION_CHANGES_SPEC.md): an assessment of a subject whose sessions ran past the block's end still belongs to the
+ * term, so it counts there rather than in no period. Its label and shown dates don't change.
+ */
+export function periodFilterRange(
+  periods: readonly GradeTrackingPeriod[],
+  period: GradeTrackingPeriod,
+): { startDate: string; endDate: string } {
+  const last = periods[periods.length - 1];
+  return {
+    startDate: period.startDate,
+    endDate: last && last.key === period.key ? '9999-12-31' : period.endDate,
+  };
+}
