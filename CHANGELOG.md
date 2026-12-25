@@ -6,8 +6,7 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-- **Changed** The login page's first screen has one **?** in the top-right corner of the box that explains both Sign In and Register, instead of one beside each line. Its text is shorter and says that staff and parents don't register.
-- **Changed** The **?** is a little larger and shows a shaded circle on hover and while its explanation is open.
+- **Changed** The login page's first screen has one larger **?** in the top-right corner of the box that explains both Sign In and Register, instead of one beside each line. Its text is shorter, says that staff and parents don't register, and it shows a shaded circle on hover and while open.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
