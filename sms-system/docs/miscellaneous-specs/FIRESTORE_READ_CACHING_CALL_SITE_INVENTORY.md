@@ -197,6 +197,7 @@
 - `scenes/(auth)/register/[institutionId]/index.tsx:311-318` — useEffect. Validates the institution is accepting registrations before rendering the public registration form.
 - `components/RegistrationDirectoryToggle.tsx:36-38` — useEffect. Loads current directory entry for the admin toggle UI (ONE-OFF, used only in institution-profile/settings area).
 - `components/RegistrationDirectoryToggle.tsx` also _writes_ here (setDoc) but that's out of scope for this read inventory.
+- `lib/registrationDirectorySync.ts` `dropBlockFromDirectory` (SMS-157) — one getDoc after a time block's year is deleted, then one merge write only when the list names that year (ISSUES_AND_GAPS item 97). Not cached: it runs once per block delete.
 
 ---
 
@@ -520,7 +521,7 @@ _(No `onSnapshot`/`getDocs` reads against this collection outside generateReport
 - `lib/sessionChangesQuery.ts` `useSessionChanges` — `where(termId in [≤30])`, key `[root, iid, ...termIds]`. The Subject Register, a teacher's week and the Academic Calendar's per-block list (read only when its button is pressed; the button watches the same key with `enabled: false`).
 - `lib/sessionChangesQuery.ts` `useClassSessionChanges` — `where(classId in [≤30])`, key `[root, iid, "class", ...classIds]`. Students', parents' and a class's views; Home's next class and month marks.
 - `hooks/useTbdSessions.ts` — `where(kind==postponed), where(newDate==null)` (equality filters, no index), key `[root, iid, "tbd"]`. Home's TBD banner for institution admins and teachers; kept to the terms the register can open now.
-- `lib/sessionChangesQuery.ts` `useSubjectEnds` (SC-D3) — `where(kind==end)` + `where(termId in …)` for blocks ended in the last 120 days (at most 30), key `[root, iid, "ends", ...termIds]`, custom mode only, no read when none ended. The lesson plans' outdated flag (`hooks/useLessonPlanOutdated.ts`). The lesson-plan editor (`lesson-plans/edit/usePlanTiming.ts`) also reads `useSessionChanges` for the plan's term.
+- `lib/sessionChangesQuery.ts` `useSubjectEnds` (SC-D3) — `where(kind==end)` + `where(termId in …)` for blocks ended in the last 120 days (at most 30), key `[root, iid, "ends", ...termIds]`, custom mode only, no read when none ended. The lesson plans' outdated flag (`hooks/useLessonPlanOutdated.ts`). Since SMS-157 also the assignment form (`hooks/usePickableTerms.ts`), under the same key, to offer an ended block's term while a subject runs past its end. The lesson-plan editor (`lesson-plans/edit/usePlanTiming.ts`) also reads `useSessionChanges` for the plan's term.
 - `hooks/useSubjectEnd.ts` — `getDoc` of one `se_` doc, key `[root, iid, "subjectEnd", id]`. The assignment form in custom mode.
 
 **getDocs — ONE-OFF:**
@@ -540,7 +541,7 @@ _(No `onSnapshot`/`getDocs` reads against this collection outside generateReport
 - `scenes/(dashboard)/attendance/my/index.tsx:148-156` — `where(subjectId==), where(classId==), where(sessionDate>=), where(sessionDate<=)`, one per enrolled subject inside `Promise.all`. useEffect. Student's own subject-attendance history.
 - `scenes/(dashboard)/attendance/child/index.tsx:202-210` — same shape, per-subject `Promise.all`. useEffect. Parent's view of a child's subject attendance.
 - `scenes/(dashboard)/admin/index.tsx:60-63` — `where('sessionDate','==',today)`. One-off, `Promise.all` (only past the 3pm cutoff). Feeds the subject-attendance portion of the overdue-register alert.
-- `lib/sessionLeftovers.ts` `savedAfterChange` (SC-D2, 2026-12-24) — `where(subjectId==), where(classId==), where(sessionDate in [≤30])`, one query per subject and class with postponed or cancelled changes, through TanStack Query (`REFERENCE_STALE_MS`) when an admin opens a time block's Session changes list. Feeds its "Saved after this session was changed" note.
+- `lib/sessionLeftovers.ts` `savedAfterChange` (SC-D2, 2026-12-24) — `where(subjectId==), where(classId==), where(sessionDate in [≤30])`, one query per subject and class with postponed or cancelled changes, through TanStack Query (`REFERENCE_STALE_MS`) when an admin opens a time block's Session changes list. Feeds its "Saved after this session was changed" note. Since SMS-157 a spectator's open list runs it too (spectators may read registers).
 - `scenes/(dashboard)/import/index.tsx:521-529` (`fetchExistingSubjectAttendanceDocs`) — `where(subjectId==), where(classId==), where(sessionDate>=), where(sessionDate<=)`, one query per distinct (subject,class) pair. One-off helper, merge-target resolution for Subject Attendance import.
 
 ### `subjectEnrollments`

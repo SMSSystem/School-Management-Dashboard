@@ -1528,7 +1528,7 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 **Files:** `src/lib/assignmentDates.ts` (`pickableTerms`), `src/components/forms/AssignmentForm.tsx`. Found 2026-12-24 in the review of session changes PR SC-D1 (SESSION_CHANGES_SPEC.md, SC7).
 
 - **Effect:** when a subject's sessions for a class were moved past a custom block's end, its assignments may be due up to the last session. But once the block's end date has passed, the form no longer offers that block's term, so a new assignment can't be created for that subject and class. Editing one already saved still works (its own term stays offered).
-- **Fixed (2026-12-25, SMS-157):** the form also offers an ended block's term while the chosen subject's sessions for the class run past its end (`src/hooks/useRunOnTerms.ts`). It reads the subject-end docs of blocks that ended in the last 120 days, one query cached 10 minutes, in schools with time blocks only. The rules already accepted the subject end.
+- **Fixed (2026-12-25, SMS-157):** the form also offers an ended block's term while the chosen subject's sessions for the class run past its end (`src/hooks/usePickableTerms.ts`). It reads the subject-end docs of blocks that ended in the last 120 days, one query cached 10 minutes, in schools with time blocks only. The rules already accepted the subject end.
 
 ---
 

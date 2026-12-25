@@ -398,7 +398,7 @@ The Academic Calendar sets up your school's academic year structure, including t
 
 **Session changes on a time block:** press **Session changes** on the block to see every session of it that was postponed, cancelled or added, with sessions still waiting for a new date first. Choose a subject to see only its changes. Each row says what happened, the reason and who changed it; **Open in register** opens the Subject Register at that subject, class and week, where you can change or undo it. A row says **Saved after this session was changed** when a register was later saved on the session's original date: undo the change, or leave it, in the register. A change that no longer applies, because its class moved to another time block, its subject or class was deleted, or its class was taken off the subject, says why and has **Delete** instead; the Audit Log records the delete. Deleting one for a class taken off its subject also moves that class's assignments of the subject that were due after the block's end back to the block's end. While postponed sessions of a current term or time block wait for a new date, Home shows a banner with up to five of them, each opening the register.
 
-Spectators see the lists without the buttons, including the saved-register note.
+Spectators see the same lists and the saved-register note, without the buttons.
 
 > Accurate academic calendar data is essential for the General Attendance Register and Attendance Summary Register. Set it up before recording attendance.
 

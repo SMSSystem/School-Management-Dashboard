@@ -8,7 +8,7 @@ Read-only. No new Firestore collections and no security-rule changes — it
 aggregates documents that already exist.
 
 - Route: `/dashboard/admin/grade-entry-tracking`
-- Access: `institution_admin`, `super_admin`
+- Access: `institution_admin`, `super_admin`, and `spectator` (read only; renaming a period stays the admins')
 - Engine: [`src/lib/gradeEntryTracking.ts`](../src/lib/gradeEntryTracking.ts) (pure, unit-tested)
 - Scene: [`src/scenes/(dashboard)/admin/grade-entry-tracking/index.tsx`](../src/scenes/(dashboard)/admin/grade-entry-tracking/index.tsx)
 - Tests: [`src/lib/__tests__/gradeEntryTracking.test.ts`](../src/lib/__tests__/gradeEntryTracking.test.ts)
