@@ -6,4 +6,4 @@ export function classTermWarning(count: number): string {
 }
 
 export const CLASS_TERM_CLEAN_UP_FAILED =
-  "The class is saved, but its old term's session changes could not all be deleted. Save again to finish.";
+  "The class is saved, but its old term's session changes or assignment dates could not all be updated. Save again to finish.";

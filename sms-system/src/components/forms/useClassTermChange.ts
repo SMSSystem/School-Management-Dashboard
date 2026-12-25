@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { classTermKey } from "@/hooks/useClassTerms";
 import { queryClient } from "@/lib/queryClient";
 import { USE_MOCK } from "@/lib/data";
+import { resetRunPastAssignments } from "@/lib/classTermAssignments";
 import {
   classTermSessionDocs,
   deleteSessionDocs,
@@ -15,8 +16,8 @@ import { classTermWarning } from "./classTermChangeText";
 // The Class form warns once the Term choice differs from the saved one (one count query, cached), and after the class
 // is saved deletes them and their subject-end docs, read afresh then. The rules allow those deletes only once the
 // class names the new term, so they always follow the class's save. If one fails, the leftovers are ignored by every
-// page (their term isn't the class's) and saving again finishes the job. Resetting the class's assignments to the old
-// term's end comes with SC-D.
+// page (their term isn't the class's) and saving again finishes the job. Then the class's old-term assignments that
+// ended at a subject end past the block's end go back on the old term's end (SC-D1, lib/classTermAssignments.ts).
 
 const idOf = (value: unknown) =>
   typeof value === "string" ? value : undefined;
@@ -81,6 +82,7 @@ export function useClassTermChange(
       );
       await deleteSessionDocs(refs);
       if (refs.length > 0) await invalidateSessionChanges(institutionId);
+      await resetRunPastAssignments(institutionId, classId, savedTermId);
       setFailed(false);
       return true;
     } catch {
