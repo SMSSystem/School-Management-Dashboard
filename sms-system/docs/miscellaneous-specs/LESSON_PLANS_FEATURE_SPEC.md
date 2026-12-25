@@ -425,7 +425,7 @@ For every feature pull request:
   - `firestore.indexes.json`;
   - `database.rules.json`, if blob paths are checked by prefix;
   - the audit event types.
-- **Scripts:** add `lessonPlans` with `body`, `attachment` to `scripts/deleteInstitutionLogic.mjs`, and the new path to `sweepOrphanBlobsLogic.mjs`. Optionally add demo plans to the seed and QA fixtures.
+- **Scripts:** add `lessonPlans` with `body`, `attachment` to `scripts/deleteInstitutionLogic.mjs`, and the new path to `sweepOrphanBlobsLogic.mjs`. Optionally add demo plans to the seed and QA fixtures. _Done for the Blue Mountain demo seed (2026-12-23): `scripts/seedDemoLessonPlansLogic.mjs`, described in `docs/seed/DEMO_PRIMARY_SCHOOL_SEED.md`._
 - **Pinned tests to extend:**
   - `sidebarNav` (the item count and role lists);
   - `routeTable`;

@@ -26,6 +26,23 @@ Added in a second pass (all fictional, dated up to the seed date):
 | Progress Reports              | One snapshot per student after each gradebook column (12 Oct, 16 Nov, 11 Dec), averaging every result to that date                                                                                                                                                     |
 | Report cards / Report Builder | One Term 1 report card per student with class rank and average, attendance, activities, positions of responsibility and discipline counts, plus the feedback comments (one per student and subject), report-card comments, activities and responsibilities behind them |
 
+Added in a third pass: **lesson plans** (`scripts/seedDemoLessonPlansLogic.mjs`, content in
+`scripts/seedDemoLessonPlan<Subject>.mjs`, tests in `src/lib/__tests__/seedDemoPrimaryLessonPlans.test.ts`).
+
+| What | Content |
+| ---- | ------- |
+| Term 1 plans | 720: one per class and week (7 Sep to 18 Dec) for Language Arts, Mathematics, Science and Social Studies, written by the class's subject teacher on that week's lesson-note topic (weeks 12-15: two revision weeks, the Term Exam week and the exam review). Each has the subject's lesson dates that week, its timetable slot, objectives, key concepts, prior knowledge, three timed activities that fit the 45-minute period, materials, assessment, success criteria and Ready / Near Ready / Not Ready differentiation, pitched to grades 1-3 or 4-6 |
+| Links | That week's lesson note; in the week the class's assignment is posted, the assignment as the homework, and its rubric (grades 4-6) |
+| Review | The department's senior teacher reviewed most plans the Friday before the week; about 8% were returned first and then reviewed. Week 15 leaves 8 Submitted (4 of them Language & Literacy, so the senior teacher sign-in has a To review badge), 3 Returned (one is the regular teacher sign-in's) and 3 Drafts |
+| Reflections | About a third of the reviewed plans, written on the Friday of the lesson week |
+| Confirmed current | On 21 Dec the principal confirms all Term 1 plans but 10 as still current, so the admin's "possibly outdated" count is 10 |
+| Easter Term drafts | 13 week 1 drafts written 18-22 Dec (the regular teacher sign-in's four classes and one for each other author), with no slot or links yet |
+
+No files, web links or audit entries, and no school template (plans use the built-in one, version 0). Senior
+teachers teach no subject in the demo, so they write no plans; the authors are the 9 regular teachers of the core
+subjects. Plans are written as their last step happens, so a run on an earlier date writes fewer; the
+confirmations are a separate update phase that runs once the seed date reaches 21 Dec.
+
 **Report cards are interim until the Term Exam column has marks.** The app's own formula adds
 score/max x column weight, so with only Homework 1 (15) and Quiz 1 (20) marked a student can reach
 only 35 and would look like they are failing. The seed scales each grade to the weight assessed so
@@ -53,6 +70,8 @@ All commands run from `sms-system/`.
 1. **Dry run** (no key needed, writes nothing): `node scripts/seed-demo-primary-school.mjs`
    prints the counts (about 13,400 writes in total for 7 Sep to 15 Oct: about 8,200 for the first
    set and about 5,200 for the second; run on a later day or with a lower `--budget` to spread them).
+   Lesson plans add about 1,700 writes by the end of Term 1 and 710 updates from 21 Dec. A top-up from
+   15 Oct to 23 Dec, plans included, is about 13,200 writes: one run with `--budget=14000`, or two runs.
 2. **Live**: `node scripts/seed-demo-primary-school.mjs --key=scripts/service-account.json --live`.
    Copy the printed passwords. `--budget=<n>` caps one run (default 9,000 of the 20,000 daily
    free-tier writes); if the budget runs out it says so, and running again continues.
@@ -95,6 +114,7 @@ before the demo. Counts are approximate for 15 Oct (they grow with the term).
 | Report Cards                | about 250                                            | Whole collection                                 |
 | Report Builder              | about 250 per term change                            | Term's report cards                              |
 | Disciplinary Actions        | about 45                                             | Whole collection                                 |
+| Lesson Plans                | up to 100 per list visit, 2-3 per plan opened        | Newest 100 first, "Load more" for the rest; the review badge is a count query |
 | Students, Teachers, Parents | about 475 once, then served from the cache           | Shared users list                                |
 
 ## Things to know
