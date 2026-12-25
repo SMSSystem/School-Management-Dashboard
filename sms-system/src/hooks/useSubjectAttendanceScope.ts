@@ -71,7 +71,9 @@ export function useSubjectAttendanceScope() {
 
   // Subject and Class follow the term and each other. A choice that no longer fits (a remembered one included) is
   // cleared, or replaced by the only option left, once the subjects, the classes and the calendar have loaded; so a
-  // subject taught in one class of the block picks that class, as before.
+  // subject taught in one class of the block picks that class, as before. Until then the options are not final, so the
+  // page holds back its "nothing fits" notes (listsLoaded) rather than flash them while the classes load.
+  const listsLoaded = subjectsLoaded && classesLoaded && !calLoading;
   const { classOptions: classesForDropdown, subjectOptions } = useLinkedScope({
     classes: allClasses,
     subjects,
@@ -80,12 +82,12 @@ export function useSubjectAttendanceScope() {
     setClassId: setSelectedClassId,
     subjectId: selectedSubjectId,
     setSubjectId: setSelectedSubjectId,
-    ready: subjectsLoaded && classesLoaded && !calLoading,
+    ready: listsLoaded,
   });
 
   // The class picker shows only when the subject has more than one class to choose from in this term.
   const showClassSelector = !!selectedSubject && classesForDropdown.length > 1;
-  const noClassForSubject = !!selectedSubject && classesForDropdown.length === 0;
+  const noClassForSubject = listsLoaded && !!selectedSubject && classesForDropdown.length === 0;
 
   return {
     isCustomMode,
@@ -108,6 +110,7 @@ export function useSubjectAttendanceScope() {
     classesForDropdown,
     showClassSelector,
     noClassForSubject,
+    listsLoaded,
   };
 }
 

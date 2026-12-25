@@ -87,6 +87,15 @@ describe("Subject Register", () => {
     );
   });
 
+  it("holds back its notes until the subjects, classes and calendar have loaded", () => {
+    expect(scope).toContain(
+      flat(
+        `const noClassForSubject = listsLoaded && !!selectedSubject && classesForDropdown.length === 0;`,
+      ),
+    );
+    expect(page).toContain(flat(`const subjectNotice = listsLoaded`));
+  });
+
   it("no longer remembers its block", () => {
     expect(scope).not.toContain(
       flat(`setPersistedFilter(FILTER_PAGE, 'selectedBlockTermId'`),

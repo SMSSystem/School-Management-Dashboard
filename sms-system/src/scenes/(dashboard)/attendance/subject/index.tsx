@@ -69,9 +69,12 @@ export default function SubjectAttendancePage() {
     classesForDropdown,
     showClassSelector,
     noClassForSubject,
+    listsLoaded,
     subjectOptions,
   } = useSubjectAttendanceScope();
-  const subjectNotice = subjectPickNotice(subjects.length, subjectOptions.length, !!selectedSubjectId);
+  const subjectNotice = listsLoaded
+    ? subjectPickNotice(subjects.length, subjectOptions.length, !!selectedSubjectId)
+    : null;
 
   // Week navigation
   // The week and today are Jamaica's (isoDate.ts), so after 7 pm the page doesn't jump to tomorrow or next week.
