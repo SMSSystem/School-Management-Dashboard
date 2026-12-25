@@ -24,7 +24,7 @@ import {
   formatDateLabel,
   toISO,
 } from "@/lib/generalAttendanceLogic";
-import { buildSubjectRecords, effectiveRecordOf } from "@/lib/subjectAttendanceLogic";
+import { buildSubjectRecords, effectiveRecordOf, subjectPickNotice } from "@/lib/subjectAttendanceLogic";
 import { useRegisterSessions } from "./useRegisterSessions";
 import { RegisterSessionTools } from "./RegisterSessionTools";
 import { DayOffSessionsNote } from "./DayOffSessionsNote";
@@ -68,7 +68,10 @@ export default function SubjectAttendancePage() {
     effectiveNonSchoolDays,
     classesForDropdown,
     showClassSelector,
+    noClassForSubject,
+    subjectOptions,
   } = useSubjectAttendanceScope();
+  const subjectNotice = subjectPickNotice(subjects.length, subjectOptions.length, !!selectedSubjectId);
 
   // Week navigation
   // The week and today are Jamaica's (isoDate.ts), so after 7 pm the page doesn't jump to tomorrow or next week.
@@ -412,7 +415,7 @@ export default function SubjectAttendancePage() {
         activeTimeBlocks={activeTimeBlocks}
         selectedSubjectId={selectedSubjectId}
         setSelectedSubjectId={setSelectedSubjectId}
-        subjects={subjects}
+        subjects={subjectOptions}
         selectedSubject={selectedSubject}
         selectedClassName={selectedClassName}
         showClassSelector={showClassSelector}
@@ -425,11 +428,9 @@ export default function SubjectAttendancePage() {
       />
 
       {/* Info states */}
-      {!selectedSubjectId && subjects.length === 0 && (
-        <InfoState message="No subjects found. Subjects must be configured by your institution admin before you can submit attendance." />
-      )}
-      {!selectedSubjectId && subjects.length > 0 && (
-        <InfoState message="Select a subject above to view its register." />
+      {subjectNotice && <InfoState message={subjectNotice} />}
+      {selectedSubject && !hasNoSchedule && noClassForSubject && (
+        <InfoState message="No class takes this subject in this term." />
       )}
       {selectedSubject && hasNoSchedule && (
         <InfoState message="This subject has no session schedule configured. Edit the subject to add a frequency and session days." />

@@ -21,6 +21,7 @@ import {
 import { DayOffIcon } from "@/components/DayOffIcon";
 import { useTermDaysOff } from "@/hooks/useTermDaysOff";
 import { useCurrentTerm } from "@/lib/CurrentTermContext";
+import { useLinkedScope } from "@/hooks/useLinkedScope";
 import { byName } from "@/lib/sortByName";
 
 // The PDF preview modal pulls in the PDF engine (@react-pdf/renderer, roughly 1.5 MB), so it is
@@ -239,18 +240,26 @@ export default function AttendanceGridsheetPage() {
     loading: profileLoading,
   } = useSeniorTeacherProfile();
 
-  const { data: classes = [] } = useInstitutionClasses();
+  const { data: classes = [], isSuccess: classesLoaded } =
+    useInstitutionClasses();
   const [selectedClassId, setSelectedClassId] = useState("");
 
-  const { data: rawTerms = [] } = useInstitutionTerms();
-  const terms = useMemo(
-    () => [...rawTerms].sort((a, b) => b.startDate.localeCompare(a.startDate)),
-    [rawTerms],
-  );
-  // App-wide "current term" (DEV_NOTES Item 6.2) — synced with Gradebook,
-  // Schedule, Report Card Comments, and Grade-Entry Tracking.
-  const { currentTermId: selectedTermId, setCurrentTermId: setSelectedTermId } =
-    useCurrentTerm();
+  // Every term, past ones included so they can still be reported, in the calendar's order (useInstitutionTerms).
+  const { data: terms = [], isSuccess: termsLoaded } = useInstitutionTerms();
+  // Starts on the app-wide current term (DEV_NOTES Item 6.2) and never writes it: a term picked here changes only
+  // this page (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL11).
+  const { currentTermId } = useCurrentTerm();
+  const [pickedTermId, setSelectedTermId] = useState("");
+  const selectedTermId = pickedTermId || currentTermId;
+
+  // The Class list follows the term; a class that no longer fits is dropped, or replaced by the only one left.
+  const { classOptions } = useLinkedScope({
+    classes,
+    termId: selectedTermId,
+    classId: selectedClassId,
+    setClassId: setSelectedClassId,
+    ready: role !== "senior_teacher" && classesLoaded && termsLoaded,
+  });
 
   const [gridLoading, setGridLoading] = useState(false);
   const [rawGrid, setRawGrid] = useState<{
@@ -373,7 +382,7 @@ export default function AttendanceGridsheetPage() {
               className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
             >
               <option value="">Select a class…</option>
-              {classes.map((c) => (
+              {classOptions.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
