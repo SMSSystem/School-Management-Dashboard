@@ -33,7 +33,7 @@ Each principle gives the rule and what to check in a pull request. The compact m
 - **Error prevention and recovery** (Nielsen 5, 9; WCAG 3.3.1, 3.3.3, 3.3.4, 3.3.7). Confirm destructive actions; warn before discarding typed changes; write errors that say what happened and how to fix it.
 - **Simplicity and progressive disclosure** (Hick's law; Miller's law and chunking; Tesler's law). Show what the task needs; put the rest behind a step, a section or a dialog. One primary action per view.
 - **Recognition over recall, plus help** (Nielsen 6, 10; WCAG 3.2.6). Show choices rather than ask people to remember them. Help is reachable from where it is needed (the tours, field hints).
-- **User control** (Nielsen 3). Escape and Cancel always work; a way back is always visible; undo where it is possible.
+- **User control** (Nielsen 3). Escape and Cancel always work; a way back is always visible; undo where it is possible. When a session will sign out for inactivity, warn with enough time to act (WCAG 2.2.1).
 - **Performance as design** (§8). A slow page is a broken page, however good it looks.
 
 ## 4. Visual design
@@ -114,6 +114,10 @@ Each principle gives the rule and what to check in a pull request. The compact m
 
 **Charts.** Every chart has a text or table alternative; legends pass contrast; colour is never the only cue (direct labels or patterns). The categorical palette is colour-blind-safe and checked in both themes (it lands with `DESIGN_SYSTEM.md`).
 
+**Images.** Every meaningful image — a photo, an uploaded exam or rubric page, a logo that carries information — has alt text saying what it shows; a purely decorative image is hidden from assistive tech (`alt=""`). An avatar with no photo shows a text alternative, not a broken image (WCAG 1.1.1).
+
+**Keyboard.** A custom widget implements its full keyboard pattern — arrow keys, Home/End, Enter/Space, Escape — as its ARIA role expects, the way the menus, filters and pickers already do. The app adds few global shortcuts; any it adds must not clash with the browser or a screen reader and must be discoverable (WCAG 2.1.1, 2.1.4).
+
 **Tours.** `nextstepjs`, role-aware; a tour never starts by itself.
 
 ## 7. Writing
@@ -147,10 +151,16 @@ Each principle gives the rule and what to check in a pull request. The compact m
 | Fitts's law | 24px / 44px-on-touch targets |
 | Doherty threshold | Respond within 400ms, or show progress |
 | WCAG 2.2 AA | Contrast, names, keyboard, focus, status messages, target size |
+| Non-text content | Alt text on meaningful images; decorative images hidden (1.1.1) |
+| Timing adjustable | Warn before an inactivity sign-out, with time to act (2.2.1) |
+| Reflow and resize | Usable at 320px and 400% zoom with no loss (1.4.10, 1.4.4) |
+| Character key shortcuts | Few, non-clashing, discoverable (2.1.4) |
 
 ## 10. Mobile-first and input
 
 - **Mobile-first CSS:** base styles are for the phone; widen with `sm:`/`md:` up.
+- **Breakpoints:** Tailwind's defaults — `sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px, `2xl` 1536px. The people-list card switch at 768px is the `md` boundary. Design at the edges of each range, not only the middle.
+- **Reflow and resize.** The page works at a 320px-wide viewport and at 400% browser zoom with no loss of content or function and no two-dimensional scrolling, except where a wide table legitimately keeps a sideways-scroll region (WCAG 1.4.10, 1.4.4).
 - **Scaling:** sizes grow with the visitor's own size up to 1440px and keep growing with no ceiling beyond it, through the `--public-unit`/`--dialog-unit` curve. Use `rem`/`em` so browser zoom works; never render smaller than the visitor's size on a phone. See the unit rules in [`ENGINEERING_PRINCIPLES.md`](ENGINEERING_PRINCIPLES.md).
 - **Gestures:** every swipe has a button alternative, offered through `pointer: coarse`/`hover: none` media queries (WCAG 2.5.1, 2.5.7).
 - **Browsers and devices:** the last two versions of Chrome, Edge, Firefox and Samsung Internet, plus Safari 16.4+; phone (375px), tablet (768px), laptop, desktop, ultra-wide and TV-size screens to 3840px; built-in smart-TV browsers best effort.
@@ -160,7 +170,7 @@ Each principle gives the rule and what to check in a pull request. The compact m
 Tick each one for UI work (or say why it does not apply):
 
 - [ ] Works and checked in **both** themes.
-- [ ] Full **keyboard** use: order, no traps, every action reachable.
+- [ ] Full **keyboard** use: order, no traps, every action reachable; custom widgets follow their ARIA key pattern; any shortcut is non-clashing and discoverable.
 - [ ] **Focus** visible everywhere; no bare `outline-none`.
 - [ ] Every control has an accessible **name**; icon-only buttons have a `title` and `Tooltip`; visible label matches the name.
 - [ ] **Contrast** meets AA (text 4.5:1, large text and control borders 3:1), in both themes.
@@ -170,6 +180,7 @@ Tick each one for UI work (or say why it does not apply):
 - [ ] The page sets its own **title** and has one `<h1>`.
 - [ ] **Reads**: the page's Firebase read cost is reasonable and reuses cached queries.
 - [ ] Responsive from a narrow phone up; wide tables scroll or stack; people lists stack under 768px.
+- [ ] **Images** have alt text (decorative hidden); the page is usable at **320px and 400% zoom**.
 - [ ] No real school data, emails or private paths in anything committed.
 
 ## 12. Known gaps
