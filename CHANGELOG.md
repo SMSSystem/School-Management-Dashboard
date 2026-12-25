@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** In a school with time blocks, an assignment may be due up to its subject's last session when that session was moved past the block's end; the form says so.
+- **Changed** Moving a session past the block's end, or back, moves the end of the class's assignments for that subject; a save that would leave an assignment due after the new end is refused and names it.
+- **Changed** Changing a time block's dates keeps such assignments on their subject's last session, and moving a class to another term puts them back on the old term's end.
+- **Security** A subject's end-of-sessions record can be deleted on its own only once no session runs past the block's end.
+- **Deploy notes** Deploy `firestore.rules` (`npm run firebase:deploy:rules`) before the app: assignments ending at a subject end past the block's end need the new assignment rule.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
