@@ -1826,13 +1826,23 @@ service cloud.firestore {
       return old.newDate == null || !sessionRegisterSaved(institutionId, old, old.newDate);
     }
 
-    // The class's subject-end doc, after this write, must not still name this change with a date it no longer has
-    // (`after` is null on a delete): the same save rewrites or deletes it. One call.
+    // The class's subject-end doc, after this write, must not still name this change with a date it no longer has: the
+    // same save rewrites or deletes it. subjectEndReleased is the undo's check (the change is gone, so nothing may name
+    // it); subjectEndFollows the update's (it may still name it, with its new date). Kept apart so no call passes a null
+    // change, which the rules compiler warns about. One call each.
+    function subjectEndPath(institutionId, old) {
+      return sessionDoc(institutionId, 'se_' + old.subjectId + '_' + old.classId + '_' + old.termId);
+    }
+
+    function subjectEndReleased(institutionId, id, old) {
+      let end = subjectEndPath(institutionId, old);
+      return !existsAfter(end) || getAfter(end).data.changeId != id;
+    }
+
     function subjectEndFollows(institutionId, id, old, after) {
-      let end = sessionDoc(institutionId, 'se_' + old.subjectId + '_' + old.classId + '_' + old.termId);
-      return !existsAfter(end)
-        || getAfter(end).data.changeId != id
-        || (after != null && after.kind != 'cancelled' && after.newDate == getAfter(end).data.endDate);
+      let end = subjectEndPath(institutionId, old);
+      return subjectEndReleased(institutionId, id, old)
+        || (after.kind != 'cancelled' && after.newDate == getAfter(end).data.endDate);
     }
 
     // The shape of an `se_` doc (section 5.2). It can't stand alone: the change it names must exist after the same
@@ -1928,7 +1938,7 @@ service cloud.firestore {
           || (maySetSessions(institutionId, resource.data.subjectId)
             && (resource.data.kind == 'added' || !sessionRegisterSaved(institutionId, resource.data, resource.data.originalDate))
             && sessionChangeUnlocked(institutionId, resource.data)
-            && subjectEndFollows(institutionId, id, resource.data, null)));
+            && subjectEndReleased(institutionId, id, resource.data)));
     }
 
     // ── Nested collections (§11 step 7) ─────────────────────────────────────────
