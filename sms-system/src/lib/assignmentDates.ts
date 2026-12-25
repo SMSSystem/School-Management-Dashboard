@@ -179,6 +179,9 @@ export type TermAssignment = {
   dueTime?: string;
   /** The teacher's closing date (S23), when one was set. */
   submissionsCloseOn?: string;
+  /** For a block-date edit: which subject end (SC7) the assignment may follow. */
+  subjectId?: string;
+  classId?: string;
 };
 
 /** One assignment a term edit changes. */
@@ -209,12 +212,14 @@ export type TermEditPlan = {
  * `oldEndDate` is unknown), every assignment with a valid due date gets the new term end and its closing time again
  * (S25: a blank closing date follows the term, a teacher's stays); otherwise only the moved ones are written, so a
  * start-date change costs no writes. An assignment due before the new start keeps its dates and is only listed.
+ * `endOf` gives an assignment's own end when its class's subject end still runs past the new end (SC7): it keeps that.
  */
 export function termEditPlan(
   assignments: TermAssignment[],
   newStartDate: string,
   newEndDate: string,
   oldEndDate?: string,
+  endOf?: (a: TermAssignment) => string | undefined,
 ): TermEditPlan {
   const endChanged = oldEndDate !== newEndDate;
   const movedToEnd: TermAssignment[] = [];
@@ -223,34 +228,51 @@ export function termEditPlan(
   const updates: TermAssignmentUpdate[] = [];
   for (const a of assignments) {
     if (!isIsoDateString(a.dueDate)) continue;
+    const end = endOf?.(a) ?? newEndDate;
     let dueDate = a.dueDate;
-    const moves = dueDate > newEndDate;
+    const moves = dueDate > end;
     if (moves) {
       movedToEnd.push(a);
-      dueDate = newEndDate;
+      dueDate = end;
     } else if (dueDate < newStartDate) {
       beforeStart.push(a);
     }
     let closeOn = isIsoDateString(a.submissionsCloseOn) ? a.submissionsCloseOn : undefined;
-    if (closeOn && closeOn > newEndDate) {
+    if (closeOn && closeOn > end) {
       if (!moves) closeMovedToEnd.push(a);
-      closeOn = newEndDate;
+      closeOn = end;
     }
     if (!moves && !endChanged) continue;
-    const fields = assignmentDateFields(dueDate, a.dueTime, newEndDate, closeOn);
-    if (fields)
-      updates.push({
-        id: a.id,
-        dueDate,
-        ...(isDueTime(a.dueTime) && { dueTime: a.dueTime }),
-        ...(closeOn && { submissionsCloseOn: closeOn }),
-        fields,
-      });
+    const update = assignmentUpdate(a, dueDate, end, closeOn);
+    if (update) updates.push(update);
   }
+  return { movedToEnd, beforeStart, closeMovedToEnd, batches: inBatches(updates) };
+}
+
+/** An assignment's new dates and stored fields with this end, or null when its dates don't parse. */
+function assignmentUpdate(
+  a: TermAssignment,
+  dueDate: string,
+  end: string,
+  closeOn: string | undefined,
+): TermAssignmentUpdate | null {
+  const fields = assignmentDateFields(dueDate, a.dueTime, end, closeOn);
+  if (!fields) return null;
+  return {
+    id: a.id,
+    dueDate,
+    ...(isDueTime(a.dueTime) && { dueTime: a.dueTime }),
+    ...(closeOn && { submissionsCloseOn: closeOn }),
+    fields,
+  };
+}
+
+/** Updates ASSIGNMENTS_PER_BATCH to a batch. */
+function inBatches(updates: TermAssignmentUpdate[]): TermAssignmentUpdate[][] {
   const batches: TermAssignmentUpdate[][] = [];
   for (let i = 0; i < updates.length; i += ASSIGNMENTS_PER_BATCH)
     batches.push(updates.slice(i, i + ASSIGNMENTS_PER_BATCH));
-  return { movedToEnd, beforeStart, closeMovedToEnd, batches };
+  return batches;
 }
 
 /** The lines an admin confirms before the save (S24): what moves to the new end, and what now falls before the start. */
@@ -261,4 +283,42 @@ export function termEditNotice(plan: TermEditPlan, endDate: string): string[] {
     ...plan.closeMovedToEnd.map((a) => `${name(a)} will close to submissions on ${endDate} instead of ${a.submissionsCloseOn}.`),
     ...plan.beforeStart.map((a) => `${name(a)} will be due before the term starts. Its date stays as it is.`),
   ];
+}
+
+/** What a class's subject end moving to `newEndDate` does to its assignments of that subject (SC7, 5.2). */
+export type SubjectEndAssignmentPlan = {
+  /** Due or closing after a smaller new end: the session save is refused until they are moved. */
+  blocked: TermAssignment[];
+  /** Every other assignment, with the new end and its closing time again, ASSIGNMENTS_PER_BATCH to a batch. */
+  batches: TermAssignmentUpdate[][];
+};
+
+/**
+ * The plan for the class's assignments of a subject when its subject end (the end of its sessions, past a custom
+ * block's end or back on it) moves: nothing may be left due or closing after the new end (5.2: the end never moves
+ * back past an assignment), and the rest take the new end, as a term edit does (S25: a blank closing date follows it).
+ */
+export function subjectEndAssignmentPlan(
+  assignments: TermAssignment[],
+  newEndDate: string,
+): SubjectEndAssignmentPlan {
+  const blocked: TermAssignment[] = [];
+  const updates: TermAssignmentUpdate[] = [];
+  for (const a of assignments) {
+    if (!isIsoDateString(a.dueDate)) continue;
+    const closeOn = isIsoDateString(a.submissionsCloseOn) ? a.submissionsCloseOn : undefined;
+    if (a.dueDate > newEndDate || (closeOn && closeOn > newEndDate)) {
+      blocked.push(a);
+      continue;
+    }
+    const update = assignmentUpdate(a, a.dueDate, newEndDate, closeOn);
+    if (update) updates.push(update);
+  }
+  return { blocked, batches: inBatches(updates) };
+}
+
+/** Why a session save would move a subject end back past assignments (5.2), naming them. */
+export function subjectEndRefusal(blocked: TermAssignment[], newEndDate: string): string {
+  const names = blocked.map((a) => `"${a.title || "Untitled"}" (due ${a.dueDate})`).join(", ");
+  return `This would end the subject's sessions on ${newEndDate}, before ${names}. Move ${blocked.length === 1 ? "that assignment" : "those assignments"} to ${newEndDate} or earlier first.`;
 }

@@ -29,6 +29,8 @@ export type ChangeSessionContext = {
   calendarMode: string | undefined;
   /** The loaded changes of this subject and class in the block. */
   changes: SessionChange[];
+  /** An admin, who may read and move every assignment of the class, not only their own (SC7). */
+  allAssignments: boolean;
 };
 
 /** A session from the register (with its change, when it has one), or Add a session. */
@@ -171,12 +173,15 @@ export function useChangeSessionForm(
     setSaving(true);
     setError(null);
     try {
-      await saveSessionChanges({
+      const saved = await saveSessionChanges({
         ...ctx,
         subjectName: ctx.subject.name,
         ...request,
       });
-      onSaved(SAVED_MESSAGE[target.kind === "add" ? "add" : action]);
+      const message = SAVED_MESSAGE[target.kind === "add" ? "add" : action];
+      onSaved(
+        saved.assignmentNote ? `${message} ${saved.assignmentNote}` : message,
+      );
     } catch (e) {
       setError(
         e instanceof SessionSaveError

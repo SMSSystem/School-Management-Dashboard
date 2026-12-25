@@ -40,6 +40,8 @@ export type SaveSessionInput = Omit<PlanInput, "changes" | "ends"> & {
   className: string;
   uid: string;
   name: string;
+  /** The saver may read every assignment of the class (an admin), not only their own (SC7, subjectEndAssignments.ts). */
+  allAssignments?: boolean;
 };
 
 const SAME_FIELDS = [

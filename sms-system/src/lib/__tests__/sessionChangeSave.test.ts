@@ -44,6 +44,11 @@ vi.mock("@/lib/sessionChangesData", () => ({
 vi.mock("@/lib/sessionChangesQuery", () => ({
   invalidateSessionChanges: async () => {},
 }));
+// The class's assignments when a subject end moves (SC-D1, subjectEndAssignments.test.ts covers the plan): none here.
+vi.mock("@/lib/termEditSave", () => ({
+  loadAssignments: async () => [],
+  writeAssignmentUpdates: async () => {},
+}));
 
 import {
   SESSION_RACE_MESSAGE,
