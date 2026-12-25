@@ -31,6 +31,7 @@ These are values, not checklist items. The binding, reviewable rules follow.
 - **Keep `any` out of new code.** Prefer precise types, `unknown` with narrowing, discriminated unions and generics. The `any` uses still in the tree are legacy, not a licence to add more.
 - **Validate data at the boundary.** Parse anything that crosses into the type system from outside — form input, spreadsheet and Word imports, external responses, loosely-typed documents — with Zod (with react-hook-form on forms), so a value is trusted as typed only once it has been checked.
 - **Imports use the `@/` alias** (`@/*` → `src/*`) rather than long `../../..` chains.
+- **Avoid unsafe casts.** Prefer narrowing and validation to `as`; a double cast (`as unknown as`) defeats the type system and is a last resort, used with a comment saying why. The double-casts already in the tree are legacy, not a pattern to copy.
 
 ## 4. Separation of concerns (this stack, not the classic three files)
 
@@ -117,3 +118,16 @@ The app is a PWA and is expected to keep working on a poor or dropped connection
 - **The outbox pattern.** A write that cannot reach Firestore is held and retried through the attendance outbox (`useOutboxSender`, `HeaderOutbox`) instead of being lost, and the person is told what is still pending.
 - **Service worker and cache versions.** The service worker (`src/sw.ts`, built with `vite-plugin-pwa`/workbox) precaches the app shell. Treat its cache as versioned: a deploy must not leave an open tab pointing at chunks the new build no longer ships, and recovering a failed chunk load is the `onLoadError` path in §7.
 - The wider offline work — full cold start, trusted-device mode, reviewable late sync, and the outbox's own limits — is tracked under **Offline and local data** in [`BACKLOG.md`](BACKLOG.md).
+
+## 14. Configuration and feature flags
+
+- **Config comes from `VITE_` environment variables**, read through `import.meta.env`. They ship in the client and are public by design (see §8); none is a secret.
+- **Behaviour that must be switchable is a flag, not a hardcoded constant.** Features such as the single-session lock, e-mail sending and sequential downloads are gated by their own `VITE_*` flags, so a build turns them on or off with no code change.
+- **Mock-data mode.** `VITE_USE_MOCK_DATA` runs the app against `src/lib/mockData` instead of Firebase, so the UI and tests work with no project and no reads. Keep it working: new data paths go through `src/lib/data.ts` rather than calling the Firestore SDK directly (the DIP seam in §5).
+- The full list of variables and their defaults lives in the README and the deployment notes, not here.
+
+## 15. Dependencies
+
+- **Prefer the platform and what is already in `package.json`** to a new package; reach for a dependency only when it clearly beats writing and maintaining the code ourselves.
+- **Justify a new one** by need, a sound licence, active maintenance and its bundle cost; a heavy runtime dependency is weighed against the performance budgets (§10).
+- The lockfile, `npm ci` and the daily dependency-security workflow keep what we depend on known and current (see §8). The app runs on **Node ≥ 22.13.0** (`engines` in `package.json`).
