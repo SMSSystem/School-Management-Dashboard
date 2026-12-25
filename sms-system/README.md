@@ -4,6 +4,8 @@ A multi-tenant School Management System (SMS) web application built with React, 
 
 **Version and changes:** the app's version is in `package.json` and shown at the bottom of the sidebar; what changed in each version is in [CHANGELOG.md](../CHANGELOG.md), and how versions are chosen and released is in [docs/VERSIONING.md](docs/VERSIONING.md).
 
+**Principles:** how the UI, the code and its security are meant to work is written down in [docs/DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md), [docs/ENGINEERING_PRINCIPLES.md](docs/ENGINEERING_PRINCIPLES.md) and [docs/SECURITY_PRINCIPLES.md](docs/SECURITY_PRINCIPLES.md). They bind new and changed work; gaps are tracked in [docs/BACKLOG.md](docs/BACKLOG.md).
+
 ---
 
 ## What the project is

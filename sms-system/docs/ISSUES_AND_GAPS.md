@@ -1,6 +1,6 @@
 # Issues & Gaps — School Management Dashboard
 
-> **Generated:** 2026-05-27 · **Last updated:** 2026-11-18 (added #86 for the v2.53.0 bug sweep; updated #45, #54, #68, #78) · 2026-10-30 (updated #79: Example School deleted, Hawthorn recreated, shared production quota and the delete script's recount) · 2026-10-29 (added #79 for the QA institution move and the institution scripts) · 2026-10-27 (added #78 for the exam screens on a phone and the unsaved-changes guard; put #74 to #77 in order; updated #76 for where a forward-only attempt reopens) · 2026-10-26 (added #75 for the Word picture import, #76 for the presets and #77 for the activity log, then updated #77 with the settled open questions; updated #73) · 2026-10-26 (added #74 for question pictures) · 2026-10-22 (added #68 to #73 for the lesson notes and online exams work) · 2026-10-20 (added #65 to #67; updated #1, #30, #40, #59, #60, #64) · 2026-10-19 (added #59 to #64) · 2026-10-15 (added #57, #58) · 2026-10-13 (added #54 to #56) · 2026-10-02 (resolved #11, #21; added #44; updated #19, #32) · 2026-09-23 (added #36, #37 — found via a Playwright QA pass against live Firestore) · 2026-06-15 (resolved #5, #25; addressed #18; assessed #24; resolved #2, #9; partially resolved #12; resolved #4, #10, #34)
+> **Generated:** 2026-05-27 · **Last updated:** 2026-12-25 (added #101–#103 for the Audit Log crash, stranded chunks after a deploy and the short inactivity warning) · 2026-11-18 (added #86 for the v2.53.0 bug sweep; updated #45, #54, #68, #78) · 2026-10-30 (updated #79: Example School deleted, Hawthorn recreated, shared production quota and the delete script's recount) · 2026-10-29 (added #79 for the QA institution move and the institution scripts) · 2026-10-27 (added #78 for the exam screens on a phone and the unsaved-changes guard; put #74 to #77 in order; updated #76 for where a forward-only attempt reopens) · 2026-10-26 (added #75 for the Word picture import, #76 for the presets and #77 for the activity log, then updated #77 with the settled open questions; updated #73) · 2026-10-26 (added #74 for question pictures) · 2026-10-22 (added #68 to #73 for the lesson notes and online exams work) · 2026-10-20 (added #65 to #67; updated #1, #30, #40, #59, #60, #64) · 2026-10-19 (added #59 to #64) · 2026-10-15 (added #57, #58) · 2026-10-13 (added #54 to #56) · 2026-10-02 (resolved #11, #21; added #44; updated #19, #32) · 2026-09-23 (added #36, #37 — found via a Playwright QA pass against live Firestore) · 2026-06-15 (resolved #5, #25; addressed #18; assessed #24; resolved #2, #9; partially resolved #12; resolved #4, #10, #34)
 > **Branch:** `fe-clean` (earlier entries were written on `post-mvp-additions`)
 > **Scope:** Static analysis of `sms-system/src`; cross-referenced with `ROLE_PRIVILEGE_ANALYSIS.md`
 
@@ -1529,6 +1529,27 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 
 - **Effect:** when a subject's sessions for a class were moved past a custom block's end, its assignments may be due up to the last session. But once the block's end date has passed, the form no longer offers that block's term, so a new assignment can't be created for that subject and class. Editing one already saved still works (its own term stays offered).
 - **Fixed (2026-12-25, SMS-157):** the form also offers an ended block's term while the chosen subject's sessions for the class run past its end (`src/hooks/usePickableTerms.ts`). It reads the subject-end docs of blocks that ended in the last 120 days, one query cached 10 minutes, in schools with time blocks only. The rules already accepted the subject end.
+
+### 101. The super-admin Audit Log crashes on a record with no name
+
+**Files:** `src/scenes/(dashboard)/admin/audit-log/index.tsx` (the `list.sort` at line 51). Noted 2026-12-25 with the principles docs (SMS-161).
+
+- **Effect:** the list is sorted with `a.name.localeCompare(b.name)`. A sentinel account with no `name` (for example `_placeholder` or `master`) makes `a.name` `undefined`, so `.localeCompare` throws and the whole Audit Log page falls to the error boundary ("Something went wrong") for the super admin. Related to the audit-log items #19–#26.
+- **Fix direction:** sort through a safe key (`(a.name ?? "")`), or drop the nameless sentinel records from the list before sorting.
+
+### 102. A deploy can strand an open tab on missing chunks
+
+**Files:** `src/lib/chunkReload.ts`, `src/sw.ts` (`vite-plugin-pwa`/workbox precache), `src/components/PageErrorBoundary.tsx`. Noted 2026-12-25 with the principles docs (SMS-161).
+
+- **Effect:** each deploy renames every chunk, so a tab opened before the deploy can ask for a chunk that no longer exists. `chunkReload.ts` catches the `vite:preloadError` and reloads once. But when the service worker has precached a stale `app.html` (and the registers' code), the reload refetches the same old shell, the renamed chunk still returns 404, and the error reaches `PageErrorBoundary` ("Something went wrong"); a hard reload clears it. See #40 and the lazy-routes and bundle work.
+- **Fix direction:** version the service-worker caches so a new deploy's shell wins (a shell-cache bust with `skipWaiting`/`clients.claim`), rather than relying on the single `preloadError` reload.
+
+### 103. The inactivity sign-out warns too late for WCAG 2.2.1
+
+**Files:** `src/lib/inactivityClock.ts` (`WARNING_LEAD_MS`, line 12); the logout itself is `src/lib/inactivityTimeout.ts`. Noted 2026-12-25 with the principles docs (SMS-161); the principle is in [DESIGN_PRINCIPLES.md](DESIGN_PRINCIPLES.md) §3.
+
+- **Effect:** the warning before an idle session signs out leads by `WARNING_LEAD_MS = 10 * 1000` (10 seconds). WCAG 2.2.1 (Timing Adjustable, Level A) asks for at least 20 seconds to respond, or a way to turn off, adjust or extend the limit.
+- **Fix direction:** raise the lead to at least 20 seconds, or let the person extend the session from the warning.
 
 ---
 

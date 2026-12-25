@@ -50,6 +50,47 @@ Move an entry out when the work starts or the owner drops it. Keep school data o
 - **Why it waits:** no `workbox-build` release asks for a fixed `glob` yet.
 - **Starts when:** a `workbox-build` (or `vite-plugin-pwa`) release depends on `glob` 14.0.2 or later.
 
+### ESLint depth and catch rules
+
+- **What:** add ESLint `max-depth: 3` and `max-nested-callbacks` as **warnings** (shallow nesting, per [`ENGINEERING_PRINCIPLES.md`](ENGINEERING_PRINCIPLES.md)), and a rule that fails on an empty or unexplained `catch`; then review the existing empty and comment-only catches (~66) and the `.catch(() => {})`-style swallowers (~28).
+- **Why it waits:** warnings are noisy to introduce across the codebase, and the catch review is a judgement per site.
+- **Starts when:** a focused tooling PR, after the principles land.
+
+### Mutation and property-based testing
+
+- **What:** StrykerJS (with the Vitest runner) on the pure helpers, run by hand or on a schedule; fast-check property tests for the parsers and formatters (spreadsheet/Word imports, phones, dates, rubric files).
+- **Why it waits:** each is its own tooling PR with the owner's go-ahead, and mutation runs are slow.
+- **Starts when:** the owner schedules the testing work.
+
+### Bundle budget and Lighthouse
+
+- **What:** a bundle-size budget in the build, and Lighthouse runs on the sign-in pages and a few signed-in pages (no extra Firebase writes), as the lab check for the Core Web Vitals budgets.
+- **Why it waits:** field measurement waits for the backend; lab checks come first but are not blocking anything yet.
+- **Starts when:** the performance pass.
+
+### Core Web Vitals field measurement
+
+- **What:** measure LCP, INP and CLS from real sessions (web-vitals), once there is somewhere to send them that costs no Firebase writes.
+- **Why it waits:** needs the backend, or a free sink.
+- **Starts when:** the backend lands.
+
+### jsx-a11y across `src`, and an axe sweep
+
+- **What:** run jsx-a11y lint across `src` (today only `src/landing/**`), and add an axe end-to-end spec that sweeps the main pages across all seven roles, using the production read quota carefully.
+- **Why it waits:** jsx-a11y across `src` will flag a backlog of fixes; the axe sweep spends read quota.
+- **Starts when:** the accessibility pass, after the worst fixes land.
+
+### Browserslist / build target
+
+- **What:** add a browserslist and build target matching the supported browsers (last two of Chrome, Edge, Firefox, Samsung Internet; Safari 16.4+).
+- **Starts when:** a focused tooling PR.
+
+### Sign-in pages without JavaScript
+
+- **What:** the login, register and forgot-password pages render and explain themselves without JavaScript, pre-rendered like the landing page.
+- **Why it waits:** sizeable; the pages are app routes today.
+- **Starts when:** the owner schedules it.
+
 ## Offline and local data
 
 The first offline release keeps a teacher's unsent work safe when the connection drops after they have signed in. The entries below go further and are deferred.
@@ -152,6 +193,104 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **What:** on the landing page the feature list (`src/landing/components/FeatureStory.tsx`) is always focusable (`tabIndex={0}`) so touch-phone users can scroll it sideways with the arrow keys. On desktop it does not scroll, so it is an extra, empty tab stop. Make it focusable only in the swipe layout.
 - **Why it waits:** it does not block anyone, and the landing page is not live yet.
 - **Starts when:** before the landing page goes live (it is on the launch checklist in `docs/miscellaneous-specs/LANDING_PAGE_SPEC.md`).
+
+## Design system
+
+These carry out [`DESIGN_PRINCIPLES.md`](DESIGN_PRINCIPLES.md) across the dashboard. They are clean-ups of the live app, done page by page in the order the owner schedules, each checked in both themes. The colour-token work builds on "Dashboard colours on named tokens" (Accessibility) and the scaling work on "Proportional scaling across the dashboard" and "Dialog and page sizes in dvw".
+
+### Brand, neutral and status token ramps, and DESIGN_SYSTEM.md
+
+- **What:** generate 50–900 ramps as tokens — brand (derived per school by sweeping lightness at constant hue with `color-mix`/oklch), neutral slate, and each status colour — then write `DESIGN_SYSTEM.md` from the code as it then is, including the full colour-theory section (wheel, hue/value/chroma, harmony, simultaneous contrast, temperature, symbolism) worked through with the real palette.
+- **Why it waits:** the ramps want the token clean-up ("Dashboard colours on named tokens") done first, and the system doc is written from the cleaned-up code, not ahead of it.
+- **Starts when:** after the first colour clean-up PRs.
+
+### One button style
+
+- **What:** one primary style in the school's brand colour, one secondary (neutral outline), one destructive (red-600); retire the sky-500/600, blue-400 and slate-900 button variants.
+- **Why it waits:** it touches many screens and is a visible change; belongs with the design clean-ups.
+- **Starts when:** the first design clean-up PR.
+
+### A type scale with a 12px floor
+
+- **What:** nothing under 12px; 14px body/tables, 16px long-form; replace the `text-[10px]`/`text-[11px]` uses (~31) and audit the 859 `text-xs` uses.
+- **Why it waits:** it changes text size across the app; do it page by page.
+- **Starts when:** the design clean-ups.
+
+### A focus-ring style, and remove bare `outline-none`
+
+- **What:** one focus ring (≥2px at 3:1, both themes); remove the ~71 bare `outline-none` uses that leave no visible focus.
+- **Why it waits:** it touches many components; belongs with the clean-ups.
+- **Starts when:** the design clean-ups, or sooner as a focused accessibility PR.
+
+### Page titles per route, and a skip link
+
+- **What:** every route sets its own `<title>` (today they share one, WCAG 2.4.2); add a skip link to main content (2.4.1).
+- **Starts when:** a focused accessibility PR.
+
+### One `<h1>` per page, and the Home headings
+
+- **What:** one page `<h1>` each; fix Home (stat numbers are `<h1>`, labels `<h2>`) and the pages with no `<h1>` (General, Subject, My/Child Attendance) or two (Institution Profile, Create Account).
+- **Starts when:** the design clean-ups.
+
+### Table captions and `th scope`
+
+- **What:** give data tables a caption and `<th scope>`; wide tables get a labelled, keyboard-focusable sideways-scroll region with a sticky header/first column.
+- **Starts when:** the design clean-ups.
+
+### Icon-button names, and nested link+button rows
+
+- **What:** every icon-only button gets an accessible name (and matching `title`); fix the people/classes/houses/terms/subjects rows that nest an unnamed button inside a link.
+- **Starts when:** a focused accessibility PR.
+
+### Native `title` + `Tooltip` sweep, and `aria-disabled`
+
+- **What:** give every interactive element a native `title` equal to its accessible name; add the shared themed `Tooltip` to icon-only buttons; move disabled controls to `aria-disabled` so they stay focusable.
+- **Why it waits:** it touches shared components and many call sites.
+- **Starts when:** after the shared `Tooltip` exists.
+
+### Target sizes
+
+- **What:** raise controls under 24px (sidebar group toggles 15px, show-password 16px, "Add condition" 16px, 28px icon buttons) to 24px, and 44px on touch.
+- **Starts when:** the design clean-ups.
+
+### Chart legend contrast, a colour-blind-safe palette, and a text alternative
+
+- **What:** one colour-blind-safe categorical palette checked in both themes; legends that pass contrast (today 1.7–2.8:1 at 11px); a text or table alternative for each chart; fix the dark-mode donut's white centre.
+- **Why it waits:** lands with the chart palette in `DESIGN_SYSTEM.md`.
+- **Starts when:** with the token ramps.
+
+### One empty-state pattern
+
+- **What:** one empty-state component in place of today's mix (a bare line, "No data to display.", or a card).
+- **Starts when:** the design clean-ups.
+
+### Retire the starter-template PNG icons and `lama*` colours
+
+- **What:** replace the remaining PNG icons in `public/` (used in ~13 places) with lucide icons, and remove the starter template's `lama*` colour names (~77 uses) in favour of the slate tokens.
+- **Why it waits:** it touches many screens and overlaps the colour-token clean-up ("Dashboard colours on named tokens").
+- **Starts when:** the design clean-ups, alongside the colour-token work.
+
+### High-contrast pass (`prefers-contrast: more`)
+
+- **What:** stronger borders and focus under `@media (prefers-contrast: more)`.
+- **Why it waits:** needs the token ramps first.
+- **Starts when:** after the ramps.
+
+### Pagination component fix-up, and "Load more" for feeds
+
+- **What:** make `Pagination` a labelled `<nav>` with `aria-current="page"`, 44px targets, the page held in the URL, and focus/scroll moved to the list top on change; give feeds (announcements, activity) a "Load more" button; keep one page-size constant per list kind.
+- **Why it waits:** it is used in ~27 places and pins tests.
+- **Starts when:** the design clean-ups, or the next change to a paginated list.
+
+### People lists as cards under 768px
+
+- **What:** students, teachers and parents lists become stacked cards under 768px instead of a table that spills out of its card.
+- **Starts when:** the design clean-ups, or a responsive fix for the cut-off Actions column.
+
+### Relative units sweep
+
+- **What:** move the remaining `px`, `vw` and `h-screen`/`vh` uses onto relative units (`rem`/`em`, `dvw`, `svh`), per the unit rules in [`ENGINEERING_PRINCIPLES.md`](ENGINEERING_PRINCIPLES.md). Extends "Dialog and page sizes in dvw".
+- **Starts when:** with the proportional-scaling work.
 
 ## People lists
 
@@ -457,3 +596,34 @@ Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_S
 - **Why it waits:** it only affects browsers that have not opened the app since the page was added, and a second click recovers. The service worker change needs care so offline reloads of the registers keep working.
 - **Needs:** a change to `src/sw.ts` (or the app's update handling), its tests, and a check on a device with an old stored copy. No reads, rules or indexes. Probably a patch.
 - **Starts when:** before the next public page ships, or when a school reports a change link opening the sign-in page.
+
+### Make the Content-Security-Policy enforcing
+
+- **What:** `vercel.json` sends the CSP as `Content-Security-Policy-Report-Only`. Move it to enforcing once the report stream is clean.
+- **Why it waits:** report-only avoids breaking the app while the policy is tuned.
+- **Needs:** a clean report period, then the header rename, and a check in a browser.
+- **Starts when:** the reports are quiet, or a security review asks for it.
+
+### ASVS Level 2 gap review
+
+- **What:** review the front end and the Firestore rules against OWASP ASVS 5.0 Level 2, chapter by chapter (web frontend, encoding, validation, auth, session, authorization, data protection, logging and errors), and record where each stands. Backend chapters are for the backend.
+- **Why it waits:** it is a review, best done in one pass once the principles docs are in place.
+- **Starts when:** the owner schedules a security pass.
+
+### Roles to custom claims when the backend lands
+
+- **What:** today roles live in each user's `users/{uid}` document, so every rule does a `get()` on it (a read and a latency cost). When the backend exists, issue roles as custom claims server-side.
+- **Why it waits:** it needs the backend to issue and refresh the claims.
+- **Starts when:** the backend work starts.
+
+### Supply-chain and build-integrity hardening
+
+- **What:** pin GitHub Actions to commit SHAs; add build provenance / SLSA attestations and artifact signing when releases warrant; reproducible builds; a `.github/dependabot.yml`; and, with the backend, key management in a KMS.
+- **Why it waits:** the current controls (lockfile + `npm ci`, the daily dependency-security workflow) cover today's risk; these are for when releases or the backend warrant them.
+- **Starts when:** the backend work, or a release-integrity need.
+
+### A data-retention statement for users
+
+- **What:** surface how long each kind of data is kept, drawing on the compliance docs (`docs/compliance/`) and the PII split design (`docs/backend/PII_SPLIT_DESIGN.md`).
+- **Why it waits:** the retention detail firms up with the backend and the compliance review.
+- **Starts when:** the compliance review settles retention.

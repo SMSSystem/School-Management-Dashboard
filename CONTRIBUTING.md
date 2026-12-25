@@ -2,7 +2,7 @@
 
 Thank you for helping with the School Management System. This guide explains how to report a problem, how collaborators make changes, and the rules every change follows.
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-25
 
 ## Contents
 
@@ -51,6 +51,7 @@ npm ci
 npm run dev
 ```
 
+- **Fallow extension (optional).** For inline dead-code, duplication and complexity hints as you edit, install the Fallow VS Code extension and open `sms-system/` as the folder (its config lives there). See [CODE_QUALITY.md](sms-system/docs/CODE_QUALITY.md).
 - **Data.** Work in mock data mode: put `VITE_USE_MOCK_DATA=true` in `sms-system/.env.local`. The page [FEATURE_FLAG_DATA_MODE.md](sms-system/docs/FEATURE_FLAG_DATA_MODE.md) explains the modes. Signing in, and anything that writes data, needs Firebase settings; the owner may share development settings with you privately.
 - **Never commit a `.env` file**, and never point your work at production data.
 - **End-to-end tests** (`test:e2e`) run against the production Firebase project and its daily read quota, so only the owner runs them.
@@ -93,11 +94,22 @@ The [README's script list](sms-system/README.md#other-scripts) describes every s
 
 Each kind of change has a few rules of its own. They all also follow [Checks before a pull request](#checks-before-a-pull-request).
 
+The project's written principles bind new and changed work (not retrospective sweeps): UI follows [DESIGN_PRINCIPLES.md](sms-system/docs/DESIGN_PRINCIPLES.md) and its pull-request checklist; code follows [ENGINEERING_PRINCIPLES.md](sms-system/docs/ENGINEERING_PRINCIPLES.md); security follows [SECURITY_PRINCIPLES.md](sms-system/docs/SECURITY_PRINCIPLES.md). In short: put the user first, keep it simple, don't repeat knowledge, write it to last, and leave it readable.
+
 **Adding code**
 
 - Follow the patterns of the code around it, and add tests.
 - Keep every file under 600 lines.
 - Keep the Firebase free tier in mind: count the reads a page makes, and reuse the cached queries.
+
+**Adding or changing UI**
+
+- Follow [DESIGN_PRINCIPLES.md](sms-system/docs/DESIGN_PRINCIPLES.md) and tick its pull-request checklist: both themes, keyboard, focus, accessible names, contrast, target sizes, loading/error/success states, wording, page title, and the page's read cost.
+- Reach for the shared component (dialogs, `InputField`/`PickerField`, `Table`, `Pagination`, toasts) before building a new one.
+
+**Keeping data out of the repository**
+
+- The repository is public. Never put real student, parent or staff data, screenshots that show it, passwords, keys or PII in the code, issues, tests, fixtures, logs or commit messages. Use made-up names.
 
 **Refactoring or rewriting code**
 
@@ -244,3 +256,4 @@ When you change this guide, update the **Last updated** date at the top and add 
 | 2026-12-03 | Listed the people-list browser checks, which use no Firebase, under the scripts you run.             |
 | 2026-12-22 | `npm run test:rules` now tests the Realtime Database rules as well as Firestore's.                   |
 | 2026-12-23 | Added "Words we use": sign in and sign out, and "login" only as a noun.                              |
+| 2026-12-25 | Linked the Design, Engineering and Security principle docs; added the UI and repo-data rules and the Fallow extension note. |
