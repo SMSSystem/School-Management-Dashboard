@@ -81,7 +81,7 @@
 ### 1.1 Signing In
 
 1. Open the application in your web browser.
-2. On the login page, click **Sign In**. Not sure which button is yours? Hover over, tap or tab to the **?** beside each line for a short explanation; press Escape or tap elsewhere to close it.
+2. On the login page, click **Sign In**. Not sure which button is yours? Hover over, tap or tab to the **?** in the top-right corner of the box: it explains both **Sign In** and **Register**. Press Escape or tap elsewhere to close it.
 3. Select your **Institution** from the dropdown first — this is required, and the Email/Password fields do not appear until you do. If you are a platform administrator rather than a member of a specific institution, choose **Platform Administration** instead. Not sure which institution to pick? Ask your school. On a wider screen (a laptop, a desktop or a tablet held sideways) the sign-in box widens as you choose: your institution stays on the left and the Email Address and Password boxes appear on the right.
 4. Enter your **Email Address** and **Password**.
 5. Click **Sign In**.

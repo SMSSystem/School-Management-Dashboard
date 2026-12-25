@@ -9,10 +9,11 @@ import {
 import { CircleHelp } from "lucide-react";
 import { HELP_TIP_CLOSED, helpTipReducer } from "@/lib/helpTip";
 
-// A "?" button that shows a short explanation in a bubble under the line it sits on (the login page's first screen).
-// The rules for opening and closing are in lib/helpTip.ts. It is a real button with aria-expanded, so it works by
-// keyboard, tap and screen reader; no Popover API, which Safari 16.4 lacks. The bubble is placed against the nearest
-// positioned ancestor, so put the tip inside an element with `relative` that spans the card's width.
+// A "?" button in the card's top-right corner that shows a short explanation in a bubble under it (the login page's
+// first screen, through PublicCard's `corner`). The rules for opening and closing are in lib/helpTip.ts. It is a real
+// button with aria-expanded, so it works by keyboard, tap and screen reader; no Popover API, which Safari 16.4 lacks.
+// The button and the bubble place themselves against the card box (PublicCard makes it `relative`). The button has no
+// `title`: the bubble is its tooltip, and the browser's own would show on top of it after a second's hover.
 
 const LEAVE_DELAY_MS = 150;
 
@@ -20,7 +21,7 @@ export default function HelpTip({
   label,
   children,
 }: {
-  /** The button's name, such as "More about registering". Never the exact words of another button on the page. */
+  /** The button's name, such as "Help with signing in and registering". Never contains another button's words. */
   label: string;
   children: ReactNode;
 }) {
@@ -83,19 +84,19 @@ export default function HelpTip({
         onBlur={() => dispatch("blur")}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
-        className="-my-2.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full align-middle text-ink-faint hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="absolute top-2 right-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink-faint hover:bg-panel hover:text-ink aria-expanded:bg-panel aria-expanded:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
-        <CircleHelp className="h-4 w-4" aria-hidden="true" />
+        <CircleHelp className="h-5 w-5" aria-hidden="true" />
       </button>
       <div
         ref={bubbleRef}
         id={bubbleId}
         hidden={!state.open}
-        // The bubble can cover the button under it; a tap on the bubble closes it.
+        // The bubble can cover the heading and the first line under it; a tap on the bubble closes it.
         onClick={() => dispatch("bubbleTap")}
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
-        className="help-tip-bubble absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-line bg-card px-3.5 py-2.5 text-left text-xs leading-relaxed text-ink-soft shadow-lg"
+        className="help-tip-bubble absolute inset-x-4 top-14 z-20 origin-top-right space-y-2 rounded-lg border border-line bg-card px-3.5 py-2.5 text-left text-xs leading-relaxed text-ink-soft shadow-lg sm:inset-x-6"
       >
         {children}
       </div>

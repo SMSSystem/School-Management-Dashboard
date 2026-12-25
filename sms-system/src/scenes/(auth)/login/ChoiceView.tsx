@@ -8,8 +8,11 @@ import PublicCard, {
 } from "@/components/PublicCard";
 
 // The login page's first screen: sign in to an existing account, or register as a new student. Each choice has a line
-// with a help tip above its button (login page redesign L1). The tips say nothing about whether any account exists.
-const LINE_CLS = "relative text-center text-sm text-ink-muted";
+// above its button, and one help tip in the card's corner explains both (L1, revised 2026-12-24: one tip instead of one
+// per line). The tip says nothing about whether any account exists, and its name never contains "Sign In": the e2e
+// login() helper finds the Sign In button by a loose name match.
+const LINE_CLS = "text-center text-sm text-ink-muted";
+const LEAD_CLS = "block font-semibold text-ink";
 
 export default function ChoiceView({
   onChooseLogin,
@@ -25,6 +28,21 @@ export default function ChoiceView({
   return (
     <PublicCard
       title="Welcome"
+      corner={
+        <HelpTip label="Help with signing in and registering">
+          <p>
+            <strong className={LEAD_CLS}>Sign In</strong>
+            Use the account your school created for you. No account? Ask your
+            school.
+          </p>
+          <p>
+            <strong className={LEAD_CLS}>Register</strong>
+            For new students: send your details to your school. You can sign in
+            once it creates your account. Staff and parents don't register;
+            your school creates your account.
+          </p>
+        </HelpTip>
+      }
       media={
         <img
           src="/logo.png"
@@ -40,13 +58,7 @@ export default function ChoiceView({
       )}
 
       <div className="flex flex-col gap-2">
-        <div className={LINE_CLS}>
-          Already have an account? Sign in.
-          <HelpTip label="More about signing in">
-            Staff, students and parents sign in with the account their school
-            created. If you don't have one, ask your school.
-          </HelpTip>
-        </div>
+        <p className={LINE_CLS}>Already have an account? Sign in.</p>
         <button
           type="button"
           onClick={onChooseLogin}
@@ -54,13 +66,9 @@ export default function ChoiceView({
         >
           <LogIn className="w-4 h-4" aria-hidden="true" /> Sign In
         </button>
-        <div className={`mt-4 ${LINE_CLS}`}>
+        <p className={`mt-4 ${LINE_CLS}`}>
           New student? Register with your school.
-          <HelpTip label="More about registering">
-            Registering sends your details to your school. You can sign in once
-            the school accepts you and creates your account.
-          </HelpTip>
-        </div>
+        </p>
         <button
           type="button"
           onClick={onChooseRegister}

@@ -20,6 +20,9 @@ import PublicPageShell from "@/components/PublicPageShell";
 // (a link or hint under the fields, with its own top margin) goes after the field list in the same column; inside the
 // list it would also get the list's 20px gap after an inline-block button, doubling the space. The sizes and the
 // motion are in index.css ("the wide card").
+// `corner` (the login page's help tip) sits in the card's top-right corner. It comes right after the heading in the
+// page's order, so screen readers read the heading first and Tab reaches it before the card's buttons; it places
+// itself against the card box, which is `relative` for that (the fields' icons sit in their own `relative` wrappers).
 
 const WIDTH_CLS = {
   narrow: "max-w-105",
@@ -48,6 +51,8 @@ type Props = {
   };
   /** Split only: after the fields, in their column, such as "Back to sign in" or the three-failures hint. */
   footer?: ReactNode;
+  /** In the card's top-right corner, after the heading in reading order, such as a help tip. */
+  corner?: ReactNode;
   children: ReactNode;
 };
 
@@ -180,19 +185,23 @@ const PublicCard = forwardRef<HTMLHeadingElement, Props>(function PublicCard(
     aside,
     formProps,
     footer,
+    corner,
     children,
   },
   headingRef,
 ) {
   const split = layout === "split";
   const header = (
-    <CardHeader
-      top={top}
-      media={media}
-      title={title}
-      intro={intro}
-      headingRef={headingRef}
-    />
+    <>
+      <CardHeader
+        top={top}
+        media={media}
+        title={title}
+        intro={intro}
+        headingRef={headingRef}
+      />
+      {corner}
+    </>
   );
   return (
     <PublicPageShell
@@ -205,7 +214,7 @@ const PublicCard = forwardRef<HTMLHeadingElement, Props>(function PublicCard(
         data-wide={split && wide ? "" : undefined}
       >
         <div
-          className={`bg-card rounded-2xl border border-line shadow-xl px-5 sm:px-8 md:px-10 py-10 ${split ? "public-split-box overflow-hidden" : ""}`}
+          className={`relative bg-card rounded-2xl border border-line shadow-xl px-5 sm:px-8 md:px-10 py-10 ${split ? "public-split-box overflow-hidden" : ""}`}
         >
           {split ? (
             <SplitBody

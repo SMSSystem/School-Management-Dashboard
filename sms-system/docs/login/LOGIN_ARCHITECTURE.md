@@ -30,9 +30,10 @@
 
 1. Visiting `/login` shows a **choice screen** (`ChoiceView`): two lines,
    "Already have an account? Sign in." above **Sign In** and "New student?
-   Register with your school." above **Register**. Each line ends in a
-   "?" help tip (`HelpTip`) that explains the choice without saying whether
-   any account exists. Register goes to the separate, unrelated `/register` flow
+   Register with your school." above **Register**. One "?" help tip
+   (`HelpTip`) in the card's top-right corner explains both choices
+   without saying whether any account exists; it comes right after the
+   heading in the reading and Tab order. Register goes to the separate, unrelated `/register` flow
    (a public institution picker + student self-registration form) — see
    [§10](#10-routing) for how the two routes coexist.
 2. Choosing "Sign In" shows the **login form** (`LoginFormView`). Only one
@@ -131,7 +132,7 @@ component per file, and draws on shared signed-out components in
 
 ```text
 LoginPage (index.tsx, default export)      — view switcher: "choice" | "login"
-├── ChoiceView (ChoiceView.tsx)            — Sign In / Register buttons, each with a line and a HelpTip
+├── ChoiceView (ChoiceView.tsx)            — Sign In / Register buttons with their lines, one HelpTip in the card's corner
 └── LoginFormView (LoginFormView.tsx)      — the actual form (§1 steps 2-6)
     ├── InstitutionSelect                  — the Institution picker (shared with /password/forgot)
     └── LoginCredentialFields              — Email Address and Password boxes, Forgot password? links
@@ -146,7 +147,16 @@ sits in `PublicPageShell` (the page frame and footer). `ButtonSpinner` is the
 - **Help tips (`HelpTip`, rules in `src/lib/helpTip.ts`):** a real button
   with `aria-expanded` that shows its bubble on mouse hover, keyboard focus
   and tap, stays open while the pointer is over it, and closes on Escape or
-  a press outside (WCAG 1.4.13). It does not use the Popover API.
+  a press outside (WCAG 1.4.13). It does not use the Popover API. The
+  first screen has one, in the card's top-right corner through
+  `PublicCard`'s `corner` slot (the card box is `relative`, and the
+  corner comes right after the heading in the page's order). Its bubble
+  holds two short blocks with bold lead-ins, **Sign In** and **Register**,
+  and fades in growing slightly out of the corner (instant under reduced
+  motion). The button has no `title`: the bubble is its tooltip, and the
+  browser's own would show on top of it. Its name, "Help with signing in
+  and registering", never contains "Sign In", because the e2e `login()`
+  helper finds the Sign In button by a loose name match.
 - **Scaling:** `PublicPageShell`'s `public-scale` class (`src/index.css`)
   sets `--public-unit` on the dialogs' curve (16px up to a 1440px-wide
   screen, then growing with no ceiling) and re-sets Tailwind's spacing,
@@ -743,11 +753,11 @@ against. Only `/login` needed the dedicated gate component.
 | File                                                                                                           | Role                                                                     |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`src/scenes/(auth)/login/index.tsx`](<../../src/scenes/(auth)/login/index.tsx>)                               | `LoginPage`: choice screen or form, first-login and `/login/:institutionId` links |
-| [`src/scenes/(auth)/login/ChoiceView.tsx`](<../../src/scenes/(auth)/login/ChoiceView.tsx>)                     | First screen: Sign In / Register with their lines and help tips, and the `accountNotice` of an ended session |
-| [`src/components/HelpTip.tsx`](../../src/components/HelpTip.tsx)                                               | The "?" help tip button and bubble; its open and close rules are in `src/lib/helpTip.ts` |
+| [`src/scenes/(auth)/login/ChoiceView.tsx`](<../../src/scenes/(auth)/login/ChoiceView.tsx>)                     | First screen: Sign In / Register with their lines, one corner help tip for both, and the `accountNotice` of an ended session |
+| [`src/components/HelpTip.tsx`](../../src/components/HelpTip.tsx)                                               | The "?" help tip button and bubble, in the card's top-right corner; its open and close rules are in `src/lib/helpTip.ts` |
 | [`src/scenes/(auth)/login/LoginFormView.tsx`](<../../src/scenes/(auth)/login/LoginFormView.tsx>)               | The form: state, validation, `onSubmit` (pending institution, then `signIn`) |
 | [`src/scenes/(auth)/login/LoginCredentialFields.tsx`](<../../src/scenes/(auth)/login/LoginCredentialFields.tsx>) | Email Address and Password boxes and the Forgot password? links          |
-| [`src/components/PublicCard.tsx`](../../src/components/PublicCard.tsx)                                         | Card, picture tile and heading of every signed-out page (login, register, password pages), in three widths, and the wide two-column layout (`layout="split"`) of the login form and the forgot-password page's first step; shared button, input, label and error classes |
+| [`src/components/PublicCard.tsx`](../../src/components/PublicCard.tsx)                                         | Card, picture tile and heading of every signed-out page (login, register, password pages), in three widths, and the wide two-column layout (`layout="split"`) of the login form and the forgot-password page's first step, and a `corner` slot (the first screen's help tip); shared button, input, label and error classes |
 | [`src/components/InstitutionSelect.tsx`](../../src/components/InstitutionSelect.tsx)                           | The native Institution `<select>` of the login and forgot-password pages, with the help line under it (`INSTITUTION_HINT`) |
 | [`src/components/PasswordField.tsx`](../../src/components/PasswordField.tsx)                                   | Password box with show/hide; used by login, Set a new password and the change page |
 | [`src/components/ButtonSpinner.tsx`](../../src/components/ButtonSpinner.tsx)                                   | Spinner and label of a working submit button                             |
@@ -800,7 +810,9 @@ login form's wiring, so a refactor cannot drop it silently:
 - `helpTip.test.ts` — the help tip's open and close rules (the reducer in
   `src/lib/helpTip.ts`: hover, keyboard focus, tap, Escape, a press
   outside) and its wiring: a real button with `aria-expanded`, no Popover
-  API, and tip names on the first screen that never say "Sign In".
+  API, no `title`, one tip in the first screen's corner holding both
+  blocks, a name that never says "Sign In", and `PublicCard`'s `corner`
+  placed after the heading in a `relative` card box.
 - `publicScaling.test.ts` — `PublicPageShell` carries `public-scale`, and
   `index.css` sets `--public-unit` on the dialogs' curve (in `dvw`) and each
   scaled Tailwind variable. It reads `index.css` from disk, because CSS imported
@@ -954,10 +966,13 @@ scripts:
 - [ ] **Small screens:** at 320 px wide the login page and Set a new
       password have no sideways scroll, and every box is 44 px tall.
 - [ ] **Set a new password** shows the same footer as the login page.
-- [ ] **Help tips:** on the first screen each ? opens on mouse hover, on
-      Tab and on a tap, and stays open while the mouse is over its
-      bubble. Escape closes it and leaves focus on the ?; a tap outside
-      or on the bubble closes it.
+- [ ] **Help tip:** the first screen has one ? in the card's top-right
+      corner, and its bubble explains both Sign In and Register. It
+      opens on mouse hover, on Tab and on a tap, and stays open while
+      the mouse is over its bubble. Escape closes it and leaves focus on
+      the ?; a tap outside or on the bubble closes it. Tab goes ?, Sign
+      In, Register. At 375 px the ? doesn't touch the logo tile and the
+      bubble stays inside the card.
 - [ ] **Wide screens:** at 2560 px wide the card, text, buttons and
       footer are larger in proportion (the register list's card is about
       800 px wide); at 1440 px and narrower they are as before.
