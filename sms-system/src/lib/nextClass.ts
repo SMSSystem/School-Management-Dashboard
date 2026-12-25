@@ -4,6 +4,10 @@
 // non-school days.
 
 import { inRangeIso } from './isoDate';
+import type { SlotChanges } from './sessions/slotChanges';
+
+/** Session changes laid on the slots (sessions/slotChanges.ts): lessons taken away, and moved or added meetings. */
+export type HomeChanges = SlotChanges<SlotLite>;
 
 const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -62,31 +66,70 @@ export function formatClassTime(start: Date, end: Date): string {
 
 type SlotOccurrence = { day: Date; iso: string; slot: SlotLite; start: Date; end: Date };
 
+function occurrenceAt(day: Date, iso: string, slot: SlotLite, startTime: string, duration: number): SlotOccurrence | null {
+  const [h, m] = startTime.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+  return { day, iso, slot, start, end: new Date(start.getTime() + duration * 60_000) };
+}
+
+/** Whether a slot's weekly lesson takes place on a date: its day, inside its term, not taken away by a change. */
+function meetsOn(
+  slot: SlotLite,
+  day: Date,
+  iso: string,
+  termRanges: Record<string, DateRange>,
+  changes?: HomeChanges,
+): boolean {
+  const term = termRanges[slot.termId];
+  return (
+    slot.days.includes(DAY_KEYS[day.getDay()]) &&
+    (!term || inRangeIso(iso, term.start, term.end)) &&
+    !changes?.awayOn(slot, iso)
+  );
+}
+
+/** The moved and added meetings from `first` to `last`, except where the same slot already meets that day. */
+function* movedOccurrences(
+  changes: HomeChanges | undefined,
+  first: string,
+  last: string,
+  met: Set<string>,
+): Generator<SlotOccurrence> {
+  for (const m of changes?.meetings ?? []) {
+    if (m.date < first || m.date > last || met.has(`${m.slot.id}|${m.date}`)) continue;
+    const occurrence = occurrenceAt(parseIso(m.date), m.date, m.slot, m.startTime, m.duration);
+    if (occurrence) yield occurrence;
+  }
+}
+
 // Every class occurrence from `firstDay` to `lastDay` (both local dates, inclusive), day by day in slot order: a slot
 // meets on its weekly days, inside its term's dates, never on a non-school day, and only with a valid start time.
-// The one date loop behind upcomingClasses ("what is next?") and classDatesInRange ("which dates?").
+// With session changes (SESSION_CHANGES_SPEC.md, section 7), a postponed or cancelled lesson is skipped and the moved
+// and added meetings follow (not where the same slot already meets that day). The one date loop behind
+// upcomingClasses ("what is next?") and classDatesInRange ("which dates?").
 function* slotOccurrences(
   slots: SlotLite[],
   termRanges: Record<string, DateRange>,
   nonSchoolDays: DateRange[],
   firstDay: Date,
   lastDay: Date,
+  changes?: HomeChanges,
 ): Generator<SlotOccurrence> {
   const last = lastDay.getTime();
+  const met = new Set<string>();
   for (let day = firstDay; day.getTime() <= last; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
     const iso = isoDate(day);
     if (nonSchoolDays.some((r) => inRangeIso(iso, r.start, r.end))) continue;
-    const key = DAY_KEYS[day.getDay()];
     for (const slot of slots) {
-      if (!slot.days.includes(key)) continue;
-      const term = termRanges[slot.termId];
-      if (term && !inRangeIso(iso, term.start, term.end)) continue;
-      const [h, m] = slot.startTime.split(':').map(Number);
-      if (Number.isNaN(h) || Number.isNaN(m)) continue;
-      const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
-      yield { day, iso, slot, start, end: new Date(start.getTime() + slot.duration * 60_000) };
+      if (!meetsOn(slot, day, iso, termRanges, changes)) continue;
+      const occurrence = occurrenceAt(day, iso, slot, slot.startTime, slot.duration);
+      if (!occurrence) continue;
+      met.add(`${slot.id}|${iso}`);
+      yield occurrence;
     }
   }
+  yield* movedOccurrences(changes, isoDate(firstDay), isoDate(lastDay), met);
 }
 
 // The next `limit` class occurrences at or after `now` (a class already under
@@ -99,12 +142,13 @@ export function upcomingClasses(
   now: Date,
   limit = 4,
   horizonDays = 14,
+  changes?: HomeChanges,
 ): UpcomingClass[] {
   const found: UpcomingClass[] = [];
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const lastDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + horizonDays);
 
-  for (const { slot, start, end } of slotOccurrences(slots, termRanges, nonSchoolDays, today, lastDay)) {
+  for (const { slot, start, end } of slotOccurrences(slots, termRanges, nonSchoolDays, today, lastDay, changes)) {
     if (end.getTime() <= now.getTime()) continue; // already over
     found.push({
       slotId: slot.id,
@@ -135,10 +179,11 @@ export function classDatesInRange(
   nonSchoolDays: DateRange[],
   startIso: string,
   endIso: string,
+  changes?: HomeChanges,
 ): Set<string> {
   const found = new Set<string>();
   if (slots.length === 0) return found;
-  for (const { iso } of slotOccurrences(slots, termRanges, nonSchoolDays, parseIso(startIso), parseIso(endIso))) {
+  for (const { iso } of slotOccurrences(slots, termRanges, nonSchoolDays, parseIso(startIso), parseIso(endIso), changes)) {
     found.add(iso);
   }
   return found;

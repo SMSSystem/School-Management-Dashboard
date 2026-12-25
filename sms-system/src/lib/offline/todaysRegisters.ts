@@ -2,21 +2,42 @@
 // tests can import it.
 
 import type { SubjectDocument } from "@/types/institution";
-import { mayMeetOn } from "@/lib/sessions";
+import { mayMeetOn, type SessionChange } from "@/lib/sessions";
 
 /**
  * The (subject, class) pairs to read: today's possible sessions, of subjects taught to named classes. `mayMeetOn` reads
- * no calendar, so days off and the fortnight are not checked: at worst one extra register is read.
+ * no calendar, so days off and the fortnight are not checked: at worst one extra register is read. A session moved or
+ * added to today (SESSION_CHANGES_SPEC.md, section 7) adds its pair when the subject is among these and still teaches
+ * that class; a session postponed from today stays in, at the cost of one read.
  */
 export function todaysSubjectClasses(
   subjects: (SubjectDocument & { id: string })[],
   dateISO: string,
+  movedToday: SessionChange[] = [],
 ) {
-  return subjects
-    .filter((s) => s.classScope === "class" && mayMeetOn(s, dateISO))
+  const named = subjects.filter((s) => s.classScope === "class");
+  const pairs = named
+    .filter((s) => mayMeetOn(s, dateISO))
     .flatMap((s) =>
       s.classIds.map((classId) => ({ subjectId: s.id, classId })),
     );
+  const seen = new Set(pairs.map((p) => `${p.subjectId}_${p.classId}`));
+  for (const c of movedToday) {
+    const key = `${c.subjectId}_${c.classId}`;
+    const teaches = named.some(
+      (s) => s.id === c.subjectId && s.classIds.includes(c.classId),
+    );
+    if (
+      c.kind === "cancelled" ||
+      c.newDate !== dateISO ||
+      !teaches ||
+      seen.has(key)
+    )
+      continue;
+    seen.add(key);
+    pairs.push({ subjectId: c.subjectId, classId: c.classId });
+  }
+  return pairs;
 }
 
 export interface SeniorTeacherProfile {

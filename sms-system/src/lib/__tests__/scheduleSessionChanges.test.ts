@@ -7,6 +7,7 @@ import LessonCard from "../../scenes/(dashboard)/schedule/LessonCard";
 import { datesWithClasses } from "../../scenes/(dashboard)/schedule/schedulePageView";
 import changesHookRaw from "../../scenes/(dashboard)/schedule/useScheduleChanges.ts?raw";
 import changesQueryRaw from "../sessionChangesQuery.ts?raw";
+import classTermsRaw from "../../hooks/useClassTerms.ts?raw";
 import { flat } from "./sourceText";
 import {
   buildWeek,
@@ -413,10 +414,12 @@ describe("pre-PR review fixes", () => {
   });
 
   it("keeps only the calendar's terms before the arrows and the week use the changes", () => {
-    const hook = flat(changesHookRaw);
-    const filter = hook.indexOf(
+    // The filter lives in useShownChanges (hooks/useClassTerms.ts), with the current-term filter (SC-C3b).
+    expect(flat(classTermsRaw)).toContain(
       flat("read.filter((c) => terms.has(c.termId))"),
     );
+    const hook = flat(changesHookRaw);
+    const filter = hook.indexOf(flat("useShownChanges(read, termIds)"));
     expect(filter).toBeGreaterThan(-1);
     expect(
       hook.indexOf(flat("withMovedSessions(calendar, changes)")),

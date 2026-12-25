@@ -1,12 +1,14 @@
 // After an online sign-in, reads today's registers in the background so they open even if the connection drops
 // before the teacher gets to them (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice B). Only today's:
-// a senior teacher's homeroom, and each subject class a regular teacher has a session with today. A subject taught
+// a senior teacher's homeroom, and each subject class a regular teacher has a session with today, a session moved or
+// added to today included (one query on today's moved sessions, which costs only those). A subject taught
 // to the whole institution is skipped (too many classes); it gets its copy when opened. Once a day per device, one read
 // at a time, and it stops at the first sign of being offline. Costs about one read per student per register. The
 // register pages' code is loaded by the dashboard layout (scenes/(dashboard)/index.tsx).
 
 import type { Role } from "@/types/people";
 import { fetchInstitutionSubjects } from "@/lib/subjectsQuery";
+import { sessionChangesMovedTo } from "@/lib/sessionChangesData";
 import { addDays, getWeekStart, toISO } from "@/lib/generalAttendanceLogic";
 import { loadClassStudents } from "@/lib/generalAttendanceSave";
 import { fetchEnrolledStudents } from "@/lib/subjectAttendanceSave";
@@ -77,9 +79,14 @@ export async function prefetchRegisters({
       }
     } else {
       const subjects = await fetchInstitutionSubjects(institutionId, role, uid);
+      // Without it the pattern's registers are still read; a moved session's opens when the teacher gets to it.
+      const moved = await sessionChangesMovedTo(institutionId, today).catch(
+        () => [],
+      );
       for (const { subjectId, classId } of todaysSubjectClasses(
         subjects,
         today,
+        moved,
       )) {
         const students = await fetchEnrolledStudents(
           institutionId,

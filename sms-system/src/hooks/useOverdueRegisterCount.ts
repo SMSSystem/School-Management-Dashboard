@@ -8,6 +8,7 @@ import { fetchInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { fetchInstitutionSubjects } from "@/lib/subjectsQuery";
 import type { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { jamaicaNow, todayIso } from "@/lib/isoDate";
+import { splitSessionDocs } from "@/lib/sessions";
 
 type Calendar = Pick<
   ReturnType<typeof useInstitutionAcademicCalendar>,
@@ -18,7 +19,9 @@ type Calendar = Pick<
  * How many register slots are overdue today: general-register sessions (AM/PM) whose window has closed with no
  * submitted register, and, after 15:00, today's subject sessions with none saved. Only school days count, and
  * subjects follow their own meeting pattern (lib/overdueRegisterLogic.ts). In custom mode each class follows its
- * own time block. Read-only: a few cached reads plus today's attendance documents, once the whole calendar has
+ * own time block. From 15:00 it also reads today's session changes (two single-field queries, no index, costing only
+ * the changes from or to today): a session postponed or cancelled today doesn't count, one moved or added to today
+ * does. Read-only: a few cached reads plus today's attendance documents, once the whole calendar has
  * loaded, so a page load reads them once. Shared by the admin and spectator home pages. Returns 0 while loading,
  * in mock mode, with no active term or block, or on any error.
  */
@@ -38,14 +41,22 @@ export function useOverdueRegisterCount(institutionId: string | null | undefined
 
     (async () => {
       try {
-        const [allClasses, attSnap, allSubjects, subjectAttSnap] = await Promise.all([
+        const changesOn = (field: "originalDate" | "newDate") =>
+          getDocs(query(institutionCollection(institutionId, "sessionChanges"), where(field, "==", today)));
+        const [allClasses, attSnap, allSubjects, subjectAttSnap, fromToday, toToday] = await Promise.all([
           fetchInstitutionClasses(institutionId),
           getDocs(query(institutionCollection(institutionId, "generalAttendance"), where("date", "==", today))),
           past15 ? fetchInstitutionSubjects(institutionId, null, undefined) : Promise.resolve([]),
           past15
             ? getDocs(query(institutionCollection(institutionId, "subjectAttendance"), where("sessionDate", "==", today)))
             : Promise.resolve(null),
+          past15 ? changesOn("originalDate") : Promise.resolve(null),
+          past15 ? changesOn("newDate") : Promise.resolve(null),
         ]);
+        const { changes } = splitSessionDocs(
+          [...(fromToday?.docs ?? []), ...(toToday?.docs ?? [])].map((d) => ({ id: d.id, data: d.data() })),
+        );
+        const termOfClass = new Map(allClasses.map((c) => [c.id, c.termId]));
         const scopeOf = overdueScopeOf(scopeCalendar, allClasses);
         if (cancelled || !scopeOf) return;
 
@@ -65,6 +76,8 @@ export function useOverdueRegisterCount(institutionId: string | null | undefined
               (subjectAttSnap?.docs ?? []).map((d) => `${d.data().subjectId as string}_${d.data().classId as string}`),
             ),
             scopeOf,
+            changes,
+            termOf: (classId) => termOfClass.get(classId),
           }),
         );
       } catch {
