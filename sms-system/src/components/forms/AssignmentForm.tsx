@@ -19,6 +19,8 @@ import {
   type AssignmentFormRecord,
 } from "@/lib/assignmentFormLogic";
 import { useAssignmentSubmit } from "@/hooks/useAssignmentSubmit";
+import { useSubjectEnd } from "@/hooks/useSubjectEnd";
+import { SubjectEndHint } from "./assignment/SubjectEndHint";
 import { dueDateLimits, pickableTerms } from "@/lib/assignmentDates";
 import { todayIso } from "@/lib/isoDate";
 import { AssignmentScopeFields } from "./assignment/AssignmentScopeFields";
@@ -89,7 +91,13 @@ const AssignmentForm = ({
   const watchedType = watch("type");
   const watchedGradingMode = watch("gradingMode");
   const selectedSubject = subjects.find((s) => s.id === watchedSubjectId);
-  const selectedTerm = terms.find((t) => t.id === watchedTermId);
+  // A subject whose sessions for the class run past a custom block's end may be due up to that subject end (SC7).
+  const { terms: datedTerms, subjectEnd } = useSubjectEnd(terms, {
+    subjectId: watchedSubjectId,
+    classId: watchedClassId,
+    termId: watchedTermId,
+  });
+  const selectedTerm = datedTerms.find((t) => t.id === watchedTermId);
 
   // The gradebook the chosen class, subject and term share (the same id list/gradebook/index.tsx uses).
   const gradebookId = gradebookIdFor(watchedClassId, watchedSubjectId, watchedTermId);
@@ -145,7 +153,7 @@ const AssignmentForm = ({
       teacherOptions,
       teacherMetaById,
       myDepartmentId,
-      terms,
+      terms: datedTerms,
       classes,
       selectedSubject,
       attachment,
@@ -187,6 +195,7 @@ const AssignmentForm = ({
           closing={{ dueDate: watch("dueDate"), closeOn: watch("submissionsCloseOn"), termEndDate: selectedTerm?.endDate }}
           lockPlace={lockPlace}
         />
+        <SubjectEndHint subjectEnd={subjectEnd} />
         <AssignmentTypeFields
           register={register}
           errors={errors}
