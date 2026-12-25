@@ -147,3 +147,31 @@ describe("the register's link", () => {
     );
   });
 });
+
+describe("pre-PR review fixes", () => {
+  it("keeps the banner to terms the register can open now, from the calendar Home already reads", () => {
+    const hook = flat(hookRaw);
+    expect(hook).toContain(
+      flat(
+        `activeTerm ? [activeTerm.id] : activeTimeBlocks.map((b) => b.term.id)`,
+      ),
+    );
+    expect(hook).toContain(
+      flat(`bannerChanges(data ?? [], subjects, classes, openTermIds)`),
+    );
+  });
+
+  it("marks up TBD for screen readers and gives both row actions a 44 px height", () => {
+    const dialog = flat(dialogRaw);
+    expect(dialog).toContain(flat("<TbdText />"));
+    expect(dialog.match(/inline-flex min-h-11 items-center/g)).toHaveLength(2);
+  });
+
+  it("drops the link's parameters once read, without a new history entry", () => {
+    const scope = flat(scopeRaw);
+    expect(scope).toContain(
+      flat(`for (const k of REGISTER_LINK_KEYS) rest.delete(k);`),
+    );
+    expect(scope).toContain(flat(`setParams(rest, { replace: true });`));
+  });
+});

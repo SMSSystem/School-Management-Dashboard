@@ -1,5 +1,6 @@
 import {
   changeText,
+  isTbd,
   LEFTOVER_TEXT,
   leftoverReason,
   listOrder,
@@ -14,6 +15,8 @@ export type ListRow = {
   subjectName: string;
   className: string;
   what: string;
+  /** A postponed session still waiting for a date: `what` ends in "TBD", which the row marks up for screen readers. */
+  tbd: boolean;
   by: string | null;
   savedAfter: boolean;
   /** Why the change no longer applies (it may be deleted), or null. */
@@ -58,6 +61,7 @@ export function listRows(
       subjectName: nameOf(subjects, change.subjectId, "Deleted subject", known),
       className: nameOf(classes, change.classId, "Deleted class", known),
       what: changeText(change),
+      tbd: isTbd(change),
       by: change.createdByName || null,
       savedAfter: savedIds.includes(change.id),
       leftover: reason ? LEFTOVER_TEXT[reason] : null,

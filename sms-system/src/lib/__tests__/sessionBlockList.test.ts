@@ -169,12 +169,23 @@ describe("Home's TBD banner", () => {
       ],
       subjects,
       classes,
+      ["t1"],
     );
     expect(kept.map((c) => c.id)).toEqual(["early", "late"]);
   });
 
   it("drops a teacher's sessions of subjects not given (their own only)", () => {
-    expect(bannerChanges([change()], [subjects[1]], classes)).toEqual([]);
+    expect(bannerChanges([change()], [subjects[1]], classes, ["t1"])).toEqual(
+      [],
+    );
+  });
+
+  it("keeps only terms the register can open now, so nothing shows between terms", () => {
+    expect(bannerChanges([change()], subjects, classes, ["t1"])).toHaveLength(
+      1,
+    );
+    expect(bannerChanges([change()], subjects, classes, ["t9"])).toEqual([]);
+    expect(bannerChanges([change()], subjects, classes, [])).toEqual([]);
   });
 
   it("words the heading and each link", () => {

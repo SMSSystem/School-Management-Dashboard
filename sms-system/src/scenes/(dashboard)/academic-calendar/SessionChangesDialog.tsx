@@ -10,6 +10,7 @@ import { REFERENCE_STALE_MS } from "@/lib/queryPolicies";
 import { useSessionChanges } from "@/lib/sessionChangesQuery";
 import { deleteLeftover, savedAfterChange } from "@/lib/sessionLeftovers";
 import { registerLink } from "@/lib/sessions/registerLink";
+import { TbdText } from "@/components/sessions/TbdText";
 import type { SubjectEnd } from "@/lib/sessions";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { useInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
@@ -21,10 +22,11 @@ import { listRows, type ListRow } from "./sessionChangesListRows";
 // live; a change that no longer applies (a leftover) can instead be deleted here, by an institution admin. For an
 // admin, a row whose original date later got a saved register says so, to undo or keep from the register.
 
+// Both row actions are at least 44 px tall (spec 9.2).
 const linkCls =
-  "font-medium text-sky-700 underline underline-offset-2 hover:no-underline dark:text-sky-300";
+  "inline-flex min-h-11 items-center font-medium text-sky-700 underline underline-offset-2 hover:no-underline dark:text-sky-300";
 const deleteCls =
-  "rounded-md border border-red-300 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/20";
+  "inline-flex min-h-11 items-center rounded-md border border-red-300 px-3 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/20";
 
 export default function SessionChangesDialog({
   institutionId,
@@ -118,7 +120,17 @@ function SessionChangeRow({
         <span className="font-semibold">
           {r.subjectName} · {r.className}
         </span>
-        <span>{r.what}</span>
+        <span>
+          {/* "TBD" is read as "to be determined" (spec 9.3). */}
+          {r.tbd ? (
+            <>
+              {r.what.replace(/TBD$/, "")}
+              <TbdText />
+            </>
+          ) : (
+            r.what
+          )}
+        </span>
         {r.change.reason && (
           <span className="text-gray-600 dark:text-gray-300">
             Reason: {r.change.reason}

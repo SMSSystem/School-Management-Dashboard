@@ -6,6 +6,14 @@ import { getWeekStart, toISO } from "@/lib/generalAttendanceLogic";
 
 const REGISTER_PATH = "/dashboard/attendance/subject";
 
+/** The link's parameters; the page drops them once read, so a reload keeps the picks made since. */
+export const REGISTER_LINK_KEYS = [
+  "subject",
+  "class",
+  "block",
+  "week",
+] as const;
+
 /** "/dashboard/attendance/subject?subject=s1&class=c1&block=t1&week=2026-12-01". */
 export function registerLink(p: {
   subjectId: string;

@@ -7,13 +7,16 @@ import { institutionCollection } from "@/lib/paths";
 import { REFERENCE_STALE_MS } from "@/lib/queryPolicies";
 import { splitSessionDocs } from "@/lib/sessions";
 import { bannerChanges } from "@/lib/sessions/blockList";
+import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { useInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 
 // Home's TBD reminder (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, SC5, PR SC-D2): the school's postponed
 // sessions still waiting for a date, one query on two equality filters (no index), cached 10 minutes under the
 // session changes' key, so a save on this device refreshes it. Institution admins see every subject; regular and
-// senior teachers only theirs. Changes that every page skips (a leftover, lib/sessions/blockList.ts) are left out.
+// senior teachers only theirs. Changes that every page skips (a leftover, lib/sessions/blockList.ts) are left out, and
+// so are those in a term the Subject Register can't open now (an ended term, a break), whose links would lead nowhere;
+// the calendar comes from the cache Home already reads.
 
 const BANNER_ROLES = new Set([
   "institution_admin",
@@ -58,9 +61,16 @@ export function useTbdSessions() {
           ),
     [rawSubjects, role, uid],
   );
+  const { activeTerm, activeTimeBlocks } = useInstitutionAcademicCalendar();
+  const openTermIds = useMemo(
+    () =>
+      activeTerm ? [activeTerm.id] : activeTimeBlocks.map((b) => b.term.id),
+    [activeTerm, activeTimeBlocks],
+  );
   const changes = useMemo(
-    () => (enabled ? bannerChanges(data ?? [], subjects, classes) : []),
-    [enabled, data, subjects, classes],
+    () =>
+      enabled ? bannerChanges(data ?? [], subjects, classes, openTermIds) : [],
+    [enabled, data, subjects, classes, openTermIds],
   );
   return { changes, subjects, classes };
 }

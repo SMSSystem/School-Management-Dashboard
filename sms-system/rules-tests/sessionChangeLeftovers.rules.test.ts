@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
-import { deleteDoc, doc, setDoc } from "firebase/firestore";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  setDoc,
+  writeBatch,
+} from "firebase/firestore";
 import {
   CLASS_A,
   INST,
@@ -11,6 +17,7 @@ import {
   startEnv,
   stopEnv,
 } from "./helpers";
+import { buildAuditEntry } from "../src/lib/auditEntry";
 
 // SC-D2 (docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md, section 5.3): the Academic Calendar's Session changes list
 // deletes a leftover change whose class was taken off a class-scoped subject. Only an admin may, even with a saved
@@ -98,5 +105,45 @@ describe("leftover deletes from the block's list (SC-D2)", () => {
     await assertFails(deleteDoc(doc(as("admin"), changePath)));
     await scope("institution", []);
     await assertFails(deleteDoc(doc(as("admin"), changePath)));
+  });
+
+  it("lets an admin send the list's whole batch: the change, its subject end and the audit entry", async () => {
+    const endPath = `${base}/sessionChanges/se_s1_${CLASS_A}_t1`;
+    await seed(async (db) => {
+      await setDoc(doc(db, endPath), {
+        institutionId: INST,
+        kind: "end",
+        subjectId: "s1",
+        classId: CLASS_A,
+        termId: "t1",
+        endDate: "2027-01-12",
+        changeId: `sc_s1_${CLASS_A}_${ORIGINAL}`,
+        updatedBy: "teacherA",
+        updatedAt: new Date("2026-12-02T12:00:00Z"),
+      });
+    });
+    await scope("class", ["otherClass"]);
+    const send = (uid: string) => {
+      const db = as(uid);
+      const batch = writeBatch(db);
+      batch.delete(doc(db, changePath));
+      batch.delete(doc(db, endPath));
+      batch.set(
+        doc(collection(db, `${base}/audit_log`)),
+        buildAuditEntry({
+          institutionId: INST,
+          eventType: "session_change",
+          detail:
+            "Maths: 1 Dec 2026 cancelled. Deleted: its class was taken off the subject.",
+          targetUid: CLASS_A,
+          targetName: "Class A",
+          performedBy: uid,
+          performedByName: uid,
+        }),
+      );
+      return batch.commit();
+    };
+    await assertFails(send("teacherA"));
+    await assertSucceeds(send("admin"));
   });
 });

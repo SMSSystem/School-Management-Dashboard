@@ -5,6 +5,7 @@ import { useInstitutionAcademicCalendar } from '@/hooks/useInstitutionAcademicCa
 import { useInstitutionClasses } from '@/hooks/useInstitutionClasses';
 import { useInstitutionSubjects } from '@/hooks/useInstitutionSubjects';
 import { getPersistedFilter, setPersistedFilter } from '@/lib/filterPersistence';
+import { REGISTER_LINK_KEYS } from '@/lib/sessions/registerLink';
 import { classesForSubjectDropdown, needsClassSelector } from '@/lib/subjectAttendanceLogic';
 
 const FILTER_PAGE = 'subject_attendance';
@@ -14,10 +15,7 @@ const FILTER_PAGE = 'subject_attendance';
 // and non-school days that follow from them. Moved from the page as it was.
 export function useSubjectAttendanceScope() {
   const { institution, role, user } = useAuth();
-  // A link from Home's TBD banner or the Academic Calendar's Session changes list (lib/sessions/registerLink.ts) opens
-  // the page at its subject, class and block, over the remembered choice; an id that isn't offered falls back as usual.
-  const [params] = useSearchParams();
-  const linked = (key: string, filter: string) => params.get(key) || getPersistedFilter(FILTER_PAGE, filter);
+  const linked = useRegisterLink();
   const {
     activeYear, activeTerm, nonSchoolDays,
     activeTimeBlocks, nonSchoolDaysByTermId,
@@ -135,4 +133,19 @@ export function useSubjectAttendanceScope() {
     classesForDropdown,
     showClassSelector,
   };
+}
+
+// A link from Home's TBD banner or the Academic Calendar's Session changes list (lib/sessions/registerLink.ts) opens the
+// page at its subject, class and block, over the remembered choice; an id that isn't offered falls back as usual. Once
+// the first render has read them (here and the page's week), the link's parameters are dropped without a new history
+// entry, so a reload after changing the picks keeps the new ones.
+function useRegisterLink() {
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (!REGISTER_LINK_KEYS.some((k) => params.has(k))) return;
+    const rest = new URLSearchParams(params);
+    for (const k of REGISTER_LINK_KEYS) rest.delete(k);
+    setParams(rest, { replace: true });
+  }, [params, setParams]);
+  return (key: string, filter: string) => params.get(key) || getPersistedFilter(FILTER_PAGE, filter);
 }

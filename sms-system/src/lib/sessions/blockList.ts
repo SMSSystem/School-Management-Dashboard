@@ -52,7 +52,7 @@ export function leftoverReason(
   return null;
 }
 
-const isTbd = (c: SessionChange) =>
+export const isTbd = (c: SessionChange) =>
   c.kind === "postponed" && c.newDate === null;
 
 /** The date a change is listed by: its original date, or an added session's date. */
@@ -84,15 +84,23 @@ export function savedCheckDate(c: SessionChange): string | null {
   return c.kind === "added" ? null : (c.originalDate ?? null);
 }
 
-/** The TBD sessions Home's banner lists for this person: all for an admin, the subjects given for a teacher. */
+/**
+ * The TBD sessions Home's banner lists for this person: all for an admin, the subjects given for a teacher, and only
+ * in the terms the Subject Register can open now (`openTermIds`: the active term, or the active blocks' terms), so
+ * every link leads to the session's TBD panel. Between terms the banner shows nothing.
+ */
 export function bannerChanges(
   changes: readonly SessionChange[],
   subjects: readonly SubjectRef[],
   classes: readonly ClassRef[],
+  openTermIds: readonly string[],
 ): SessionChange[] {
   return listOrder(
     changes.filter(
-      (c) => isTbd(c) && leftoverReason(c, subjects, classes) === null,
+      (c) =>
+        isTbd(c) &&
+        openTermIds.includes(c.termId) &&
+        leftoverReason(c, subjects, classes) === null,
     ),
   );
 }
