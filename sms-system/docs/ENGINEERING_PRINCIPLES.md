@@ -4,7 +4,7 @@ How the code is written, tested and kept maintainable. These rules bind new code
 
 **Last updated:** 2026-12-25
 
-Companion documents: [`DESIGN_PRINCIPLES.md`](DESIGN_PRINCIPLES.md) (how the UI looks and behaves) and [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md) (the security principles themselves). This document's **Security** section (§7) maps those principles to this app's real controls. Day-to-day rules for contributors are in [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md); the Fallow setup is in [`CODE_QUALITY.md`](CODE_QUALITY.md); versioning is in [`VERSIONING.md`](VERSIONING.md).
+Companion documents: [`DESIGN_PRINCIPLES.md`](DESIGN_PRINCIPLES.md) (how the UI looks and behaves) and [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md) (the security principles themselves). This document's **Security** section (§8) maps those principles to this app's real controls. Day-to-day rules for contributors are in [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md); the Fallow setup is in [`CODE_QUALITY.md`](CODE_QUALITY.md); versioning is in [`VERSIONING.md`](VERSIONING.md).
 
 ---
 
@@ -22,39 +22,49 @@ These are values, not checklist items. The binding, reviewable rules follow.
 
 ## 2. Simplicity
 
-- **KISS / YAGNI.** Build the simplest thing that meets today's need. No options, props or abstractions added "for later". A second caller is not a reason to generalise; a third might be (§5, Rule of Three).
-- **Shallow nesting.** Guard clauses and early returns over deep nesting; extract a function rather than nest deeper than three levels. Fallow's complexity limits (cyclomatic 20, cognitive 15) stay advisory through `npm run quality`; a later change adds ESLint `max-depth`/`max-nested-callbacks` as **warnings** (see [`BACKLOG.md`](BACKLOG.md)).
+- **KISS / YAGNI.** Build the simplest thing that meets today's need. No options, props or abstractions added "for later". A second caller is not a reason to generalise; a third might be (§6, Rule of Three).
+- **Shallow nesting.** Guard clauses and early returns over deep nesting; extract a function rather than nest deeper than three levels. Fallow's default complexity limits (cyclomatic 20, cognitive 15) stay advisory through `npm run quality`; a later change adds ESLint `max-depth`/`max-nested-callbacks` as **warnings** (see [`BACKLOG.md`](BACKLOG.md)).
 
-## 3. Separation of concerns (this stack, not the classic three files)
+## 3. TypeScript and type safety
+
+- **Strict mode is on** in every `tsconfig` (`strict: true`). Keep it on; a change that would need it relaxed is the wrong change.
+- **Keep `any` out of new code.** Prefer precise types, `unknown` with narrowing, discriminated unions and generics. The `any` uses still in the tree are legacy, not a licence to add more.
+- **Validate data at the boundary.** Parse anything that crosses into the type system from outside — form input, spreadsheet and Word imports, external responses, loosely-typed documents — with Zod (with react-hook-form on forms), so a value is trusted as typed only once it has been checked.
+- **Imports use the `@/` alias** (`@/*` → `src/*`) rather than long `../../..` chains.
+
+## 4. Separation of concerns (this stack, not the classic three files)
 
 The classic web rule — structure in HTML, presentation in CSS, behaviour in JS, each in its own file — is **explicitly not our model**. React 19 with Tailwind 4 deliberately colocates structure, style and behaviour in each component (JSX plus utility classes). Separation of concerns here is by **responsibility**, not by file type:
 
 - A **component** renders. It holds view state, nothing more.
 - A **hook** owns state and data (queries, mutations, subscriptions).
 - **`lib/`** holds pure logic and the Firestore access.
+- **Components are functions with hooks.** The app writes no class components except React **error boundaries** (`src/components/PageErrorBoundary.tsx`, `CardErrorBoundary.tsx`, and the attendance `QuietBoundary`), which React still requires to be classes; a new boundary follows that same shape.
 
 One reason to change per file; the 600-line cap backs this up. This is SRP and SoC expressed for React.
 
-## 4. The SOLID ideas, for React
+## 5. The SOLID ideas, for React
 
-- **SRP / cohesion** — see §3. One responsibility per file.
+- **SRP / cohesion** — see §4. One responsibility per file.
 - **OCP** — extend through props, `children`, slots and composition, not by adding a flag to a shared component for one caller.
 - **LSP** — a wrapper around a native element (button, input, link) accepts and forwards that element's props and behaves like it: `ref`, `disabled`/`aria-disabled`, focus.
 - **ISP** — narrow props. Pass what a component uses, not a whole document or context.
 - **DIP** — components call hooks or `lib/` helpers, not the Firebase SDK directly, so tests can swap them.
 
-## 5. DRY and the Rule of Three
+## 6. DRY and the Rule of Three
 
 - **DRY applies to knowledge, not to look-alike lines.** Each rule, limit, piece of wording, colour, role list and Firestore path has one source: one `PAGE_SIZE`, one token, one path helper.
 - **Rule of Three.** Code that looks alike may repeat once; extract it on the third copy, when the shared shape is clear. Clones reviewed and deliberately kept stay in `ignoredClones` (see [`CODE_QUALITY.md`](CODE_QUALITY.md)); do not merge those.
 
-## 6. Naming, comments and errors
+## 7. Naming, comments and errors
 
 - **Meaningful names** that reveal intent. No new abbreviations beyond the domain's own (ID, PDF, URL). Booleans read as `is`/`has`/`can`; handlers as `onX`/`handleX`.
 - **Comments explain why**, never restate the code: the reason, the constraint, the link to a spec or WCAG criterion, or the pin test a line protects.
 - **Error handling.** Every `catch` does one of: show a plain message, call `reportError`, rethrow, or carry a comment saying why ignoring is safe. No silent swallow. (A later change reviews the existing empty and comment-only catches; see [`BACKLOG.md`](BACKLOG.md).)
+- **Error boundaries are the second line.** Where a thrown render would otherwise blank the screen, an error boundary contains it: a whole page in `PageErrorBoundary`, a self-contained card in `CardErrorBoundary`. Lazy routes recover a failed chunk load through the `onLoadError` path in `src/routes/lazyPages.ts`.
+- **Dates and times.** Hold and compare dates as `"YYYY-MM-DD"` strings through `src/lib/isoDate.ts`; do not hand-assemble a `Date` from its UTC fields (one such clean-up is in [`BACKLOG.md`](BACKLOG.md)).
 
-## 7. Security (implementation)
+## 8. Security (implementation)
 
 The principles themselves — CIA, least privilege, defence in depth, zero trust, fail securely, minimise attack surface, separation of duties, open design, and the operational-security and reverse-engineering notes — are in [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md). This section maps them to what the code actually does, so nothing is stated twice.
 
@@ -65,24 +75,25 @@ The principles themselves — CIA, least privilege, defence in depth, zero trust
 - **Standard target:** OWASP ASVS 5.0 Level 2 for the chapters the front end and the rules can meet now (web frontend, encoding, validation, auth, session, authorization, data protection, logging and errors). Backend chapters are marked for the future backend. The gap review is in [`BACKLOG.md`](BACKLOG.md).
 - **Log hygiene.** `reportError`, `console.*` and any analytics carry **no PII**: pass codes and plain nouns ("classes"), never names, emails or the IDs of people. No PII in URLs or query strings.
 - **Crypto in practice.** Use the platform's crypto: `crypto.getRandomValues`/`crypto.randomUUID` for anything security-sensitive, **never `Math.random`** (which is fine for non-security IDs and shuffles). Never roll your own. Key management belongs to the future backend.
-- **Supply chain / build integrity (binding now):** the lockfile plus `npm ci`; least-privilege workflow permissions and trusted, pinned GitHub Actions; the daily dependency-security workflow; no secrets in the client or in CI logs. Heavier measures (provenance/SLSA, artifact signing, reproducible builds, pinning action SHAs, a KMS) are in [`BACKLOG.md`](BACKLOG.md) for when releases or the backend warrant them.
+- **Supply chain / build integrity (binding now):** the lockfile plus `npm ci`; least-privilege workflow permissions and trusted GitHub Actions; the daily dependency-security workflow; no secrets in the client or in CI logs. Heavier measures (provenance/SLSA, artifact signing, reproducible builds, pinning action SHAs, a KMS) are in [`BACKLOG.md`](BACKLOG.md) for when releases or the backend warrant them.
 - **Privacy.** Data minimisation and retention are stated as principles in [`SECURITY_PRINCIPLES.md`](SECURITY_PRINCIPLES.md); the detail lives in `docs/compliance/` and `docs/backend/PII_SPLIT_DESIGN.md`.
 
-## 8. Testing and quality
+## 9. Testing and quality
 
 - **Unit tests** with Vitest; many tests pin source text — compare through `flat()` from `src/lib/__tests__/sourceText.ts`, and never weaken a guard to make it pass.
 - **Rules tests** in the emulator (`npm run test:rules`).
-- **End-to-end** with Playwright across Chromium, Firefox and WebKit (the owner runs the live ones; they use the production read quota).
+- **End-to-end** with Playwright. The live suite (`playwright.config.ts`, which the owner runs against the production read quota) is Chromium only; the self-contained dialogs, people and landing suites also run Firefox and WebKit.
+- **ESLint.** `react-hooks/rules-of-hooks` (error) and `exhaustive-deps` (warn) bind all hook code; `max-lines` holds the 600-line cap; accessibility lint (`eslint-plugin-jsx-a11y-x`) covers the landing pages today, with widening across `src` in [`BACKLOG.md`](BACKLOG.md).
 - **Fallow** (`npm run quality`) reports new dead code, duplication and complexity, and is advisory. See [`CODE_QUALITY.md`](CODE_QUALITY.md).
 - **Proposed tools**, each its own change with the owner's go-ahead (see [`BACKLOG.md`](BACKLOG.md)): the Fallow VS Code extension; StrykerJS mutation testing on pure helpers; fast-check property tests for the parsers and formatters (spreadsheet/Word imports, phones, dates, rubric files); a lint rule that fails on an empty or unexplained `catch`; a bundle-size budget and Lighthouse on the sign-in pages.
 
-## 9. Performance engineering
+## 10. Performance engineering
 
 - Budgets are in [`DESIGN_PRINCIPLES.md`](DESIGN_PRINCIPLES.md) §8 (Core Web Vitals; the read cost of a page).
 - Lazy routes, cached and shared TanStack Query listeners, and no new web fonts.
 - Lab checks (bundle budget, Lighthouse) come first; field measurement waits for the backend.
 
-## 10. Units and layout (where code meets design)
+## 11. Units and layout (where code meets design)
 
 - **`rem`** for type, spacing and sizes, or the scaling unit (`--dialog-unit`/`--public-unit`).
 - **`em`** for things that follow their text (padding in a chip, an icon inside text).
@@ -91,7 +102,7 @@ The principles themselves — CIA, least privilege, defence in depth, zero trust
 - Media queries in `rem`.
 - The sweep to move the remaining `px`, `vw` and `h-screen` onto relative units is in [`BACKLOG.md`](BACKLOG.md).
 
-## 11. No-JavaScript baseline
+## 12. No-JavaScript baseline
 
 - The dashboard keeps its themed `<noscript>` notice.
 - The landing page is complete without JavaScript (enhancements turn on under `html.js`).
