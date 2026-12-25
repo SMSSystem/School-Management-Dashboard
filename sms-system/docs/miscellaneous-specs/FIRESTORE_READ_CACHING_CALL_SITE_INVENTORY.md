@@ -511,6 +511,23 @@ _(No `onSnapshot`/`getDocs` reads against this collection outside generateReport
 - `scenes/(dashboard)/senior-teacher/index.tsx:26-31` — `where(classId==assignedClassId), where(date==today)`. useEffect. Feeds the "overdue register" banner on the senior-teacher dashboard.
 - `scenes/(dashboard)/import/index.tsx:468-475` (`fetchExistingGeneralAttendanceDocs`) — `where(classId==), where(date>=minDate), where(date<=maxDate)`, one query per distinct class. One-off helper, merge-target resolution for General Attendance import.
 
+### `sessionChanges`
+
+> Added 2026-12-24 (session changes PR SC-D2; the collection arrived in SC-C1, `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md` section 10). Not in the 2026-09-22 pass. Cached queries share the `["sessionChanges", institutionId, …]` root, so a save's `invalidateSessionChanges` refreshes them all; none is persisted (the docs hold names).
+
+**getDocs — REUSABLE (TanStack Query, `REFERENCE_STALE_MS`, 10 minutes):**
+
+- `lib/sessionChangesQuery.ts` `useSessionChanges` — `where(termId in [≤30])`, key `[root, iid, ...termIds]`. The Subject Register, a teacher's week and the Academic Calendar's per-block list (read only when its button is pressed; the button watches the same key with `enabled: false`).
+- `lib/sessionChangesQuery.ts` `useClassSessionChanges` — `where(classId in [≤30])`, key `[root, iid, "class", ...classIds]`. Students', parents' and a class's views; Home's next class and month marks.
+- `hooks/useTbdSessions.ts` — `where(kind==postponed), where(newDate==null)` (equality filters, no index), key `[root, iid, "tbd"]`. Home's TBD banner for institution admins and teachers; kept to the terms the register can open now.
+- `hooks/useSubjectEnd.ts` — `getDoc` of one `se_` doc, key `[root, iid, "subjectEnd", id]`. The assignment form in custom mode.
+
+**getDocs — ONE-OFF:**
+
+- `hooks/useOverdueRegisterCount.ts` — `where(originalDate==today)` and `where(newDate==today)`, from 15:00, admin and spectator Home.
+- `lib/sessionChangesData.ts` `sessionDocsWhere` — `where(field==value)` for a subject, class or term delete, the term and block-date saves, and the session save's check; `classTermSessionDocs` — `where(classId==)` for the Class form's term change (SC29); `sessionChangesMovedTo` — `where(newDate==today)` for the offline prefetch.
+- `lib/sessionChangeTransaction.ts` — transaction `get`s of the change and `se_` docs by id at each save.
+
 ### `subjectAttendance`
 
 **onSnapshot — ONE-OFF:**
@@ -522,6 +539,7 @@ _(No `onSnapshot`/`getDocs` reads against this collection outside generateReport
 - `scenes/(dashboard)/attendance/my/index.tsx:148-156` — `where(subjectId==), where(classId==), where(sessionDate>=), where(sessionDate<=)`, one per enrolled subject inside `Promise.all`. useEffect. Student's own subject-attendance history.
 - `scenes/(dashboard)/attendance/child/index.tsx:202-210` — same shape, per-subject `Promise.all`. useEffect. Parent's view of a child's subject attendance.
 - `scenes/(dashboard)/admin/index.tsx:60-63` — `where('sessionDate','==',today)`. One-off, `Promise.all` (only past the 3pm cutoff). Feeds the subject-attendance portion of the overdue-register alert.
+- `lib/sessionLeftovers.ts` `savedAfterChange` (SC-D2, 2026-12-24) — `where(subjectId==), where(classId==), where(sessionDate in [≤30])`, one query per subject and class with postponed or cancelled changes, through TanStack Query (`REFERENCE_STALE_MS`) when an admin opens a time block's Session changes list. Feeds its "Saved after this session was changed" note.
 - `scenes/(dashboard)/import/index.tsx:521-529` (`fetchExistingSubjectAttendanceDocs`) — `where(subjectId==), where(classId==), where(sessionDate>=), where(sessionDate<=)`, one query per distinct (subject,class) pair. One-off helper, merge-target resolution for Subject Attendance import.
 
 ### `subjectEnrollments`

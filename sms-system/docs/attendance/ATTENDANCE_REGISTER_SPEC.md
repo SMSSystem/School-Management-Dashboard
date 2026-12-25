@@ -358,6 +358,8 @@ Option A is chosen for write simplicity. For a school setting, classmates knowin
 
 ## 4. Subject Attendance Register — Phase 2
 
+> **Since session changes PR SC-D2 (2026-12-24):** the register opens from a link, `/dashboard/attendance/subject?subject=&class=&block=&week=` (`src/lib/sessions/registerLink.ts`), used by Home's TBD banner and the Academic Calendar's Session changes list. On first load the link's subject, class and time block take priority over the remembered picks (an id the page doesn't offer falls back as before), and the week opens on the Monday of `week`, never later than this week. The page then drops the parameters without a new history entry, so a reload keeps whatever the user picked since.
+
 ### 4.1 What
 
 A per-subject attendance register where `regular_teacher` records student presence for each occurrence of their subject's class. Unlike General Attendance (institution-wide, twice daily), Subject Attendance is subject-specific and tracks individual class sessions (which may be weekly, fortnightly, or custom frequency).
