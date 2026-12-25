@@ -264,10 +264,11 @@ These carry out [`DESIGN_PRINCIPLES.md`](DESIGN_PRINCIPLES.md) across the dashbo
 - **What:** one empty-state component in place of today's mix (a bare line, "No data to display.", or a card).
 - **Starts when:** the design clean-ups.
 
-### Device theme as the default
+### Retire the starter-template PNG icons and `lama*` colours
 
-- **What:** `initTheme()` follows `prefers-color-scheme` by default instead of defaulting to light.
-- **Starts when:** a focused PR, with both themes checked.
+- **What:** replace the remaining PNG icons in `public/` (used in ~13 places) with lucide icons, and remove the starter template's `lama*` colour names (~77 uses) in favour of the slate tokens.
+- **Why it waits:** it touches many screens and overlaps the colour-token clean-up ("Dashboard colours on named tokens").
+- **Starts when:** the design clean-ups, alongside the colour-token work.
 
 ### High-contrast pass (`prefers-contrast: more`)
 
