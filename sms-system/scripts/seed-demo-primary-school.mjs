@@ -5,7 +5,8 @@
  * completed Institution Profile, the Jamaican three-term 2026-2027 calendar, and dummy data
  * from 7 Sep 2026 up to today: general and subject attendance, assignments, lesson notes
  * and gradebook marks, plus manual-entry results, rubrics (linked to some assignments),
- * disciplinary actions, progress reports and report cards (the data Report Builder reads).
+ * disciplinary actions, progress reports and report cards (the data Report Builder reads), and
+ * lesson plans for the four core subjects (scripts/seedDemoLessonPlansLogic.mjs).
  * It exists so a prospective client can be given a read-only spectator login. *
  * The Classes list reads each class's head-count from the class document once it has been recounted
  * (src/lib/classPopulationDelta.ts). This script creates students without going through the app, so
@@ -27,7 +28,9 @@
  * for the second set (one day's quota is 20,000), then roughly 400-700 per school week
  * (report cards are rewritten each time). Report cards are INTERIM until Term 1's exam marks
  * exist: grades are scaled to the weight assessed so far. --budget (default 9,000) caps one run; run again the next day to
- * continue. Reads are a handful. No Cloud Functions or Storage.
+ * continue. Reads are a handful. No Cloud Functions or Storage. Lesson plans add about 1,700 writes for
+ * Term 1 (written as each plan's last step happens) and about 710 updates on 21 Dec, when the principal
+ * confirms the ended term's plans as still current.
  *
  * Usage:
  *   node scripts/seed-demo-primary-school.mjs [--through=YYYY-MM-DD] [--budget=<n>]            (dry run)
@@ -65,6 +68,7 @@ import {
   termStatus,
   TERMS,
 } from './seedDemoPrimaryLogic.mjs';
+import { LESSON_PLAN_PHASES, buildLessonPlanPhases } from './seedDemoLessonPlansLogic.mjs';
 import { usageExit } from './adminCli.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -207,7 +211,10 @@ async function seed(opts) {
 
   const { people, subjects, items: staticItems } = buildStaticPlan(institutionId, todayISO);
   const extraItems = buildExtras(institutionId, people, subjects);
-  const dated = buildDatedPlan(institutionId, people, subjects, through);
+  const dated = {
+    ...buildDatedPlan(institutionId, people, subjects, through),
+    ...buildLessonPlanPhases(institutionId, people, subjects, through),
+  };
   const summaries = buildAttendanceSummaries(institutionId, people, through);
   const reportCards = buildReportCards(institutionId, people, subjects, through);
 
@@ -246,7 +253,7 @@ async function seed(opts) {
   const plan = [
     { key: 'static', label: 'static documents', items: staticItems, get: () => cp.staticWritten ?? 0, set: (n) => { cp.staticWritten = n; } },
     { key: 'extras', label: 'rubrics, feedback comments, report-card comments, activities', items: extraItems, get: () => cp.extrasWritten ?? 0, set: (n) => { cp.extrasWritten = n; } },
-    ...DATED_PHASES.map((key) => ({
+    ...[...DATED_PHASES, ...LESSON_PLAN_PHASES].map((key) => ({
       key,
       label: key,
       items: dated[key],

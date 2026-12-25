@@ -71,7 +71,7 @@ These read and write only the repository's own files and git; the rules are in [
 
 ## Demo data
 
-`seed-demo-primary-school.mjs` (the Blue Mountain demo institution) and `clear-demo-activity-log.mjs`.
+`seed-demo-primary-school.mjs` (the Blue Mountain demo institution; its lesson plans come from `seedDemoLessonPlansLogic.mjs` and the `seedDemoLessonPlan<Subject>.mjs` content files) and `clear-demo-activity-log.mjs`.
 
 ## Shared logic
 
