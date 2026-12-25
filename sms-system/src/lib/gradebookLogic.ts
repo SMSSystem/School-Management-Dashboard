@@ -172,7 +172,8 @@ export function classInTerm(
 
 /**
  * The classes a role may pick: a senior teacher their own, a regular teacher those of their subjects (every
- * class if one of their subjects is for the whole institution or lists no class: the rule lib/teacherScope.ts
+ * class if one of their subjects is for the whole institution, or has no classScope, as the rules read it;
+ * a class-scoped subject gives only the classes it lists, none if it lists none: the rule lib/teacherScope.ts
  * states, which Lesson Notes uses too). Everyone but a senior teacher (whose one class is always theirs) then
  * sees only the classes of the selected term (classInTerm).
  */

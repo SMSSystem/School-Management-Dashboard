@@ -174,10 +174,17 @@ describe("averageOf", () => {
 });
 
 const subjects: SubjectDoc[] = [
-  { id: "math", name: "Math", classIds: ["c1"], teacherIds: ["t1"] },
+  {
+    id: "math",
+    name: "Math",
+    classScope: "class",
+    classIds: ["c1"],
+    teacherIds: ["t1"],
+  },
   {
     id: "art",
     name: "Art",
+    classScope: "class",
     classIds: ["c2"],
     teacherIds: ["t2", "t1"],
     teacherNames: ["Ms Two", "Mr One"],
@@ -232,25 +239,36 @@ describe("visibleClassesFor", () => {
     ).toBe(classes); // t2 teaches PE, institution-wide
   });
 
-  it("shows a regular teacher every class when a subject they teach lists no class", () => {
-    const noList: SubjectDoc[] = [
-      { id: "music", name: "Music", teacherIds: ["t3"] },
-      { id: "drama", name: "Drama", classIds: [], teacherIds: ["t4"] },
+  it("shows a regular teacher no class for a class-scoped subject that lists none (one rule app-wide, lib/scopeLinking.ts)", () => {
+    const drama: SubjectDoc[] = [
+      {
+        id: "drama",
+        name: "Drama",
+        classScope: "class",
+        classIds: [],
+        teacherIds: ["t4"],
+      },
     ];
     expect(
       visibleClassesFor({
         ...base,
-        subjects: noList,
+        subjects: drama,
         role: "regular_teacher",
-        uid: "t3",
+        uid: "t4",
       }),
-    ).toBe(classes);
+    ).toEqual([]);
+  });
+
+  it("shows a regular teacher every class for a subject with no classScope, as the rules read it", () => {
+    const music: SubjectDoc[] = [
+      { id: "music", name: "Music", teacherIds: ["t3"] },
+    ];
     expect(
       visibleClassesFor({
         ...base,
-        subjects: noList,
+        subjects: music,
         role: "regular_teacher",
-        uid: "t4",
+        uid: "t3",
       }),
     ).toBe(classes);
   });

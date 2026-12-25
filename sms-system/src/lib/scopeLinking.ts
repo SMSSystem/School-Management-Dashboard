@@ -1,0 +1,208 @@
+import { classInTerm, type GradebookTermScope } from "@/lib/gradebookLogic";
+
+// How a Term, a Subject and a Class choice narrow each other, in one place for every dropdown group in the app.
+// Pure, so the rules are unit-tested without Firebase; the lists come from the cached hooks (no extra reads).
+//
+// The data (src/types/institution.ts):
+//  - a class carries one termId; in an academic-year calendar it runs for the whole year of that term (classInTerm);
+//  - a subject carries no term: it is for the whole institution (classScope 'institution') or for the classes it
+//    lists (classIds). A class-scoped subject that lists no class is for no class. A subject with no classScope
+//    (older data) is for the whole institution, as firestore.rules reads it (sessionCleanUp's default).
+// So Term narrows Class directly, Term narrows Subject through the term's classes, and Subject and Class narrow
+// each other.
+
+export type TermRef = { id: string; academicYearId?: string };
+export type ClassRef = { id: string; termId?: string };
+/** What says which classes a subject is for (no id needed: a form's own subject shape will do). */
+export type SubjectScopeRef = { classScope?: string; classIds?: string[] };
+export type SubjectRef = SubjectScopeRef & { id: string };
+
+/**
+ * Is the subject studied in the class? Every class for a whole-institution subject (or one with no classScope),
+ * else only the classes it lists.
+ */
+export function subjectCoversClass(
+  subject: SubjectScopeRef,
+  classId: string,
+): boolean {
+  return (
+    (subject.classScope ?? "institution") === "institution" ||
+    (subject.classIds ?? []).includes(classId)
+  );
+}
+
+/** The classes of the chosen term (classInTerm). No term chosen keeps every class. */
+export function classesInTerm<C extends ClassRef>(
+  classes: readonly C[],
+  scope: GradebookTermScope,
+): C[] {
+  return classes.filter((c) => classInTerm(c.termId, scope));
+}
+
+/** The subjects studied in at least one of the given classes: whole-institution subjects always count. */
+export function subjectsInClasses<S extends SubjectRef>(
+  subjects: readonly S[],
+  classes: readonly ClassRef[],
+): S[] {
+  return subjects.filter((s) =>
+    classes.some((c) => subjectCoversClass(s, c.id)),
+  );
+}
+
+/** The classes a subject is studied in. No subject chosen keeps every class. */
+export function classesForSubject<C extends ClassRef>(
+  subject: SubjectScopeRef | undefined,
+  classes: readonly C[],
+): C[] {
+  return subject
+    ? classes.filter((c) => subjectCoversClass(subject, c.id))
+    : [...classes];
+}
+
+/** The subjects studied in a class. No class chosen keeps every subject. */
+export function subjectsForClassId<S extends SubjectRef>(
+  subjects: readonly S[],
+  classId: string,
+): S[] {
+  return classId
+    ? subjects.filter((s) => subjectCoversClass(s, classId))
+    : [...subjects];
+}
+
+/**
+ * The options, plus a saved record's own choice when the narrowing dropped it, so editing a record never blanks
+ * or silently changes it (found in `all`; nothing is added when it is gone from the lists altogether).
+ */
+export function keepSaved<T extends { id: string }>(
+  options: readonly T[],
+  savedId: string | undefined,
+  all: readonly T[],
+): T[] {
+  if (!savedId || options.some((o) => o.id === savedId)) return [...options];
+  const saved = all.find((o) => o.id === savedId);
+  return saved ? [...options, saved] : [...options];
+}
+
+export type LinkScopeInput<C extends ClassRef, S extends SubjectRef> = {
+  terms: readonly TermRef[];
+  /** The classes and subjects this person may pick, already narrowed for their role. */
+  classes: readonly C[];
+  subjects: readonly S[];
+  isCustomMode: boolean;
+  termId: string;
+  classId: string;
+  subjectId: string;
+  /** The record being edited: its own class and subject stay listed and valid. */
+  saved?: { classId?: string; subjectId?: string };
+  /** Pick a class or subject on its own when it is the only option left. Default true. */
+  autoPick?: boolean;
+};
+
+export type LinkedScope<C, S> = {
+  classOptions: C[];
+  subjectOptions: S[];
+  /** The class and subject to show: the current ones if they still fit, else "" (or the only option left). */
+  classId: string;
+  subjectId: string;
+};
+
+type TermLists<C, S> = { classes: C[]; subjects: S[] };
+type Choice = { classId: string; subjectId: string };
+type Saved = NonNullable<LinkScopeInput<ClassRef, SubjectRef>["saved"]>;
+
+/**
+ * Steps 1 and 2 of linkScope: keep a choice that fits the term, and drop the class when it does not fit the
+ * subject. A saved record's own choice, and its own class-and-subject pair, always stand.
+ */
+function fittingChoice<C extends ClassRef, S extends SubjectRef>(
+  chosen: Choice,
+  inTerm: TermLists<C, S>,
+  allSubjects: readonly S[],
+  saved: Saved,
+): Choice {
+  const keeps = (
+    id: string,
+    savedId: string | undefined,
+    list: { id: string }[],
+  ) => id !== "" && (id === savedId || list.some((x) => x.id === id));
+  const classId = keeps(chosen.classId, saved.classId, inTerm.classes)
+    ? chosen.classId
+    : "";
+  const subjectId = keeps(chosen.subjectId, saved.subjectId, inTerm.subjects)
+    ? chosen.subjectId
+    : "";
+  const subject = allSubjects.find((s) => s.id === subjectId);
+  const isSavedPair =
+    classId === saved.classId && subjectId === saved.subjectId;
+  const clashes =
+    !!classId &&
+    !!subject &&
+    !subjectCoversClass(subject, classId) &&
+    !isSavedPair;
+  return { classId: clashes ? "" : classId, subjectId };
+}
+
+/**
+ * Narrows the Class and Subject options to the chosen term and to each other, and says which current choices
+ * still fit:
+ *  1. a class or subject outside the term becomes "" (a saved record's own choice always stays);
+ *  2. a class and subject that each fit the term but not each other: the class gives way, since the subject is
+ *     the wider choice (it can span several classes);
+ *  3. with autoPick, a lone remaining option is chosen. Choosing one can leave a single option in the other list,
+ *     so the options are worked out again afterwards.
+ */
+export function linkScope<C extends ClassRef, S extends SubjectRef>(
+  input: LinkScopeInput<C, S>,
+): LinkedScope<C, S> {
+  const {
+    terms,
+    classes,
+    subjects,
+    isCustomMode,
+    termId,
+    saved = {},
+    autoPick = true,
+  } = input;
+  const termClasses = classesInTerm(classes, {
+    selectedTermId: termId,
+    terms,
+    isCustomMode,
+  });
+  const inTerm: TermLists<C, S> = {
+    classes: termClasses,
+    subjects: termId ? subjectsInClasses(subjects, termClasses) : [...subjects],
+  };
+  const optionsFor = ({ classId, subjectId }: Choice) => ({
+    classOptions: keepSaved(
+      classesForSubject(
+        subjects.find((s) => s.id === subjectId),
+        termClasses,
+      ),
+      saved.classId,
+      classes,
+    ),
+    subjectOptions: keepSaved(
+      subjectsForClassId(inTerm.subjects, classId),
+      saved.subjectId,
+      subjects,
+    ),
+  });
+
+  const choice = fittingChoice(
+    { classId: input.classId, subjectId: input.subjectId },
+    inTerm,
+    subjects,
+    saved,
+  );
+  // One pick per pass, each from options already narrowed by the other choice, so a picked pair always fits.
+  let options = optionsFor(choice);
+  for (let pass = 0; autoPick && pass < 2; pass++) {
+    if (!choice.classId && options.classOptions.length === 1)
+      choice.classId = options.classOptions[0].id;
+    else if (!choice.subjectId && options.subjectOptions.length === 1)
+      choice.subjectId = options.subjectOptions[0].id;
+    else break;
+    options = optionsFor(choice);
+  }
+  return { ...options, ...choice };
+}

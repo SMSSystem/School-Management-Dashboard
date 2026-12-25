@@ -15,10 +15,12 @@ export function subjectsTaughtBy<S extends TeachableSubject>(subjects: S[], uid:
   return subjects.filter((s) => s.teacherIds?.includes(uid));
 }
 
-// A subject with classScope 'institution' (or no class list) is taught to
-// every class, so a teacher of it may pick any class.
+// A subject with classScope 'institution' is taught to every class, so a teacher of it may pick any class; so is
+// one with no classScope (older data), as firestore.rules reads it. A class-scoped subject that lists no class is
+// taught to none: the same rule as subjectCoversClass in lib/scopeLinking.ts (not imported here, since
+// scopeLinking depends on gradebookLogic, which depends on this file).
 export function subjectTeachesAllClasses(s: TeachableSubject): boolean {
-  return s.classScope === 'institution' || !s.classIds || s.classIds.length === 0;
+  return (s.classScope ?? 'institution') === 'institution';
 }
 
 export function classesTaughtBy<C extends { id: string }, S extends TeachableSubject>(
