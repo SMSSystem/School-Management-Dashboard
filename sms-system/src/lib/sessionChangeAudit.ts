@@ -18,14 +18,25 @@ function changeText(
     : `${from} postponed, new date TBD`;
 }
 
-/** The detail of one session's audit entry. */
+/** " undone", or for a leftover ". Deleted: its class moved to another term". */
+function leftoverText(leftover: string | undefined): string {
+  if (!leftover) return " undone";
+  const why = leftover.replace(/\.$/, "");
+  return `. Deleted: ${why.charAt(0).toLowerCase()}${why.slice(1)}`;
+}
+
+/**
+ * The detail of one session's audit entry. `leftover` (SC-D2, the block's Session changes list): why a change that no
+ * longer applies was deleted, said instead of "undone".
+ */
 export function sessionChangeAuditDetail(
   subjectName: string,
   audit: PlannedAudit,
+  leftover?: string,
 ): string {
   const head = audit.after
     ? `${subjectName}: ${changeText(audit.after)}`
-    : `${subjectName}: ${changeText(audit.before as ChangeFields)} undone`;
+    : `${subjectName}: ${changeText(audit.before as ChangeFields)}${leftoverText(leftover)}`;
   const reason = audit.after ? audit.after.reason : "";
   const detail = reason ? `${head}. Reason: ${reason}` : `${head}.`;
   return detail.length > MAX_AUDIT_DETAIL

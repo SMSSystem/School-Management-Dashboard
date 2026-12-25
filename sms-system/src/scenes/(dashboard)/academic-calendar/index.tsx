@@ -10,6 +10,7 @@ import { CustomTimeBlockWizard } from './CustomTimeBlockWizard';
 import { QuickTimeBlockModal } from './QuickTimeBlockModal';
 import { EditTimeBlockDaysModal } from './EditTimeBlockDaysModal';
 import { CustomTimeBlocksSummaryView } from './CustomTimeBlocksSummaryView';
+import { sessionListAccess } from './sessionChangesListRows';
 import { DraftYearConfirmation } from './DraftYearConfirmation';
 import { AcademicCalendarManagementView } from './ManagementView';
 import { todayIso } from '@/lib/isoDate';
@@ -85,6 +86,7 @@ export default function AcademicCalendarPage() {
           onEditBlock={mayEdit ? setEditingBlock : undefined}
           // Years and days off are institution admins' (SC25; firestore.rules isAdmin()).
           mayEditDates={role === 'institution_admin'}
+          sessionList={sessionListAccess(role)}
         />
         {creatingAnotherBlock && (
           <QuickTimeBlockModal
