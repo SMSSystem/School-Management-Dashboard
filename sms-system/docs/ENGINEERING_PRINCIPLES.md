@@ -85,6 +85,7 @@ The principles themselves — CIA, least privilege, defence in depth, zero trust
 - **End-to-end** with Playwright. The live suite (`playwright.config.ts`, which the owner runs against the production read quota) is Chromium only; the self-contained dialogs, people and landing suites also run Firefox and WebKit.
 - **ESLint.** `react-hooks/rules-of-hooks` (error) and `exhaustive-deps` (warn) bind all hook code; `max-lines` holds the 600-line cap; accessibility lint (`eslint-plugin-jsx-a11y-x`) covers the landing pages today, with widening across `src` in [`BACKLOG.md`](BACKLOG.md).
 - **Fallow** (`npm run quality`) reports new dead code, duplication and complexity, and is advisory. See [`CODE_QUALITY.md`](CODE_QUALITY.md).
+- **Formatting** is Prettier: format only the files you changed (`npm run format:files -- <paths>`), not a repo-wide `npm run format`, which is deferred until the owner plans one. See [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md).
 - **Proposed tools**, each its own change with the owner's go-ahead (see [`BACKLOG.md`](BACKLOG.md)): the Fallow VS Code extension; StrykerJS mutation testing on pure helpers; fast-check property tests for the parsers and formatters (spreadsheet/Word imports, phones, dates, rubric files); a lint rule that fails on an empty or unexplained `catch`; a bundle-size budget and Lighthouse on the sign-in pages.
 
 ## 10. Performance engineering
@@ -107,3 +108,12 @@ The principles themselves — CIA, least privilege, defence in depth, zero trust
 - The dashboard keeps its themed `<noscript>` notice.
 - The landing page is complete without JavaScript (enhancements turn on under `html.js`).
 - The sign-in pages (login, register, forgot password) should likewise render and explain themselves without JavaScript, pre-rendered like the landing page. This is a sizeable item in [`BACKLOG.md`](BACKLOG.md).
+
+## 13. Offline and the service worker
+
+The app is a PWA and is expected to keep working on a poor or dropped connection.
+
+- **Graceful offline.** Reads fall back to the persisted TanStack Query cache (`src/lib/queryPersistence.ts`, via `react-query-persist-client`); the UI shows connection state (`useOffline`) rather than failing silently.
+- **The outbox pattern.** A write that cannot reach Firestore is held and retried through the attendance outbox (`useOutboxSender`, `HeaderOutbox`) instead of being lost, and the person is told what is still pending.
+- **Service worker and cache versions.** The service worker (`src/sw.ts`, built with `vite-plugin-pwa`/workbox) precaches the app shell. Treat its cache as versioned: a deploy must not leave an open tab pointing at chunks the new build no longer ships, and recovering a failed chunk load is the `onLoadError` path in §7.
+- The wider offline work — full cold start, trusted-device mode, reviewable late sync, and the outbox's own limits — is tracked under **Offline and local data** in [`BACKLOG.md`](BACKLOG.md).
