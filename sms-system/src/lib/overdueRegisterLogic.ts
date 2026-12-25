@@ -1,6 +1,7 @@
 import { isSchoolDay } from '@/lib/attendanceCalendar';
 import { isSubjectSessionDay } from '@/lib/sessions';
 import type { NonSchoolDayDocument, SubjectDocument } from '@/lib/firebase';
+import type { SessionChange } from '@/lib/sessions';
 
 // The overdue-register count on the admin and spectator Home pages (PUBLIC_HOLIDAYS_SPEC.md 8, V-4), with no
 // screen or database: which of today's register slots are still unsaved. It owns the counting only; the hook
@@ -28,6 +29,10 @@ export type OverdueInput = {
   savedSubject: Set<string>;
   /** The class's calendar, or null when it follows none today (a custom-mode class outside every active block). */
   scopeOf: (classId: string) => OverdueScope | null;
+  /** Session changes from or to today (SESSION_CHANGES_SPEC.md, section 7); absent counts none. */
+  changes?: SessionChange[];
+  /** Each class's current term: a change of another term is a leftover of a term change (SC29) and counts for nothing. */
+  termOf?: (classId: string) => string | undefined;
 };
 
 /** The parts of the academic calendar the scope comes from (hooks/useInstitutionAcademicCalendar.ts). */
@@ -98,26 +103,50 @@ function overdueGeneral(input: OverdueInput): number {
   return count;
 }
 
-/** Whether one class of a subject meets today (its own pattern, school days only) and has no saved register. */
-function subjectOverdueFor(input: OverdueInput, subject: SubjectDocument & { id: string }, classId: string): boolean {
+/** Today's changes of the class's current term, as `${subjectId}_${classId}`: those taken away and those moved here. */
+function todaysChanges(input: OverdueInput): { away: Set<string>; moved: Set<string> } {
+  const away = new Set<string>();
+  const moved = new Set<string>();
+  for (const c of input.changes ?? []) {
+    if (input.termOf?.(c.classId) !== c.termId) continue;
+    const key = `${c.subjectId}_${c.classId}`;
+    if (c.kind !== 'added' && c.originalDate === input.today) away.add(key);
+    if (c.kind !== 'cancelled' && c.newDate === input.today) moved.add(key);
+  }
+  return { away, moved };
+}
+
+/**
+ * Whether one class of a subject has a session today and no saved register: its own pattern on a school day, unless
+ * postponed or cancelled today, or a session moved or added to today (which counts even on a day the pattern skips).
+ */
+function subjectOverdueFor(
+  input: OverdueInput,
+  subject: SubjectDocument & { id: string },
+  classId: string,
+  today: { away: Set<string>; moved: Set<string> },
+): boolean {
   const scope = input.scopeOf(classId);
+  const key = `${subject.id}_${classId}`;
+  if (!scope || input.savedSubject.has(key)) return false;
+  if (today.moved.has(key)) return true;
   return (
-    !!scope &&
-    isSubjectSessionDay(input.today, subject, scope.termStart, scope.schoolWeekDays, scope.nonSchoolDays) &&
-    !input.savedSubject.has(`${subject.id}_${classId}`)
+    !today.away.has(key) &&
+    isSubjectSessionDay(input.today, subject, scope.termStart, scope.schoolWeekDays, scope.nonSchoolDays)
   );
 }
 
 /**
  * General registers: each closed session of a school day with no submitted register. Subject registers (from
  * 15:00): each class of a subject meeting today (its weekly, fortnightly or custom pattern, school days only)
- * with no saved register.
+ * with no saved register. A session postponed or cancelled today doesn't count; one moved or added to today does.
  */
 export function countOverdueRegisters(input: OverdueInput): number {
   if (!input.past15) return overdueGeneral(input);
+  const today = todaysChanges(input);
   const subjectCount = input.subjects.reduce((sum, subject) => {
     const classes = subject.classScope === 'institution' ? input.classIds : subject.classIds ?? [];
-    return sum + classes.filter((classId) => subjectOverdueFor(input, subject, classId)).length;
+    return sum + classes.filter((classId) => subjectOverdueFor(input, subject, classId, today)).length;
   }, 0);
   return overdueGeneral(input) + subjectCount;
 }

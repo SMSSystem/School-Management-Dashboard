@@ -8,6 +8,7 @@ import {
   type OverdueScope,
 } from '../overdueRegisterLogic';
 import type { NonSchoolDayDocument, SubjectDocument } from '../firebase';
+import type { SessionChange } from '../sessions';
 import seniorSrc from '../../scenes/(dashboard)/senior-teacher/index.tsx?raw';
 import { flat } from './sourceText';
 
@@ -100,6 +101,39 @@ describe('countOverdueRegisters', () => {
       input({ classIds: ['c1', 'c2', 'c3'], subjects: [subject({ classIds: ['c1', 'c2', 'c3'] })], scopeOf: (id) => scopes[id] ?? null }),
     );
     expect(count).toBe(3); // c1 AM, PM and Math
+  });
+});
+
+describe('countOverdueRegisters with session changes (SESSION_CHANGES_SPEC.md, section 7)', () => {
+  const change = (over: Partial<SessionChange>): SessionChange => ({
+    id: 'x',
+    subjectId: 's1',
+    classId: 'c1',
+    termId: 't1',
+    kind: 'postponed',
+    newDate: null,
+    reason: 'Trip',
+    ...over,
+  });
+  const withChanges = (changes: SessionChange[], over: Partial<OverdueInput> = {}) =>
+    countOverdueRegisters(input({ changes, termOf: () => 't1', ...over }));
+
+  it('leaves out a session postponed or cancelled today', () => {
+    expect(withChanges([change({ originalDate: MONDAY, newDate: '2026-10-12' })])).toBe(4);
+    expect(withChanges([change({ kind: 'cancelled', originalDate: MONDAY })])).toBe(4);
+  });
+
+  it('counts a session moved or added to today once, even on a day its pattern skips, unless saved', () => {
+    const tuesdayOnly = subject({ sessionDayOfWeek: [2] });
+    const moved = change({ originalDate: '2026-10-06', newDate: MONDAY });
+    expect(withChanges([moved], { subjects: [tuesdayOnly] })).toBe(5);
+    expect(withChanges([change({ kind: 'added', newDate: MONDAY })])).toBe(5);
+    expect(withChanges([moved], { subjects: [tuesdayOnly], savedSubject: new Set(['s1_c1']) })).toBe(4);
+  });
+
+  it('ignores a change of another term (a class moved term, SC29) and a class the subject no longer teaches', () => {
+    expect(withChanges([change({ originalDate: MONDAY, termId: 'old' })])).toBe(5);
+    expect(withChanges([change({ kind: 'added', newDate: MONDAY, classId: 'c2' })])).toBe(5);
   });
 });
 
