@@ -19,7 +19,7 @@ const SCOPE = step(
 
 const DATES = step(
   "Lesson dates",
-  "Add the dates the lesson is taught (up to 10); the week is worked out from the first. A warning appears under a date that is outside the term or time block, on a holiday or on a day it doesn't meet. Warnings never stop you saving.",
+  "Add the dates the lesson is taught (up to 10); the week is worked out from the first. A warning appears under a date that is outside the term or time block, on a holiday or on a day it doesn't meet, or where a class's session was moved, postponed or cancelled. A date a session was moved to, or added on, counts as a lesson day. Warnings never stop you saving.",
   "#tour-plan-editor-dates",
   "bottom-left",
 );

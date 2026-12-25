@@ -70,6 +70,18 @@ const TIMETABLE = {
   ),
 };
 
+// Session changes (SESSION_CHANGES_SPEC.md section 7, tour added in SC-D4): centred, as a week may have none.
+const CHANGES = {
+  staff: step(
+    "Changed lessons",
+    "A lesson postponed or cancelled on the Subject Register stays greyed in its place with a calendar icon and the reason. A moved or added lesson shows on its new date with Moved from or Added. A Saturday or Sunday column appears when a lesson falls there, and the arrows go on past a time block's end while a subject's lessons still do.",
+  ),
+  family: step(
+    "Changed lessons",
+    "When a teacher postpones or cancels a lesson, it stays greyed in its place with the reason. A moved lesson shows on its new date with Moved from, and an extra lesson with Added.",
+  ),
+};
+
 const EDIT = {
   admin: step(
     "Adding and changing lessons",
@@ -98,25 +110,39 @@ export function scheduleTourSteps(role: Role | null | undefined): Step[] {
         CHOOSE.admin,
         WEEK_NAV,
         TIMETABLE.staff,
+        CHANGES.staff,
         EDIT.admin,
         DELEGATE,
       ];
     case "spectator":
-      return [HEADING.staff, CHOOSE.admin, WEEK_NAV, TIMETABLE.staff];
+      return [
+        HEADING.staff,
+        CHOOSE.admin,
+        WEEK_NAV,
+        TIMETABLE.staff,
+        CHANGES.staff,
+      ];
     case "senior_teacher":
       return [
         HEADING.staff,
         CHOOSE.senior,
         WEEK_NAV,
         TIMETABLE.staff,
+        CHANGES.staff,
         EDIT.senior,
       ];
     case "regular_teacher":
-      return [HEADING.staff, WEEK_NAV, TIMETABLE.staff];
+      return [HEADING.staff, WEEK_NAV, TIMETABLE.staff, CHANGES.staff];
     case "student":
-      return [HEADING.student, WEEK_NAV, TIMETABLE.family];
+      return [HEADING.student, WEEK_NAV, TIMETABLE.family, CHANGES.family];
     case "parent":
-      return [HEADING.parent, CHILDREN, WEEK_NAV, TIMETABLE.family];
+      return [
+        HEADING.parent,
+        CHILDREN,
+        WEEK_NAV,
+        TIMETABLE.family,
+        CHANGES.family,
+      ];
     default:
       return [HEADING.staff];
   }

@@ -73,7 +73,7 @@ const LIST_INTRO: Record<Kind, Step> = {
 
 const ADD = step(
   "Set an assignment",
-  "The + button adds one: the subject, class, due date and, if you like, an earlier due time (Jamaica time). Submissions close 3 days before the term ends unless you pick another date. You can attach a file and a rubric.",
+  "The + button adds one: the subject, class, due date and, if you like, an earlier due time (Jamaica time). Submissions close 3 days before the term ends unless you pick another date. In a school with time blocks, when the subject's sessions for the class were moved past the block's end, the due date can run to the last of them. You can attach a file and a rubric.",
   "#tour-assignments-add",
   // The + sits at the page's right edge: the card hangs left of it, as on Schedule.
   "bottom-right",
