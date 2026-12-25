@@ -35,8 +35,8 @@ Added in a third pass: **lesson plans** (`scripts/seedDemoLessonPlansLogic.mjs`,
 | Links | That week's lesson note; in the week the class's assignment is posted, the assignment as the homework, and its rubric (grades 4-6) |
 | Review | The department's senior teacher reviewed most plans the Friday before the week; about 8% were returned first and then reviewed. Week 15 leaves 8 Submitted (4 of them Language & Literacy, so the senior teacher sign-in has a To review badge), 3 Returned (one is the regular teacher sign-in's) and 3 Drafts |
 | Reflections | About a third of the reviewed plans, written on the Friday of the lesson week |
-| Confirmed current | On 21 Dec the principal confirms all Term 1 plans but 10 as still current, so the admin's "possibly outdated" count is 10 |
-| Easter Term drafts | 13 week 1 drafts written 18-22 Dec (the regular teacher sign-in's four classes and one for each other author), with no slot or links yet |
+| Confirmed current | On 21 Dec the principal confirms all Term 1 plans but 10 as still current, so the admin's "possibly outdated" count is 10. The 10 are week 15 plans, so the Lesson Plans list and the outdated check both show them on their first page (100 reads) |
+| Easter Term drafts | 13 week 1 drafts written 18-22 Dec (the regular teacher sign-in's four classes and one or two for each other author), with no slot or links yet |
 
 No files, web links or audit entries, and no school template (plans use the built-in one, version 0). Senior
 teachers teach no subject in the demo, so they write no plans; the authors are the 9 regular teachers of the core
@@ -71,7 +71,9 @@ All commands run from `sms-system/`.
    prints the counts (about 13,400 writes in total for 7 Sep to 15 Oct: about 8,200 for the first
    set and about 5,200 for the second; run on a later day or with a lower `--budget` to spread them).
    Lesson plans add about 1,700 writes by the end of Term 1 and 710 updates from 21 Dec. A top-up from
-   15 Oct to 23 Dec, plans included, is about 13,200 writes: one run with `--budget=14000`, or two runs.
+   15 Oct to any date from 22 Dec to 10 Jan, plans included, is about 13,200 writes: one run with
+   `--budget=14000`, or two runs. From 11 Jan, Term 2 attendance adds more. Run it on a day with no e2e run, as both
+   use the same project's daily quota.
 2. **Live**: `node scripts/seed-demo-primary-school.mjs --key=scripts/service-account.json --live`.
    Copy the printed passwords. `--budget=<n>` caps one run (default 9,000 of the 20,000 daily
    free-tier writes); if the budget runs out it says so, and running again continues.
@@ -95,7 +97,9 @@ All commands run from `sms-system/`.
 6. **Remove it**: `node scripts/seed-demo-primary-school.mjs --key=<path> --teardown` (dry run),
    then add `--live`. It deletes the institution and everything under it, its users and parent
    links, the six Auth accounts and the checkpoint. It only touches the checkpointed institution
-   id, and only if its name is exactly the demo's.
+   id, and only if its name is exactly the demo's. It deletes about 25,000 documents, more than Spark's 20,000
+   deletes a day: if it stops at the limit, run it again the next day. The institution document and
+   the checkpoint are removed last, so the rerun carries on.
 
 The local checkpoint `scripts/.demo-primary-checkpoint.json` (git-ignored) holds the institution
 id and what is written. Without it the script refuses to create a second institution with the
@@ -114,7 +118,7 @@ before the demo. Counts are approximate for 15 Oct (they grow with the term).
 | Report Cards                | about 250                                            | Whole collection                                 |
 | Report Builder              | about 250 per term change                            | Term's report cards                              |
 | Disciplinary Actions        | about 45                                             | Whole collection                                 |
-| Lesson Plans                | up to 100 per list visit, 2-3 per plan opened        | Newest 100 first, "Load more" for the rest; the review badge is a count query |
+| Lesson Plans                | up to 100 per list visit, 2-3 per plan opened        | Newest 100 first, "Load more" for the rest (each one reads the larger page again: 100, then 200, and so on); the review badge is a count query |
 | Students, Teachers, Parents | about 475 once, then served from the cache           | Shared users list                                |
 
 ## Things to know
