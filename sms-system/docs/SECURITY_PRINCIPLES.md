@@ -1,6 +1,6 @@
 # Security principles
 
-The security principles the whole SMS system is built on. This document states the principles; how the current web app implements them is in [`ENGINEERING_PRINCIPLES.md`](ENGINEERING_PRINCIPLES.md) §7, and the reporting process is in [`../../SECURITY.md`](../../SECURITY.md). Nothing is stated in both places.
+The security principles the whole SMS system is built on. This document states the principles; how the current web app implements them is in [`ENGINEERING_PRINCIPLES.md`](ENGINEERING_PRINCIPLES.md) §8, and the reporting process is in [`../../SECURITY.md`](../../SECURITY.md). Nothing is stated in both places.
 
 **Last updated:** 2026-12-25
 
@@ -16,6 +16,9 @@ Specific current weaknesses, the hardening list, the living threat model and the
 - **Least privilege.** Every role, rule and service gets the narrowest access that does the job. Students and parents read their own records; a teacher reads their classes; an admin their school; the operator across schools.
 - **Defence in depth.** No single control is the only thing standing between data and misuse. A browser check, App Check and the Firestore rules are layers; the rules are the one that counts.
 - **Zero trust.** The client is never trusted. Every read and write is authorised server-side (by the rules today, by the backend tomorrow), regardless of what the UI allows.
+- **Authenticate and manage sessions.** Every actor is authenticated through a trusted provider (Firebase Auth today). Sessions end: an idle session signs out, and a sensitive change may ask the person to sign in again.
+- **Validate input, encode output.** Treat every input as hostile: validate it at the trust boundary (the rules today, the backend tomorrow), and lean on the framework's output escaping — the app adds no `dangerouslySetInnerHTML`, and anything that must inject HTML is sanitised first.
+- **Accountability.** Security-relevant actions are recorded in the audit log, without PII, so misuse can be noticed and reviewed. Being able to see what happened is itself a control.
 - **Fail securely / secure defaults.** On error or doubt, deny. Rules deny by default and grant explicitly; a new collection is closed until its rules are written.
 - **Minimise the attack surface.** Fewer public entry points, fewer permissions, fewer dependencies. Collections not in use are closed, not left open "just in case".
 - **Separation of duties.** Sensitive actions are split so no single actor completes one alone — relevant mostly to the future backend and to administrative workflows.
@@ -54,7 +57,8 @@ Repository hygiene supports this and is stated for contributors in [`../../CONTR
 
 ## 5. Threat landscape — what we model, and what we do not
 
-- **In model (software, and acted on):** timing / constant-time comparison for any secret compare; metadata and "deny inference"; correlation and re-identification risk; browser fingerprinting as a privacy concern.
+- **In model (software):** metadata and "deny inference"; correlation and re-identification risk; browser fingerprinting as a privacy concern.
+- **Constant-time comparison.** Where our own code compares a secret, it compares in constant time. The client does none today — Firebase Auth handles credentials — so this binds the future backend rather than describing current client code.
 - **Out of model:** physical side-channels (power, electromagnetic, acoustic, cold-boot) and Tor-style traffic-correlation or anonymity attacks. This is an authenticated school tool, not an anonymity system; those are noted here only so the choice is deliberate.
 - **Threat-modelling method** (used when the backend work starts): STRIDE, attack trees, data-flow diagrams and adversary-capability modelling. The living threat model and risk register are internal (§8).
 
