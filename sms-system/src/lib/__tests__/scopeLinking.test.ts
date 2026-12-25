@@ -4,7 +4,9 @@ import {
   classesInTerm,
   keepSaved,
   linkScope,
+  startingChoice,
   subjectCoversClass,
+  subjectIsWholeInstitution,
   subjectsForClassId,
   subjectsInClasses,
 } from "../scopeLinking";
@@ -130,6 +132,32 @@ describe("subjectsInClasses, classesForSubject, subjectsForClassId", () => {
   it("narrows subjects to a class's, and keeps them all with no class", () => {
     expect(ids(subjectsForClassId(subjects, "7A"))).toEqual(["pe", "maths"]);
     expect(subjectsForClassId(subjects, "")).toHaveLength(5);
+  });
+});
+
+describe("startingChoice", () => {
+  const options = [{ id: "b1" }, { id: "b2" }, { id: "b3" }];
+
+  it("shows the pick, else the current term, else the first option", () => {
+    expect(startingChoice(options, "b3", "b2")?.id).toBe("b3");
+    expect(startingChoice(options, "", "b2")?.id).toBe("b2");
+    expect(startingChoice(options, "", "")?.id).toBe("b1");
+  });
+
+  it("skips a pick or a current term that is not offered (an ended block)", () => {
+    expect(startingChoice(options, "gone", "b2")?.id).toBe("b2");
+    expect(startingChoice(options, "gone", "ended")?.id).toBe("b1");
+    expect(startingChoice([], "b1", "b2")).toBeUndefined();
+  });
+});
+
+describe("subjectIsWholeInstitution", () => {
+  it("is true for a whole-institution subject and one with no classScope, false for a class-scoped one", () => {
+    expect(subjectIsWholeInstitution({ classScope: "institution" })).toBe(true);
+    expect(subjectIsWholeInstitution({})).toBe(true);
+    expect(
+      subjectIsWholeInstitution({ classScope: "class", classIds: [] }),
+    ).toBe(false);
   });
 });
 

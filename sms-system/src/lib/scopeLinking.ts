@@ -1,5 +1,3 @@
-import { classInTerm, type GradebookTermScope } from "@/lib/gradebookLogic";
-
 // How a Term, a Subject and a Class choice narrow each other, in one place for every dropdown group in the app.
 // Pure, so the rules are unit-tested without Firebase; the lists come from the cached hooks (no extra reads).
 //
@@ -17,16 +15,46 @@ export type ClassRef = { id: string; termId?: string };
 export type SubjectScopeRef = { classScope?: string; classIds?: string[] };
 export type SubjectRef = SubjectScopeRef & { id: string };
 
+/** The selected term and the institution's calendar, which narrow the class list to that term. */
+export type TermScope = {
+  selectedTermId: string;
+  terms: readonly { id: string; academicYearId?: string }[];
+  /** A custom-calendar institution: each class belongs to one time block (its termId). */
+  isCustomMode: boolean;
+};
+
 /**
- * Is the subject studied in the class? Every class for a whole-institution subject (or one with no classScope),
- * else only the classes it lists.
+ * Is the class part of the selected term? Every class carries the termId it was created under.
+ *  - Custom calendar: only the classes of that exact time block (as the attendance registers do).
+ *  - Academic-year calendar: a class runs the whole year, so every class whose term is in the same academic
+ *    year as the selected term; classes of other years are left out.
+ * No term chosen, or a term or class the lists do not know, keeps the class (nothing is hidden on a guess).
  */
+export function classInTerm(
+  classTermId: string | undefined,
+  scope: TermScope,
+): boolean {
+  if (!scope.selectedTermId || !classTermId) return true;
+  if (scope.isCustomMode) return classTermId === scope.selectedTermId;
+  const yearOf = (termId: string) =>
+    scope.terms.find((t) => t.id === termId)?.academicYearId;
+  const selectedYear = yearOf(scope.selectedTermId);
+  const classYear = yearOf(classTermId);
+  return !selectedYear || !classYear || classYear === selectedYear;
+}
+
+/** Is the subject for every class: a whole-institution subject, or one with no classScope (older data)? */
+export function subjectIsWholeInstitution(subject: SubjectScopeRef): boolean {
+  return (subject.classScope ?? "institution") === "institution";
+}
+
+/** Is the subject studied in the class? Every class for a whole-institution subject, else only the classes it lists. */
 export function subjectCoversClass(
   subject: SubjectScopeRef,
   classId: string,
 ): boolean {
   return (
-    (subject.classScope ?? "institution") === "institution" ||
+    subjectIsWholeInstitution(subject) ||
     (subject.classIds ?? []).includes(classId)
   );
 }
@@ -34,7 +62,7 @@ export function subjectCoversClass(
 /** The classes of the chosen term (classInTerm). No term chosen keeps every class. */
 export function classesInTerm<C extends ClassRef>(
   classes: readonly C[],
-  scope: GradebookTermScope,
+  scope: TermScope,
 ): C[] {
   return classes.filter((c) => classInTerm(c.termId, scope));
 }
@@ -67,6 +95,23 @@ export function subjectsForClassId<S extends SubjectRef>(
   return classId
     ? subjects.filter((s) => subjectCoversClass(s, classId))
     : [...subjects];
+}
+
+/**
+ * The term a page with its own Term dropdown shows (TL10): the one picked on the page, else the app-wide current term,
+ * else the first offered; only ever one of `options`, and undefined when there are none. Reads the current term and
+ * never writes it, so a pick here changes only this page.
+ */
+export function startingChoice<T extends { id: string }>(
+  options: readonly T[],
+  pickedId: string,
+  currentId: string,
+): T | undefined {
+  return (
+    options.find((o) => o.id === pickedId) ??
+    options.find((o) => o.id === currentId) ??
+    options[0]
+  );
 }
 
 /**

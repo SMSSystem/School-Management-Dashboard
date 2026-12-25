@@ -12,7 +12,6 @@ import {
   sharedTeacherNamesOf,
   subjectsForRole,
   visibleClassesFor,
-  classInTerm,
   visibleSubjectsFor,
   weightTotalOf,
   type ColumnDoc,
@@ -20,6 +19,7 @@ import {
   type ResultDoc,
   type SubjectDoc,
 } from "../gradebookLogic";
+import { classInTerm } from "../scopeLinking";
 import { classesTaughtBy } from "../teacherScope";
 
 // The Gradebook page's rules that need no screen or database. Written when they were moved out of the

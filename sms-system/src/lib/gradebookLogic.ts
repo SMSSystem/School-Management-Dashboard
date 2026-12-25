@@ -4,6 +4,7 @@ import type {
 } from "@/types/assessment";
 import type { Role } from "@/types/people";
 import { subjectTeachesAllClasses } from "@/lib/teacherScope";
+import { classInTerm, type TermScope } from "@/lib/scopeLinking";
 
 // The Gradebook page's rules that need no screen or database (scenes/(dashboard)/list/gradebook): which
 // columns and totals the grid shows, which score, conduct grade and comments a cell holds (unsaved edit
@@ -142,34 +143,6 @@ export function subjectsForRole<S extends { teacherIds?: string[] }>(
     : rawSubjects;
 }
 
-/** The selected term and the institution's calendar, which narrow the class list to that term. */
-export type GradebookTermScope = {
-  selectedTermId: string;
-  terms: readonly { id: string; academicYearId?: string }[];
-  /** A custom-calendar institution: each class belongs to one time block (its termId). */
-  isCustomMode: boolean;
-};
-
-/**
- * Is the class part of the selected term? Every class carries the termId it was created under.
- *  - Custom calendar: only the classes of that exact time block (as the attendance registers do).
- *  - Academic-year calendar: a class runs the whole year, so every class whose term is in the same academic
- *    year as the selected term; classes of other years are left out.
- * No term chosen, or a term or class the lists do not know, keeps the class (nothing is hidden on a guess).
- */
-export function classInTerm(
-  classTermId: string | undefined,
-  scope: GradebookTermScope,
-): boolean {
-  if (!scope.selectedTermId || !classTermId) return true;
-  if (scope.isCustomMode) return classTermId === scope.selectedTermId;
-  const yearOf = (termId: string) =>
-    scope.terms.find((t) => t.id === termId)?.academicYearId;
-  const selectedYear = yearOf(scope.selectedTermId);
-  const classYear = yearOf(classTermId);
-  return !selectedYear || !classYear || classYear === selectedYear;
-}
-
 /**
  * The classes a role may pick: a senior teacher their own, a regular teacher those of their subjects (every
  * class if one of their subjects is for the whole institution, or has no classScope, as the rules read it;
@@ -190,7 +163,7 @@ export function visibleClassesFor<C extends { id: string; termId?: string }>({
   role: Role | null;
   uid: string;
   assignedClassId: string | null;
-  termScope?: GradebookTermScope;
+  termScope?: TermScope;
 }): C[] {
   if (role === "senior_teacher") {
     return assignedClassId
