@@ -2,6 +2,8 @@
 
 The School Management System holds information about students, parents and staff, so security problems matter. Thank you for reporting them responsibly.
 
+The principles behind the system's security are in [sms-system/docs/SECURITY_PRINCIPLES.md](sms-system/docs/SECURITY_PRINCIPLES.md), and how the current app implements them is in [sms-system/docs/ENGINEERING_PRINCIPLES.md](sms-system/docs/ENGINEERING_PRINCIPLES.md). **The repository is public: never put real student, parent or staff data, secrets or PII in issues, pull requests, tests, fixtures, logs or screenshots.**
+
 ## Reporting a problem
 
 **Don't open a public issue.** Report it privately through GitHub instead:

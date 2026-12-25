@@ -9,6 +9,16 @@ This repository holds one app, in `sms-system/` (React, TypeScript, Vite, Fireba
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md), the rules for every contributor. This file adds what applies to agents.
 - Write commit messages in the pattern under "Commits" in CONTRIBUTING.md; the hook and the Contribution checks workflow reject others. Never add a `Signed-off-by` line yourself: the person committing adds it with `git commit -s`. If the owner asks you to commit, use `git commit -s`.
 
+## Principles
+
+New and changed work follows the project's written principles:
+
+- **UI** — [`sms-system/docs/DESIGN_PRINCIPLES.md`](sms-system/docs/DESIGN_PRINCIPLES.md), including its pull-request checklist (both themes, keyboard, focus, names, contrast, targets, states, wording, title, reads).
+- **Code** — [`sms-system/docs/ENGINEERING_PRINCIPLES.md`](sms-system/docs/ENGINEERING_PRINCIPLES.md) (simplicity, SoC by responsibility, DRY/Rule of Three, naming, error handling, units, testing).
+- **Security** — [`sms-system/docs/SECURITY_PRINCIPLES.md`](sms-system/docs/SECURITY_PRINCIPLES.md) (the rules are the trust boundary; fail closed; least privilege; no secrets or PII in the client or logs).
+
+They bind the code a change touches; there are no retrospective sweeps. Gaps are in `sms-system/docs/BACKLOG.md`.
+
 ## Code quality with Fallow
 
 Run Fallow from `sms-system/`, never the repository root; its config lives there. Details are in [sms-system/docs/CODE_QUALITY.md](sms-system/docs/CODE_QUALITY.md).

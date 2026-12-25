@@ -4,6 +4,8 @@ The public page at `/` that introduces the system to schools. It is built into t
 
 Working name on the page: Scholarch (one constant, `PRODUCT_NAME` in `src/landing/content.ts`).
 
+> The dashboard and sign-in pages follow [`../DESIGN_PRINCIPLES.md`](../DESIGN_PRINCIPLES.md); the landing page's own design and accessibility rules stay in this spec.
+
 ## How it fits into the app
 
 | Piece | File | What it does |
