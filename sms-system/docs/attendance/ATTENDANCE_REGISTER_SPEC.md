@@ -326,6 +326,8 @@ Save clicked
 
 > **Since 2026-12-11 (v2.92.0, PUBLIC_HOLIDAYS_SPEC.md V-4):** the admin and spectator homes share this count (`hooks/useOverdueRegisterCount.ts`, rules in `lib/overdueRegisterLogic.ts`). It counts only school days, adds today's unsaved subject sessions from 15:00 on each subject's own meeting pattern, and in custom mode follows each class's own time block. It reads once the calendar has loaded.
 
+> **Since SC-C3b (SESSION_CHANGES_SPEC.md, section 7):** the count follows today's session changes. A subject session postponed or cancelled today doesn't count; one moved or added to today does, even on a day its pattern skips, until its register is saved. Changes of a term the class has left count for nothing. From 15:00 it reads only today's changes: two single-field queries (`originalDate ==` and `newDate ==` today), at least one read each.
+
 **Clearing overdue:** When a retroactive save writes `submittedAt`, the next dashboard load finds the document and the alert no longer fires.
 
 **Limitation:** Detection only runs when a user loads the page. No push or background notification occurs.
