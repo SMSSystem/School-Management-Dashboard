@@ -421,7 +421,7 @@ export default function SubjectAttendancePage() {
         classesForDropdown={classesForDropdown}
         setSaveAttempted={setSaveAttempted}
         setSaveError={setSaveError}
-        showTour={registerDrawn}
+        showTour={registerDrawn && role !== "super_admin"}
       />
 
       {/* Info states */}

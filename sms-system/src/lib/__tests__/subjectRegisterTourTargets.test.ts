@@ -49,7 +49,10 @@ describe("the subject register tour", () => {
         "const registerDrawn = !!selectedSubject && !hasNoSchedule && !!selectedClassId;",
       ),
     );
-    expect(flat(pageRaw)).toContain(flat("showTour={registerDrawn}"));
+    // Never for a super_admin, as on the Assignments list.
+    expect(flat(pageRaw)).toContain(
+      flat('showTour={registerDrawn && role !== "super_admin"}'),
+    );
     expect(flat(pageRaw)).toContain(flat("{registerDrawn && <>"));
   });
 
@@ -92,10 +95,42 @@ describe("the subject register tour", () => {
       expect(titles.includes("Changing a session"), role).toBe(
         STAFF.includes(role),
       );
-      expect(titles.includes("Every change in one place"), role).toBe(
+      expect(titles.includes("Where changes are listed"), role).toBe(
         role === "institution_admin",
       );
     }
+    expect(steps("super_admin")).toEqual([]);
+  });
+
+  it("gives a spectator a short read-only tour", () => {
+    const list = steps("spectator");
+    expect(list.map((s) => s.title)).toEqual([
+      "The subject register",
+      "Choosing the register",
+      "Moving through weeks",
+      "Changed sessions",
+    ]);
+    for (const s of list) {
+      expect(String(s.content)).not.toMatch(
+        /Change session|Add a session|Save/,
+      );
+    }
+  });
+
+  it("says where a step holds only in some schools", () => {
+    const content = (title: string) =>
+      String(
+        steps("institution_admin").find((s) => s.title === title)?.content,
+      );
+    expect(content("Marking and saving")).toContain(
+      "Where your school has offline saving on,",
+    );
+    expect(content("Where changes are listed")).toMatch(
+      /^In a school with time blocks, each time block's Session changes button/,
+    );
+    expect(content("Changing a session")).toContain(
+      "may then be due as late as that last session",
+    );
   });
 
   it("spotlights only what is always drawn; what a week may lack is centred", () => {
@@ -114,7 +149,7 @@ describe("the subject register tour", () => {
   });
 
   it("spells out to be determined", () => {
-    for (const role of STAFF)
+    for (const role of ROLES)
       for (const s of steps(role))
         expect(String(s.content)).not.toMatch(/\bTBD\b/);
   });
