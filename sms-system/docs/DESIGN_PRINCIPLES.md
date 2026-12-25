@@ -52,12 +52,14 @@ Each principle gives the rule and what to check in a pull request. The compact m
 - A **60-30-10 balance**: slate surfaces (60), slate text and borders (30), the school's brand accent (10).
 - The **primary action** uses the school's brand colour (`--brand-button-bg`), one primary action per view. **Destructive** actions are red-600. **Secondary** actions take a neutral outline.
 - **Status colours** (green, amber, red, blue) are never the only cue: always pair them with an icon or a word.
+- **Non-text contrast:** icons, chart marks and the visible boundary of a control meet 3:1 against what is behind them (WCAG 1.4.11).
 - Rationale, in brief: the neutral is slate with a touch of brand hue so the greys are not dead; steps in a colour are derived by sweeping lightness at a constant hue (`color-mix`/oklch), never invented as new hex. The theory behind this — the wheel, hue/value/chroma, harmony, simultaneous contrast, temperature, symbolism — belongs in the future `DESIGN_SYSTEM.md`, worked through with the real palette. The full **50–900 token ramps** (brand derived per school, neutral, each status colour) are a `DESIGN_SYSTEM.md` deliverable; see [`BACKLOG.md`](BACKLOG.md).
 
 **Type.**
 - Nothing under 12px. 14px for body text and tables; 16px for long-form reading.
 - The system font stack. No new web fonts in the dashboard.
 - Line height about 1.5 for body text. Line length 45–90 characters, with about 75 the ideal for long text.
+- Text survives the reader overriding spacing (line height to 1.5×, and paragraph, letter and word spacing) with no clipping or overlap (WCAG 1.4.12).
 
 **Spacing and shape.**
 - A 4px spacing grid.
@@ -70,9 +72,10 @@ Each principle gives the rule and what to check in a pull request. The compact m
 **Focus.**
 - One focus ring, at least 2px at 3:1 contrast, visible in both themes.
 - Never remove the ring without an equal replacement. Bare `outline-none` is not allowed.
+- A focused control is never hidden behind a sticky header, footer or bar; it is scrolled into view (WCAG 2.4.11, AA).
 
 **Targets.**
-- At least 24px, and 44px on touch.
+- At least 24px, or smaller with enough spacing around it (WCAG 2.5.8, AA); 44px on touch (2.5.5, AAA).
 
 **Motion.**
 - About 150ms for movement, about 500ms for colour fades.
@@ -92,6 +95,8 @@ Each principle gives the rule and what to check in a pull request. The compact m
 
 **States.** Every interactive element has distinct default, hover, active, selected, focus and disabled states, told apart by more than colour. Every data view has distinct default, loading, error and success states.
 
+**Notifications.** A toast is announced to assistive tech through a polite `aria-live`/`role="status"` region, stays long enough to read or is dismissible, and is never the only way important information is given (WCAG 4.1.3).
+
 **Semantic HTML** (accessibility lint covers the landing pages today; widening jsx-a11y across `src` is in [`BACKLOG.md`](BACKLOG.md)):
 - One `<main>` per page, plus `<header>`, `<nav>` (labelled when there is more than one) and `<footer>`. A `<section>` only when it has a heading.
 - Lists are `<ul>`/`<ol>`. Tabular data is a `<table>` with a caption and `<th scope>`.
@@ -107,6 +112,8 @@ Each principle gives the rule and what to check in a pull request. The compact m
 **Assistive technology.** Check new and changed UI with a screen reader, not only by eye: NVDA with Firefox or Chrome on Windows, VoiceOver with Safari on macOS and iOS, and TalkBack with Chrome on Android. Names, roles, states and focus order should make sense read aloud.
 
 **Forms.** Label above the field; required and optional marked; errors tied to the field with `aria-invalid` and `aria-describedby`; focus moves to the first error on submit. A dialog warns before discarding typed changes.
+
+**Signing in.** The sign-in pages ask for no cognitive test — no puzzle, no code to memorise beyond the password; password managers and paste work in every credential field (WCAG 3.3.8).
 
 **Tables.** A caption and `<th scope>`. A wide table sits in a labelled, keyboard-focusable region that scrolls sideways (WCAG 2.1.1, 1.4.10), with a sticky header and first column where that helps. People lists (students, teachers, parents) become stacked cards under 768px rather than a cut-off table.
 
@@ -155,6 +162,11 @@ Each principle gives the rule and what to check in a pull request. The compact m
 | Timing adjustable | Warn before an inactivity sign-out, with time to act (2.2.1) |
 | Reflow and resize | Usable at 320px and 400% zoom with no loss (1.4.10, 1.4.4) |
 | Character key shortcuts | Few, non-clashing, discoverable (2.1.4) |
+| Target size (minimum) | 24px targets, or smaller with spacing (2.5.8, AA) |
+| Focus not obscured | Focus not hidden behind sticky headers/bars (2.4.11, AA) |
+| Accessible authentication | No cognitive test; password managers and paste work (3.3.8, AA) |
+| Non-text contrast | Icons, chart marks, control boundaries 3:1 (1.4.11) |
+| Text spacing | Survives reader spacing overrides (1.4.12) |
 
 ## 10. Mobile-first and input
 
@@ -171,12 +183,13 @@ Tick each one for UI work (or say why it does not apply):
 
 - [ ] Works and checked in **both** themes.
 - [ ] Full **keyboard** use: order, no traps, every action reachable; custom widgets follow their ARIA key pattern; any shortcut is non-clashing and discoverable.
-- [ ] **Focus** visible everywhere; no bare `outline-none`.
+- [ ] **Focus** visible everywhere; no bare `outline-none`; focus is never hidden behind a sticky header or bar.
 - [ ] Every control has an accessible **name**; icon-only buttons have a `title` and `Tooltip`; visible label matches the name.
-- [ ] **Contrast** meets AA (text 4.5:1, large text and control borders 3:1), in both themes.
+- [ ] **Contrast** meets AA (text 4.5:1; large text, icons and control borders 3:1), in both themes.
 - [ ] **Target sizes**: 24px, 44px on touch.
 - [ ] **States** present: default/hover/active/selected/focus/disabled, and loading/error/success — not by colour alone.
 - [ ] **Wording** follows §7 (sign in / sign out; plain words; one term per action).
+- [ ] **Sign-in** needs no puzzle; password managers and paste work in credential fields.
 - [ ] The page sets its own **title** and has one `<h1>`.
 - [ ] **Reads**: the page's Firebase read cost is reasonable and reuses cached queries.
 - [ ] Responsive from a narrow phone up; wide tables scroll or stack; people lists stack under 768px.
