@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The Blue Mountain Primary School demo now has lesson plans: one for each class and week of the Christmas Term in Language Arts, Mathematics, Science and Social Studies, each linked to that week's lesson note and, where one was set, its assignment and rubric.
+- **Added** The demo plans show the whole review process: most reviewed by a senior teacher, a few returned or still waiting for review, reflections on about a third, and Easter Term drafts.
+- **Added** The principal has confirmed most ended-term plans as current, so the admin sees a short "possibly outdated" list.
+- **Deploy notes** No Firebase deploy. To fill the live demo, run `node scripts/seed-demo-primary-school.mjs --key=scripts/service-account.json --live --budget=14000` from `sms-system/` (dry run first without `--live`). It also tops the demo up from 15 Oct to today: about 13,200 writes.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
