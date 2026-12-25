@@ -40,6 +40,21 @@ export async function sessionDocsWhere(
   };
 }
 
+/** The changes moved or added to a date, school-wide (one single-field query): for the offline prefetch. */
+export async function sessionChangesMovedTo(
+  institutionId: string,
+  date: string,
+): Promise<SessionChange[]> {
+  const snap = await getDocs(
+    query(
+      institutionCollection(institutionId, "sessionChanges"),
+      where("newDate", "==", date),
+    ),
+  );
+  return splitSessionDocs(snap.docs.map((d) => ({ id: d.id, data: d.data() })))
+    .changes;
+}
+
 /** Clean-up deletes per batch: each reads up to three docs in the rules (subject, class, term), and a batch may read 20. */
 const CLEAN_UP_BATCH = 6;
 

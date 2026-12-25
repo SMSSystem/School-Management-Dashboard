@@ -6,12 +6,16 @@ import { createFakeStorage } from "./fakeStorage";
 
 const reads = vi.hoisted(() => ({
   subjects: [] as unknown[],
+  moved: [] as unknown[],
   studentsFromCopy: false,
   serverAnswers: true,
 }));
 
 vi.mock("@/lib/subjectsQuery", () => ({
   fetchInstitutionSubjects: vi.fn(async () => reads.subjects),
+}));
+vi.mock("@/lib/sessionChangesData", () => ({
+  sessionChangesMovedTo: vi.fn(async () => reads.moved),
 }));
 vi.mock("@/lib/generalAttendanceSave", () => ({
   loadClassStudents: vi.fn(async () => ({
@@ -71,6 +75,7 @@ beforeEach(() => {
     subject("art", "class", [1], ["c3"]),
     subject("assembly", "all", [4], []),
   ];
+  reads.moved = [];
   reads.studentsFromCopy = false;
   reads.serverAnswers = true;
 });
@@ -104,6 +109,32 @@ describe("prefetchRegisters", () => {
     ]);
     expect(keepWeek).toHaveBeenCalledTimes(2);
     expect(storage.getItem(PREFETCH_DONE_KEY)).toBe("t1:2026-11-19");
+  });
+
+  it("also reads a register a session of the teacher's subjects was moved or added to today", async () => {
+    const moved = (subjectId: string, classId: string, kind = "postponed") => ({
+      id: `sc_${subjectId}_${classId}`,
+      subjectId,
+      classId,
+      termId: "t1",
+      kind,
+      originalDate: kind === "added" ? null : "2026-11-16",
+      newDate: "2026-11-19",
+      reason: "Trip",
+    });
+    reads.moved = [
+      moved("art", "c3"),
+      moved("maths", "c1", "added"),
+      moved("other", "c9"),
+    ];
+    await teacher(THURSDAY);
+    expect(
+      vi.mocked(fetchEnrolledStudents).mock.calls.map((c) => c.slice(1)),
+    ).toEqual([
+      ["maths", "c1"],
+      ["maths", "c2"],
+      ["art", "c3"],
+    ]);
   });
 
   it("runs once a day on each device, and again the next day", async () => {

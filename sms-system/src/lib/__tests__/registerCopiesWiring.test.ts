@@ -97,7 +97,7 @@ describe("register working copies", () => {
       flat("void import('./offline/prefetchRegisters')"),
     );
     expect(flat(prefetchSrc)).toContain(
-      flat("todaysSubjectClasses(subjects, today)"),
+      flat("todaysSubjectClasses(subjects, today, moved)"),
     );
     expect(flat(prefetchSrc)).toContain(
       flat(

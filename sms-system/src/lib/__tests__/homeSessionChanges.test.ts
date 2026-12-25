@@ -7,8 +7,10 @@ import {
 } from "../nextClass";
 import { slotChanges } from "../sessions/slotChanges";
 import type { SessionChange } from "../sessions";
+import { todaysSubjectClasses } from "../offline/todaysRegisters";
 
-// SC-C3b (SESSION_CHANGES_SPEC.md, section 7): Home's next class and month marks with session changes.
+// SC-C3b (SESSION_CHANGES_SPEC.md, section 7): Home's next class and month marks, and the offline prefetch's pairs.
+// The overdue count's cases are in overdueRegisterLogic.test.ts.
 
 const SLOT: SlotLite = {
   id: "a",
@@ -106,5 +108,30 @@ describe("Home's month marks with session changes", () => {
     expect(days.has("2026-11-25")).toBe(false);
     expect(days.has("2026-11-30")).toBe(true);
     expect(days.has("2027-01-06")).toBe(true);
+  });
+});
+
+describe("the offline prefetch's pairs", () => {
+  const subject = {
+    id: "sub1",
+    classScope: "class",
+    frequency: "weekly",
+    sessionDayOfWeek: [2],
+    classIds: ["c1", "c2"],
+  };
+  it("adds a pair moved or added to today for the teacher's own subjects, once", () => {
+    const moved = [
+      change({ originalDate: "2026-11-24", newDate: "2026-11-23" }),
+      change({ id: "y", kind: "added", classId: "c1", newDate: "2026-11-23" }),
+      change({ id: "z", subjectId: "other", newDate: "2026-11-23" }),
+      change({ id: "w", classId: "c9", newDate: "2026-11-23" }),
+    ];
+    expect(
+      todaysSubjectClasses(
+        [subject] as unknown as Parameters<typeof todaysSubjectClasses>[0],
+        "2026-11-23",
+        moved,
+      ),
+    ).toEqual([{ subjectId: "sub1", classId: "c1" }]);
   });
 });
