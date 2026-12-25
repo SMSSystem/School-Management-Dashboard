@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** Home shows a banner while postponed sessions wait for a new date, with links to up to five of them. Admins see every subject's; teachers see their own.
+- **Added** Each time block on the Academic Calendar has a Session changes button. It lists the block's postponed, cancelled and added sessions, waiting ones first, with a subject filter and a link to the Subject Register.
+- **Added** Admins can see there which changed sessions later got a saved register. They can also delete changes that no longer apply, such as one whose class was taken off the subject.
+- **Changed** The Subject Register can open at a given subject, class, time block and week from a link.
+- **Deploy notes** Deploy the Firestore rules before the app: `npm run firebase:deploy:rules` from `sms-system/`. No new index, script or environment variable.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
