@@ -69,6 +69,32 @@ export function useClassSessionChanges(
   });
 }
 
+/**
+ * The school's subject ends (`se_` docs, kind "end"), for the lesson plans' "term ended" flag (SC-D3): one equality
+ * query, no index, cached 10 minutes. Only custom-mode schools have them, so `read` is off otherwise.
+ */
+export function useSubjectEnds(
+  institutionId: string | null | undefined,
+  read: boolean,
+) {
+  return useQuery({
+    queryKey: [ROOT, institutionId ?? "", "ends"],
+    queryFn: async () => {
+      const snap = await getDocs(
+        query(
+          institutionCollection(institutionId as string, ROOT),
+          where("kind", "==", "end"),
+        ),
+      );
+      return splitSessionDocs(
+        snap.docs.map((d) => ({ id: d.id, data: d.data() })),
+      ).ends;
+    },
+    enabled: read && !!institutionId && institutionId !== "*",
+    staleTime: REFERENCE_STALE_MS,
+  });
+}
+
 /** After a save: every page's session changes are read again. */
 export function invalidateSessionChanges(institutionId: string): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: [ROOT, institutionId] });

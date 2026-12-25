@@ -1,5 +1,7 @@
 import { useMemo } from "react";
+import { useAuth } from "@/lib/AuthContext";
 import { useInstitutionTerms } from "@/hooks/useInstitutionTerms";
+import { useSubjectEnds } from "@/lib/sessionChangesQuery";
 import { useLessonPlanTemplate } from "@/hooks/useLessonPlanTemplate";
 import {
   outdatedReasons,
@@ -11,13 +13,19 @@ import {
 import { todayIso } from "@/lib/isoDate";
 
 // The "possibly outdated" check for the pages (LESSON_PLANS_FEATURE_SPEC.md section 6.2), from the school's terms and
-// template, both cached reference reads already used elsewhere; nothing is written. Returns a function giving a plan's
-// reasons, empty when it is current.
+// template, both cached reference reads already used elsewhere; nothing is written. In custom mode it also reads the
+// school's subject ends (SC-D3), so a run-past subject's plans aren't "term ended" until its last session. Returns a
+// function giving a plan's reasons, empty when it is current.
 export function useLessonPlanOutdated(): (
   plan: OutdatedFacts,
 ) => OutdatedReason[] {
+  const { institutionId, institution } = useAuth();
   const { data: terms } = useInstitutionTerms();
   const { template } = useLessonPlanTemplate();
+  const { data: subjectEnds } = useSubjectEnds(
+    institutionId,
+    institution?.calendarMode === "custom",
+  );
   return useMemo(() => {
     const list = (terms ?? []) as OutdatedTerm[];
     const byId = new Map(list.map((t) => [t.id, t]));
@@ -32,6 +40,7 @@ export function useLessonPlanOutdated(): (
         today,
         now,
         yearStart,
+        subjectEnds,
       });
-  }, [terms, template.version, template.updatedAtMs]);
+  }, [terms, template.version, template.updatedAtMs, subjectEnds]);
 }
