@@ -8,6 +8,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { termsData, USE_MOCK } from "@/lib/data";
 import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCalendar";
+import { useClassTermChange } from "./useClassTermChange";
+import { ClassTermFailure, ClassTermWarning } from "./ClassTermNotice";
 
 // CUSTOM_CALENDAR_MODE_SPEC.md §4/§8 — grade ("Programme Year" for
 // custom-mode institutions) is optional there, since a non-K-12 programme
@@ -58,10 +60,13 @@ const ClassForm = ({
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(buildSchema(isCustomMode)),
   });
+  // SC29: moving the class to another term deletes its session changes in the old one.
+  const termChange = useClassTermChange(institutionId, type, data, watch("termId"));
 
   const missingId = useMissingRecordNotice();
   const onSubmit = handleSubmit(async (formData) => {
@@ -85,6 +90,7 @@ const ClassForm = ({
         supervisor: formData.supervisor,
         termId: formData.termId,
       });
+      if (!(await termChange.cleanUp(formData.termId))) return;
     }
     onClose?.();
   });
@@ -149,8 +155,10 @@ const ClassForm = ({
           {errors.termId?.message && (
             <p className="text-xs text-red-400">{errors.termId.message.toString()}</p>
           )}
+          <ClassTermWarning warning={termChange.warning} />
         </div>
       </div>
+      <ClassTermFailure failed={termChange.failed} />
       {missingId.notice}
       <button className="bg-blue-400 text-white p-2 rounded-md">
         {type === "create" ? "Create" : "Update"}

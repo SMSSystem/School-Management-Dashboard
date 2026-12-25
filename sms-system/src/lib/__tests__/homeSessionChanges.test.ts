@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   classDatesInRange,
@@ -8,9 +10,18 @@ import {
 import { slotChanges } from "../sessions/slotChanges";
 import type { SessionChange } from "../sessions";
 import { todaysSubjectClasses } from "../offline/todaysRegisters";
+import {
+  CLASS_TERM_CLEAN_UP_FAILED,
+  classTermWarning,
+} from "../../components/forms/classTermChangeText";
+import classFormRaw from "../../components/forms/ClassForm.tsx?raw";
+import termChangeRaw from "../../components/forms/useClassTermChange.ts?raw";
+import noticeRaw from "../../components/forms/ClassTermNotice.tsx?raw";
+import dataRaw from "../sessionChangesData.ts?raw";
+import { flat } from "./sourceText";
 
-// SC-C3b (SESSION_CHANGES_SPEC.md, section 7): Home's next class and month marks, and the offline prefetch's pairs.
-// The overdue count's cases are in overdueRegisterLogic.test.ts.
+// SC-C3b (SESSION_CHANGES_SPEC.md, section 7): Home's next class and month marks, the offline prefetch's pairs, and
+// the class term change (SC29). The overdue count's cases are in overdueRegisterLogic.test.ts.
 
 const SLOT: SlotLite = {
   id: "a",
@@ -133,5 +144,49 @@ describe("the offline prefetch's pairs", () => {
         moved,
       ),
     ).toEqual([{ subjectId: "sub1", classId: "c1" }]);
+  });
+});
+
+describe("a class moved to another term (SC29)", () => {
+  it("words the warning and the failure plainly", () => {
+    expect(classTermWarning(1)).toBe(
+      "This class has 1 session change in its old term; saving deletes them.",
+    );
+    expect(classTermWarning(3)).toContain("3 session changes");
+    expect(CLASS_TERM_CLEAN_UP_FAILED).toContain("Save again");
+  });
+
+  it("deletes the old term's docs only after the class is saved, read afresh", () => {
+    const form = flat(classFormRaw);
+    const save = form.indexOf(flat("await updateDoc("));
+    const clean = form.indexOf(flat("termChange.cleanUp(formData.termId"));
+    expect(save).toBeGreaterThan(-1);
+    expect(clean).toBeGreaterThan(save);
+    const hook = flat(termChangeRaw);
+    expect(hook).toContain(
+      flat("const { refs } = await classTermSessionDocs("),
+    );
+    expect(hook).toContain(flat("await deleteSessionDocs(refs);"));
+  });
+
+  it("keeps only the old term's docs, subject ends included, and counts only the changes", () => {
+    const data = flat(dataRaw);
+    expect(data).toContain(
+      flat("snap.docs.filter((d) => d.data().termId === termId)"),
+    );
+    expect(data).toContain(
+      flat('inTerm.filter((d) => d.data().kind !== "end").length'),
+    );
+  });
+
+  it("shows the warning as a status line under Term", () => {
+    const html = renderToStaticMarkup(
+      createElement("p", { role: "status" }, classTermWarning(2)),
+    );
+    expect(html).toContain('role="status"');
+    expect(flat(classFormRaw)).toContain(
+      flat("<ClassTermWarning warning={termChange.warning} />"),
+    );
+    expect(flat(noticeRaw)).toContain(flat('<p role="status"'));
   });
 });

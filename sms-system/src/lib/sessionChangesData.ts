@@ -55,6 +55,28 @@ export async function sessionChangesMovedTo(
     .changes;
 }
 
+/**
+ * A class's session docs of one term (SC29: the class is moving to another term): its changes there, counted for the
+ * Class form's warning, and every ref to delete, the subject-end docs included. One `classId ==` query, so no index.
+ */
+export async function classTermSessionDocs(
+  institutionId: string,
+  classId: string,
+  termId: string,
+): Promise<{ changeCount: number; refs: DocumentReference[] }> {
+  const snap = await getDocs(
+    query(
+      institutionCollection(institutionId, "sessionChanges"),
+      where("classId", "==", classId),
+    ),
+  );
+  const inTerm = snap.docs.filter((d) => d.data().termId === termId);
+  return {
+    changeCount: inTerm.filter((d) => d.data().kind !== "end").length,
+    refs: inTerm.map((d) => d.ref),
+  };
+}
+
 /** Clean-up deletes per batch: each reads up to three docs in the rules (subject, class, term), and a batch may read 20. */
 const CLEAN_UP_BATCH = 6;
 
