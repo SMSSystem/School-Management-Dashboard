@@ -1885,14 +1885,18 @@ service cloud.firestore {
 
     // A clean-up delete, without the register checks: by an admin when the subject, class or term the doc hangs off is
     // gone (its delete takes its session changes, in batches of 6 after the record's own batch, section 7: each reads
-    // up to three docs, and a batch may read 20), or by anyone who may change the subject's sessions when the class
+    // up to three docs, and a batch may read 20) or the class was taken off a class-scoped subject (SC-D2, the block's
+    // Session changes list), or by anyone who may change the subject's sessions when the class
     // has moved to another term (SC29). Up to three calls.
     function sessionCleanUp(institutionId, old) {
       let classPath = /databases/$(database)/documents/institutions/$(institutionId)/classes/$(old.classId);
+      let subjectPath = /databases/$(database)/documents/institutions/$(institutionId)/subjects/$(old.subjectId);
       return (isAdminOrAbove()
-          && (!existsAfter(/databases/$(database)/documents/institutions/$(institutionId)/subjects/$(old.subjectId))
+          && (!existsAfter(subjectPath)
             || !existsAfter(classPath)
-            || !existsAfter(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(old.termId))))
+            || !existsAfter(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(old.termId))
+            || (getAfter(subjectPath).data.get('classScope', 'institution') == 'class'
+              && !(old.classId in getAfter(subjectPath).data.get('classIds', [old.classId])))))
         || (existsAfter(classPath)
           && getAfter(classPath).data.termId != old.termId
           && maySetSessions(institutionId, old.subjectId));
