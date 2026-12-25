@@ -73,6 +73,7 @@ function contextOf(
     calendar,
     calendarMode: p.calendarMode,
     changes,
+    allAssignments: p.role === "institution_admin" || p.role === "super_admin",
   };
 }
 

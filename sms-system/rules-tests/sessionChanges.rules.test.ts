@@ -435,7 +435,13 @@ describe("clean-up deletes at scale (5.3: at most 20 documents a batch)", () => 
   });
 
   it("lets an admin delete twelve subject-end docs in one batch (a block-date save)", async () => {
+    // The save moves the block's end past them in the same batch (SC-D1: a lone end goes once the end reaches it).
     await seed(async (db) => {
+      await setDoc(
+        doc(db, `${base}/terms/t1`),
+        { endDate: "2027-01-15" },
+        { merge: true },
+      );
       for (let i = 0; i < 12; i += 1)
         await setDoc(doc(db, changePath(`se_${sid(i)}_${CLASS_A}_t1`)), {
           ...subjectEnd("admin", { subjectId: sid(i), changeId: cid(i) }),

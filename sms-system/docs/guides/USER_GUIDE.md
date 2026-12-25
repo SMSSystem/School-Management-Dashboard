@@ -528,7 +528,7 @@ Assignments are coursework tasks due by a specific date, visible to students and
 2. Click **+** to add a new assignment. Enter the subject, class, due date, and description.
 3. Click **Create**.
 
-> The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless an earlier **Due Time (Jamaica)** is picked. Once a term has ended, its assignments' due and closing dates can't change.
+> The due date must fall within the assignment's term, and terms that have ended aren't offered. In a school with time blocks, when a subject's sessions for the class were moved past the block's end (Section 3.10), the form says so and the assignment may be due up to that last session. Work is due at 11:59 pm Jamaica time on the due date, unless an earlier **Due Time (Jamaica)** is picked. Once a term has ended, its assignments' due and closing dates can't change; for a subject whose sessions run past the block's end, that is once its last session has passed. A new assignment can't be created in a time block that has ended, even for such a subject.
 
 > **Closing date.** Students can hand in work, late if need be, until **Submissions close on**, at 11:59 pm Jamaica time. Left blank, it is 3 days before the term ends (never before the due date), and the form shows that date. A later date, up to the term's last day, shows a warning that work handed in after the default may be removed at term end before it can be graded. When you shorten a term, the save lists any closing date that moves to the new end.
 
@@ -928,7 +928,7 @@ The form's **Gradebook** section puts the exam's scores in a Gradebook column so
 2. Click **+** to add a new assignment. Fill in the subject, class, due date, and description.
 3. Click **Create**.
 
-> **Due date and time.** The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless you pick an earlier **Due Time (Jamaica)**. Once a term has ended, its assignments' due and closing dates can't change.
+> **Due date and time.** The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless you pick an earlier **Due Time (Jamaica)**. Once a term has ended, its assignments' due and closing dates can't change; in a school with time blocks, a subject whose sessions for the class were moved past the block's end may have work due up to its last session, and its dates can change until then (Section 3.10).
 
 > **Closing date.** Students can hand in work, late if need be, until **Submissions close on**, at 11:59 pm Jamaica time. Leave it blank for 3 days before the term ends (never before the due date); the form shows that date. You may pick a later date, up to the term's last day, and the form warns that work handed in after the default may be removed at term end before you can grade it.
 
@@ -1083,6 +1083,8 @@ Regular Teachers have access to the Subject Attendance Register, which tracks at
 To hold an extra lesson, press **Add a session** above the grid and give its date, start time and length. A moved session's column says **Moved from** and its original date; an added one says **Added**. A postponed or cancelled date stays as a greyed column with an icon and words, and is never marked Overdue. Sessions still waiting for a new date are listed under **N sessions with new date to be determined**, each with **Change session**. Changing sessions needs a connection.
 
 A session can't be changed once a register is saved for its date: a saved register on the original date means it took place, and one on its new date locks the change until an administrator deletes that register. An undo is refused while another session of the subject and class now falls on the original date; move or undo that session first. Each change is recorded in the Audit Log.
+
+**Sessions past a time block's end.** In a school with time blocks, a session may move up to 120 days past the block's end. The class's assignments for that subject then end at that last session instead of the block's end: they may be due up to it, and their closing time and file removal follow it. A save that would bring the last session back before an assignment's due or closing date is refused and names the assignment, so move it first. An administrator's save moves every assignment of the class for that subject; a teacher's save moves the teacher's own, and another teacher's assignment takes the new end the next time it is saved.
 
 ---
 

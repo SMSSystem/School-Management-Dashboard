@@ -67,7 +67,14 @@ export function useBlockDatesSave(institutionId: string | null | undefined) {
       ? await sessionDocsWhere(id, "termId", p.block.term.id)
       : NO_SESSIONS;
     const plan = datesChanged
-      ? await planTermEdit(id, p.block.term.id, p.next, p.block.term.endDate)
+      ? // Run-past assignments keep their class's subject end while it still runs past the new end (SC7).
+        await planTermEdit(
+          id,
+          p.block.term.id,
+          p.next,
+          p.block.term.endDate,
+          sessions.ends,
+        )
       : termEditPlan(
           [],
           p.next.startDate,

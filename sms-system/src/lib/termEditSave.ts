@@ -5,25 +5,49 @@
 import { getDocs, query, Timestamp, where, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
-import { termEditPlan, type TermAssignment, type TermEditPlan } from "@/lib/assignmentDates";
+import {
+  termEditPlan,
+  type TermAssignment,
+  type TermAssignmentUpdate,
+  type TermEditPlan,
+} from "@/lib/assignmentDates";
 
-/** The term's assignments, with the fields a term edit reads. One read per assignment. */
-async function loadTermAssignments(institutionId: string, termId: string): Promise<TermAssignment[]> {
-  const snap = await getDocs(query(institutionCollection(institutionId, "assignments"), where("termId", "==", termId)));
+/** The assignments with these field values, with the fields a term edit reads. One read per assignment. */
+export async function loadAssignments(
+  institutionId: string,
+  fields: Record<string, string>,
+): Promise<TermAssignment[]> {
+  const filters = Object.entries(fields).map(([field, value]) => where(field, "==", value));
+  const snap = await getDocs(query(institutionCollection(institutionId, "assignments"), ...filters));
   return snap.docs.map((d) => {
     const a = d.data();
-    return { id: d.id, title: a.title, dueDate: a.dueDate, dueTime: a.dueTime, submissionsCloseOn: a.submissionsCloseOn };
+    return {
+      id: d.id,
+      title: a.title,
+      dueDate: a.dueDate,
+      dueTime: a.dueTime,
+      submissionsCloseOn: a.submissionsCloseOn,
+      subjectId: a.subjectId,
+      classId: a.classId,
+    };
   });
 }
 
-/** What saving these term dates (`next`, replacing the saved end date `oldEndDate`) would do to the term's assignments. */
+/**
+ * What saving these term dates (`next`, replacing the saved end date `oldEndDate`) would do to the term's assignments.
+ * `subjectEnds` (a block-date edit): an assignment whose class's subject end still runs past the new end keeps it (SC7).
+ */
 export async function planTermEdit(
   institutionId: string,
   termId: string,
   next: { startDate: string; endDate: string },
   oldEndDate: string | undefined,
+  subjectEnds: { subjectId: string; classId: string; endDate: string }[] = [],
 ): Promise<TermEditPlan> {
-  return termEditPlan(await loadTermAssignments(institutionId, termId), next.startDate, next.endDate, oldEndDate);
+  const endOf = (a: TermAssignment) =>
+    subjectEnds.find((e) => e.subjectId === a.subjectId && e.classId === a.classId && e.endDate > next.endDate)
+      ?.endDate;
+  return termEditPlan(await loadAssignments(institutionId, { termId }), next.startDate, next.endDate, oldEndDate, endOf);
 }
 
 /** Writes the plan's assignment updates, a few per batch, then runs `saveTerm`. */
@@ -32,7 +56,16 @@ export async function applyTermEdit(
   plan: TermEditPlan,
   saveTerm: () => Promise<void>,
 ): Promise<void> {
-  for (const updates of plan.batches) {
+  await writeAssignmentUpdates(institutionId, plan.batches);
+  await saveTerm();
+}
+
+/** Writes assignment date updates, one batch at a time (a term edit's, or a subject end's, SC7). */
+export async function writeAssignmentUpdates(
+  institutionId: string,
+  batches: TermAssignmentUpdate[][],
+): Promise<void> {
+  for (const updates of batches) {
     const batch = writeBatch(db);
     for (const u of updates) {
       batch.update(institutionDoc(institutionId, "assignments", u.id), {
@@ -46,5 +79,4 @@ export async function applyTermEdit(
     }
     await batch.commit();
   }
-  await saveTerm();
 }

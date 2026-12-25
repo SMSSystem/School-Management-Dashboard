@@ -34,6 +34,7 @@ const ctx: ChangeSessionContext = {
   classId: "c1",
   className: "1A",
   termId: "t1",
+  allAssignments: false,
   // Far in the future, so every later Monday is offered.
   calendar: {
     termStart: "2099-01-05",

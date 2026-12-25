@@ -256,17 +256,22 @@ service cloud.firestore {
         : (fromTerm < dueDayEnd ? dueDayEnd : fromTerm);
     }
 
-    // termEndAt must be the term's end. Up to one call (get on the term). An admin's update is trusted here: a term
-    // edit (admin only) rewrites its assignments before it saves the term (section 7.6), so their new termEndAt can't
-    // be compared with the term until it is saved (owner, 2026-12-11). A teacher's date change is always checked.
+    // termEndAt must be the term's end or (SC7, SC-D1) the end of the class's subject end doc, when the subject's
+    // sessions run past a custom block's end (read after the write). Up to two calls (the term, the se_ doc). An
+    // admin's update is trusted here: a term edit (admin only) rewrites its assignments before it saves the term
+    // (section 7.6), so their new termEndAt can't be compared with the term until it is saved (owner, 2026-12-11). A
+    // teacher's date change is always checked.
     function termEndMatchesTerm(institutionId, d) {
+      let end = /databases/$(database)/documents/institutions/$(institutionId)/sessionChanges/$('se_' + d.subjectId + '_' + d.classId + '_' + d.termId);
       return (resource != null && isAdminOrAbove())
         || jamaicaEndOfDay(get(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(d.termId)).data.endDate)
-             == d.termEndAt;
+             == d.termEndAt
+        || (existsAfter(end) && jamaicaEndOfDay(getAfter(end).data.endDate) == d.termEndAt);
     }
 
     // Strict (PR B2): the due and closing moments must match the dates they come from, the closing date must fall from
-    // the due moment to the term's end (S23), and termEndAt must be the term's. Up to one call (termEndMatchesTerm).
+    // the due moment to the term's end (S23), and termEndAt must be the term's or the subject end's. Up to two calls
+    // (termEndMatchesTerm).
     function validAssignmentDates(institutionId, d) {
       return !assignmentDatesChanged() || (
         isIsoDate(d.dueDate)
@@ -1821,13 +1826,23 @@ service cloud.firestore {
       return old.newDate == null || !sessionRegisterSaved(institutionId, old, old.newDate);
     }
 
-    // The class's subject-end doc, after this write, must not still name this change with a date it no longer has
-    // (`after` is null on a delete): the same save rewrites or deletes it. One call.
+    // The class's subject-end doc, after this write, must not still name this change with a date it no longer has: the
+    // same save rewrites or deletes it. subjectEndReleased is the undo's check (the change is gone, so nothing may name
+    // it); subjectEndFollows the update's (it may still name it, with its new date). Kept apart so no call passes a null
+    // change, which the rules compiler warns about. One call each.
+    function subjectEndPath(institutionId, old) {
+      return sessionDoc(institutionId, 'se_' + old.subjectId + '_' + old.classId + '_' + old.termId);
+    }
+
+    function subjectEndReleased(institutionId, id, old) {
+      let end = subjectEndPath(institutionId, old);
+      return !existsAfter(end) || getAfter(end).data.changeId != id;
+    }
+
     function subjectEndFollows(institutionId, id, old, after) {
-      let end = sessionDoc(institutionId, 'se_' + old.subjectId + '_' + old.classId + '_' + old.termId);
-      return !existsAfter(end)
-        || getAfter(end).data.changeId != id
-        || (after != null && after.kind != 'cancelled' && after.newDate == getAfter(end).data.endDate);
+      let end = subjectEndPath(institutionId, old);
+      return subjectEndReleased(institutionId, id, old)
+        || (after.kind != 'cancelled' && after.newDate == getAfter(end).data.endDate);
     }
 
     // The shape of an `se_` doc (section 5.2). It can't stand alone: the change it names must exist after the same
@@ -1852,6 +1867,20 @@ service cloud.firestore {
         && existsAfter(sessionDoc(institutionId, d.changeId))
         && change.subjectId == d.subjectId && change.classId == d.classId && change.termId == d.termId
         && change.kind != 'cancelled' && change.newDate == d.endDate;
+    }
+
+    // A subject-end doc may go alone only once its change no longer runs past the block's end after the save: the
+    // term's end (a block-date save) has reached the doc's end (checked first, so that save reads only the term), or the
+    // change is gone or cancelled or has no date or a date the term's end reaches. A clean-up (sessionCleanUp) covers
+    // deletes whose batches part a change from its end doc. Up to two calls (the change, the term).
+    function subjectEndGone(institutionId, old) {
+      let change = sessionDoc(institutionId, old.changeId);
+      let termEnd = getAfter(/databases/$(database)/documents/institutions/$(institutionId)/terms/$(old.termId)).data.endDate;
+      return old.endDate <= termEnd
+        || !existsAfter(change)
+        || getAfter(change).data.kind == 'cancelled'
+        || getAfter(change).data.newDate == null
+        || getAfter(change).data.newDate <= termEnd;
     }
 
     // A clean-up delete, without the register checks: by an admin when the subject, class or term the doc hangs off is
@@ -1899,17 +1928,17 @@ service cloud.firestore {
             && sessionChangeUnlocked(institutionId, resource.data)
             && subjectEndFollows(institutionId, id, resource.data, request.resource.data)));
 
-      // A subject-end doc goes when nothing runs past the end any more; it is checked first, so an admin's delete of
-      // many (a block-date save, a clean-up) reads nothing more (SC-D hardens it: section 14). Then a clean-up (above),
-      // or an undo (SC20) while neither date has a saved register.
+      // A subject-end doc goes when nothing runs past the end any more (subjectEndGone). Then a clean-up (above), or an
+      // undo (SC20) while neither date has a saved register.
       allow delete: if isSignedIn()
         && inMyInstitution(institutionId)
-        && ((id.matches('se_.*') && maySetSessions(institutionId, resource.data.subjectId))
+        && ((id.matches('se_.*') && maySetSessions(institutionId, resource.data.subjectId)
+            && subjectEndGone(institutionId, resource.data))
           || sessionCleanUp(institutionId, resource.data)
           || (maySetSessions(institutionId, resource.data.subjectId)
             && (resource.data.kind == 'added' || !sessionRegisterSaved(institutionId, resource.data, resource.data.originalDate))
             && sessionChangeUnlocked(institutionId, resource.data)
-            && subjectEndFollows(institutionId, id, resource.data, null)));
+            && subjectEndReleased(institutionId, id, resource.data)));
     }
 
     // ── Nested collections (§11 step 7) ─────────────────────────────────────────

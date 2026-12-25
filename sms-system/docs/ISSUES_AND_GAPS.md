@@ -1433,7 +1433,7 @@ An assignment's `dueDateTimestamp` was midnight UTC on its due day, which is 7 p
 - **Still open:**
   - **Terms saved earlier with bad dates:** they keep them until someone edits their dates.
   - **The mobile app:** it must show the due time, and read the new fields, as its hand-over docs say.
-  - **Admins and the term:** an admin's update isn't compared with the term, so an admin could save a `termEndAt` that isn't the term's. The form always writes the term's.
+  - **Admins and the term:** an admin's update isn't compared with the term, so an admin could save a `termEndAt` that isn't the term's. The form always writes the term's, or (since session changes PR SC-D1) the class's subject end when that subject's sessions run past a custom block's end, which the rules also accept from a teacher.
   - **Term-edit reads:** changing a term's dates reads the term's whole assignment documents, attachments included, once per save. It is rare, but large for a term with many inline attachments.
 
 ### 92. Deleting an assignment leaves new-style submission files until PR C2 ✅ Resolved (PR C2, v2.97.0)
@@ -1521,6 +1521,13 @@ The rule eases colour changes (the theme switch, hovers) on every element. It is
 
 - **Effect:** a custom block's year and term are saved `active` and stay `active` after their end date. Nothing marks a block over, so only its dates tell a past block from a current one.
 - **Fix:** none planned yet: BACKLOG.md, "Finish a time block".
+
+### 100. New assignments can't use a time block that has ended
+
+**Files:** `src/lib/assignmentDates.ts` (`pickableTerms`), `src/components/forms/AssignmentForm.tsx`. Found 2026-12-24 in the review of session changes PR SC-D1 (SESSION_CHANGES_SPEC.md, SC7).
+
+- **Effect:** when a subject's sessions for a class were moved past a custom block's end, its assignments may be due up to the last session. But once the block's end date has passed, the form no longer offers that block's term, so a new assignment can't be created for that subject and class. Editing one already saved still works (its own term stays offered).
+- **Fix:** none planned yet: BACKLOG.md, "Create assignments after a block's end".
 
 ---
 
