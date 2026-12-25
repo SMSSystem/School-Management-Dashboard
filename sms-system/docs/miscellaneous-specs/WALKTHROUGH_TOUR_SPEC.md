@@ -126,6 +126,8 @@ await updateDoc(doc(db, 'users', user.uid), {
 | Group assignment page | `groupAssignmentPage` | `groupAssignmentPageTourSteps(role)` in `assignmentTourSteps.ts`, by role; the assignment page's button starts it instead of `assignmentPage` when the assignment is a group assignment. It keeps the steps that don't change and explains the groups, grading a group, and the student's and parent's group panel; none for a super_admin (GROUP_WORK_SPEC.md PR W4) |
 | Student Groups | `studentGroups` | `studentGroupsTourSteps(role)` in `studentGroupsTourSteps.ts`: editing steps for teachers, senior teachers and admins, view-only ones for the spectator; none for anyone else (PR W4) |
 | A group set | `groupSetEditor` | `groupSetEditorTourSteps(role)` in `studentGroupsTourSteps.ts`, by role as for `studentGroups` (PR W4) |
+| Subject Register | `subjectRegister` | `subjectRegisterTourSteps(role)` in `subjectRegisterTourSteps.ts`: the heading, the picks and the week bar spotlighted, then centred steps on marking and saving, changing and adding sessions, and changed columns, for admins and teachers; admins also get the time blocks' Session changes list. Anyone else gets the heading only. The button shows once a subject and class are chosen (SESSION_CHANGES_SPEC.md PR SC-D4) |
+| Schedule | `schedule` | `scheduleTourSteps(role)` in `scheduleTourSteps.ts`, by role (SCHEDULE_PAGE_REDESIGN_SPEC.md section 7); a centred "Changed lessons" step follows the timetable step for every role (SC-D4) |
 
 ---
 

@@ -418,7 +418,7 @@ The Schedule page shows one week of a class's or a teacher's timetable on real d
 
 The page address keeps what you chose (class or teacher, week, view and day), so you can bookmark or share it with other staff.
 
-New to the page? **Take a tour** (beside the heading) walks you through it; it appears once the timetable is showing.
+New to the page? **Take a tour** (beside the heading) walks you through it, including how changed lessons show; it appears once the timetable is showing.
 
 ---
 
@@ -720,7 +720,7 @@ The General Attendance Register is the primary tool for recording daily student 
 
 **Unmarked students:** if you submit (or use **Save All**) while some students still have no mark, the confirmation lists those students by name, per session, before you choose to save anyway. They are not counted in any attendance total.
 
-**Subject registers and session changes:** administrators open **Subject Register** (under **ATTENDANCE**) to see any subject's register, and can postpone, cancel, move, add or undo its sessions there, as teachers do (Section 3.10). The overdue-register alert on Home follows those changes from 3 pm: a session postponed or cancelled today isn't overdue, and one moved or added to today is, until its register is saved.
+**Subject registers and session changes:** administrators open **Subject Register** (under **ATTENDANCE**) to see any subject's register, and can postpone, cancel, move, add or undo its sessions there, as teachers do (Section 3.10). Its **Take a tour** (beside the menus) walks you through the page, how sessions are changed and added, and each time block's **Session changes** list; it appears once a subject and class are chosen. While any session in the current term or an active time block is postponed with no new date, Home shows a banner with how many, and links to up to five of them that open the register at that subject and class. The overdue-register alert on Home follows those changes from 3 pm: a session postponed or cancelled today isn't overdue, and one moved or added to today is, until its register is saved.
 
 ---
 
@@ -1086,6 +1086,10 @@ Regular Teachers have access to the Subject Attendance Register, which tracks at
 To hold an extra lesson, press **Add a session** above the grid and give its date, start time and length. A moved session's column says **Moved from** and its original date; an added one says **Added**. A postponed or cancelled date stays as a greyed column with an icon and words, and is never marked Overdue. Sessions still waiting for a new date are listed under **N sessions with new date to be determined**, each with **Change session**, and Home shows a banner with them until each has a date or is cancelled (administrators see every subject's). Changing sessions needs a connection.
 
 A session can't be changed once a register is saved for its date: a saved register on the original date means it took place, and one on its new date locks the change until an administrator deletes that register. An undo is refused while another session of the subject and class now falls on the original date; move or undo that session first. Each change is recorded in the Audit Log.
+
+**Registers saved after a change.** A register saved offline and sent after its session was postponed or cancelled still saves. Its greyed column then says **Saved after this session was changed** and shows the marks, read-only. In a school with time blocks, an administrator sees it flagged in the block's **Session changes** list, to undo the change or keep it.
+
+**Take a tour** (beside the menus) walks you through the register, changing and adding sessions, and how changed columns look. It appears once a subject and class are chosen.
 
 **Sessions past a time block's end.** In a school with time blocks, a session may move up to 120 days past the block's end. The class's assignments for that subject then end at that last session instead of the block's end: they may be due up to it, and their closing time and file removal follow it. A save that would bring the last session back before an assignment's due or closing date is refused and names the assignment, so move it first. An administrator's save moves every assignment of the class for that subject; a teacher's save moves the teacher's own, and another teacher's assignment takes the new end the next time it is saved.
 

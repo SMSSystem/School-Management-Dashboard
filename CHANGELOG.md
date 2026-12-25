@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The Subject Register has a Take a tour button: it walks staff through the register, changing and adding sessions, and how changed sessions look.
+- **Changed** The Schedule tour explains postponed, cancelled, moved and added lessons.
+- **Changed** The lesson plan editor's and the Assignments list's tours mention changed sessions and due dates after a time block's end.
+- **Changed** The user guide covers the administrator's Home reminder of sessions waiting for a date, and registers saved after their session was changed.
+- **Deploy notes** Nothing to deploy: no rules, index, script or environment variable.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
