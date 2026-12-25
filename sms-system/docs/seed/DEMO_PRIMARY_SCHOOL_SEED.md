@@ -35,7 +35,7 @@ Added in a third pass: **lesson plans** (`scripts/seedDemoLessonPlansLogic.mjs`,
 | Links | That week's lesson note; in the week the class's assignment is posted, the assignment as the homework, and its rubric (grades 4-6) |
 | Review | The department's senior teacher reviewed most plans the Friday before the week; about 8% were returned first and then reviewed. Week 15 leaves 8 Submitted (4 of them Language & Literacy, so the senior teacher sign-in has a To review badge), 3 Returned (one is the regular teacher sign-in's) and 3 Drafts |
 | Reflections | About a third of the reviewed plans, written on the Friday of the lesson week |
-| Confirmed current | On 21 Dec the principal confirms all Term 1 plans but 10 as still current, so the admin's "possibly outdated" count is 10. The 10 are week 15 plans, so the Lesson Plans list and the outdated check both show them on their first page (100 reads) |
+| Confirmed current | On 21 Dec the principal confirms all Term 1 plans but 10 as still current, so the admin's "possibly outdated" count is 10. The 10 are week 15 plans, so the **All** tab of the Lesson Plans list (the admin's list opens on My plans) and the outdated check both show them on their first page (100 reads) |
 | Easter Term drafts | 13 week 1 drafts written 18-22 Dec (the regular teacher sign-in's four classes and one or two for each other author), with no slot or links yet |
 
 No files, web links or audit entries, and no school template (plans use the built-in one, version 0). Senior
@@ -118,7 +118,7 @@ before the demo. Counts are approximate for 15 Oct (they grow with the term).
 | Report Cards                | about 250                                            | Whole collection                                 |
 | Report Builder              | about 250 per term change                            | Term's report cards                              |
 | Disciplinary Actions        | about 45                                             | Whole collection                                 |
-| Lesson Plans                | up to 100 per list visit, 2-3 per plan opened        | Newest 100 first, "Load more" for the rest (each one reads the larger page again: 100, then 200, and so on); the review badge is a count query |
+| Lesson Plans                | up to 100 per list query (a senior teacher's list runs two: their own plans and their department's), 2-3 per plan opened | Newest 100 first, "Load more" for the rest (each one reads the larger page again: 100, then 200, and so on); the review badge is a count query |
 | Students, Teachers, Parents | about 475 once, then served from the cache           | Shared users list                                |
 
 ## Things to know
