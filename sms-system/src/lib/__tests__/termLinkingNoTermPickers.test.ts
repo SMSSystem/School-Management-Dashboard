@@ -214,7 +214,7 @@ describe("the Schedule's class menu (TL28)", () => {
     );
     expect(page).toContain(
       flat(
-        "weekClassIds(termsCovering(defaultWeek(today, base.calendar), base.calendar)),",
+        "weekClassIds(termsCovering(urlWeekStart(params, today, base.calendar), base.calendar)),",
       ),
     );
     expect(page).toContain(flat("weekClassIds(shown.weekTermIds),"));

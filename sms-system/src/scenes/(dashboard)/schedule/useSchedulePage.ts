@@ -38,6 +38,7 @@ import {
 import {
   parseScheduleUrl,
   scheduleUrlPatch,
+  urlWeekStart,
   type ScheduleUrlState,
 } from "@/lib/schedule/scheduleUrl";
 import {
@@ -295,13 +296,13 @@ export function useSchedulePage() {
   // The URL state: whose week, which week, week or day. Whose week is read first, as the session changes of the
   // classes shown may let the week go past the last block's end; then the week, inside those bounds.
   const [params, setParams] = useSearchParams();
-  // The class menu follows the shown week's terms (TL28). The page opens on a class of the opening week, and a class
-  // opened by link is always accepted.
+  // The class menu follows the shown week's terms (TL28). The page opens on a class of the week it opens on (a
+  // linked week, else this one), and a class opened by link is always accepted.
   const linkedClassId = params.get("by") === "class" ? params.get("id") : null;
   const choices = narrowClassChoices(
     allChoices,
     weekClassIds(
-      termsCovering(defaultWeek(today, base.calendar), base.calendar),
+      termsCovering(urlWeekStart(params, today, base.calendar), base.calendar),
     ),
     linkedClassId,
   );

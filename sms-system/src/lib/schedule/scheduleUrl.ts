@@ -62,14 +62,23 @@ function dayIn(
   return weekStart;
 }
 
+/** The week a URL opens on: its `week` moved to the Monday and kept inside the bounds, else the default week. */
+export function urlWeekStart(
+  params: Params,
+  today: string,
+  calendar: CalendarInput,
+): string {
+  const week = params.get("week");
+  return isIsoDate(week)
+    ? clampWeek(mondayOfIso(week), calendar)
+    : defaultWeek(today, calendar);
+}
+
 export function parseScheduleUrl(
   params: Params,
   ctx: ScheduleUrlContext,
 ): ScheduleUrlState {
-  const week = params.get("week");
-  const weekStart = isIsoDate(week)
-    ? clampWeek(mondayOfIso(week), ctx.calendar)
-    : defaultWeek(ctx.today, ctx.calendar);
+  const weekStart = urlWeekStart(params, ctx.today, ctx.calendar);
   const view: ScheduleView =
     ctx.isPhone || params.get("view") === "day" ? "day" : "week";
   return {
