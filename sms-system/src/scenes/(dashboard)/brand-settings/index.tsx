@@ -3,6 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import { useAllInstitutions } from '@/hooks/useAllInstitutions';
+import { schoolInstitutions } from '@/lib/systemInstitutions';
 import BrandForm from '@/components/forms/BrandForm';
 import type { InstitutionBrand } from '@/lib/AuthContext';
 
@@ -62,10 +63,11 @@ function SchoolBrandForm({ selectedId }: { selectedId: string }) {
 const BrandSettingsPage = () => {
   const { role } = useAuth();
 
-  // The picker's institutions come from the shared cached list (hooks/useAllInstitutions.ts).
+  // The picker's institutions come from the shared cached list (hooks/useAllInstitutions.ts): the schools only, in
+  // natural order, without the system records (src/lib/systemInstitutions.ts).
   const allInstitutions = useAllInstitutions(role === 'super_admin');
   const institutions = useMemo(
-    () => (allInstitutions.data ?? []).map((d) => ({ id: d.id, name: d.name || d.id })),
+    () => schoolInstitutions(allInstitutions.data ?? []),
     [allInstitutions.data],
   );
   const institutionsLoading = role === 'super_admin' && allInstitutions.isPending;

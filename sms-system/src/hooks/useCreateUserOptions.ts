@@ -4,6 +4,7 @@ import { fetchInstitutionDepartments } from "@/hooks/useInstitutionDepartments";
 import type { ClassDocument } from "@/types/institution";
 import type { Role } from "@/types/people";
 import { useAllInstitutions } from "@/hooks/useAllInstitutions";
+import { schoolInstitutions } from "@/lib/systemInstitutions";
 import { useAuth } from "@/lib/AuthContext";
 
 // The lists the Create Account form (AdminCreateUserForm.tsx) fills its dropdowns from: the classes and
@@ -68,10 +69,11 @@ export function useCreateUserOptions({
     };
   }, [institutionIdValue]);
 
-  // The picker's institutions come from the shared cached list (hooks/useAllInstitutions.ts).
+  // The picker's institutions come from the shared cached list (hooks/useAllInstitutions.ts): the schools only, so a
+  // user is never created inside a system record (src/lib/systemInstitutions.ts; the rules refuse it too).
   const allInstitutions = useAllInstitutions(role === "super_admin");
   const institutions = useMemo(
-    () => (allInstitutions.data ?? []).map((d) => ({ id: d.id, name: d.name ?? d.id })),
+    () => schoolInstitutions(allInstitutions.data ?? []),
     [allInstitutions.data],
   );
 

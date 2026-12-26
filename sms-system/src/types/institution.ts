@@ -90,6 +90,9 @@ export type InstitutionDocument = {
   institutionId: string;
   createdAt: Timestamp | string;
   status: 'active' | 'suspended';
+  // true on the documents that are not schools (_placeholder, _platform, master), set by
+  // scripts/mark-system-institutions.mjs; see src/lib/systemInstitutions.ts.
+  system?: boolean;
   // Set once, at onboarding (CUSTOM_CALENDAR_MODE_SPEC.md §4.1) — absent on
   // every institution created before this field existed, which is
   // equivalent to 'academic_year' everywhere this is read.
