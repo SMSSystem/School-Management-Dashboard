@@ -266,3 +266,52 @@ describe("linkScope", () => {
     expect(r.subjectOptions).toHaveLength(5);
   });
 });
+
+describe("linkScope with a leading menu (TL16)", () => {
+  // Term 1 without the whole-institution subject: art is 7B's only subject, and 7B is art's only class.
+  const noPe = {
+    ...base,
+    subjects: subjects.filter((s) => s.id !== "pe"),
+    isCustomMode: true,
+    termId: "t1",
+    autoPick: true,
+  };
+
+  it("without a lead, a lone class and its lone subject pick each other back (why a lead exists)", () => {
+    const picked = linkScope({ ...noPe, subjectId: "art" });
+    expect(picked.classId).toBe("7B");
+    expect(ids(picked.subjectOptions)).toEqual(["art"]);
+    expect(linkScope({ ...noPe, classId: "7B" }).subjectId).toBe("art");
+  });
+
+  it("a leading Subject lists the term's subjects whatever the class, so it can always be changed", () => {
+    const picked = linkScope({ ...noPe, subjectId: "art", lead: "subject" });
+    expect(picked.classId).toBe("7B");
+    expect(ids(picked.subjectOptions)).toEqual(["maths", "art"]);
+
+    const cleared = linkScope({ ...noPe, classId: "7B", lead: "subject" });
+    expect(cleared.subjectId).toBe("");
+
+    const switched = linkScope({
+      ...noPe,
+      classId: "7B",
+      subjectId: "maths",
+      lead: "subject",
+    });
+    expect(switched).toMatchObject({ subjectId: "maths", classId: "7A" });
+  });
+
+  it("a leading Class lists the term's classes, and the subject gives way when they don't fit", () => {
+    const r = linkScope({
+      ...base,
+      isCustomMode: true,
+      termId: "t1",
+      classId: "7A",
+      subjectId: "art",
+      lead: "class",
+    });
+    expect(r).toMatchObject({ classId: "7A", subjectId: "" });
+    expect(ids(r.classOptions)).toEqual(["7A", "7B"]);
+    expect(ids(r.subjectOptions)).toEqual(["pe", "maths"]);
+  });
+});

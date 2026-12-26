@@ -69,9 +69,10 @@ export function useSubjectAttendanceScope() {
     ? (effectiveTerm ? nonSchoolDaysByTermId[effectiveTerm.id] ?? [] : [])
     : nonSchoolDays;
 
-  // Subject and Class follow the term and each other. A choice that no longer fits (a remembered one included) is
-  // cleared, or replaced by the only option left, once the subjects, the classes and the calendar have loaded; so a
-  // subject taught in one class of the block picks that class, as before. Until then the options are not final, so the
+  // Subject and Class follow the term, and the Class follows the Subject (TL16: the Subject leads, so the Subject menu
+  // always lists the term's subjects, even once a lone class is picked and its menu hidden). A choice that no longer
+  // fits (a remembered one included) is cleared, or replaced by the only option left, once the subjects, the classes
+  // and the calendar have loaded; so a subject taught in one class of the block picks that class, as before. Until then the options are not final, so the
   // page holds back its "nothing fits" notes (listsLoaded) rather than flash them while the classes load.
   const listsLoaded = subjectsLoaded && classesLoaded && !calLoading;
   const { classOptions: classesForDropdown, subjectOptions } = useLinkedScope({
@@ -83,6 +84,7 @@ export function useSubjectAttendanceScope() {
     subjectId: selectedSubjectId,
     setSubjectId: setSelectedSubjectId,
     ready: listsLoaded,
+    lead: 'subject',
   });
 
   // The class picker shows only when the subject has more than one class to choose from in this term.

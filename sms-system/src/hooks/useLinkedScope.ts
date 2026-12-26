@@ -33,6 +33,8 @@ type LinkedScopeArgs<C extends ClassRef, S extends SubjectRef> = {
   ready: boolean;
   /** The record being edited: its own class and subject stay listed (TL12). */
   saved?: { classId?: string; subjectId?: string };
+  /** The menu the page asks first; the other follows it (TL16, linkScope's `lead`). */
+  lead?: "class" | "subject";
 };
 
 export function useLinkedScope<C extends ClassRef, S extends SubjectRef>({
@@ -45,6 +47,7 @@ export function useLinkedScope<C extends ClassRef, S extends SubjectRef>({
   setSubjectId,
   ready,
   saved,
+  lead,
 }: LinkedScopeArgs<C, S>): LinkedScope<C, S> {
   const { institution } = useAuth();
   const { data: terms = [] } = useInstitutionTerms();
@@ -63,6 +66,7 @@ export function useLinkedScope<C extends ClassRef, S extends SubjectRef>({
         classId,
         subjectId,
         saved: { classId: savedClassId, subjectId: savedSubjectId },
+        lead,
       }),
     [
       terms,
@@ -74,6 +78,7 @@ export function useLinkedScope<C extends ClassRef, S extends SubjectRef>({
       subjectId,
       savedClassId,
       savedSubjectId,
+      lead,
     ],
   );
 

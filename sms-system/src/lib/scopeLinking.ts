@@ -141,6 +141,12 @@ export type LinkScopeInput<C extends ClassRef, S extends SubjectRef> = {
   saved?: { classId?: string; subjectId?: string };
   /** Pick a class or subject on its own when it is the only option left. Default true. */
   autoPick?: boolean;
+  /**
+   * The menu the page asks first (TL16). It is narrowed by the term only, and the other menu follows it: narrowed by
+   * the lead, and the one cleared when the two do not fit. Without a lead, Class and Subject narrow each other, which
+   * suits only pages where both menus stay visible.
+   */
+  lead?: "class" | "subject";
 };
 
 export type LinkedScope<C, S> = {
@@ -154,16 +160,18 @@ export type LinkedScope<C, S> = {
 type TermLists<C, S> = { classes: C[]; subjects: S[] };
 type Choice = { classId: string; subjectId: string };
 type Saved = NonNullable<LinkScopeInput<ClassRef, SubjectRef>["saved"]>;
+type Lead = LinkScopeInput<ClassRef, SubjectRef>["lead"];
 
 /**
- * Steps 1 and 2 of linkScope: keep a choice that fits the term, and drop the class when it does not fit the
- * subject. A saved record's own choice, and its own class-and-subject pair, always stand.
+ * Steps 1 and 2 of linkScope: keep a choice that fits the term, and drop the class (the subject when the class
+ * leads) when the two do not fit. A saved record's own choice, and its own class-and-subject pair, always stand.
  */
 function fittingChoice<C extends ClassRef, S extends SubjectRef>(
   chosen: Choice,
   inTerm: TermLists<C, S>,
   allSubjects: readonly S[],
   saved: Saved,
+  lead: Lead,
 ): Choice {
   const keeps = (
     id: string,
@@ -184,7 +192,10 @@ function fittingChoice<C extends ClassRef, S extends SubjectRef>(
     !!subject &&
     !subjectCoversClass(subject, classId) &&
     !isSavedPair;
-  return { classId: clashes ? "" : classId, subjectId };
+  if (!clashes) return { classId, subjectId };
+  return lead === "class"
+    ? { classId, subjectId: "" }
+    : { classId: "", subjectId };
 }
 
 /**
@@ -192,7 +203,7 @@ function fittingChoice<C extends ClassRef, S extends SubjectRef>(
  * still fit:
  *  1. a class or subject outside the term becomes "" (a saved record's own choice always stays);
  *  2. a class and subject that each fit the term but not each other: the class gives way, since the subject is
- *     the wider choice (it can span several classes);
+ *     the wider choice (it can span several classes), unless the class leads;
  *  3. with autoPick, a lone remaining option is chosen. Choosing one can leave a single option in the other list,
  *     so the options are worked out again afterwards.
  */
@@ -207,6 +218,7 @@ export function linkScope<C extends ClassRef, S extends SubjectRef>(
     termId,
     saved = {},
     autoPick = true,
+    lead,
   } = input;
   const termClasses = classesInTerm(classes, {
     selectedTermId: termId,
@@ -218,16 +230,17 @@ export function linkScope<C extends ClassRef, S extends SubjectRef>(
     subjects: termId ? subjectsInClasses(subjects, termClasses) : [...subjects],
   };
   const optionsFor = ({ classId, subjectId }: Choice) => ({
+    // A leading menu is narrowed by the term only, so a choice made for it can always be changed.
     classOptions: keepSaved(
       classesForSubject(
-        subjects.find((s) => s.id === subjectId),
+        lead === "class" ? undefined : subjects.find((s) => s.id === subjectId),
         termClasses,
       ),
       saved.classId,
       classes,
     ),
     subjectOptions: keepSaved(
-      subjectsForClassId(inTerm.subjects, classId),
+      subjectsForClassId(inTerm.subjects, lead === "subject" ? "" : classId),
       saved.subjectId,
       subjects,
     ),
@@ -238,6 +251,7 @@ export function linkScope<C extends ClassRef, S extends SubjectRef>(
     inTerm,
     subjects,
     saved,
+    lead,
   );
   // One pick per pass, each from options already narrowed by the other choice, so a picked pair always fits.
   let options = optionsFor(choice);

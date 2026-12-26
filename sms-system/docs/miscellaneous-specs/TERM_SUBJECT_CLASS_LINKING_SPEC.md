@@ -1,6 +1,6 @@
 # Linked Term, Subject and Class Dropdowns: Spec
 
-> **Status (2026-12-25): PR 1 merged (SMS-162, v2.134.1); PR 2 split into 2a, 2b and 2c; PR 2a (attendance registers) in review; PRs 2b, 2c, 3 and 4 not started.** Written against app v2.134.0 (`9d71a8f2`). The owner made decisions TL1–TL15 (section 2) on 2026-12-23 and 2026-12-25.
+> **Status (2026-12-25): PR 1 merged (SMS-162, v2.134.1); PR 2 split into 2a, 2b and 2c; PR 2a (attendance registers) in review; PRs 2b, 2c, 3 and 4 not started.** Written against app v2.134.0 (`9d71a8f2`). The owner made decisions TL1–TL16 (section 2) on 2026-12-23 and 2026-12-25.
 >
 > **Scope of this document:** how every group of Term, Subject and Class dropdowns in the app narrows its options to fit the other choices; the shared rules; what each pull request changes; the Firebase cost; and the tests. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -16,7 +16,7 @@ The goal: picking a term narrows the subjects and classes offered, and the subje
 |---|---|
 | TL1 | **Term → Class** follows the calendar mode, the rule `classInTerm` already uses: in a custom calendar, only the classes of that exact time block; in an academic-year school, every class whose term is in the same academic year. A term or class the lists do not know hides nothing. |
 | TL2 | **Term → Subject:** whole-institution subjects, plus subjects that list at least one class of the term. A subject has no term of its own. |
-| TL3 | **Subject ↔ Class:** linked both ways. |
+| TL3 | **Subject ↔ Class:** linked both ways. Where a page asks one first, that one leads (TL16). |
 | TL4 | **A choice that no longer fits is cleared.** When exactly one option is left, it is picked. When a class and a subject each fit the term but not each other, the class is cleared (the subject is the wider choice). |
 | TL5 | **A class-scoped subject that lists no classes is for no class.** Before PR 1 some helpers read it as every class; a read-only count found no such subject in the live data (18 subjects, 10 class-scoped, none with an empty list). The Subject form already refuses to save one. |
 | TL6 | **A subject with no `classScope` (older data) is for the whole institution**, as `firestore.rules` reads it (`sessionCleanUp`). No live subject lacks the field. (2026-12-25) |
@@ -29,6 +29,7 @@ The goal: picking a term narrows the subjects and classes offered, and the subje
 | TL13 | **The Result and Feedback Comment forms** still offer every student for a subject with no classes (a "defensive fallback" in `SUBJECT_FORM_SPEC.md`). They follow TL5 in PR 3, which rewrites their pickers. (2026-12-25) |
 | TL14 | **Delivery:** four patch pull requests; the owner picks each version bump. |
 | TL15 | **PR 2 ships as three** (2026-12-25): 2a the attendance registers and the PDF scope dialog, with the shared hooks; 2b Results, Report Card Comments, Report Builder and Grade-Entry Tracking; 2c the Lesson Plans list, Possibly Outdated Plans, the Lesson Plan editor, the Import gradebook step, and the Gradebook and Student Groups. |
+| TL16 | **The first menu leads** (2026-12-25, after the PR 2a browser check): where a page asks for one of Subject and Class first, that menu is narrowed by the term only and the other follows it (narrowed by it, cleared when they do not fit, and the only one auto-picked besides a lone option of the lead). Without a lead, a subject with one class and a class with one subject picked each other back, so on the Subject Register, where the class menu hides when there is one class, the subject could not be changed. The Subject Register's Subject leads; PR 2b and 2c say which leads on each page (`linkScope`'s `lead`). |
 
 ## 3. Data facts
 
@@ -48,7 +49,7 @@ Pure functions, unit-tested in `src/lib/__tests__/scopeLinking.test.ts`:
 - `classesForSubject(subject, classes)` and `subjectsForClassId(subjects, classId)`: TL3; no choice keeps every option.
 - `keepSaved(options, savedId, all)`: TL12.
 - `startingChoice(options, pickedId, currentId)`: TL10, the picked option, else the current term, else the first.
-- `linkScope({ terms, classes, subjects, isCustomMode, termId, classId, subjectId, saved?, autoPick? })`: returns the class and subject options and the class and subject to show (TL4). The lists passed in are already narrowed for the person's role.
+- `linkScope({ terms, classes, subjects, isCustomMode, termId, classId, subjectId, saved?, autoPick?, lead? })`: returns the class and subject options and the class and subject to show (TL4). The lists passed in are already narrowed for the person's role.
 
 `teacherScope.subjectTeachesAllClasses`, `assignmentFormLogic.classOptionsFor` and `classSubjects.subjectsForClass` follow the same rule.
 
@@ -66,7 +67,7 @@ None. No new queries, listeners, indexes or rules. Everything is computed in the
 | PR | Places | Status |
 |---|---|---|
 | 1. Shared rules | `scopeLinking.ts` and its tests; TL5 and TL6 aligned in the helpers above | Merged (SMS-162, v2.134.1) |
-| 2a. Attendance registers | The `useLinkedScope` and `useRegisterBlock` hooks; `classInTerm` moved into `scopeLinking.ts`; the General Register (Class follows the block or the active term's year), the Subject Register (Subject and Class follow the term), the Summary Register (every term in calendar order, starts on the current term, stops writing it; Class follows the term) and the Attendance PDF scope dialog (as the General Register) | In review |
+| 2a. Attendance registers | The `useLinkedScope` and `useRegisterBlock` hooks; `classInTerm` moved into `scopeLinking.ts`; the General Register (Class follows the block or the active term's year), the Subject Register (Subject and Class follow the term; the Subject leads, TL16), the Summary Register (every term in calendar order, starts on the current term, stops writing it; Class follows the term) and the Attendance PDF scope dialog (as the General Register; mounted only while open) | In review |
 | 2b. Results and reports | Report Card Comments; Results (Term ↔ Class ↔ Subject, whole-institution subjects for regular teachers, and the Results page's copy of the Gradebook role filter replaced); Report Builder; Grade-Entry Tracking (reset the teacher filter on a term change) | Not started |
 | 2c. Plans, Import, Gradebook | Lesson Plans list; Possibly Outdated Plans (reset teacher and subject on a term change); the Lesson Plan editor; the Import gradebook step; the Gradebook and Student Groups (Term → Subject through the shared helper, and `subjectCoversClass` in `gradebookLogic.visibleSubjectsFor` and `groupSets/scope.ts`) | Not started |
 | 3. Forms with a Term dropdown | Assignment and Exam (respecting a locked place; assignments keep their pickable terms); Result and Feedback Comment (TL13); Timetable Slot; the Generate Report panel's batch mode. Disciplinary Action is unchanged (its class comes from the student) | Not started |

@@ -67,6 +67,7 @@ describe("Subject Register", () => {
 
   it("links both Subject and Class to the term", () => {
     expect(scope).toContain(flat(`setSubjectId: setSelectedSubjectId,`));
+    expect(scope).toContain(flat(`lead: 'subject'`));
     expect(scope).toContain(flat(`termId: effectiveTerm?.id ?? '',`));
     expect(page).toContain(flat(`subjects={subjectOptions}`));
   });
