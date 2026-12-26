@@ -607,7 +607,7 @@ Results record a student's score on a specific assessment (coursework or exam).
 
 To update a score, click the pencil icon on the result's row.
 
-**Finding results.** Staff choose a **Class** first, then can narrow the list by **Subject** and **Term**. The Subject menu lists the subjects that class takes (a teacher sees only the ones they teach), and the Term menu lists only the terms the class belongs to: its time block, or the terms of its school year. **All Terms** shows the class's results from every term. Choosing another class clears a term that doesn't fit it.
+**Finding results.** Staff choose a **Class** first, then can narrow the list by **Subject** and **Term**. The Subject menu lists the subjects that class takes (a teacher sees only the ones they teach; for a teacher the first choice is **All my subjects**, which shows and exports only the results of the subjects they teach in that class), and the Term menu lists only the terms the class belongs to: its time block, or the terms of its school year. **All Terms** shows the class's results from every term. Choosing another class clears a term that doesn't fit it.
 
 > Results feed directly into report card generation. Coursework and exam results are averaged separately and then combined according to the subject's weighting.
 
