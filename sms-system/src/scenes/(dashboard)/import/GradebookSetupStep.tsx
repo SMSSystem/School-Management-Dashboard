@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { useAuth } from "@/lib/AuthContext";
-import { fitChoice, gradebookStepOptions, type GradebookScopeOption } from "@/lib/importGradebookScope";
+import { gradebookStepOptions, type GradebookScopeOption } from "@/lib/importGradebookScope";
+import { fitChoice } from "@/lib/scopeLinking";
 import { SELECT_CLS, BTN_CLS } from "./importStyles";
 
 type Option = GradebookScopeOption;

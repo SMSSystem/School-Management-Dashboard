@@ -414,7 +414,7 @@ The Schedule page shows one week of a class's or a teacher's timetable on real d
 4. Switch between **Week** (a grid with a row per start time) and **Day** (one day as a list, picked with the day chips). Phones always show Day.
 5. Holidays and breaks are greyed with their name. **Free time** marks a gap of 15 minutes or more. The lesson on now has a ring, and today's column is tinted. Lessons that overlap show a red **Clash** tag, and the footer counts the week's lessons and clashes.
 6. **Session changes** made on the Subject Register (3.10) show here and on the dashboards' weekly schedule. A postponed or cancelled lesson stays in its place, greyed, with a calendar icon, "Postponed · moved to Dec 2", "Postponed · new date TBD" or "Cancelled", and the reason on one line (point at it, or use a screen reader, for the whole reason). It no longer counts as a lesson or a clash. A moved lesson shows on its new date with "Moved from Nov 23", and an added one with "Added"; a Saturday or Sunday column appears in a week with a lesson moved there, and the arrows go on past the last block's end to a lesson moved after it. A moved or added lesson has no **Edit** or **Delete**: change the slot on one of its own lessons.
-7. **Add slot** creates a timetable slot; each lesson has **Edit** and **Delete** buttons. A change shows on your own screen at once; others see it within ten minutes.
+7. **Add slot** creates a timetable slot; each lesson has **Edit** and **Delete** buttons. A change shows on your own screen at once; others see it within ten minutes. A new slot starts on the current term. The term narrows the **Subject** and **Class** lists, and the subject narrows the classes; choosing another term clears a subject or class it doesn't have, and keeps the teacher. Nothing is picked for you.
 8. **Delegate Schedule Access** (a collapsible panel) lets senior teachers create and edit slots, one toggle per teacher. Every grant and revoke is recorded in the Audit Log.
 
 The page address keeps what you chose (class or teacher, week, view and day), so you can bookmark or share it with other staff.
@@ -599,7 +599,7 @@ Results record a student's score on a specific assessment (coursework or exam).
 3. Fill in:
    - **Student** — select the student.
    - **Subject** — select the subject.
-   - **Term** — select the term this result belongs to.
+   - **Term** — select the term this result belongs to. The Term lists only the terms the student's class belongs to (its time block, or the terms of its school year). A new entry starts on the current term, and choosing a student whose class isn't in it clears the term.
    - **Assessment Type** — **Coursework** or **Exam**.
    - **Assessment Name** — a descriptive label (e.g., "Mid-term Test 1").
    - **Score** and **Max Score**.
@@ -642,10 +642,10 @@ Feedback comments allow teachers to record a conduct grade and a comment for eac
 2. You can view all feedback comments submitted by teachers across your institution. Each row shows the student, class, subject, term, teacher, conduct grade and the comment. The comment is built from the comment numbers chosen in the Gradebook or the feedback form, and reads "he/she" because the record does not store a gender.
 3. To add or update a feedback comment:
    - Click **+** or the edit icon.
-   - Select the **Student**, **Subject**, and **Term**.
+   - Select the **Student**, **Subject**, and **Term**. The Term lists only the terms the student's class belongs to (its time block, or the terms of its school year). A new entry starts on the current term, and choosing a student whose class isn't in it clears the term.
    - Choose a **Conduct Grade**: G (Good), S (Satisfactory), F (Fair), U (Unsatisfactory), P (Poor) or D (Disruption).
    - Tick up to five **Comments** from the list of 20 standard comments (there is no free-text comment). The student's name, pronouns and the subject are filled in for you.
-4. Click **Save**.
+4. Click **Submit** (**Update** when editing).
 
 ---
 
@@ -687,7 +687,7 @@ The Report Cards page is where you generate, view, and download student report c
 
 1. On the Report Cards page, click **Generate Report Card**.
 2. Select **Batch (Class)**.
-3. Choose a **Class** and a **Term**.
+3. Choose a **Class** and a **Term**. The Term starts on the current term and lists only the terms the class belongs to: a class from another time block picks that block, and one from another school year clears the term.
 4. Click **Generate All**.
 5. A progress bar tracks generation. Each student in the class is processed in turn.
 6. After all cards are generated, class ranks and class averages are calculated and written automatically.
@@ -891,7 +891,7 @@ The Teachers and Parents lists are not shown to teachers; opening their address 
 2. Use **‹** and **›** to move between weeks, **Today** to come back, and **Week** or **Day** to change the view (phones show Day). Holidays and breaks are greyed with their name, and the lesson on now has a ring.
 3. A session you postponed, cancelled, moved or added on the Subject Register (3.10) shows here as it does for the administrator (2.12): greyed in its old place with the reason, and on its new date with "Moved from" or "Added".
 4. **Senior teachers** can also look at any class's or teacher's week under **Show**. The teacher list is made of the teachers named on subjects, so a teacher who teaches no subject isn't on it.
-5. A senior teacher given schedule access by the administrator also sees **Add slot**, and **Edit** and **Delete** on lessons whose teacher is in their own department.
+5. A senior teacher given schedule access by the administrator also sees **Add slot**, and **Edit** and **Delete** on lessons whose teacher is in their own department. The slot form links its Term, Subject and Class as described in 2.12.
 6. **Take a tour** (beside the heading) walks you through the page.
 
 ---
@@ -991,7 +991,7 @@ You can enter student scores for your assigned classes.
 
 1. In the sidebar, click **Results** (under **OUTCOMES**).
 2. Click **+** to add a result.
-3. Select the **Student**, **Subject**, **Term**, and **Assessment Type** (Coursework or Exam).
+3. Select the **Student**, **Subject**, **Term**, and **Assessment Type** (Coursework or Exam). The Term lists only the terms the student's class belongs to (its time block, or the terms of its school year). A new entry starts on the current term, and choosing a student whose class isn't in it clears the term.
 4. Enter the **Assessment Name**, **Score**, and **Max Score**.
 5. Click **Create**.
 
@@ -1029,19 +1029,10 @@ Feedback comments must be submitted for each student you teach, for each term, b
 
 1. In the sidebar, click **Feedback** (under **CONDUCT**).
 2. Click **+** to add a new comment, or click the pencil icon to edit an existing one.
-3. Select the **Student**, **Subject**, and **Term**.
-4. Choose a **Conduct Grade** from the dropdown:
-
-   | Grade | Meaning        |
-   | ----- | -------------- |
-   | A     | Outstanding    |
-   | B     | Commendable    |
-   | C     | Satisfactory   |
-   | D     | Disruption     |
-   | E     | Unsatisfactory |
-
-5. Select a **Preset Comment** from the dropdown (20 options available), or write a free-text comment in the **Comment** field. At least one is required. If you fill in both, the free-text comment will appear on the report card.
-6. Click **Save**.
+3. Select the **Student**, **Subject**, and **Term**. The Term lists only the terms the student's class belongs to (its time block, or the terms of its school year). A new entry starts on the current term, and choosing a student whose class isn't in it clears the term.
+4. Choose a **Conduct Grade**: G (Good), S (Satisfactory), F (Fair), U (Unsatisfactory), P (Poor) or D (Disruption).
+5. Tick up to five **Comments** from the list of 20 standard comments (there is no free-text comment). The student's name, pronouns and the subject are filled in for you.
+6. Click **Submit** (**Update** when editing).
 
 > Submit feedback before the term closes. Once a report card is generated, it captures the comments that exist at that point in time.
 

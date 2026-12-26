@@ -80,9 +80,11 @@ describe('the admin’s student dropdown (useReportStudentOptions)', () => {
 });
 
 describe('the generate panel state', () => {
-  it('seeds both terms from the current term, never over a choice already made', () => {
-    expect(panelState).toContain('if (!genTermId && currentTermId) setGenTermId(currentTermId);');
-    expect(panelState).toContain('if (!batchTermId && currentTermId) setBatchTermId(currentTermId);');
+  it('seeds both terms from the current term once, never over a choice already made', () => {
+    // Once, so a batch term its class cleared (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL25) is not filled in again.
+    expect(panelState).toContain('if (seeded.current || !currentTermId) return;');
+    expect(panelState).toContain('setGenTermId((picked) => picked || currentTermId);');
+    expect(panelState).toContain('setBatchTermId((picked) => picked || currentTermId);');
   });
 
   it('clears the last run’s messages whenever the panel is opened, closed or toggled', () => {

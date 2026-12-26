@@ -3,7 +3,8 @@ import type { LessonPlan } from "@/hooks/useLessonPlans";
 import type { SubjectDoc } from "@/lib/gradebookLogic";
 import { visibleSubjectsFor } from "@/lib/gradebookLogic";
 import { groupSubjectsFor } from "@/lib/groupSets/scope";
-import { fitChoice, gradebookStepOptions } from "@/lib/importGradebookScope";
+import { gradebookStepOptions } from "@/lib/importGradebookScope";
+import { fitChoice } from "@/lib/scopeLinking";
 import { emptyPlanForm } from "@/lib/lessonPlanForm";
 import {
   NO_FILTERS,

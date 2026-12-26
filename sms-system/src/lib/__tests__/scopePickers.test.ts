@@ -163,8 +163,9 @@ describe("ScopePickers for screen readers and edits (clean-up C3)", () => {
       const text = lf(src);
       expect(text, name).toContain("defaultValues: scopeDefaults(data),");
       expect(text, name).toContain(
-        "values: scopeValues(watch([...SCOPE_FIELDS]))",
+        "const scope = scopeValues(watch([...SCOPE_FIELDS]));",
       );
+      expect(text, name).toContain("values: scope }");
       expect(text, name).not.toContain("data={data}");
     }
   });

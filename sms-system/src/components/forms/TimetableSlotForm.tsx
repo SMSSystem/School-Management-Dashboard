@@ -26,6 +26,7 @@ import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 import { useTeachingStaff } from "@/hooks/useTeachingStaff";
 import { useDepartmentTeachers } from "@/hooks/useDepartmentTeachers";
+import { useFormScopeLinks } from "@/hooks/useFormScopeLinks";
 
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat"] as const;
 type DayKey = (typeof DAY_KEYS)[number];
@@ -56,7 +57,17 @@ const schema = z.object({
 type FormData = Partial<
   Record<string, string | number | readonly string[] | undefined>
 >;
-type DropdownItem = { id: string; name: string };
+/** A choice, with the fields the Term, Subject and Class lists are linked by (lib/scopeLinking.ts). */
+type DropdownItem = {
+  id: string;
+  name: string;
+  academicYearId?: string;
+  termId?: string;
+  classScope?: string;
+  classIds?: string[];
+};
+
+const textOf = (value: unknown) => (typeof value === "string" ? value : "");
 
 function formatDuration(minutes: number): string {
   if (!minutes || isNaN(minutes) || minutes <= 0) return "";
@@ -88,14 +99,18 @@ const TimetableSlotForm = ({
     if (DATA_MODE === "live") {
       return [...(rawTerms ?? [])]
         .sort((a, b) => b.startDate.localeCompare(a.startDate))
-        .map((t) => ({ id: t.id, name: t.name }));
+        .map((t) => ({
+          id: t.id,
+          name: t.name,
+          academicYearId: t.academicYearId,
+        }));
     }
     return termsData.map((t) => ({ id: String(t.id), name: t.name }));
   }, [rawTerms]);
   const { data: rawSubjects } = useAllInstitutionSubjects();
   const subjects = useMemo<DropdownItem[]>(() => {
     if (DATA_MODE === "live") {
-      return (rawSubjects ?? []).map((s) => ({ id: s.id, name: s.name }));
+      return rawSubjects ?? [];
     }
     return subjectsData.map((s) => ({ id: String(s.id), name: s.name }));
   }, [rawSubjects]);
@@ -121,7 +136,11 @@ const TimetableSlotForm = ({
   const { data: rawClasses } = useInstitutionClasses();
   const classes = useMemo<DropdownItem[]>(() => {
     if (DATA_MODE === "live") {
-      return (rawClasses ?? []).map((c) => ({ id: c.id, name: c.name }));
+      return (rawClasses ?? []).map((c) => ({
+        id: c.id,
+        name: c.name,
+        termId: c.termId,
+      }));
     }
     return classesData.map((c) => ({ id: String(c.id), name: c.name }));
   }, [rawClasses]);
@@ -141,9 +160,19 @@ const TimetableSlotForm = ({
     setValue,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm({ resolver: zodResolver(schema) });
+  } = useForm({
+    resolver: zodResolver(schema),
+    // The linked fields show these from the start, so an edit shows its saved term, subject and class.
+    defaultValues: {
+      termId: textOf(data?.termId),
+      subjectId: textOf(data?.subjectId),
+      classId: textOf(data?.classId),
+    },
+  });
 
   const watchedTermId = watch("termId");
+  const watchedSubjectId = watch("subjectId");
+  const watchedClassId = watch("classId");
   const watchedTeacherId = watch("teacherId");
   const watchedStartTime = watch("startTime");
   const watchedDuration = watch("duration");
@@ -166,6 +195,28 @@ const TimetableSlotForm = ({
   ]);
 
   const durationValue = watch("duration");
+
+  // Term, then Subject, then Class (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL23). The Teacher list is the teaching staff
+  // (or the department), not the subject's teachers, so a subject change keeps the Teacher choice.
+  const scope = useFormScopeLinks({
+    lists: {
+      classes,
+      subjects,
+      terms,
+      loaded:
+        DATA_MODE !== "live" || (!!rawTerms && !!rawSubjects && !!rawClasses),
+    },
+    values: {
+      termId: watchedTermId,
+      subjectId: watchedSubjectId,
+      classId: watchedClassId,
+    },
+    type,
+    record: data,
+    locked: false,
+    set: setValue,
+    keepTeacher: true,
+  });
 
   const toggleDay = (day: DayKey) =>
     setSelectedDays((prev) =>
@@ -286,7 +337,7 @@ const TimetableSlotForm = ({
           <select
             className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm w-full dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
             {...register("termId")}
-            defaultValue={data?.termId as string | undefined}
+            value={watchedTermId ?? ""}
           >
             <option value="">Select a term</option>
             {terms.map((t) => (
@@ -308,10 +359,10 @@ const TimetableSlotForm = ({
           <select
             className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm w-full dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
             {...register("subjectId")}
-            defaultValue={data?.subjectId as string | undefined}
+            value={watchedSubjectId ?? ""}
           >
             <option value="">Select a subject</option>
-            {subjects.map((s) => (
+            {scope.subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -352,10 +403,10 @@ const TimetableSlotForm = ({
           <select
             className="ring-[1.5px] ring-gray-300 p-2 rounded-md text-sm w-full dark:ring-gray-600 dark:bg-gray-900 dark:text-gray-100"
             {...register("classId")}
-            defaultValue={data?.classId as string | undefined}
+            value={watchedClassId ?? ""}
           >
             <option value="">Select a class</option>
-            {classes.map((c) => (
+            {scope.classes.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
