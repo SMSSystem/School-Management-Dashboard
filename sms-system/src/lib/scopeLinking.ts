@@ -115,6 +115,32 @@ export function subjectsForClassId<S extends SubjectRef>(
 }
 
 /**
+ * A saved record's own choices while its own term is chosen (TL12); on another term its subject and classes are
+ * offered only if they fit, like anyone else's.
+ */
+export function savedOnTerm<T extends { termId?: unknown }>(
+  saved: T | null | undefined,
+  termId: string,
+): T | undefined {
+  return saved && saved.termId === termId ? saved : undefined;
+}
+
+/**
+ * The term a new record's form starts on (TL10, TL23): the current term while nothing is chosen yet, if the form
+ * offers it; otherwise "", which leaves the form as it is.
+ */
+export function newFormTerm(
+  chosen: { termId: string; subjectId: string; classId: string },
+  termIds: readonly string[],
+  currentTermId: string,
+): string {
+  const empty = !chosen.termId && !chosen.subjectId && !chosen.classId;
+  return empty && currentTermId && termIds.includes(currentTermId)
+    ? currentTermId
+    : "";
+}
+
+/**
  * The term a page with its own Term dropdown shows (TL10): the one picked on the page, else the app-wide current term,
  * else the first offered; only ever one of `options`, and undefined when there are none. Reads the current term and
  * never writes it, so a pick here changes only this page.

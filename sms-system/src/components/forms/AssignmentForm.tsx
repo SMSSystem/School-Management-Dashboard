@@ -7,12 +7,12 @@ import { useMyDepartment } from "@/hooks/useMyDepartment";
 import { largeUploadPolicy } from "@/lib/blobStore";
 import { useAuth } from "@/lib/AuthContext";
 import { useAssignmentFormLists } from "@/hooks/useAssignmentFormLists";
+import { useFormScopeLinks } from "@/hooks/useFormScopeLinks";
 import { useAssignmentFormOptions } from "@/hooks/useAssignmentFormOptions";
 import { useLockedTeacher } from "@/hooks/useLockedTeacher";
 import {
   assignmentDefaultValues,
   frozenRubricTitle,
-  classOptionsFor,
   gradebookIdFor,
   schema,
   teacherOptionsFor,
@@ -51,7 +51,7 @@ const AssignmentForm = ({
   // Database); every other role keeps the 500KB limit.
   const uploadPolicy = largeUploadPolicy(role);
 
-  const { terms: allTerms, subjects, classes } = useAssignmentFormLists();
+  const { terms: allTerms, subjects, classes, loaded } = useAssignmentFormLists();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // The attachment as stored, and whether it was changed here (useAssignmentAttachment.ts).
@@ -136,7 +136,16 @@ const AssignmentForm = ({
   // A saved group assignment keeps its place: its set belongs to that class, subject and term (PR W2b1).
   const lockPlace = type === "update" && !!data?.groupWork;
 
-  const classOptions = classOptionsFor(selectedSubject, classes);
+  // The term narrows Subject and Class and the subject leads the class; a new assignment starts on the current term (TL23).
+  const scope = useFormScopeLinks({
+    lists: { classes, subjects, terms, loaded },
+    values: { termId: watchedTermId, subjectId: watchedSubjectId, classId: watchedClassId },
+    type,
+    record: data,
+    locked: lockPlace,
+    set: setValue,
+    keepTeacher: isTeacherRole,
+  });
 
   const teacherOptions = teacherOptionsFor(selectedSubject);
 
@@ -187,8 +196,8 @@ const AssignmentForm = ({
           errors={errors}
           setValue={setValue}
           terms={terms}
-          subjects={subjects}
-          classOptions={classOptions}
+          subjects={scope.subjects}
+          classOptions={scope.classes}
           teacherOptions={teacherOptions}
           isTeacherRole={isTeacherRole}
           lockedTeacherName={lockedTeacherName}

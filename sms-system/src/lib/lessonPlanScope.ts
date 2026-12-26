@@ -7,6 +7,7 @@ import {
 import {
   classesInTerm,
   keepSaved,
+  savedOnTerm,
   subjectsInClasses,
   type TermRef,
 } from "@/lib/scopeLinking";
@@ -62,7 +63,7 @@ export function scopeOptionsFor(
     isCustomMode: lists.isCustomMode,
   };
   const termClasses = classesInTerm(allClasses, scope);
-  const own = saved && saved.termId === termId ? saved : null;
+  const own = savedOnTerm(saved, termId);
   // The saved subject comes from the school's list: its author may no longer teach it (TL12).
   const subjects = keepSaved(
     termId ? subjectsInClasses(mine, termClasses) : mine,
