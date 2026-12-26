@@ -6,7 +6,6 @@ import type { AssignmentFile } from "@/lib/assignmentFile";
 import { assignmentGradebookId } from "@/lib/assignmentDetailLogic";
 import { assignmentDateFields, dueMoment, isDueTime } from "@/lib/assignmentDates";
 import { groupWorkDefaults, type StoredGroupWork } from "@/lib/assignmentGroupWork";
-import { classesForSubject } from "@/lib/scopeLinking";
 
 // The assignment form's rules that need no screen or database (components/forms/AssignmentForm): the form's
 // validation, the attachment it starts with, the gradebook it points at, which classes and teachers it offers
@@ -109,15 +108,6 @@ export function initialAttachment(data: AssignmentFormRecord | undefined): Assig
 /** The gradebook the chosen class, subject and term share (the same id the Gradebook page uses), or null until all three are chosen. */
 export function gradebookIdFor(classId: string, subjectId: string, termId: string): string | null {
   return classId && subjectId && termId ? assignmentGradebookId({ classId, subjectId, termId }) : null;
-}
-
-/**
- * The classes offered for the chosen subject (lib/scopeLinking.ts): all of them for an institution-wide subject,
- * only its own for a class-scoped one (none when it lists none), and every class while no subject is chosen.
- */
-export function classOptionsFor<C extends { id: string }>(selectedSubject: SubjectScope | undefined, classes: C[]): C[] {
-  if (!selectedSubject || selectedSubject.classScope === "institution") return classes;
-  return classesForSubject(selectedSubject, classes);
 }
 
 /** The chosen subject's teachers, with their ids standing in for a missing name. */

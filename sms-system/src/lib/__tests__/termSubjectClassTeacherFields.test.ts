@@ -77,9 +77,10 @@ describe('the two forms', () => {
     }
   });
 
-  it('the exam form takes its class and teacher options from the assignment form logic', () => {
+  it('the exam form takes its linked class options from useFormScopeLinks and its teachers from the assignment form logic', () => {
     const text = lf(examFormRaw);
-    expect(text).toContain('const classOptions = classOptionsFor(selectedSubject, classes);');
+    expect(text).toContain('const scope = useFormScopeLinks({');
+    expect(text).toContain('classes: scope.classes');
     expect(text).toContain('const teacherOptions = teacherOptionsFor(selectedSubject);');
     expect(text).not.toContain('selectedSubject.classScope');
   });

@@ -7,12 +7,12 @@ import { useMyDepartment } from "@/hooks/useMyDepartment";
 import { largeUploadPolicy } from "@/lib/blobStore";
 import { useAuth } from "@/lib/AuthContext";
 import { useAssignmentFormLists } from "@/hooks/useAssignmentFormLists";
+import { useFormScopeLinks, useSavedSubject } from "@/hooks/useFormScopeLinks";
 import { useAssignmentFormOptions } from "@/hooks/useAssignmentFormOptions";
 import { useLockedTeacher } from "@/hooks/useLockedTeacher";
 import {
   assignmentDefaultValues,
   frozenRubricTitle,
-  classOptionsFor,
   gradebookIdFor,
   schema,
   teacherOptionsFor,
@@ -51,7 +51,7 @@ const AssignmentForm = ({
   // Database); every other role keeps the 500KB limit.
   const uploadPolicy = largeUploadPolicy(role);
 
-  const { terms: allTerms, subjects, classes } = useAssignmentFormLists();
+  const { terms: allTerms, subjects, classes, loaded } = useAssignmentFormLists();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // The attachment as stored, and whether it was changed here (useAssignmentAttachment.ts).
@@ -85,7 +85,9 @@ const AssignmentForm = ({
   const watchedTermId = watch("termId");
   const watchedType = watch("type");
   const watchedGradingMode = watch("gradingMode");
-  const selectedSubject = subjects.find((s) => s.id === watchedSubjectId);
+  // A teacher's own assignment keeps its subject even if they no longer teach it (useSavedSubject).
+  const { savedSubject, find } = useSavedSubject(subjects, type, data, loaded);
+  const selectedSubject = find(watchedSubjectId);
   // Finished terms are not offered, except the assignment's own when editing (SUBMISSION_FILES_SPEC.md S20) and an
   // ended time block whose subject still runs past its end for the class (SC7, usePickableTerms.ts).
   const terms = usePickableTerms(
@@ -136,7 +138,17 @@ const AssignmentForm = ({
   // A saved group assignment keeps its place: its set belongs to that class, subject and term (PR W2b1).
   const lockPlace = type === "update" && !!data?.groupWork;
 
-  const classOptions = classOptionsFor(selectedSubject, classes);
+  // The term narrows Subject and Class and the subject leads the class; a new assignment starts on the current term (TL23).
+  const scope = useFormScopeLinks({
+    lists: { classes, subjects, terms, loaded },
+    values: { termId: watchedTermId, subjectId: watchedSubjectId, classId: watchedClassId },
+    type,
+    record: data,
+    locked: lockPlace,
+    set: setValue,
+    keepTeacher: isTeacherRole,
+    savedSubject,
+  });
 
   const teacherOptions = teacherOptionsFor(selectedSubject);
 
@@ -187,8 +199,8 @@ const AssignmentForm = ({
           errors={errors}
           setValue={setValue}
           terms={terms}
-          subjects={subjects}
-          classOptions={classOptions}
+          subjects={scope.subjects}
+          classOptions={scope.classes}
           teacherOptions={teacherOptions}
           isTeacherRole={isTeacherRole}
           lockedTeacherName={lockedTeacherName}

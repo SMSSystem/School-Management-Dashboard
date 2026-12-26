@@ -22,7 +22,7 @@ import ExamGradebookFields from "./exam/ExamGradebookFields";
 import { useExamGradebookSection } from "./exam/useExamGradebookSection";
 import { examSchema, type ExamFormValues } from "./exam/examFormSchema";
 import { FULL_ROW_CLS } from "./exam/examFormStyles";
-import { assignmentNames, classOptionsFor, saveErrorMessage, teacherOptionsFor, updateIdFor } from "@/lib/assignmentFormLogic";
+import { assignmentNames, saveErrorMessage, teacherOptionsFor, updateIdFor } from "@/lib/assignmentFormLogic";
 import { studentsInClass } from "@/lib/examBudget";
 import {
   durationHint,
@@ -43,6 +43,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { useAssignmentFormLists } from "@/hooks/useAssignmentFormLists";
+import { useFormScopeLinks, useSavedSubject } from "@/hooks/useFormScopeLinks";
 import { useTeachersMeta } from "@/hooks/useTeachersMeta";
 import { useLockedTeacher } from "@/hooks/useLockedTeacher";
 
@@ -64,7 +65,7 @@ const ExamForm = ({
   const isTeacherRole = role === "senior_teacher" || role === "regular_teacher";
   const { saved, locks, alreadyOnline, duplicateOf, prefill, onlineDefaults, hasWindow } = examFormMode(type, data);
 
-  const { terms, subjects, classes } = useAssignmentFormLists();
+  const { terms, subjects, classes, loaded } = useAssignmentFormLists();
   const departmentByTeacherId = useDepartmentByTeacherId();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -81,7 +82,9 @@ const ExamForm = ({
   });
 
   const watchedSubjectId = watch("subjectId");
-  const selectedSubject = subjects.find((s) => s.id === watchedSubjectId);
+  // A teacher's own exam keeps its subject even if they no longer teach it (useSavedSubject).
+  const { savedSubject, find } = useSavedSubject(subjects, type, saved, loaded);
+  const selectedSubject = find(watchedSubjectId);
   const watchedClassId = watch("classId");
   const watchedDate = watch("date");
   const watchedStartTime = watch("startTime");
@@ -107,7 +110,17 @@ const ExamForm = ({
   const { conflictWarning, stopForClash } = useExamConflict(watchedClassId, watchedDate);
   const windowEdited = useExamWindowDefaults({ hasWindow, watchedOnline, watchedCategory, watchedDate, watchedStartTime, watchedDuration, setValue });
 
-  const classOptions = classOptionsFor(selectedSubject, classes);
+  // The term narrows Subject and Class and the subject leads the class; a new exam starts on the current term (TL23).
+  const scope = useFormScopeLinks({
+    lists: { classes, subjects, terms, loaded },
+    values: { termId: watch("termId"), subjectId: watchedSubjectId, classId: watchedClassId },
+    type,
+    record: saved,
+    locked: locks.lockPlace,
+    set: setValue,
+    keepTeacher: isTeacherRole,
+    savedSubject,
+  });
   const teacherOptions = teacherOptionsFor(selectedSubject);
 
   const students = studentsInClass(classes.find((c) => c.id === watchedClassId));
@@ -215,7 +228,7 @@ const ExamForm = ({
             errors,
             values: { termId: watch("termId"), subjectId: watchedSubjectId, classId: watchedClassId, teacherId: watch("teacherId") },
           }}
-          options={{ terms, subjects, classes: classOptions, teachers: teacherOptions }}
+          options={{ terms, subjects: scope.subjects, classes: scope.classes, teachers: teacherOptions }}
           lockedTeacher={isTeacherRole ? lockedTeacherName : null}
           lockPlace={locks.lockPlace}
           variant="roomy"

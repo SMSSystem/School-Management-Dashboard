@@ -465,7 +465,7 @@ In the sidebar, under **TEACHING**, click **Lesson Plans**. A lesson plan is you
 Exams are scheduled assessments visible to students, parents, and all teacher roles.
 
 1. In the sidebar, click **Exams** (under **ASSESSMENT**).
-2. Click **+** to add a new exam. Enter the term, subject, class, date, and any additional details. You can also give the exam a **title**, a **type** (Quiz, Test, Exam, End of term Exam, End of year Exam, Mock Exam, Open Book or Other) and a **category** (Multiple Choice is the only one that can be chosen for now; the others are shown as "coming soon"). For Multiple Choice, choose the **answer mode**: Single-answer, Multiple-answer or Both.
+2. Click **+** to add a new exam. Enter the term, subject, class, date, and any additional details. A new one starts on the current term. The Subject list shows only the subjects taught in the chosen term, and the Class list only that term's classes for the subject; choosing another term clears a subject or class it doesn't have. You can also give the exam a **title**, a **type** (Quiz, Test, Exam, End of term Exam, End of year Exam, Mock Exam, Open Book or Other) and a **category** (Multiple Choice is the only one that can be chosen for now; the others are shown as "coming soon"). For Multiple Choice, choose the **answer mode**: Single-answer, Multiple-answer or Both.
 3. Click **Create**.
 
 The list shows each exam's title, class, type, teacher, date and, for online exams, its status (type, teacher and date need a wider screen; on a phone each exam is a card). Staff see Draft, Scheduled, Open, Closed or Finalized; students and parents see Scheduled, Open or Closed.
@@ -528,7 +528,7 @@ For an exam in the Exams column, a student who never started can be marked **Exc
 Assignments are coursework tasks due by a specific date, visible to students and parents.
 
 1. In the sidebar, click **Assignments** (under **ASSESSMENT**).
-2. Click **+** to add a new assignment. Enter the subject, class, due date, and description.
+2. Click **+** to add a new assignment. Enter the term, subject, class, due date, and description. A new one starts on the current term. The Subject list shows only the subjects taught in the chosen term, and the Class list only that term's classes for the subject; choosing another term clears a subject or class it doesn't have.
 3. Click **Create**.
 
 > The due date must fall within the assignment's term, and terms that have ended aren't offered. In a school with time blocks, when a subject's sessions for the class were moved past the block's end (Section 3.10), the form says so and the assignment may be due up to that last session. Work is due at 11:59 pm Jamaica time on the due date, unless an earlier **Due Time (Jamaica)** is picked. Once a term has ended, its assignments' due and closing dates can't change; for a subject whose sessions run past the block's end, that is once its last session has passed. After a time block has ended, its term is still offered for a subject whose sessions for the chosen class run past the block's end, until that last session; choose the subject and class first.
@@ -936,7 +936,7 @@ You can create and manage exams and assignments for your classes. Students and p
 **Exams:**
 
 1. Click **Exams** (under **ASSESSMENT**).
-2. Click **+** to schedule a new exam. Fill in the subject, class, and date. A title, a type and a category are optional (see section 2.14), and **Online exam** prepares an exam for students to sit in the app.
+2. Click **+** to schedule a new exam. Fill in the term, subject, class, and date. A new exam starts on the current term, and the Subject and Class lists show only what is taught in the chosen term. A title, a type and a category are optional (see section 2.14), and **Online exam** prepares an exam for students to sit in the app.
 3. Click **Create**.
 
 The form's **Gradebook** section puts the exam's scores in a Gradebook column so they count on the subject's report card; see **Exams in the Gradebook** in section 2.14 and section 3.6a.
@@ -944,7 +944,7 @@ The form's **Gradebook** section puts the exam's scores in a Gradebook column so
 **Assignments:**
 
 1. Click **Assignments** (under **ASSESSMENT**).
-2. Click **+** to add a new assignment. Fill in the subject, class, due date, and description.
+2. Click **+** to add a new assignment. Fill in the term, subject, class, due date, and description. A new assignment starts on the current term, and the Subject and Class lists show only what is taught in the chosen term.
 3. Click **Create**.
 
 > **Due date and time.** The due date must fall within the assignment's term, and terms that have ended aren't offered. Work is due at 11:59 pm Jamaica time on the due date, unless you pick an earlier **Due Time (Jamaica)**. Once a term has ended, its assignments' due and closing dates can't change; in a school with time blocks, a subject whose sessions for the class were moved past the block's end may have work due up to its last session, and its dates can change until then (Section 3.10).

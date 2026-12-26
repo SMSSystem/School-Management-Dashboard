@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.134.4 · **Last updated:** 2026-12-26
+**Current version:** v2.134.5 · **Last updated:** 2026-12-26
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.134.4"></a>
+<a id="v2.134.5"></a>
 <details open>
+<summary><strong>v2.134.5</strong> · 2026-12-26 · Linked Term, Subject and Class Menus on the Assignment and Exam Forms</summary>
+
+- **Changed** A new assignment or exam starts on the current term. The Subject list shows only the subjects taught in the chosen term, and the Class list only that term's classes for the subject.
+- **Changed** Choosing another term clears a subject or class it doesn't have (and, for an administrator, the teacher). Nothing is picked for you, and a group assignment's or online exam's locked class, subject and term are unchanged.
+- **Fixed** A teacher editing their own assignment or exam whose subject they no longer teach now sees that subject, and it is saved with its name.
+- **Deploy notes** Nothing to deploy: no rules, index, script or environment change.
+
+</details>
+
+<a id="v2.134.4"></a>
+<details>
 <summary><strong>v2.134.4</strong> · 2026-12-26 · Linked Term, Subject and Class Menus on Lesson Plans and Import</summary>
 
 - **Changed** On Lesson Plans the Term, Week, Subject and Class filters narrow each other, and a choice that no longer fits goes back to All. On Possibly Outdated Plans, choosing another term resets Teacher and Subject.

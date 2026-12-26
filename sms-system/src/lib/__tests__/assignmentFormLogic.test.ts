@@ -3,7 +3,6 @@ import { Timestamp } from 'firebase/firestore';
 import {
   assignmentDatesMissing,
   buildAssignmentPayload,
-  classOptionsFor,
   gradebookIdFor,
   initialAttachment,
   resolveTeacher,
@@ -100,20 +99,8 @@ describe('gradebookIdFor', () => {
   });
 });
 
-describe('classOptionsFor and teacherOptionsFor', () => {
-  const classes = [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }];
+describe('teacherOptionsFor', () => {
   const subject = { classScope: 'class', classIds: ['c1', 'c3'], teacherIds: ['u1', 'u2'], teacherNames: ['Ms One'] };
-
-  it('offers every class with no subject and for an institution-wide subject, and none for a class-scoped subject with no class list', () => {
-    expect(classOptionsFor(undefined, classes)).toBe(classes);
-    expect(classOptionsFor({ ...subject, classScope: 'institution' }, classes)).toBe(classes);
-    // One rule app-wide (lib/scopeLinking.ts): a class-scoped subject is for the classes it lists, so none here.
-    expect(classOptionsFor({ ...subject, classIds: [] }, classes)).toEqual([]);
-  });
-
-  it('offers only the subject’s classes otherwise', () => {
-    expect(classOptionsFor(subject, classes).map((c) => c.id)).toEqual(['c1', 'c3']);
-  });
 
   it('lists the subject’s teachers, using the id when a name is missing, and none without a subject', () => {
     expect(teacherOptionsFor(subject)).toEqual([{ id: 'u1', name: 'Ms One' }, { id: 'u2', name: 'u2' }]);
