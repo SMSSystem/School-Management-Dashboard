@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { getDocs, query, where } from 'firebase/firestore';
 import { Plus, Trash2, FileDown } from 'lucide-react';
 import { useNextStep } from 'nextstepjs';
@@ -178,10 +178,11 @@ const ReportBuilderPage = () => {
   );
 
   // ── config mutators ────────────────────────────────────────────────────────────
-  const patch = (p: Partial<ReportConfig>) => {
+  // Stable, so the linked menus below do not re-run their check on every render.
+  const patch = useCallback((p: Partial<ReportConfig>) => {
     setConfig((c) => ({ ...c, ...p }));
     setResult(null);
-  };
+  }, []);
   // The Class and Subject menus follow the term; the class population leads the subject.
   const { classOptions, subjectOptions } = useReportBuilderScope({
     classes, subjects, termId, config, patch, ready: termsLoaded && classesLoaded && subjectsLoaded,
