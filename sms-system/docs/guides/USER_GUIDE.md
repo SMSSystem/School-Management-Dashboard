@@ -607,6 +607,8 @@ Results record a student's score on a specific assessment (coursework or exam).
 
 To update a score, click the pencil icon on the result's row.
 
+**Finding results.** Staff choose a **Class** first, then can narrow the list by **Subject** and **Term**. The Subject menu lists the subjects that class takes (a teacher sees only the ones they teach), and the Term menu lists only the terms the class belongs to: its time block, or the terms of its school year. **All Terms** shows the class's results from every term. Choosing another class clears a term that doesn't fit it.
+
 > Results feed directly into report card generation. Coursework and exam results are averaged separately and then combined according to the subject's weighting.
 
 > Scores in a Gradebook column (from an assignment, an exam, or typed in the Gradebook) don't show on this page; they show in the Gradebook (section 2.16a). Once a subject has any Gradebook score for a term, its report card counts only its Gradebook columns, and results added here for that subject and term are left out.
@@ -625,7 +627,7 @@ Grade-Entry Tracking shows how far teachers have got with entering marks for a t
 
 1. In the sidebar, click **Grade Tracking** (under **OUTCOMES**).
 2. Choose a **Term**, then press **Load tracking**. It reads every result and feedback comment of the term, so it waits for you, and is kept for a few minutes so looking again costs nothing. **Refresh** reads it again.
-3. The cards give the teachers behind, the average completeness, the number of mark books and the marks missing. Press a name under **Teachers behind** to show only that teacher's mark books, or tick **Behind / not started only**.
+3. The cards give the teachers behind, the average completeness, the number of mark books and the marks missing. Press a name under **Teachers behind** to show only that teacher's mark books, or tick **Behind / not started only**. Choosing another term clears the teacher filter.
 4. Each row gives the columns, the marks filled out of those expected, the percentage complete, the share of students with feedback, and a status: **Not started** (no columns), **Behind** (under 80% complete), **In progress** or **Complete**. A **~** marks a mark book worked out from the subject's teachers and classes because it has no timetable slot, so it may list a teacher for a class they don't teach.
 
 **Periods.** If **Grade-tracking frequency** is set to monthly or bi-monthly in Settings, a **Period** menu narrows the counts to results and comments dated in that month or pair of months; **All periods (whole term)** shows the whole term. An administrator can rename a period with **Rename**. The term's last period also counts results and comments dated after the term's end, such as those for sessions moved past a time block's end.
@@ -652,7 +654,7 @@ Feedback comments allow teachers to record a conduct grade and a comment for eac
 Report Card Comments are section-level written comments added by supervisory staff for each student, separate from subject-level feedback.
 
 1. In the sidebar, click **Report Card Comments** (under **REPORTS**).
-2. Select a **Class** and a **Term** from the dropdowns at the top.
+2. Select a **Class** and a **Term** from the dropdowns at the top. The Class list shows only the classes of the chosen term, and a term with one class picks it for you. The term is shared with the Gradebook, Student Groups and Grade-Entry Tracking.
 3. A list of students in that class appears.
 4. Click **Edit** on a student's row to open the comment editor.
 5. The comment fields correspond to the role labels set in your institution profile (e.g., **Class Supervisor**, **Grade Supervisor**, **Principal**, **Vice Principal**).
