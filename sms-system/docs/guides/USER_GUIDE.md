@@ -245,7 +245,7 @@ The Teachers list shows all teacher accounts registered to your institution.
 **To edit a teacher's details:**
 
 1. Click the **pencil (edit) icon** on the teacher's row.
-2. Update the fields in the modal and click **Update**. The **Gender (optional)** menu is here too; choose **Not recorded** to clear it. A Senior Teacher's **Assigned Class** lists the classes running now and keeps the one already saved.
+2. Update the fields in the modal and click **Update**. The **Gender (optional)** menu is here too; choose **Not recorded** to clear it. A Senior Teacher's **Assigned Class** lists the classes running now and keeps the one already saved. The **Subjects** checklist lists the whole-school subjects and those of the classes running now; the teacher's own subjects stay listed and ticked.
 
 > **"No department" badge:** a teacher without a department shows an amber **No department** badge under their name. Senior Teachers can only see and edit notes and assignments written by Regular Teachers in _their own department_, so a teacher with no department is invisible to them. Open the teacher's edit form and choose a **Department** — it is required whenever your institution has departments, so you cannot save any other change to that teacher until you do. Assignments and exams the teacher saved earlier pick up the department the next time they are saved again.
 
@@ -299,6 +299,7 @@ Subjects are the academic disciplines taught at your institution (e.g., Mathemat
 2. Click the **+** button in the top-right corner to add a new subject.
 3. Fill in the **Subject Name**, **Coursework weight (%)**, and **Exam weight (%)**.
    - The two weights must sum to 100.
+   - For a subject taught in **specific classes**, the classes checklist lists the classes running now (every active time block's, or the current school year's). A class the subject already has stays listed and ticked.
 4. Click **Create**.
 
 To edit or delete a subject, use the pencil or trash icon on the subject's row.
@@ -907,7 +908,7 @@ The Teachers and Parents lists are not shown to teachers; opening their address 
 
 Share teaching material with your classes. In the sidebar, click **Lesson Notes** (under **TEACHING**).
 
-1. Click **+**, enter a name, and tick one or more of the subjects (up to 5) and classes you teach (ticking subjects narrows the class list to the classes where you teach any of them).
+1. Click **+**, enter a name, and tick one or more of the subjects (up to 5) and classes you teach (ticking subjects narrows the class list to the classes where you teach any of them). Only the classes running now, and their subjects, are offered; when you edit a note, its own subjects and classes stay listed.
 2. Optionally add **up to 12 files** (5 MB each, 15 MB in total) and up to 10 links, then click **Create**. A bar shows how much of the 15 MB you have used.
 3. Use the pencil icon to edit a note (including replacing or removing its file) and the bin icon to delete it.
 
