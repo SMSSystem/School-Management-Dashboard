@@ -16,6 +16,7 @@ import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { useCurrentTerm } from "@/lib/CurrentTermContext";
 import { useInstitutionTerms } from "@/hooks/useInstitutionTerms";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
+import { useLinkedScope } from "@/hooks/useLinkedScope";
 
 type StudentItem = { uid: string; name: string };
 type CommentEntry = {
@@ -61,16 +62,25 @@ const ReportCardCommentsPage = () => {
   // A spectator reads the saved comments but cannot edit or save them.
   const mayEdit = canManage(role);
 
-  const { data: rawClasses = [] } = useInstitutionClasses();
+  const { data: rawClasses = [], isSuccess: classesLoaded } = useInstitutionClasses();
   const classes = useMemo(
     () => [...rawClasses].sort((a, b) => a.name.localeCompare(b.name)),
     [rawClasses],
   );
-  const { data: terms = [] } = useInstitutionTerms();
+  const { data: terms = [], isSuccess: termsLoaded } = useInstitutionTerms();
   const [selectedClassId, setSelectedClassId] = useState("");
   // App-wide "current term" (DEV_NOTES Item 6.2) — synced with Gradebook,
   // Student Groups and Grade-Entry Tracking.
   const { currentTermId: selectedTermId, setCurrentTermId: setSelectedTermId } = useCurrentTerm();
+  // The Class list follows the term (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL1): a class of another term is cleared,
+  // and a term with one class picks it.
+  const { classOptions } = useLinkedScope({
+    classes,
+    termId: selectedTermId,
+    classId: selectedClassId,
+    setClassId: setSelectedClassId,
+    ready: classesLoaded && termsLoaded,
+  });
 
   const [students, setStudents] = useState<StudentItem[]>([]);
   const [allComments, setAllComments] = useState<Record<string, CommentEntry>>({});
@@ -229,7 +239,7 @@ const ReportCardCommentsPage = () => {
             className="rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 min-w-[200px]"
           >
             <option value="">— Select class —</option>
-            {classes.map((c) => (
+            {classOptions.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>

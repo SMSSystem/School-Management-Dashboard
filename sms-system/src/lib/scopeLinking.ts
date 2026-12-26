@@ -67,6 +67,23 @@ export function classesInTerm<C extends ClassRef>(
   return classes.filter((c) => classInTerm(c.termId, scope));
 }
 
+/**
+ * The terms a class is part of: classInTerm read the other way, for a page where the Class comes first (TL16).
+ * Custom calendar: the class's own time block. Academic-year calendar: every term of the class's year. No class,
+ * or a class whose term the lists do not know, keeps every term (nothing is hidden on a guess).
+ */
+export function termsForClass<T extends TermRef>(
+  terms: readonly T[],
+  classTermId: string | undefined,
+  isCustomMode: boolean,
+): T[] {
+  if (!classTermId || !terms.some((t) => t.id === classTermId))
+    return [...terms];
+  return terms.filter((t) =>
+    classInTerm(classTermId, { selectedTermId: t.id, terms, isCustomMode }),
+  );
+}
+
 /** The subjects studied in at least one of the given classes: whole-institution subjects always count. */
 export function subjectsInClasses<S extends SubjectRef>(
   subjects: readonly S[],

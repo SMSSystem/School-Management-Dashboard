@@ -57,7 +57,7 @@ A teacher is "behind" when they have ≥ 1 behind/not-started mark book.
 - Select a **term** (required). Counts load via `getDocs` (point-in-time).
 - **Summary cards:** teachers behind, average completeness, mark-book count, marks missing.
 - **Teachers behind** chips (worst first) — click to filter the table.
-- **Mark-book table:** teacher · subject · class · columns · filled/total · % complete · feedback % · status; filterable by teacher and "behind only", sorted worst-first.
+- **Mark-book table:** teacher · subject · class · columns · filled/total · % complete · feedback % · status; filterable by teacher (cleared when the term changes) and "behind only", sorted worst-first.
 - **Periods:** with a grade-tracking frequency set, a monthly or bi-monthly period narrows the counts to results and comments dated in it (`src/lib/gradeTrackingPeriods.ts`). The term's **last period** also counts anything dated after the term's end (SC28, `docs/miscellaneous-specs/SESSION_CHANGES_SPEC.md`, built in session changes PR SC-D3), such as an assessment of a subject whose sessions were moved past a time block's end. Its label and dates don't change.
 
 ## Defaults (confirm with client; easy to change)

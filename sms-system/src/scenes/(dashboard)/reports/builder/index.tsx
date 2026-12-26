@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { getDocs, query, where } from 'firebase/firestore';
 import { Plus, Trash2, FileDown } from 'lucide-react';
 import { useNextStep } from 'nextstepjs';
@@ -28,6 +28,7 @@ import { useInstitutionTerms } from '@/hooks/useInstitutionTerms';
 import { useInstitutionClasses } from '@/hooks/useInstitutionClasses';
 import { useAllInstitutionSubjects } from '@/hooks/useInstitutionSubjects';
 import { useInstitutionHouses } from '@/hooks/useInstitutionHouses';
+import { useReportBuilderScope } from '@/hooks/useReportBuilderScope';
 import { useSidebar } from '@/lib/SidebarContext';
 import { institutionCollection } from '@/lib/paths';
 import { useCurrentTerm } from '@/lib/CurrentTermContext';
@@ -92,14 +93,14 @@ const ReportBuilderPage = () => {
   const { startNextStep } = useNextStep();
   const { collapseForTour } = useSidebar();
 
-  const { data: terms = [] } = useInstitutionTerms();
-  const { data: rawClasses = [] } = useInstitutionClasses();
+  const { data: terms = [], isSuccess: termsLoaded } = useInstitutionTerms();
+  const { data: rawClasses = [], isSuccess: classesLoaded } = useInstitutionClasses();
   const classes = useMemo(
     () => [...rawClasses].sort((a, b) => a.name.localeCompare(b.name)),
     [rawClasses],
   );
   const { data: houses = [] } = useInstitutionHouses();
-  const { data: rawSubjects = [] } = useAllInstitutionSubjects();
+  const { data: rawSubjects = [], isSuccess: subjectsLoaded } = useAllInstitutionSubjects();
   const subjects = useMemo(
     () => [...rawSubjects].sort((a, b) => a.name.localeCompare(b.name)),
     [rawSubjects],
@@ -177,10 +178,15 @@ const ReportBuilderPage = () => {
   );
 
   // ── config mutators ────────────────────────────────────────────────────────────
-  const patch = (p: Partial<ReportConfig>) => {
+  // Stable, so the linked menus below do not re-run their check on every render.
+  const patch = useCallback((p: Partial<ReportConfig>) => {
     setConfig((c) => ({ ...c, ...p }));
     setResult(null);
-  };
+  }, []);
+  // The Class and Subject menus follow the term; the class population leads the subject.
+  const { classOptions, subjectOptions } = useReportBuilderScope({
+    classes, subjects, termId, config, patch, ready: termsLoaded && classesLoaded && subjectsLoaded,
+  });
   const addCondition = () =>
     patch({ conditions: [...config.conditions, { metric: 'average', operator: 'gte', value: 50 }] });
   const removeCondition = (i: number) =>
@@ -318,7 +324,7 @@ const ReportBuilderPage = () => {
               className={SELECT_CLS}
             >
               <option value="">Select class…</option>
-              {classes.map((c) => (
+              {classOptions.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
@@ -512,7 +518,7 @@ const ReportBuilderPage = () => {
               className={SELECT_CLS}
             >
               <option value="">Select subject…</option>
-              {subjects.map((s) => (
+              {subjectOptions.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>

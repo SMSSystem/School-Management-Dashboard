@@ -9,6 +9,7 @@ import {
   subjectIsWholeInstitution,
   subjectsForClassId,
   subjectsInClasses,
+  termsForClass,
 } from "../scopeLinking";
 
 // The rules every linked Term / Subject / Class dropdown group follows (lib/scopeLinking.ts).
@@ -105,6 +106,22 @@ describe("classesInTerm", () => {
         isCustomMode: false,
       }),
     ).toHaveLength(4);
+  });
+});
+
+describe("termsForClass", () => {
+  it("lists the class's own time block in a custom calendar", () => {
+    expect(ids(termsForClass(terms, "t1", true))).toEqual(["t1"]);
+  });
+
+  it("lists every term of the class's year in an academic-year school, and a term with no year", () => {
+    expect(ids(termsForClass(terms, "t1", false))).toEqual(["t1", "t2", "tx"]);
+    expect(ids(termsForClass(terms, "t3", false))).toEqual(["t3", "tx"]);
+  });
+
+  it("keeps every term with no class, or for a class whose term the lists do not know", () => {
+    expect(ids(termsForClass(terms, undefined, true))).toEqual(ids(terms));
+    expect(ids(termsForClass(terms, "gone", true))).toEqual(ids(terms));
   });
 });
 
@@ -313,5 +330,16 @@ describe("linkScope with a leading menu (TL16)", () => {
     expect(r).toMatchObject({ classId: "7A", subjectId: "" });
     expect(ids(r.classOptions)).toEqual(["7A", "7B"]);
     expect(ids(r.subjectOptions)).toEqual(["pe", "maths"]);
+  });
+
+  it("a leading Class with nothing picked lists the term's subjects and, without autoPick, picks nothing", () => {
+    const r = linkScope({
+      ...base,
+      isCustomMode: true,
+      termId: "t1",
+      lead: "class",
+    });
+    expect(r).toMatchObject({ classId: "", subjectId: "" });
+    expect(ids(r.subjectOptions)).toEqual(["pe", "maths", "art"]);
   });
 });

@@ -1,6 +1,6 @@
 # Linked Term, Subject and Class Dropdowns: Spec
 
-> **Status (2026-12-25): PR 1 merged (SMS-162, v2.134.1); PR 2 split into 2a, 2b and 2c; PR 2a (attendance registers) in review; PRs 2b, 2c, 3 and 4 not started.** Written against app v2.134.0 (`9d71a8f2`). The owner made decisions TL1–TL16 (section 2) on 2026-12-23 and 2026-12-25.
+> **Status (2026-12-25): PR 1 merged (SMS-162, v2.134.1); PR 2 split into 2a, 2b and 2c; PR 2a (attendance registers) in review; PRs 2b, 2c, 3 and 4 not started.** Written against app v2.134.0 (`9d71a8f2`). The owner made decisions TL1–TL18 (section 2) on 2026-12-23 and 2026-12-25.
 >
 > **Scope of this document:** how every group of Term, Subject and Class dropdowns in the app narrows its options to fit the other choices; the shared rules; what each pull request changes; the Firebase cost; and the tests. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -30,6 +30,8 @@ The goal: picking a term narrows the subjects and classes offered, and the subje
 | TL14 | **Delivery:** four patch pull requests; the owner picks each version bump. |
 | TL15 | **PR 2 ships as three** (2026-12-25): 2a the attendance registers and the PDF scope dialog, with the shared hooks; 2b Results, Report Card Comments, Report Builder and Grade-Entry Tracking; 2c the Lesson Plans list, Possibly Outdated Plans, the Lesson Plan editor, the Import gradebook step, and the Gradebook and Student Groups. |
 | TL16 | **The first menu leads** (2026-12-25, after the PR 2a browser check): where a page asks for one of Subject and Class first, that menu is narrowed by the term only and the other follows it (narrowed by it, cleared when they do not fit, and the only one auto-picked besides a lone option of the lead). Without a lead, a subject with one class and a class with one subject picked each other back, so on the Subject Register, where the class menu hides when there is one class, the subject could not be changed. The Subject Register's Subject leads; PR 2b and 2c say which leads on each page (`linkScope`'s `lead`). |
+| TL17 | **Results** (2026-12-25, PR 2b): the Class leads. The Term menu lists only the terms the class is part of (its time block, or its year's terms; `termsForClass`) and starts on **All Terms**, a class's results across every term, so nothing is picked for the person and the current term is not used. Another class clears a term that does not fit. The Subject follows the class, through the Gradebook's role filter. A regular teacher's first Subject choice is **All my subjects**: the list and its export ask only for the subjects they teach in the class (`src/lib/resultsQuery.ts`); a senior teacher keeps every subject of their homeroom class (owner decision, 2026-12-25 review). |
+| TL18 | **Report Builder** (2026-12-25, PR 2b): the Term narrows the population's Class list and the Subject list (TL2); with a class population the class leads, so the Subject list keeps that class's subjects. Nothing is picked for the person (`autoPick` off): a report's settings are only what they chose. |
 
 ## 3. Data facts
 
@@ -44,6 +46,7 @@ Pure functions, unit-tested in `src/lib/__tests__/scopeLinking.test.ts`:
 
 - `subjectCoversClass(subject, classId)`: TL5 and TL6 in one place.
 - `classInTerm(classTermId, termScope)` and `classesInTerm(classes, termScope)`: TL1 (`classInTerm` moved here from `gradebookLogic.ts` in PR 2a).
+- `termsForClass(terms, classTermId, isCustomMode)`: TL1 read the other way, for a page whose Class comes first (TL17, PR 2b).
 - `subjectIsWholeInstitution(subject)`: TL6, shared with `teacherScope.subjectTeachesAllClasses`.
 - `subjectsInClasses(subjects, classes)`: TL2.
 - `classesForSubject(subject, classes)` and `subjectsForClassId(subjects, classId)`: TL3; no choice keeps every option.
@@ -55,7 +58,8 @@ Pure functions, unit-tested in `src/lib/__tests__/scopeLinking.test.ts`:
 
 Two hooks (PR 2a) put the rules on a page:
 
-- `useLinkedScope` (`src/hooks/useLinkedScope.ts`): the page keeps its own choices (remembered, from a link, or fixed for a role) and passes the lists it may pick from. The hook returns the linked options and, once the page says its lists have loaded, replaces a choice that no longer fits: cleared, or the only option left. It reads the cached terms and the calendar mode itself.
+- `useLinkedScope` (`src/hooks/useLinkedScope.ts`): the page keeps its own choices (remembered, from a link, or fixed for a role) and passes the lists it may pick from. The hook returns the linked options and, once the page says its lists have loaded, replaces a choice that no longer fits: cleared, or the only option left. It reads the cached terms and the calendar mode itself. `autoPick: false` (PR 2b) leaves a lone option unpicked.
+- `useReportBuilderScope` (`src/hooks/useReportBuilderScope.ts`, PR 2b): the Report Builder's population Class and Subject through `useLinkedScope`, with the class leading and nothing auto-picked (TL18). It lives apart from the page, which is near its line limit.
 - `useRegisterBlock` (`src/hooks/useRegisterBlock.ts`): the time block of the General and Subject registers and the PDF dialog: the one picked, else a preferred block (a register link's, or the dialog's class's), else the current term, else the first active block. It never writes the current term and remembers no block between visits.
 
 ## 5. Firebase cost
@@ -67,8 +71,8 @@ None. No new queries, listeners, indexes or rules. Everything is computed in the
 | PR | Places | Status |
 |---|---|---|
 | 1. Shared rules | `scopeLinking.ts` and its tests; TL5 and TL6 aligned in the helpers above | Merged (SMS-162, v2.134.1) |
-| 2a. Attendance registers | The `useLinkedScope` and `useRegisterBlock` hooks; `classInTerm` moved into `scopeLinking.ts`; the General Register (Class follows the block or the active term's year), the Subject Register (Subject and Class follow the term; the Subject leads, TL16), the Summary Register (every term in calendar order, starts on the current term, stops writing it; Class follows the term) and the Attendance PDF scope dialog (as the General Register; mounted only while open) | In review |
-| 2b. Results and reports | Report Card Comments; Results (Term ↔ Class ↔ Subject, whole-institution subjects for regular teachers, and the Results page's copy of the Gradebook role filter replaced); Report Builder; Grade-Entry Tracking (reset the teacher filter on a term change) | Not started |
+| 2a. Attendance registers | The `useLinkedScope` and `useRegisterBlock` hooks; `classInTerm` moved into `scopeLinking.ts`; the General Register (Class follows the block or the active term's year), the Subject Register (Subject and Class follow the term; the Subject leads, TL16), the Summary Register (every term in calendar order, starts on the current term, stops writing it; Class follows the term) and the Attendance PDF scope dialog (as the General Register; mounted only while open) | Merged (SMS-163, v2.134.2) |
+| 2b. Results and reports | Report Card Comments (Class follows the shared term); Results (the Class leads: Term follows it from All Terms, TL17; whole-institution subjects for regular teachers through the Gradebook's role filter, which replaces the page's copy); Report Builder (`useReportBuilderScope`, TL18); Grade-Entry Tracking (a term change clears the teacher filter) | In review |
 | 2c. Plans, Import, Gradebook | Lesson Plans list; Possibly Outdated Plans (reset teacher and subject on a term change); the Lesson Plan editor; the Import gradebook step; the Gradebook and Student Groups (Term → Subject through the shared helper, and `subjectCoversClass` in `gradebookLogic.visibleSubjectsFor` and `groupSets/scope.ts`) | Not started |
 | 3. Forms with a Term dropdown | Assignment and Exam (respecting a locked place; assignments keep their pickable terms); Result and Feedback Comment (TL13); Timetable Slot; the Generate Report panel's batch mode. Disciplinary Action is unchanged (its class comes from the student) | Not started |
 | 4. Pickers with no Term dropdown | Students and Houses class filters; Schedule "Show a class"; home and additional classes in Create Account and Edit Student; the senior teacher's homeroom; the Subject form's classes checklist; Backfill Student Classes; the Lesson Note form; the Teacher form's subjects checklist | Not started |
