@@ -53,7 +53,9 @@ describe("the hook and the three forms (PR 4b)", () => {
   it("the Subject form's checklist keeps the ticked classes; enrolment reads the whole list", () => {
     const form = flat(subjectFormRaw);
     expect(form).toContain(
-      flat("liveClasses={activeOf(liveClasses, selectedClassIds)}"),
+      flat(
+        "liveClasses={activeOf(liveClasses, [...selectedClassIds, ...(data?.classIds ?? [])])}",
+      ),
     );
     expect(form).toContain(
       flat(
@@ -64,7 +66,11 @@ describe("the hook and the three forms (PR 4b)", () => {
 
   it("the Teacher form's subjects keep the teacher's own and the ticked ones", () => {
     const form = flat(teacherFormRaw);
-    expect(form).toContain(flat("subjectsOf(subjects, classes, ["));
+    expect(form).toContain(
+      flat("const shownSubjects = subjectsOf(subjects, classes, ["),
+    );
+    expect(form).toContain(flat("{shownSubjects.length === 0 ?"));
+    expect(form).toContain(flat("shownSubjects.map((subject) =>"));
     expect(form).toContain(flat("...selectedSubjectIds"));
     expect(form).toContain(
       flat(

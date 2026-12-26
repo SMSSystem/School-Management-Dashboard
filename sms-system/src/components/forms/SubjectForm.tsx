@@ -40,8 +40,8 @@ const SubjectForm = ({
   const { user, institutionId } = useAuth();
 
   const { data: liveClasses = [] } = useInstitutionClasses();
-  // The classes checklist lists the classes running now (TL8, TL27) and keeps the ticked ones (TL12); enrolment still
-  // reads the whole list.
+  // The classes checklist lists the classes running now (TL8, TL27) and keeps the ticked and saved ones (TL12);
+  // enrolment still reads the whole list.
   const activeOf = useActiveClasses();
   // Senior teachers, regular teachers and institution admins (admins tagged "(Admin)").
   const { staff: teachingStaff } = useTeachingStaff();
@@ -193,7 +193,7 @@ const SubjectForm = ({
 
         <ClassScopeFields
           classScope={classScope}
-          liveClasses={activeOf(liveClasses, selectedClassIds)}
+          liveClasses={activeOf(liveClasses, [...selectedClassIds, ...(data?.classIds ?? [])])}
           selectedClassIds={selectedClassIds}
           errors={errors}
           handleScopeChange={handleScopeChange}
