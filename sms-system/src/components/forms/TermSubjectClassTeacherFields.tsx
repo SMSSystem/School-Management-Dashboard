@@ -26,7 +26,7 @@ type Props<T extends FieldValues> = {
   options: {
     terms: readonly Named[];
     subjects: readonly Named[];
-    /** The subjects and classes that fit the chosen term and subject (hooks/useFormScopeLinks.ts). */
+    /** The classes that fit the chosen term and subject (hooks/useFormScopeLinks.ts). */
     classes: readonly Named[];
     /** The chosen subject's teachers (teacherOptionsFor in lib/assignmentFormLogic.ts). */
     teachers: readonly Named[];
