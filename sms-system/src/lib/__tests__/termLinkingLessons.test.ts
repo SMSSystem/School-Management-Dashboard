@@ -170,6 +170,18 @@ describe("Lesson Plan editor follows the term (TL20)", () => {
     ]);
   });
 
+  it("keeps a saved plan's subject listed for a teacher who no longer teaches it (TL12)", () => {
+    const teacher = { ...LISTS, role: "regular_teacher", uid: "u1" };
+    const saved = { subjectId: "art", classIds: ["5b"], termId: "b1" };
+    const own = scopeOptionsFor(teacher, "art", "b1", saved);
+    expect(ids(own.subjects)).toEqual(["maths", "pe", "art"]);
+    expect(ids(own.classes)).toEqual(["5b"]);
+    expect(ids(scopeOptionsFor(teacher, "art", "b2", saved).subjects)).toEqual([
+      "maths",
+      "pe",
+    ]);
+  });
+
   it("unticks classes outside a new term and clears a subject it no longer offers", () => {
     const v = {
       ...emptyPlanForm(),

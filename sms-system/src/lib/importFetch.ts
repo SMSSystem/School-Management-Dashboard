@@ -84,7 +84,6 @@ export async function fetchExistingKeysFor(target: "results" | "mdds", instituti
   return new Set(snap.docs.map((d) => duplicateKeyFor(target, d.data() as Row)));
 }
 
-/** Gradebook's setup-step candidate lists — see module comment. */
 /** Like fetchNameCandidates, keeping the fields the Gradebook step links its menus by (importGradebookScope.ts). Same reads. */
 async function fetchScopeCandidates(
   refFn: () => ReturnType<typeof institutionCollection> | ReturnType<typeof query>,
@@ -104,6 +103,7 @@ async function fetchScopeCandidates(
   });
 }
 
+/** Gradebook's setup-step candidate lists — see module comment. */
 export async function fetchGradebookSetupOptions(institutionId: string, role: Role, uid: string) {
   const classes = await fetchScopeCandidates(() => institutionCollection(institutionId, "classes"));
   const terms = await fetchScopeCandidates(() => institutionCollection(institutionId, "terms"));

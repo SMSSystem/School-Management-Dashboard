@@ -63,10 +63,11 @@ export function scopeOptionsFor(
   };
   const termClasses = classesInTerm(allClasses, scope);
   const own = saved && saved.termId === termId ? saved : null;
+  // The saved subject comes from the school's list: its author may no longer teach it (TL12).
   const subjects = keepSaved(
     termId ? subjectsInClasses(mine, termClasses) : mine,
     own?.subjectId,
-    mine,
+    all,
   );
   const taught = teacher
     ? classesTaughtBy(allClasses, all, lists.uid)

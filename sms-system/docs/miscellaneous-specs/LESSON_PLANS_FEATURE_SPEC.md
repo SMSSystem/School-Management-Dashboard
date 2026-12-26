@@ -134,7 +134,7 @@ The author may withdraw a Submitted plan back to Draft before it is reviewed (ow
 ## 5. Calendar modes, dates and weeks
 
 - The term or time block list comes from `useInstitutionTerms`. Its labels use the existing helpers that say "Term" or "Time block" by mode.
-- The editor starts a new plan on the current term, and the term narrows its Subject and Classes lists (`src/lib/lessonPlanScope.ts`; TERM_SUBJECT_CLASS_LINKING_SPEC.md TL20, 2026-12-25). A saved plan keeps its own subject and classes listed while its own term is chosen.
+- The editor starts a new plan on the current term, and the term narrows its Subject and Classes lists (`src/lib/lessonPlanScope.ts`; TERM_SUBJECT_CLASS_LINKING_SPEC.md TL20, 2026-12-26). A saved plan keeps its own subject and classes listed while its own term is chosen.
 - School days and non-school days come from `useInstitutionAcademicCalendar` through `lib/schedule/scheduleCalendar.ts`, which already covers concurrent time blocks with their own days.
 - **Warnings (L5), not errors:**
   - the date is outside the chosen term or block;

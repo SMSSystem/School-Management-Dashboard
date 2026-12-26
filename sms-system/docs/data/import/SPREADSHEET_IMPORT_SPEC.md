@@ -285,7 +285,7 @@ inconsistency within one column.
 
 **Identity columns:** Student, Class, Subject, Term, Column.
 
-**Choosing the gradebook (2026-12-25, TERM_SUBJECT_CLASS_LINKING_SPEC.md TL21):**
+**Choosing the gradebook (2026-12-26, TERM_SUBJECT_CLASS_LINKING_SPEC.md TL21):**
 before the upload, the person picks the one Class, Subject and Term the file
 belongs to. The Class leads: it lists the classes that study at least one
 subject the person may import for; the Subject list keeps that class's
