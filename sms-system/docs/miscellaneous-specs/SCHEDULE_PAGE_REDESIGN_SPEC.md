@@ -68,7 +68,7 @@ Lessons are tinted cards: the subject in the subject colour, then the teacher or
 
 | Role | Opens on | Controls | Can edit |
 |---|---|---|---|
-| institution_admin | the first class in natural order ("Grade 2A" before "Grade 10A") | Show: A class / A teacher (from the users list) + name; arrows; Today; Week/Day | Add slot; edit or delete by clicking a lesson; the Delegate panel |
+| institution_admin | the first class in natural order ("Grade 2A" before "Grade 10A"), running in the week shown (see TERM_SUBJECT_CLASS_LINKING_SPEC.md TL28) | Show: A class / A teacher (from the users list) + name; arrows; Today; Week/Day | Add slot; edit or delete by clicking a lesson; the Delegate panel |
 | spectator | as admin | as admin | nothing (read-only) |
 | senior_teacher | their own teaching week | Show: A class / A teacher (**the teacher list comes from subjects**, D13); arrows; Today; Week/Day | only with `canGenerateSchedule`, and only slots whose teacher is in **their own department** (the limit the slot form already applies) |
 | regular_teacher | their own teaching week | arrows; Today; Week/Day | nothing |

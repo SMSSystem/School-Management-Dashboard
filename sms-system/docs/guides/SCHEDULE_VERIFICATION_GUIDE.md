@@ -48,7 +48,7 @@ Sign in as each role in turn and confirm the **Schedule** entry appears in the l
 ## Scenario 2 — institution_admin: full management access
 
 1. Sign in as `institution_admin`, navigate to `/schedule`.
-2. Confirm there is **no Term selector**. The page opens on the first class in natural order (Grade 2A before Grade 10A) and this week (or the next school week on a weekend or a break).
+2. Confirm there is **no Term selector**. The page opens on the first class running this week, in natural order (Grade 2A before Grade 10A), and this week (or the next school week on a weekend or a break). The **Class** list holds only the classes of the week shown: move with **›** into a week of another time block or school year and the list changes, while the class shown stays listed. A link with a `week` but no class opens on a class of that week (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL28).
 3. Confirm the **"Add slot"** button is visible in the header row.
 
 **Create a slot:**
