@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.134.5 · **Last updated:** 2026-12-26
+**Current version:** v2.134.6 · **Last updated:** 2026-12-26
 
 ## Unreleased
 
@@ -10,8 +10,20 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.134.5"></a>
+<a id="v2.134.6"></a>
 <details open>
+<summary><strong>v2.134.6</strong> · 2026-12-26 · Linked Term Menus on the Result, Feedback Comment, Timetable Slot and Report Forms</summary>
+
+- **Changed** On a new result or feedback comment, the Term lists only the terms of the student's class and starts on the current term; choosing a student whose class isn't in it clears the term.
+- **Changed** A new timetable slot starts on the current term, and the term narrows the Subject and Class lists; choosing another term clears a subject or class it doesn't have.
+- **Changed** When generating report cards or progress reports for a whole class, the Term lists only that class's terms; a class from another time block picks that block.
+- **Fixed** A subject that lists no classes no longer offers every student on the Result and Feedback Comment forms.
+- **Deploy notes** Nothing to deploy: no rules, index, script or environment change.
+
+</details>
+
+<a id="v2.134.5"></a>
+<details>
 <summary><strong>v2.134.5</strong> · 2026-12-26 · Linked Term, Subject and Class Menus on the Assignment and Exam Forms</summary>
 
 - **Changed** A new assignment or exam starts on the current term. The Subject list shows only the subjects taught in the chosen term, and the Class list only that term's classes for the subject.
