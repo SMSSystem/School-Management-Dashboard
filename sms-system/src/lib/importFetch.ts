@@ -14,6 +14,7 @@ import type { GradebookColumnInfo, GradebookTargetContext, GradebookWriteContext
 import type { GeneralAttendanceIdentityCandidates, ClassTermInfo, GeneralAttendanceGroup } from "@/lib/importGeneralAttendance";
 import type { SubjectAttendanceIdentityCandidates, SubjectAttendanceGroup } from "@/lib/importSubjectAttendance";
 import type { StudentsIdentityCandidates, ResolvedStudentImportRow } from "@/lib/importStudents";
+import type { GradebookScopeOption } from "@/lib/importGradebookScope";
 
 // The Import page's reads against Firestore (scenes/(dashboard)/import), kept out of the target modules on
 // purpose (see those files' module comments): who and what a spreadsheet's names can be matched to, what
@@ -84,10 +85,29 @@ export async function fetchExistingKeysFor(target: "results" | "mdds", instituti
 }
 
 /** Gradebook's setup-step candidate lists — see module comment. */
+/** Like fetchNameCandidates, keeping the fields the Gradebook step links its menus by (importGradebookScope.ts). Same reads. */
+async function fetchScopeCandidates(
+  refFn: () => ReturnType<typeof institutionCollection> | ReturnType<typeof query>,
+): Promise<GradebookScopeOption[]> {
+  const snap = await getDocs(refFn());
+  return snap.docs.map((d) => {
+    const data = d.data() as Record<string, unknown>;
+    const text = (key: string) => (typeof data[key] === "string" ? (data[key] as string) : undefined);
+    return {
+      id: d.id,
+      name: text("name") ?? "",
+      termId: text("termId"),
+      academicYearId: text("academicYearId"),
+      classScope: text("classScope"),
+      classIds: Array.isArray(data.classIds) ? (data.classIds as string[]) : undefined,
+    };
+  });
+}
+
 export async function fetchGradebookSetupOptions(institutionId: string, role: Role, uid: string) {
-  const classes = await fetchNameCandidates(() => institutionCollection(institutionId, "classes"));
-  const terms = await fetchNameCandidates(() => institutionCollection(institutionId, "terms"));
-  const subjects = await fetchNameCandidates(() =>
+  const classes = await fetchScopeCandidates(() => institutionCollection(institutionId, "classes"));
+  const terms = await fetchScopeCandidates(() => institutionCollection(institutionId, "terms"));
+  const subjects = await fetchScopeCandidates(() =>
     role === "regular_teacher" || role === "senior_teacher"
       ? query(institutionCollection(institutionId, "subjects"), where("teacherIds", "array-contains", uid))
       : institutionCollection(institutionId, "subjects"),

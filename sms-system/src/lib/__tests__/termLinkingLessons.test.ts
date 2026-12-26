@@ -3,6 +3,7 @@ import type { LessonPlan } from "@/hooks/useLessonPlans";
 import type { SubjectDoc } from "@/lib/gradebookLogic";
 import { visibleSubjectsFor } from "@/lib/gradebookLogic";
 import { groupSubjectsFor } from "@/lib/groupSets/scope";
+import { fitChoice, gradebookStepOptions } from "@/lib/importGradebookScope";
 import { emptyPlanForm } from "@/lib/lessonPlanForm";
 import {
   NO_FILTERS,
@@ -16,6 +17,8 @@ import {
 } from "@/lib/lessonPlanScope";
 import outdatedRaw from "@/scenes/(dashboard)/lesson-plans/outdated/index.tsx?raw";
 import editorRaw from "@/scenes/(dashboard)/lesson-plans/edit/useLessonPlanEditor.ts?raw";
+import stepRaw from "@/scenes/(dashboard)/import/GradebookSetupStep.tsx?raw";
+import fetchRaw from "@/lib/importFetch.ts?raw";
 import { flat } from "./sourceText";
 
 // Linked Term, Subject and Class menus, PR 2c (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL19–TL22): the Lesson Plans list,
@@ -194,6 +197,58 @@ describe("Lesson Plan editor follows the term (TL20)", () => {
       flat(`restart({ ...baseline, termId: currentTermId });`),
     );
     expect(editor).toContain(flat(`? options.fitTerm({ ...v, ...patch })`));
+  });
+});
+
+describe("Import Gradebook step: the class leads (TL21)", () => {
+  const lists = {
+    classes: [
+      { id: "5a", name: "5A", termId: "b1" },
+      { id: "6a", name: "6A", termId: "b2" },
+      { id: "x", name: "No subjects", termId: "b1" },
+    ],
+    subjects: [
+      {
+        id: "maths",
+        name: "Maths",
+        classScope: "class",
+        classIds: ["5a", "6a"],
+      },
+    ],
+    terms: [
+      { id: "b1", name: "B1" },
+      { id: "b2", name: "B2" },
+    ],
+    isCustomMode: true,
+  };
+
+  it("lists classes with a subject, and the class's subjects and terms", () => {
+    expect(ids(gradebookStepOptions(lists, "").classes)).toEqual(["5a", "6a"]);
+    const o = gradebookStepOptions(lists, "6a");
+    expect(ids(o.subjects)).toEqual(["maths"]);
+    expect(ids(o.terms)).toEqual(["b2"]);
+    expect(ids(gradebookStepOptions(lists, "").terms)).toEqual(["b1", "b2"]);
+  });
+
+  it("keeps a choice that fits, picks a lone option, and clears the rest", () => {
+    expect(fitChoice("b1", [{ id: "b1" }, { id: "b2" }])).toBe("b1");
+    expect(fitChoice("b1", [{ id: "b2" }])).toBe("b2");
+    expect(fitChoice("", [{ id: "b2" }])).toBe("b2");
+    expect(fitChoice("b1", [{ id: "b2" }, { id: "b3" }])).toBe("");
+  });
+
+  it("wires the menus to the linked options and reads the linking fields", () => {
+    const step = flat(stepRaw);
+    expect(step).toContain(
+      flat(`onChange={(e) => chooseClass(e.target.value)}`),
+    );
+    expect(step).toContain(flat(`{options.subjects.map((s) =>`));
+    expect(step).toContain(flat(`{options.terms.map((t) =>`));
+    expect(flat(fetchRaw)).toContain(
+      flat(
+        `const classes = await fetchScopeCandidates(() => institutionCollection(institutionId, "classes"));`,
+      ),
+    );
   });
 });
 

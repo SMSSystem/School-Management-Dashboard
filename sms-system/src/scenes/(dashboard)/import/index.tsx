@@ -24,6 +24,7 @@ import {
 } from "@/lib/importConfig";
 import { TargetStep } from "./TargetStep";
 import { GradebookSetupStep } from "./GradebookSetupStep";
+import type { GradebookScopeOption } from "@/lib/importGradebookScope";
 import { UploadStep } from "./UploadStep";
 import { ResolveStep } from "./ResolveStep";
 import { SummaryStep } from "./SummaryStep";
@@ -105,9 +106,9 @@ const ImportPage = () => {
   const [busy, setBusy] = useState(false);
 
   // Gradebook-only: the single Class/Subject/Term picked before upload (§8, per this session's scope decision).
-  const [gbClasses, setGbClasses] = useState<{ id: string; name: string }[]>([]);
-  const [gbSubjects, setGbSubjects] = useState<{ id: string; name: string }[]>([]);
-  const [gbTerms, setGbTerms] = useState<{ id: string; name: string }[]>([]);
+  const [gbClasses, setGbClasses] = useState<GradebookScopeOption[]>([]);
+  const [gbSubjects, setGbSubjects] = useState<GradebookScopeOption[]>([]);
+  const [gbTerms, setGbTerms] = useState<GradebookScopeOption[]>([]);
   const [gbClassId, setGbClassId] = useState("");
   const [gbSubjectId, setGbSubjectId] = useState("");
   const [gbTermId, setGbTermId] = useState("");
