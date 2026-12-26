@@ -49,6 +49,28 @@ describe("Results", () => {
       flat(`const [selectedTermId, setSelectedTermId] = useState("");`),
     );
   });
+
+  it("limits a regular teacher's All my subjects to their subjects, on screen and in the export", () => {
+    expect(page).toContain(
+      flat(
+        `resultsSubjectIds(role, selectedSubjectId, visibleSubjects.map((s) => s.id))`,
+      ),
+    );
+    expect(page).toContain(
+      flat(
+        `placeholder={role === "regular_teacher" ? "All my subjects" : "All Subjects"}`,
+      ),
+    );
+    // The list and the export share one fetch, so the export can never ask for more than the screen shows.
+    const fetchCall = flat(
+      `fetchClassResults(institutionId, { classId: selectedClassId, termId: selectedTermId, subjectIds: querySubjectIds })`,
+    );
+    expect(page.split(fetchCall).length - 1).toBe(2);
+    expect(page).toContain(flat(`if (subjectIds?.length === 0) return [];`));
+    expect(page).not.toContain(
+      flat(`clauses.push(where("subjectId", "==", selectedSubjectId))`),
+    );
+  });
 });
 
 describe("Report Card Comments", () => {

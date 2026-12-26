@@ -46,7 +46,7 @@ describe('the two pages', () => {
     expect((text.match(/<NamedSelect/g) ?? []).length).toBe(3);
     expect(text).not.toContain('<select');
     expect(text).toContain('disabled={role === "senior_teacher"}');
-    expect(text).toMatch(/placeholder="All Subjects"/);
+    expect(text).toMatch(/placeholder=\{role === "regular_teacher" \? "All my subjects" : "All Subjects"\}/);
     expect(text).toMatch(/placeholder="All Terms"/);
     expect(text).toMatch(/setSelectedClassId\(classId\);\s*setSelectedSubjectId\(""\);/);
   });

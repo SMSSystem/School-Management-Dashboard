@@ -21,6 +21,7 @@ import ExportMenu from "@/components/ExportMenu";
 import { hasStaffView } from "@/lib/roleCapabilities";
 import { subjectsForRole, visibleClassesFor, visibleSubjectsFor } from "@/lib/gradebookLogic";
 import { termsForClass } from "@/lib/scopeLinking";
+import { inFilterGroups, resultsSubjectIds } from "@/lib/resultsQuery";
 import {
   downloadCSV,
   downloadXLSX,
@@ -42,6 +43,26 @@ type SubjectOption = {
 // undefined) — a Firestore Timestamp isn't one, and this page never
 // displays or edits createdAt anyway.
 type Result = Omit<ResultDocument, "createdAt"> & { id: string };
+
+// A class's results for the staff list and its export: the term if one is picked, and the subjects resultsSubjectIds
+// gives (null: every subject; []: nothing to fetch). Several subjects go in "in" filters of up to 30, merged.
+async function fetchClassResults(
+  institutionId: string,
+  { classId, termId, subjectIds }: { classId: string; termId: string; subjectIds: string[] | null },
+): Promise<Result[]> {
+  if (subjectIds?.length === 0) return [];
+  const base = [where("classId", "==", classId)];
+  if (termId) base.push(where("termId", "==", termId));
+  const bySubject = subjectIds
+    ? inFilterGroups(subjectIds).map((ids) =>
+        ids.length === 1 ? [where("subjectId", "==", ids[0])] : [where("subjectId", "in", ids)],
+      )
+    : [[]];
+  const snaps = await Promise.all(
+    bySubject.map((extra) => getDocs(query(institutionCollection(institutionId, "results"), ...base, ...extra))),
+  );
+  return snaps.flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() } as Result)));
+}
 
 const columns = [
   {
@@ -216,8 +237,13 @@ const ResultListPage = () => {
     () => visibleSubjectsFor({ subjects, selectedClassId, role, uid: user?.uid ?? "" }),
     [subjects, selectedClassId, role, user?.uid],
   );
+  // A regular teacher's "All my subjects" asks only for the subjects they teach in the class (TL17).
+  const querySubjectIds = useMemo(
+    () => resultsSubjectIds(role, selectedSubjectId, visibleSubjects.map((s) => s.id)),
+    [role, selectedSubjectId, visibleSubjects],
+  );
 
-  // The Class leads (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL16): the Term menu lists only the terms the class is part
+  // The Class leads (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL16, TL17): the Term menu lists only the terms the class is part
   // of (its time block, or its school year's terms). "All Terms" stays the start, so nothing is picked for the person.
   const isCustomMode = institution?.calendarMode === "custom";
   const selectedClassTermId = classes.find((c) => c.id === selectedClassId)?.termId;
@@ -301,17 +327,14 @@ const ResultListPage = () => {
       return;
     }
     setLoading(true);
-    const clauses = [where("classId", "==", selectedClassId)];
-    if (selectedSubjectId) clauses.push(where("subjectId", "==", selectedSubjectId));
-    if (selectedTermId) clauses.push(where("termId", "==", selectedTermId));
-
-    getDocs(query(institutionCollection(institutionId, "results"), ...clauses))
-      .then(
-        (snap) => setLiveResults(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Result))),
-        onLoadError("results"),
-      )
+    fetchClassResults(institutionId, {
+      classId: selectedClassId,
+      termId: selectedTermId,
+      subjectIds: querySubjectIds,
+    })
+      .then(setLiveResults, onLoadError("results"))
       .finally(() => setLoading(false));
-  }, [institutionId, isStaff, selectedClassId, selectedSubjectId, selectedTermId]);
+  }, [institutionId, isStaff, selectedClassId, querySubjectIds, selectedTermId]);
 
   const allResults: Result[] = USE_MOCK ? (resultsData as unknown as Result[]) : liveResults;
   const byInstitution = filterByInstitution(allResults, USE_MOCK ? null : institutionId);
@@ -323,16 +346,16 @@ const ResultListPage = () => {
   const handleExportResults = async (format: "csv" | "xlsx") => {
     if (!institutionId || institutionId === "*" || !selectedClassId) return;
 
-    const clauses = [where("classId", "==", selectedClassId)];
-    if (selectedSubjectId) clauses.push(where("subjectId", "==", selectedSubjectId));
-    if (selectedTermId) clauses.push(where("termId", "==", selectedTermId));
-
-    const snap = await getDocs(query(institutionCollection(institutionId, "results"), ...clauses)).catch((err) => {
+    const fetched = await fetchClassResults(institutionId, {
+      classId: selectedClassId,
+      termId: selectedTermId,
+      subjectIds: querySubjectIds,
+    }).catch((err) => {
       reportError(err, { what: "the results to export" });
       return null;
     });
-    if (!snap) return;
-    let exportRows = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Result));
+    if (!fetched) return;
+    let exportRows = fetched;
     if (!includeGradebookResults) {
       exportRows = exportRows.filter((r) => !r.gradebookColumnId);
     }
@@ -461,7 +484,7 @@ const ResultListPage = () => {
             value={selectedSubjectId}
             disabled={!selectedClassId}
             onChange={setSelectedSubjectId}
-            placeholder="All Subjects"
+            placeholder={role === "regular_teacher" ? "All my subjects" : "All Subjects"}
             options={visibleSubjects}
           />
           <NamedSelect
