@@ -115,6 +115,19 @@ export function subjectsForClassId<S extends SubjectRef>(
 }
 
 /**
+ * The students who study a subject: everyone for a whole-institution subject, else the students of the classes it
+ * lists, so a class-scoped subject that lists no class has none (TL5, TL13). No subject chosen keeps every student.
+ */
+export function studentsForSubject<P extends { classId?: string }>(
+  students: readonly P[],
+  subject: SubjectScopeRef | null | undefined,
+): P[] {
+  return subject
+    ? students.filter((s) => subjectCoversClass(subject, s.classId ?? ""))
+    : [...students];
+}
+
+/**
  * A saved record's own choices while its own term is chosen (TL12); on another term its subject and classes are
  * offered only if they fit, like anyone else's.
  */
@@ -169,6 +182,15 @@ export function keepSaved<T extends { id: string }>(
   if (!savedId || options.some((o) => o.id === savedId)) return [...options];
   const saved = all.find((o) => o.id === savedId);
   return saved ? [...options, saved] : [...options];
+}
+
+/** The choice kept when it is still offered, else the only option, else none (a page whose first menu leads, TL16). */
+export function fitChoice(
+  id: string,
+  options: readonly { id: string }[],
+): string {
+  if (id && options.some((o) => o.id === id)) return id;
+  return options.length === 1 ? options[0].id : "";
 }
 
 export type LinkScopeInput<C extends ClassRef, S extends SubjectRef> = {

@@ -11,8 +11,8 @@ import {
   type SubjectRef,
 } from "@/lib/scopeLinking";
 
-// The Term, Subject and Class fields of a form that asks them in that order: the Assignment and Exam forms
-// (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL23). A new record starts on the current term when the form offers it and
+// The Term, Subject and Class fields of a form that asks them in that order: the Assignment, Exam and Timetable Slot
+// forms (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL23). A new record starts on the current term when the form offers it and
 // nothing is chosen yet. The term narrows the Subject and Class lists, and the Subject leads the Class (TL16). A choice
 // that no longer fits is cleared; nothing is picked for the person. A record being edited keeps its own subject and
 // class listed while its own term is chosen (TL12). A locked place (a group assignment, an online exam in the
@@ -41,8 +41,9 @@ type FormScopeLinksArgs<C extends ClassRef, S extends SubjectRef> = {
   /** Sets one of the form's fields (react-hook-form's setValue). */
   set: (name: Settable, value: string) => void;
   /**
-   * True when a teacher is signed in: the Teacher field is their own name. Otherwise the Teacher choice is cleared with
-   * a subject that no longer fits, as choosing another subject does (TermSubjectClassTeacherFields).
+   * True when the Teacher choice does not hang on the subject: a teacher signed in (the field is their own name), or
+   * the Timetable Slot form's staff list. Otherwise it is cleared with a subject that no longer fits, as choosing
+   * another subject does (TermSubjectClassTeacherFields).
    */
   keepTeacher: boolean;
   /** The record's subject when the person's own list lacks it (useSavedSubject), listed on its own term. */
@@ -129,13 +130,14 @@ const idOf = (value: unknown) =>
 
 /**
  * Picks the current term once, for a new record with nothing chosen yet, when the form offers it (TL10). A record
- * opened with its place filled in (a duplicate, a homework draft from the Gradebook) keeps it.
+ * opened with its place filled in (a duplicate, a homework draft from the Gradebook) keeps it. The Result and Feedback
+ * Comment forms use it too (hooks/useStudentTermLinks.ts).
  */
-function useStartOnCurrentTerm(
+export function useStartOnCurrentTerm(
   enabled: boolean,
   chosen: Choice,
   terms: readonly { id: string }[],
-  set: FormScopeLinksArgs<ClassRef, SubjectRef>["set"],
+  set: (name: "termId", value: string) => void,
 ) {
   const { currentTermId } = useCurrentTerm();
   const done = useRef(false);

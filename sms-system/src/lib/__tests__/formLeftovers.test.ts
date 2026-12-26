@@ -32,7 +32,8 @@ describe('the Result and Feedback Comment forms', () => {
     expect(text).not.toContain('setTeacherName');
     // Clean-up C3: the record reaches the pickers as the form's starting values, not as a prop.
     expect(text).toContain('defaultValues: scopeDefaults(data),');
-    expect(text).toMatch(/<ScopePickers[\s\S]*?values: scopeValues\(watch\(\[\.\.\.SCOPE_FIELDS\]\)\)/);
+    expect(text).toContain('const scope = scopeValues(watch([...SCOPE_FIELDS]));');
+    expect(text).toMatch(/<ScopePickers[\s\S]*?values: scope \}/);
     expect(text).not.toContain('defaults={{');
   });
 

@@ -1,6 +1,12 @@
-import type { GeneratePanelState } from "@/hooks/useGeneratePanelState";
+import {
+  useBatchTerms,
+  type GeneratePanelState,
+} from "@/hooks/useGeneratePanelState";
 
 type Option = { id: string; name: string };
+/** A term or class, with the fields the batch's Term list is linked by (lib/scopeLinking.ts). */
+type TermOption = Option & { academicYearId?: string };
+type ClassOption = Option & { termId?: string };
 
 const SELECT_CLS =
   "border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm bg-white dark:bg-gray-800 dark:text-gray-200 flex-1";
@@ -21,8 +27,8 @@ const modeButtonCls = (active: boolean) =>
 type Props = {
   panel: GeneratePanelState;
   students: readonly Option[];
-  terms: readonly Option[];
-  classes: readonly Option[];
+  terms: readonly TermOption[];
+  classes: readonly ClassOption[];
   onGenerate: () => void;
   onBatchGenerate: () => void;
 };
@@ -55,6 +61,7 @@ export default function GenerateReportPanel({
     panelWarnings,
     closePanel,
   } = panel;
+  const batchTerms = useBatchTerms(panel, terms, classes);
 
   return (
     <div className="mt-4 p-4 border border-gray-200 dark:border-gray-700 rounded-md bg-gray-50 dark:bg-gray-900">
@@ -131,7 +138,7 @@ export default function GenerateReportPanel({
               className={SELECT_CLS}
             >
               <option value="">Select term…</option>
-              {terms.map((t) => (
+              {batchTerms.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>

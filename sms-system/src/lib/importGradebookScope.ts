@@ -43,12 +43,3 @@ export function gradebookStepOptions(lists: StepLists, classId: string) {
       : [...lists.terms],
   };
 }
-
-/** The choice kept when it is still offered, else the only option, else none. */
-export function fitChoice(
-  id: string,
-  options: readonly { id: string }[],
-): string {
-  if (id && options.some((o) => o.id === id)) return id;
-  return options.length === 1 ? options[0].id : "";
-}

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useMissingRecordNotice } from "./MissingRecordNotice";
 import { z } from "@/lib/zod";
@@ -20,6 +20,8 @@ import { useInstitutionTerms } from "@/hooks/useInstitutionTerms";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { useInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 import { useOwnTeacherProfile } from "@/hooks/useOwnTeacherProfile";
+import { useStudentTermLinks } from "@/hooks/useStudentTermLinks";
+import { studentsForSubject } from "@/lib/scopeLinking";
 
 const schema = z.object({
   studentId: z.string().min(1, "Student is required."),
@@ -59,9 +61,9 @@ const ResultForm = ({
   const [gradingSystem, setGradingSystem] = useState<GradingSystem>("flat");
   const { departmentId, teacherName } = useOwnTeacherProfile();
   const [liveStudents, setLiveStudents] = useState<{ uid: string; name: string; classId?: string }[]>([]);
-  const { data: liveTerms = [] } = useInstitutionTerms();
+  const { data: liveTerms = [], isSuccess: termsLoaded } = useInstitutionTerms();
   const { data: liveSubjects = [] } = useInstitutionSubjects();
-  const { data: liveClasses = [] } = useInstitutionClasses();
+  const { data: liveClasses = [], isSuccess: classesLoaded } = useInstitutionClasses();
   const [selectedSubject, setSelectedSubject] = useState<{ id: string; name: string; classScope: string; classIds: string[] } | null>(null);
   const [studentHasNoClass, setStudentHasNoClass] = useState(false);
 
@@ -142,12 +144,19 @@ const ResultForm = ({
     }
   }, [liveSubjects, type, data?.subjectId, setValue]);
 
-  const studentOptions = useMemo(() => {
-    if (!selectedSubject) return liveStudents;
-    if (selectedSubject.classScope === 'institution') return liveStudents;
-    if (selectedSubject.classIds.length === 0) return liveStudents;
-    return liveStudents.filter((s) => selectedSubject.classIds.includes(s.classId ?? ''));
-  }, [selectedSubject, liveStudents]);
+  const studentOptions = useMemo(() => studentsForSubject(liveStudents, selectedSubject), [selectedSubject, liveStudents]);
+
+  // The Term follows the student (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL24).
+  const scope = scopeValues(watch([...SCOPE_FIELDS]));
+  const setTermId = useCallback((id: string) => setValue('termId', id), [setValue]);
+  const termOptions = useStudentTermLinks({
+    terms: liveTerms,
+    classes: liveClasses,
+    loaded: termsLoaded && classesLoaded,
+    values: scope,
+    type,
+    setTermId,
+  });
 
   const missingId = useMissingRecordNotice();
   const onSubmit = handleSubmit(async (formData) => {
@@ -228,8 +237,8 @@ const ResultForm = ({
       <div className="flex justify-between flex-wrap gap-4">
 
         <ScopePickers
-          form={{ register, setValue, errors, values: scopeValues(watch([...SCOPE_FIELDS])) }}
-          options={{ subjects: liveSubjects, terms: liveTerms, classes: liveClasses, students: liveStudents, studentOptions }}
+          form={{ register, setValue, errors, values: scope }}
+          options={{ subjects: liveSubjects, terms: termOptions, classes: liveClasses, students: liveStudents, studentOptions }}
           studentHasNoClass={studentHasNoClass}
           onSubjectChange={(id) => setSelectedSubject(liveSubjects.find((s) => s.id === id) ?? null)}
           onStudentChosen={(hasClass) => setStudentHasNoClass(!hasClass)}
