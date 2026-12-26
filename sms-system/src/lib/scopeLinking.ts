@@ -139,6 +139,24 @@ export function classesInTerms<C extends ClassRef>(
   );
 }
 
+/**
+ * The subjects a place with no Term dropdown lists (TL9, TL27): whole-institution subjects, and those studied in a
+ * class running now, keeping the given ones (a saved or ticked subject, TL12). No running class known keeps every
+ * subject (nothing is hidden on a guess).
+ */
+export function activeSubjects<S extends SubjectRef>(
+  subjects: readonly S[],
+  runningClasses: readonly ClassRef[],
+  keepIds: readonly (string | null | undefined)[] = [],
+): S[] {
+  if (runningClasses.length === 0) return [...subjects];
+  return subjects.filter(
+    (s) =>
+      keepIds.includes(s.id) ||
+      runningClasses.some((c) => subjectCoversClass(s, c.id)),
+  );
+}
+
 /** The subjects studied in at least one of the given classes: whole-institution subjects always count. */
 export function subjectsInClasses<S extends SubjectRef>(
   subjects: readonly S[],

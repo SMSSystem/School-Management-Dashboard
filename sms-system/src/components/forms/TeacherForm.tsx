@@ -25,7 +25,7 @@ import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { homeroomRoomField, homeroomBuildingField, addHomeroomRoomRequiredIssue } from "@/lib/homeroomFields";
 import PhotoUploadField from "@/components/PhotoUploadField";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
-import { useActiveClasses } from "@/hooks/useActiveClasses";
+import { useActiveClasses, useActiveSubjects } from "@/hooks/useActiveClasses";
 import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 import { withoutTeacher } from "@/lib/subjectTeachers";
 import { useInstitutionDepartments } from "@/hooks/useInstitutionDepartments";
@@ -67,6 +67,7 @@ const TeacherForm = ({
   const { data: departments = [] } = useInstitutionDepartments();
   const { data: classes = [] } = useInstitutionClasses();
   const activeOf = useActiveClasses();
+  const subjectsOf = useActiveSubjects();
   const { data: subjects = [] } = useAllInstitutionSubjects();
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
 
@@ -450,7 +451,12 @@ const TeacherForm = ({
             {subjects.length === 0 ? (
               <p className="text-xs text-gray-400">No subjects found.</p>
             ) : (
-              subjects.map((subject) => (
+              // Whole-school subjects and those of the classes running now (TL9, TL27), keeping the teacher's own and
+              // the ticked ones (TL12); saving still checks every subject.
+              subjectsOf(subjects, classes, [
+                ...selectedSubjectIds,
+                ...subjects.filter((s) => uid && s.teacherIds?.includes(uid)).map((s) => s.id),
+              ]).map((subject) => (
                 <label key={subject.id} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
                   <input
                     type="checkbox"

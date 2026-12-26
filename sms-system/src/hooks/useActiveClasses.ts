@@ -5,8 +5,10 @@ import { useInstitutionAcademicCalendar } from "@/hooks/useInstitutionAcademicCa
 import { useInstitutionTerms } from "@/hooks/useInstitutionTerms";
 import {
   activeClasses,
+  activeSubjects,
   type ActiveTermScope,
   type ClassRef,
+  type SubjectRef,
 } from "@/lib/scopeLinking";
 
 // The class lists of places with no Term dropdown (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL8, TL27): the Students and
@@ -40,5 +42,21 @@ export function useActiveClasses(listInstitutionId?: string | null) {
     ): C[] =>
       sameSchool ? activeClasses(classes, scope, keepIds) : [...classes],
     [sameSchool, scope],
+  );
+}
+
+/**
+ * Narrows a subject list to whole-institution subjects and those studied in a class running now (TL9, TL27): the
+ * Teacher form's subjects and the Lesson Note form (PR 4b). The given subjects stay listed (TL12).
+ */
+export function useActiveSubjects(listInstitutionId?: string | null) {
+  const activeOf = useActiveClasses(listInstitutionId);
+  return useCallback(
+    <S extends SubjectRef>(
+      subjects: readonly S[],
+      classes: readonly ClassRef[],
+      keepIds: readonly (string | null | undefined)[] = [],
+    ): S[] => activeSubjects(subjects, activeOf(classes), keepIds),
+    [activeOf],
   );
 }

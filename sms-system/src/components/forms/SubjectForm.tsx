@@ -5,6 +5,7 @@ import { useMissingRecordNotice } from "./MissingRecordNotice";
 import { type SubjectDocument } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
+import { useActiveClasses } from "@/hooks/useActiveClasses";
 import { useTeachingStaff } from "@/hooks/useTeachingStaff";
 import { useSubjectEnrollmentChoices } from "@/hooks/useSubjectEnrollmentChoices";
 import { toggleTeacherLists } from "@/lib/subjectTeachers";
@@ -39,6 +40,9 @@ const SubjectForm = ({
   const { user, institutionId } = useAuth();
 
   const { data: liveClasses = [] } = useInstitutionClasses();
+  // The classes checklist lists the classes running now (TL8, TL27) and keeps the ticked ones (TL12); enrolment still
+  // reads the whole list.
+  const activeOf = useActiveClasses();
   // Senior teachers, regular teachers and institution admins (admins tagged "(Admin)").
   const { staff: teachingStaff } = useTeachingStaff();
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
@@ -189,7 +193,7 @@ const SubjectForm = ({
 
         <ClassScopeFields
           classScope={classScope}
-          liveClasses={liveClasses}
+          liveClasses={activeOf(liveClasses, selectedClassIds)}
           selectedClassIds={selectedClassIds}
           errors={errors}
           handleScopeChange={handleScopeChange}
