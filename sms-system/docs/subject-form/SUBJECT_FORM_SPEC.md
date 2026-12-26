@@ -435,6 +435,8 @@ const studentOptions = useMemo(() => {
 }, [selectedSubject, liveStudents]);
 ```
 
+> **Since v2.134.6** (`TERM_SUBJECT_CLASS_LINKING_SPEC.md` TL5, TL13): the filter is `scopeLinking.studentsForSubject`. The defensive fallback is gone: a class-scoped subject that lists no class offers no students (the Subject form already refuses to save one).
+
 `liveStudents` is fetched via `onSnapshot` on `users` where `role === 'student'` and `institutionId` matches (same pattern as the live student query documented in POST_MVP_ADDITIONS_SPEC item 6).
 
 #### `classId` auto-derivation
