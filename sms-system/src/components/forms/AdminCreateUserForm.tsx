@@ -10,6 +10,7 @@ import { getUserCreationAuth, Role } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { actorName } from "@/lib/auditLog";
 import { useCreateUserOptions } from "@/hooks/useCreateUserOptions";
+import { useActiveClasses } from "@/hooks/useActiveClasses";
 import { type ExtraClassesValue } from "@/components/forms/ExtraClassesField";
 import { membershipError, normaliseMembership } from "@/lib/studentClasses";
 import {
@@ -175,6 +176,7 @@ export default function AdminCreateUserForm({
   const selectedRole = watch("role");
   const institutionIdValue = watch("institutionId");
   const homeClassIdValue = watch("classId") ?? "";
+  const homeroomIdValue = watch("assignedClassId");
   const requiresInstitution = selectedRole !== "super_admin";
 
   const { classes, departments, institutions, institutionName } =
@@ -183,6 +185,9 @@ export default function AdminCreateUserForm({
       callerInstitutionId,
       institutionIdValue,
     });
+  // The class menus list the classes running now (TL8, TL27) and keep the chosen ones; the whole list still names
+  // and checks the classes on save.
+  const activeOf = useActiveClasses(institutionIdValue);
 
   // Clear institutionId when switching to super_admin role
   useEffect(() => {
@@ -389,14 +394,14 @@ export default function AdminCreateUserForm({
           errors={errors}
           selectedRole={selectedRole}
           departments={departments}
-          classes={classes}
+          classes={activeOf(classes, [homeroomIdValue])}
         />
 
         <StudentFields
           register={register}
           errors={errors}
           selectedRole={selectedRole}
-          classes={classes}
+          classes={activeOf(classes, [homeClassIdValue, ...extras.extraClassIds])}
           institutionIdValue={institutionIdValue}
           homeClassIdValue={homeClassIdValue}
           extras={extras}

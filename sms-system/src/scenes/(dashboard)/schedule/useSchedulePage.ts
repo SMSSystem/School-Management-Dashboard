@@ -31,7 +31,10 @@ import {
   calendarInputFrom,
   weekTermIds as termIdsOfWeek,
 } from "@/lib/schedule/scheduleCalendar";
-import { scheduleChoices } from "@/lib/schedule/scheduleChoices";
+import {
+  narrowClassChoices,
+  scheduleChoices,
+} from "@/lib/schedule/scheduleChoices";
 import {
   parseScheduleUrl,
   scheduleUrlPatch,
@@ -51,8 +54,11 @@ type WeekOf = { by: "class" | "teacher"; id: string };
 import type { CardSlot } from "./LessonCard";
 import { weekRangeLabel } from "./scheduleLabels";
 import { useScheduleChanges } from "./useScheduleChanges";
+import { useWeekClassIds } from "./useWeekClassIds";
+import type { ClassRef } from "@/lib/scopeLinking";
 
 const CHILD_KEY = "schedule.child";
+const NO_CLASSES: ClassRef[] = [];
 
 function readChild(): string {
   try {
@@ -157,6 +163,7 @@ function useChoices(studentId: string | null) {
   );
   return {
     choices,
+    classes: rawClasses ?? NO_CLASSES,
     loading: classesLoading || staffLoading || subjectsLoading,
   };
 }
@@ -244,7 +251,13 @@ function useWeekSlots(
     () => buildWeek(slots ?? [], state.weekStart, calendar, now, changes),
     [slots, state.weekStart, calendar, now, changes],
   );
-  return { week, studentView, loading: source.loading, error: source.error };
+  return {
+    week,
+    weekTermIds,
+    studentView,
+    loading: source.loading,
+    error: source.error,
+  };
 }
 
 /** The classes whose session changes set how far the week arrows go: null for a teacher's week (useScheduleChanges). */
@@ -272,11 +285,26 @@ export function useSchedulePage() {
     user?.uid,
     child.selectedChild?.uid,
   );
-  const { choices, loading: peopleLoading } = useChoices(studentId);
+  const {
+    choices: allChoices,
+    classes,
+    loading: peopleLoading,
+  } = useChoices(studentId);
+  const weekClassIds = useWeekClassIds(classes);
 
   // The URL state: whose week, which week, week or day. Whose week is read first, as the session changes of the
   // classes shown may let the week go past the last block's end; then the week, inside those bounds.
   const [params, setParams] = useSearchParams();
+  // The class menu follows the shown week's terms (TL28). The page opens on a class of the opening week, and a class
+  // opened by link is always accepted.
+  const linkedClassId = params.get("by") === "class" ? params.get("id") : null;
+  const choices = narrowClassChoices(
+    allChoices,
+    weekClassIds(
+      termsCovering(defaultWeek(today, base.calendar), base.calendar),
+    ),
+    linkedClassId,
+  );
   const urlInput = { choices, today, isPhone };
   const shownOf = parseScheduleUrl(params, {
     ...urlInput,
@@ -302,12 +330,17 @@ export function useSchedulePage() {
     shown.week.days[shown.week.days.length - 1]?.date ?? state.weekStart;
 
   const editing = useScheduleEditing();
+  const menuChoices = narrowClassChoices(
+    allChoices,
+    weekClassIds(shown.weekTermIds),
+    state.of?.by === "class" ? state.of.id : null,
+  );
 
   return {
     role,
     isPhone,
     calendar,
-    choices,
+    choices: menuChoices,
     state,
     setState,
     openingWeek: defaultWeek(today, calendar),

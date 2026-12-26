@@ -20,6 +20,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { openRequestFor, useOpenPasswordRequests, type OpenRequestState } from "@/hooks/useOpenPasswordRequests";
 import { useInstitutionUsers } from "@/hooks/useInstitutionUsers";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
+import { useActiveClasses } from "@/hooks/useActiveClasses";
 import { usePeopleListFilters } from "@/hooks/usePeopleListFilters";
 import Pagination from "@/components/Pagination";
 import Table from "@/components/Table";
@@ -90,10 +91,7 @@ const StudentListPage = () => {
   const openRequests = useOpenPasswordRequests();
   const { data: allUsers, isLoading: loading } = useInstitutionUsers();
   const { data: liveClasses = [] } = useInstitutionClasses();
-  const classOptions = useMemo(
-    () => sortByNameNatural(liveClasses, (c) => c.name).map((c) => ({ value: c.id, label: c.name })),
-    [liveClasses],
-  );
+  const activeOf = useActiveClasses();
   // classId → { name, grade }
   const classInfoById = useMemo(
     () => Object.fromEntries(liveClasses.map((c) => [c.id, { name: c.name, grade: c.grade }])),
@@ -150,6 +148,13 @@ const StudentListPage = () => {
   const extra = useMemo(() => ({ key: "class", validIds: classIds, apply: filterStudentsByClass }), [classIds]);
   const list = usePeopleListFilters<Student>({ page: "students", rows: institutionFiltered, extra, show });
   const { filteredData, paginatedData, page, setPage } = list;
+  // The Class menu lists the classes running now (the active time blocks, or the current term's year; TL8, TL27) and
+  // keeps the chosen one; a remembered choice of any class still filters (validIds above).
+  const classOptions = useMemo(
+    () =>
+      sortByNameNatural(activeOf(liveClasses, [list.extra]), (c) => c.name).map((c) => ({ value: c.id, label: c.name })),
+    [activeOf, liveClasses, list.extra],
+  );
   // "Take a tour" once the list has a row to point at (lib/peopleTourSteps.ts); never on a super admin's empty list.
   const showTour = newFilters && !loading && paginatedData.length > 0;
 

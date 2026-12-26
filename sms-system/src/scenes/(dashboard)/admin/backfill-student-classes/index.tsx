@@ -4,6 +4,7 @@ import { db, ClassDocument } from '@/lib/firebase';
 import { useAuth } from '@/lib/AuthContext';
 import { USE_MOCK } from '@/lib/data';
 import { fetchInstitutionClasses } from '@/hooks/useInstitutionClasses';
+import { useActiveClasses } from '@/hooks/useActiveClasses';
 import { onLoadError } from '@/lib/reportError';
 import { populationDelta } from '@/lib/classPopulationDelta';
 import { addPopulationDelta } from '@/lib/classPopulationWrite';
@@ -27,6 +28,8 @@ export default function BackfillStudentClassesPage() {
   const { institutionId } = useAuth();
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [classes, setClasses] = useState<(ClassDocument & { id: string })[]>([]);
+  // Each row's menu lists the classes running now (TL8, TL27), keeping the student's own and the chosen class (TL12).
+  const activeOf = useActiveClasses();
   const [loading, setLoading] = useState(true);
   const [savingAll, setSavingAll] = useState(false);
 
@@ -252,7 +255,7 @@ export default function BackfillStudentClassesPage() {
                           className="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
                         >
                           <option value="">No class</option>
-                          {classes.map((c) => (
+                          {activeOf(classes, [s.classId, s.pendingClassId]).map((c) => (
                             <option key={c.id} value={c.id}>{c.name}</option>
                           ))}
                         </select>

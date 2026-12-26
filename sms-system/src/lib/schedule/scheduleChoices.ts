@@ -126,3 +126,29 @@ export function scheduleChoices(input: ScheduleChoicesInput): ScheduleChoices {
       return NONE;
   }
 }
+
+/**
+ * The class menu narrowed to a week (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL28): only the classes in `allowed` (those
+ * of the terms the week falls in), plus `keepId` (the class shown, or one opened by link). An opening class outside
+ * them moves to the first allowed class. `allowed` null (a week in no term) changes nothing.
+ */
+export function narrowClassChoices(
+  choices: ScheduleChoices,
+  allowed: ReadonlySet<string> | null,
+  keepId?: string | null,
+): ScheduleChoices {
+  if (!allowed || !choices.canChoose) return choices;
+  const classes = choices.classes.filter(
+    (c) => allowed.has(c.id) || c.id === keepId,
+  );
+  const { initial } = choices;
+  const moved =
+    initial?.by === "class" &&
+    !classes.some((c) => c.id === initial.id) &&
+    classes[0];
+  return {
+    ...choices,
+    classes,
+    initial: moved ? { by: "class", id: moved.id } : initial,
+  };
+}
