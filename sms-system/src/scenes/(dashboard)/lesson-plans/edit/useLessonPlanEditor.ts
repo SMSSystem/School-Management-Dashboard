@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
+import { useCurrentTerm } from "@/lib/CurrentTermContext";
 import { useLessonPlan } from "@/hooks/useLessonPlan";
 import {
   cleanDates,
@@ -29,6 +30,7 @@ import { BlobBudgetError } from "@/lib/blobStore";
 import { uploadProgressLabel } from "@/lib/recordFiles/recordFileLimits";
 import { fileEditChanged, type PlanFileEdit } from "@/lib/lessonPlanFiles";
 import { namesFor, useScopeOptions } from "./editorScope";
+import type { SavedScope } from "@/lib/lessonPlanScope";
 import { useLessonPlanTemplate } from "@/hooks/useLessonPlanTemplate";
 import { savedTemplateVersion } from "@/lib/lessonPlanTemplate";
 import { duplicateFormFrom, keepOfferedScope } from "@/lib/lessonPlanDuplicate";
@@ -227,6 +229,43 @@ function useKeepOfferedScope(
   }, [copying, baseline, options, restart]);
 }
 
+/**
+ * A new plan starts on the current term (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL10, TL20), once the terms have loaded
+ * and only while nothing has been typed; the result becomes the starting point, so it isn't counted as unsaved typing.
+ */
+function useStartOnCurrentTerm(
+  isNew: boolean,
+  baseline: PlanFormValues | null,
+  values: PlanFormValues,
+  options: ReturnType<typeof useScopeOptions>,
+  restart: (values: PlanFormValues) => void,
+) {
+  const { currentTermId } = useCurrentTerm();
+  const done = useRef(false);
+  useEffect(() => {
+    if (!isNew || done.current || !baseline || baseline.termId) return;
+    if (formsDiffer(values, baseline)) {
+      done.current = true;
+      return;
+    }
+    if (!options.terms.some((t) => t.id === currentTermId)) return;
+    done.current = true;
+    restart({ ...baseline, termId: currentTermId });
+  }, [isNew, baseline, values, options.terms, currentTermId, restart]);
+}
+
+/** The subject, classes and term of the plan being edited, kept listed while its own term is chosen (TL12). */
+function useSavedScope(
+  mode: EditorMode,
+  plan: LessonPlanRecord["plan"],
+): SavedScope | null {
+  return useMemo(() => {
+    if (mode !== "edit" || !plan) return null;
+    const { subjectId, classIds, termId } = plan;
+    return { subjectId, classIds, termId };
+  }, [mode, plan]);
+}
+
 type EditorMode = "edit" | "copy" | "new";
 
 /** Which kind of editing this is: an existing plan, a copy of another (`?from=`), or a blank new plan. */
@@ -261,12 +300,14 @@ function useEditorValues(mode: EditorMode, record: LessonPlanRecord) {
     setBaseline(start);
     setValues(start);
   }, [baseline, mode, record]);
-  const options = useScopeOptions(values.subjectId);
+  const saved = useSavedScope(mode, record.plan);
+  const options = useScopeOptions(values.subjectId, values.termId, saved);
   const restart = useRef((v: PlanFormValues) => {
     setBaseline(v);
     setValues(v);
   }).current;
   useKeepOfferedScope(mode === "copy", baseline, options, restart);
+  useStartOnCurrentTerm(mode === "new", baseline, values, options, restart);
   return { baseline, setBaseline, values, setValues, options };
 }
 
@@ -313,7 +354,12 @@ export function useLessonPlanEditor(
     setBaseline(saved),
   );
   const set = (patch: Partial<PlanFormValues>) => {
-    setValues((v) => ({ ...v, ...patch }));
+    // A term change unticks classes outside it and clears a subject it no longer offers (TL20).
+    setValues((v) =>
+      "termId" in patch
+        ? options.fitTerm({ ...v, ...patch })
+        : { ...v, ...patch },
+    );
     saver.clearError();
   };
 

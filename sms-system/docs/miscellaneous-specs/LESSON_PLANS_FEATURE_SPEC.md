@@ -134,6 +134,7 @@ The author may withdraw a Submitted plan back to Draft before it is reviewed (ow
 ## 5. Calendar modes, dates and weeks
 
 - The term or time block list comes from `useInstitutionTerms`. Its labels use the existing helpers that say "Term" or "Time block" by mode.
+- The editor starts a new plan on the current term, and the term narrows its Subject and Classes lists (`src/lib/lessonPlanScope.ts`; TERM_SUBJECT_CLASS_LINKING_SPEC.md TL20, 2026-12-26). A saved plan keeps its own subject and classes listed while its own term is chosen.
 - School days and non-school days come from `useInstitutionAcademicCalendar` through `lib/schedule/scheduleCalendar.ts`, which already covers concurrent time blocks with their own days.
 - **Warnings (L5), not errors:**
   - the date is outside the chosen term or block;
@@ -175,7 +176,7 @@ This is worked out in the browser (`lib/lessonPlanOutdated.ts`). Nothing is writ
 
 - **One term or time block at a time (LP2, owner's choice):** the screen picks a term or block (by default the one that ended most recently) and reads its plans with `termId ==`, newest first, 100 at a time with "Load more" (index `termId` + `firstLessonDate` desc). The list's warning counts only the plans already loaded and links here, so an admin never reads the whole collection.
 
-- It lists possibly outdated plans, filterable by term or block, teacher, subject and reason.
+- It lists possibly outdated plans, filterable by term or block, teacher, subject and reason. Teacher and subject narrow each other and go back to All on a term change (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL22).
 - The admin ticks plans, or "Select all shown", and confirms they are not outdated.
 - Each confirmed plan gets `confirmedCurrentBy`, `confirmedCurrentByName` and `confirmedCurrentAt`. That is one write per plan, in batches of up to 500, and the screen says the count before saving.
 - A confirmed plan leaves the list until the next school year (reason 1 counts only once per year after confirmation) or the next template change (reason 2 compares versions again).
@@ -325,7 +326,7 @@ The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` 
   - My plans (authors);
   - To review, with a count (admins and senior teachers);
   - All (admins and the spectator).
-- **Filters:** term or time block, week, subject, class, status, and the shared `SearchBox` (`src/components/SearchBox.tsx`) from clean-up C2: a labelled search field in a search landmark, 44 px tall, with its own Clear button and Escape to clear. Filters are remembered per tab through `filterPersistence`.
+- **Filters:** term or time block, week, subject, class, status, and the shared `SearchBox` (`src/components/SearchBox.tsx`) from clean-up C2: a labelled search field in a search landmark, 44 px tall, with its own Clear button and Escape to clear. Filters are remembered per tab through `filterPersistence`. Term, week, subject and class narrow each other over the loaded plans, and a choice that no longer fits goes back to All (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL19).
 - **Phone:** cards with the title, subject, classes, dates, a status chip and an Outdated label.
 - **Wider screens:** a table grouped by week.
 - Status chips always show text as well as colour.

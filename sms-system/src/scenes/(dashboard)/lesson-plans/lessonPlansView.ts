@@ -132,6 +132,29 @@ const matchesSearch = (plan: LessonPlan, search: string) => {
   ].some((t) => t?.toLowerCase().includes(q));
 };
 
+// The filters that narrow each other (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL19): each lists only the values that have
+// plans matching the other three. Search and status narrow the list but not these choices.
+type LinkedFilter = "termId" | "week" | "subjectId" | "classId";
+const LINKED: readonly LinkedFilter[] = [
+  "termId",
+  "subjectId",
+  "classId",
+  "week",
+];
+const FIELD_MATCH: Record<
+  LinkedFilter,
+  (p: LessonPlan, value: string) => boolean
+> = {
+  termId: (p, v) => p.termId === v,
+  week: (p, v) => String(p.week) === v,
+  subjectId: (p, v) => p.subjectId === v,
+  classId: (p, v) => p.classIds.includes(v),
+};
+
+/** Does the plan match the linked filters, leaving out `skip` (the one whose options are being worked out)? */
+const matchesLinked = (p: LessonPlan, f: PlanFilters, skip?: LinkedFilter) =>
+  LINKED.every((k) => k === skip || !f[k] || FIELD_MATCH[k](p, f[k]));
+
 /** The plans one tab shows with these filters, in the order loaded (newest first lesson first). */
 export function visiblePlans(
   plans: readonly LessonPlan[],
@@ -142,10 +165,7 @@ export function visiblePlans(
   return plans.filter(
     (p) =>
       inTab(p, tab, uid) &&
-      (!f.termId || p.termId === f.termId) &&
-      (!f.week || String(p.week) === f.week) &&
-      (!f.subjectId || p.subjectId === f.subjectId) &&
-      (!f.classId || p.classIds.includes(f.classId)) &&
+      matchesLinked(p, f) &&
       (!f.status || p.status === f.status) &&
       matchesSearch(p, f.search),
   );
@@ -160,26 +180,76 @@ const sortedOptions = (entries: Map<string, string>): Option[] =>
       a.label.localeCompare(b.label, undefined, { numeric: true }),
     );
 
-/** The filters' choices, from the plans loaded (so a filter never offers a value with no plans). */
-export function filterOptions(plans: readonly LessonPlan[]) {
-  const terms = new Map<string, string>();
-  const subjects = new Map<string, string>();
-  const classes = new Map<string, string>();
-  const weeks = new Set<number>();
+/** One filter's values and labels, from the plans that match the other linked filters. */
+function linkedValues(
+  plans: readonly LessonPlan[],
+  f: PlanFilters,
+  field: LinkedFilter,
+): Map<string, string> {
+  const out = new Map<string, string>();
   for (const p of plans) {
-    terms.set(p.termId, p.termName);
-    subjects.set(p.subjectId, p.subjectName);
-    p.classIds.forEach((id, i) => classes.set(id, p.classNames[i] ?? id));
-    if (p.week > 0) weeks.add(p.week);
+    if (!matchesLinked(p, f, field)) continue;
+    if (field === "termId") out.set(p.termId, p.termName);
+    else if (field === "subjectId") out.set(p.subjectId, p.subjectName);
+    else if (field === "week") {
+      if (p.week > 0) out.set(String(p.week), `Week ${p.week}`);
+    } else p.classIds.forEach((id, i) => out.set(id, p.classNames[i] ?? id));
   }
-  return {
-    terms: sortedOptions(terms),
-    subjects: sortedOptions(subjects),
-    classes: sortedOptions(classes),
-    weeks: [...weeks]
-      .sort((a, b) => a - b)
-      .map((w) => ({ value: String(w), label: `Week ${w}` })),
+  return out;
+}
+
+/**
+ * The filters' choices, from the plans loaded (so a filter never offers a value with no plans), each narrowed by the
+ * other linked filters. A chosen value stays listed even when it no longer fits (a remembered filter, another tab), so
+ * the menu shows what is filtering the list and it can be cleared.
+ */
+export function filterOptions(
+  plans: readonly LessonPlan[],
+  f: PlanFilters = NO_FILTERS,
+) {
+  const options = (field: LinkedFilter) => {
+    const values = linkedValues(plans, f, field);
+    const chosen = f[field];
+    if (chosen && !values.has(chosen))
+      values.set(
+        chosen,
+        linkedValues(plans, NO_FILTERS, field).get(chosen) ?? chosen,
+      );
+    return values;
   };
+  const weeks = options("week");
+  return {
+    terms: sortedOptions(options("termId")),
+    subjects: sortedOptions(options("subjectId")),
+    classes: sortedOptions(options("classId")),
+    weeks: [...weeks]
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([value, label]) => ({ value, label })),
+  };
+}
+
+/**
+ * The filters after one or more were changed: any other linked filter whose value no longer has plans goes back to
+ * All, one at a time in the order term, subject, class, week (clearing one widens the rest). The changed ones are
+ * kept. Nothing is cleared while no plans are loaded.
+ */
+export function fitPlanFilters(
+  plans: readonly LessonPlan[],
+  f: PlanFilters,
+  changed: readonly string[],
+): PlanFilters {
+  if (plans.length === 0) return f;
+  let out = f;
+  for (;;) {
+    const misfit = LINKED.find(
+      (k) =>
+        !changed.includes(k) &&
+        !!out[k] &&
+        !linkedValues(plans, out, k).has(out[k]),
+    );
+    if (!misfit) return out;
+    out = { ...out, [misfit]: "" };
+  }
 }
 
 /** "Mon 14 Sep 2026" for a stored date, or a dash. */

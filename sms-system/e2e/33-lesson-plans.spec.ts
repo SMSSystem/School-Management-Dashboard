@@ -58,17 +58,21 @@ async function chooseSubjectWithClass(page: Page) {
 /** Fills the fields a plan needs and leaves the rest blank. Skips the test when the QA data can't support a plan. */
 async function fillMinimalPlan(page: Page, title: string, termLabel = /^(Term|Time block)$/): Promise<string> {
   await expect(page.getByRole('heading', { level: 1, name: 'New lesson plan' })).toBeVisible({ timeout: 25_000 });
-  await page.getByLabel('Title', { exact: true }).fill(title);
-  test.skip(!(await chooseSubjectWithClass(page)), 'No subject offers this person a class in the QA institution');
+  // The term first: it narrows the subjects and classes, and changing it later unticks classes outside it (TL20).
+  // Keep the term the editor started on (the current term, set while nothing is typed), else the first.
   const term = page.getByLabel(termLabel);
+  await expect(term.locator('option').nth(1)).toBeAttached({ timeout: 25_000 });
   const termValues = await term.locator('option').evaluateAll((os) =>
     os.map((o) => (o as HTMLOptionElement).value).filter(Boolean),
   );
   test.skip(termValues.length === 0, 'The QA institution has no terms');
-  await term.selectOption(termValues[0]);
+  const termId = (await term.inputValue()) || termValues[0];
+  await term.selectOption(termId);
+  test.skip(!(await chooseSubjectWithClass(page)), 'No subject offers this person a class in the QA institution');
+  await page.getByLabel('Title', { exact: true }).fill(title);
   await page.getByLabel('Lesson date 1', { exact: true }).fill(todayISO());
   await page.getByLabel('Objective 1', { exact: true }).fill('Add two fractions with unlike denominators');
-  return termValues[0];
+  return termId;
 }
 
 /** A signed-in page in its own browser context, so a teacher and an admin can act on the same plan in one test. */

@@ -1,6 +1,10 @@
 import type { Role } from "@/types/people";
 import type { SubjectDoc } from "@/lib/gradebookLogic";
-import { classInTerm, type TermScope } from "@/lib/scopeLinking";
+import {
+  classInTerm,
+  subjectCoversClass,
+  type TermScope,
+} from "@/lib/scopeLinking";
 import { subjectTeachesAllClasses } from "@/lib/teacherScope";
 
 // Which classes and subjects a role may pick on the Student Groups page (GROUP_WORK_SPEC.md section 3, GW6). The same
@@ -57,8 +61,8 @@ export function groupSubjectsFor(
   user: ScopeUser,
 ): SubjectDoc[] {
   if (!classId) return [];
-  return openableSubjects(subjects, user).filter(
-    (s) => subjectTeachesAllClasses(s) || (s.classIds ?? []).includes(classId),
+  return openableSubjects(subjects, user).filter((s) =>
+    subjectCoversClass(s, classId),
   );
 }
 
@@ -70,9 +74,7 @@ export function copyClassesFor<C extends { id: string; termId?: string }>(
   user: ScopeUser,
   termScope: TermScope,
 ): C[] {
-  return groupClassesFor(classes, subjects, user, termScope).filter(
-    (c) =>
-      subjectTeachesAllClasses(subject) ||
-      (subject.classIds ?? []).includes(c.id),
+  return groupClassesFor(classes, subjects, user, termScope).filter((c) =>
+    subjectCoversClass(subject, c.id),
   );
 }

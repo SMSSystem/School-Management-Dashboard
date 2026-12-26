@@ -27,6 +27,7 @@ import {
   chosenTab,
   scopeFor,
   filterOptions,
+  fitPlanFilters,
   tabsFor,
   visiblePlans,
   type PlanFilters,
@@ -82,7 +83,10 @@ const LessonPlansPage = () => {
   const uid = user?.uid ?? "";
   const termLabel = calendarTermLabel(institution?.calendarMode);
 
-  const options = useMemo(() => filterOptions(plans), [plans]);
+  const options = useMemo(
+    () => filterOptions(plans, filters),
+    [plans, filters],
+  );
   const shown = useMemo(
     () => visiblePlans(plans, tab, uid, filters),
     [plans, tab, uid, filters],
@@ -116,7 +120,9 @@ const LessonPlansPage = () => {
         options={options}
         termLabel={termLabel}
         onChange={(next) => {
-          setFilters((f) => ({ ...f, ...next }));
+          setFilters((f) =>
+            fitPlanFilters(plans, { ...f, ...next }, Object.keys(next)),
+          );
           setPage(1);
         }}
       />

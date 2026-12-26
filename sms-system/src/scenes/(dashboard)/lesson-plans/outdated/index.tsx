@@ -32,11 +32,18 @@ type Row = { plan: LessonPlan; reasons: OutdatedReason[] };
 type RowFilters = { teacherId: string; subjectId: string; reason: string };
 const NO_ROW_FILTERS: RowFilters = { teacherId: "", subjectId: "", reason: "" };
 
+// Teacher and Subject narrow each other to the plans shown (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL22): each menu
+// lists the values of the rows that match the other one.
 const optionsOf = (
   rows: readonly Row[],
+  keep: (p: LessonPlan) => boolean,
   pick: (p: LessonPlan) => [string, string],
 ) =>
-  [...new Map(rows.map((r) => pick(r.plan))).entries()]
+  [
+    ...new Map(
+      rows.filter((r) => keep(r.plan)).map((r) => pick(r.plan)),
+    ).entries(),
+  ]
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
@@ -74,14 +81,22 @@ function RowFiltersBar({
       <FilterSelect
         label="Teacher"
         allLabel="All teachers"
-        options={optionsOf(rows, (p) => [p.teacherId, p.teacherName])}
+        options={optionsOf(
+          rows,
+          (p) => !filters.subjectId || p.subjectId === filters.subjectId,
+          (p) => [p.teacherId, p.teacherName],
+        )}
         value={filters.teacherId}
         onChange={(teacherId) => onChange({ teacherId })}
       />
       <FilterSelect
         label="Subject"
         allLabel="All subjects"
-        options={optionsOf(rows, (p) => [p.subjectId, p.subjectName])}
+        options={optionsOf(
+          rows,
+          (p) => !filters.teacherId || p.teacherId === filters.teacherId,
+          (p) => [p.subjectId, p.subjectName],
+        )}
         value={filters.subjectId}
         onChange={(subjectId) => onChange({ subjectId })}
       />
@@ -314,6 +329,8 @@ const OutdatedPlansPage = () => {
             setChosenTerm(id);
             setPages(1);
             ticks.clear();
+            // Another term's plans have other teachers and subjects (TL22); the reason still applies.
+            setFilters((f) => ({ ...f, teacherId: "", subjectId: "" }));
           }}
         />
       </div>
