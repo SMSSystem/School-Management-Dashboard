@@ -4,7 +4,11 @@ import type {
 } from "@/types/assessment";
 import type { Role } from "@/types/people";
 import { subjectTeachesAllClasses } from "@/lib/teacherScope";
-import { classInTerm, type TermScope } from "@/lib/scopeLinking";
+import {
+  classInTerm,
+  subjectCoversClass,
+  type TermScope,
+} from "@/lib/scopeLinking";
 
 // The Gradebook page's rules that need no screen or database (scenes/(dashboard)/list/gradebook): which
 // columns and totals the grid shows, which score, conduct grade and comments a cell holds (unsaved edit
@@ -184,7 +188,7 @@ export function visibleClassesFor<C extends { id: string; termId?: string }>({
   return inTerm(classes);
 }
 
-/** The subjects for the chosen class (an institution-wide subject is for every class), narrowed for a teacher. */
+/** The subjects for the chosen class (subjectCoversClass: a whole-institution subject is for every class), narrowed for a teacher. */
 export function visibleSubjectsFor({
   subjects,
   selectedClassId,
@@ -197,9 +201,8 @@ export function visibleSubjectsFor({
   uid: string;
 }): SubjectDoc[] {
   if (!selectedClassId) return [];
-  const forClass = subjects.filter(
-    (s) =>
-      s.classScope === "institution" || s.classIds?.includes(selectedClassId),
+  const forClass = subjects.filter((s) =>
+    subjectCoversClass(s, selectedClassId),
   );
   if (role === "regular_teacher" || role === "senior_teacher") {
     return forClass.filter((s) => s.teacherIds?.includes(uid));
