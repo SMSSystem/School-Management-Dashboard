@@ -6,6 +6,7 @@ import subjectRaw from "@/hooks/useSubjectAttendanceScope.ts?raw";
 import subjectPageRaw from "@/scenes/(dashboard)/attendance/subject/index.tsx?raw";
 import gridsheetRaw from "@/scenes/(dashboard)/attendance/gridsheet/index.tsx?raw";
 import scopeModalRaw from "@/components/attendance/AttendanceScopeModal.tsx?raw";
+import generalPageRaw from "@/scenes/(dashboard)/attendance/general/index.tsx?raw";
 import { flat } from "./sourceText";
 
 // The attendance registers' linked Term, Subject and Class dropdowns (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL10, TL11;
@@ -124,6 +125,12 @@ describe("Summary Register", () => {
 
 describe("Attendance PDF dialog", () => {
   const modal = flat(scopeModalRaw);
+
+  it("is mounted only while open, so it starts from the page's class every time", () => {
+    expect(flat(generalPageRaw)).toContain(
+      flat(`{exportModalOpen && (<AttendanceScopeModal open`),
+    );
+  });
 
   it("starts on the default class's block, then the current term, and links the Class list to the term", () => {
     expect(modal).toContain(
