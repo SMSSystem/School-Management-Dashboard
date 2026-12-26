@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseScheduleUrl,
   scheduleUrlPatch,
+  urlWeekStart,
   type ScheduleUrlContext,
 } from "../schedule/scheduleUrl";
 import type { ScheduleChoices } from "../schedule/scheduleChoices";
@@ -134,6 +135,31 @@ describe("parseScheduleUrl", () => {
       parseScheduleUrl(params("view=week"), ctx({ isPhone: true })).view,
     ).toBe("day");
     expect(parseScheduleUrl(params("view=day"), ctx()).view).toBe("day");
+  });
+});
+
+describe("urlWeekStart", () => {
+  it("opens on a linked week, moved to its Monday and kept inside the bounds", () => {
+    expect(
+      urlWeekStart(params("week=2026-10-21"), "2026-11-25", calendar),
+    ).toBe("2026-10-19");
+    expect(
+      urlWeekStart(params("week=2027-03-01"), "2026-11-25", calendar),
+    ).toBe("2026-12-14");
+  });
+
+  it("falls back to the default week with no week or a bad one", () => {
+    expect(urlWeekStart(params(""), "2026-11-25", calendar)).toBe("2026-11-23");
+    expect(urlWeekStart(params("week=soon"), "2026-11-25", calendar)).toBe(
+      "2026-11-23",
+    );
+  });
+
+  it("is the week parseScheduleUrl opens on", () => {
+    for (const q of ["", "week=2026-10-21", "week=2027-03-01", "week=x"])
+      expect(parseScheduleUrl(params(q), ctx()).weekStart).toBe(
+        urlWeekStart(params(q), "2026-11-25", calendar),
+      );
   });
 });
 

@@ -216,6 +216,7 @@ New accounts for teachers, students, and parents must be created by an Instituti
    - All roles: **Full Name**, **Email**, **Password**
    - Teachers: additional fields for staff information, including **Department** (required whenever your institution has at least one department — see Section 2.7)
    - Students: additional fields for student information. To put a student in more classes than their home class, type in the **Additional classes** search box and pick each class from the list that appears (arrow keys and Enter work too). Each chosen class shows under the box with a **Remove** button and a choice of **All subjects** or **Chosen subjects**. A student's page then shows these classes in an **Additional Classes** card under the student card.
+   - **Class menus:** the **Class** and **Additional classes** lists, and a Senior Teacher's **Assigned Class**, offer only the classes running now: those of every active time block, or of the current school year. A class you've chosen stays listed.
    - Parents: link to their child's student account
    - **Gender:** required for students. For teachers, parents and spectators it is optional: leave it on **Not recorded** if you don't know it. Administrator accounts have no gender field.
 4. Click **Create** to create the account. The user can now sign in using the email and password you set.
@@ -244,7 +245,7 @@ The Teachers list shows all teacher accounts registered to your institution.
 **To edit a teacher's details:**
 
 1. Click the **pencil (edit) icon** on the teacher's row.
-2. Update the fields in the modal and click **Update**. The **Gender (optional)** menu is here too; choose **Not recorded** to clear it.
+2. Update the fields in the modal and click **Update**. The **Gender (optional)** menu is here too; choose **Not recorded** to clear it. A Senior Teacher's **Assigned Class** lists the classes running now and keeps the one already saved.
 
 > **"No department" badge:** a teacher without a department shows an amber **No department** badge under their name. Senior Teachers can only see and edit notes and assignments written by Regular Teachers in _their own department_, so a teacher with no department is invisible to them. Open the teacher's edit form and choose a **Department** — it is required whenever your institution has departments, so you cannot save any other change to that teacher until you do. Assignments and exams the teacher saved earlier pick up the department the next time they are saved again.
 
@@ -268,9 +269,9 @@ A deactivated account shows a red **Inactive** badge. Its owner is signed out an
 
 ### 2.4 Managing Students
 
-The Students list works identically to the Teachers list, with a **Class** menu (including **No class**) in place of the Subject menu, and a **Gender** menu (**Male**, **Female**, or **Not recorded**).
+The Students list works identically to the Teachers list, with a **Class** menu (including **No class**) in place of the Subject menu, and a **Gender** menu (**Male**, **Female**, or **Not recorded**). The **Class** menu lists the classes running now (every active time block's, or the current school year's) and keeps the one you chose. When you edit a student, the **Class** and **Additional classes** lists do the same and keep the student's saved classes.
 
-On the other lists, **Subjects** has a **Teacher** menu (including **No teacher**), **Houses** has a **Class** menu (houses with a student in that class), and **Lesson Notes** has a **Subject** menu next to its search box and a **Sort** menu (**Newest first** or **A–Z**). **Assignments** and **Exams** have a **Subject** menu too when the list holds two or more subjects; on a wider screen, subject chips under the menu do the same job. The first column of **Subjects**, **Classes** and **Houses** is in natural order (1A, 2B, 10A; numbers before letters).
+On the other lists, **Subjects** has a **Teacher** menu (including **No teacher**), **Houses** has a **Class** menu (houses with a student in that class; it lists the classes running now), and **Lesson Notes** has a **Subject** menu next to its search box and a **Sort** menu (**Newest first** or **A–Z**). **Assignments** and **Exams** have a **Subject** menu too when the list holds two or more subjects; on a wider screen, subject chips under the menu do the same job. The first column of **Subjects**, **Classes** and **Houses** is in natural order (1A, 2B, 10A; numbers before letters).
 
 1. In the sidebar, click **Students** (under **PEOPLE**).
 2. Search, edit, or delete student records using the same controls described in Section 2.3.
@@ -408,8 +409,8 @@ Spectators see the same lists and the saved-register note, without the buttons.
 
 The Schedule page shows one week of a class's or a teacher's timetable on real dates. The **timetable** is the weekly pattern of slots; the **schedule** is that pattern laid on the calendar, with holidays and breaks taken out.
 
-1. In the sidebar, click **Schedule** (under **TIMETABLE**). It opens on the first class (in natural order: Grade 2A before Grade 10A) and this week, or the next school week on a weekend or a break.
-2. Under **Show**, pick **A class** or **A teacher**, then the class or teacher.
+1. In the sidebar, click **Schedule** (under **TIMETABLE**). It opens on the first class running this week (in natural order: Grade 2A before Grade 10A) and this week, or the next school week on a weekend or a break.
+2. Under **Show**, pick **A class** or **A teacher**, then the class or teacher. The class list holds the classes of the week shown, so it changes as you move into another time block or school year; the class you're viewing stays listed.
 3. Use **‹** and **›** to move a week at a time, and **Today** to come back. The arrows stop at the first and last weeks of the active school year (or the active time blocks), with a note saying the timetable outside isn't available here. There is no Term picker: the week decides the term.
 4. Switch between **Week** (a grid with a row per start time) and **Day** (one day as a list, picked with the day chips). Phones always show Day.
 5. Holidays and breaks are greyed with their name. **Free time** marks a gap of 15 minutes or more. The lesson on now has a ring, and today's column is tinted. Lessons that overlap show a red **Clash** tag, and the footer counts the week's lessons and clashes.
@@ -775,7 +776,7 @@ The page lists the terms a holiday change touched since the last rebuild. A fini
 This utility links existing student accounts to their correct classes based on stored class assignments. Use it if students were created before their class records existed.
 
 1. In the sidebar, click **Backfill Classes** (under **ADMINISTRATION**).
-2. Follow the on-screen instructions to run the backfill.
+2. Follow the on-screen instructions to run the backfill. Each student's class menu lists the classes running now and keeps the student's own class.
 
 ---
 

@@ -26,6 +26,7 @@ import PhotoUploadField from "@/components/PhotoUploadField";
 import { fetchInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { fetchInstitutionHouses } from "@/hooks/useInstitutionHouses";
 import ExtraClassesField, { type ExtraClassesValue } from "@/components/forms/ExtraClassesField";
+import { useActiveClasses } from "@/hooks/useActiveClasses";
 import { classIdsOf, extraClassIds, membershipError, normaliseMembership, readClassSubjects } from "@/lib/studentClasses";
 import { populationDelta } from "@/lib/classPopulationDelta";
 import { addPopulationDelta } from "@/lib/classPopulationWrite";
@@ -190,6 +191,14 @@ const StudentForm = ({
   });
 
   const homeClassId = useWatch({ control, name: "classId" }) ?? "";
+  // The class menus list the classes running now (TL8, TL27); the student's saved classes and the current choices stay
+  // listed (TL12). The whole list still checks the classes on save.
+  const activeOf = useActiveClasses(institutionId);
+  const shownClasses = activeOf(classes, [
+    ...classIdsOf({ classId: data?.classId as string | undefined, classIds: data?.classIds as string[] | undefined }),
+    homeClassId,
+    ...extras.extraClassIds,
+  ]);
 
   const canonicalizePhone = usePhoneCanonicalizer();
   const { onChange: onPhoneChange, onBlur: onPhoneBlur, ...phoneReg } = register("phone");
@@ -507,7 +516,7 @@ const StudentForm = ({
             render={({ field }) => (
               <select id="classId" {...field} className={inputCls}>
                 <option value="">No class assigned</option>
-                {classes.map((c) => (
+                {shownClasses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
@@ -545,7 +554,7 @@ const StudentForm = ({
           <div className="w-full">
             <ExtraClassesField
               institutionId={institutionId}
-              classes={classes}
+              classes={shownClasses}
               homeClassId={homeClassId}
               value={{ ...extras, extraClassIds: extras.extraClassIds.filter((id) => id !== homeClassId) }}
               onChange={(next) => {

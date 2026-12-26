@@ -1,7 +1,7 @@
 {
   "name": "sms-system",
   "private": true,
-  "version": "2.134.6",
+  "version": "2.134.7",
   "type": "module",
   "scripts": {
     "dev": "vite",

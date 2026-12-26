@@ -84,6 +84,61 @@ export function termsForClass<T extends TermRef>(
   );
 }
 
+/** What a place with no Term dropdown follows (TL8, TL27): the active time blocks, or the current term's year. */
+export type ActiveTermScope = {
+  isCustomMode: boolean;
+  /** Custom calendar: the active time blocks' term ids (several can run at once). */
+  activeBlockIds: readonly string[];
+  /** Academic-year calendar: the app-wide current term; its year's classes are listed. */
+  currentTermId: string;
+  terms: readonly TermRef[];
+};
+
+/**
+ * Is the class part of what is running now? Custom calendar: its time block is active (every active block, TL27).
+ * Academic-year calendar: it is in the current term's year (classInTerm). No active block or current term, or a class
+ * with no term, keeps the class (nothing is hidden on a guess).
+ */
+export function classInActiveTerms(
+  classTermId: string | undefined,
+  scope: ActiveTermScope,
+): boolean {
+  if (!scope.isCustomMode)
+    return classInTerm(classTermId, {
+      selectedTermId: scope.currentTermId,
+      terms: scope.terms,
+      isCustomMode: false,
+    });
+  return (
+    !classTermId ||
+    scope.activeBlockIds.length === 0 ||
+    scope.activeBlockIds.includes(classTermId)
+  );
+}
+
+/** The classes a place with no Term dropdown lists, keeping the given ones (a saved or chosen class, TL12). */
+export function activeClasses<C extends ClassRef>(
+  classes: readonly C[],
+  scope: ActiveTermScope,
+  keepIds: readonly (string | null | undefined)[] = [],
+): C[] {
+  return classes.filter(
+    (c) => keepIds.includes(c.id) || classInActiveTerms(c.termId, scope),
+  );
+}
+
+/** The classes of the terms a shown week falls in (the Schedule's class menu, TL28); no term keeps every class. */
+export function classesInTerms<C extends ClassRef>(
+  classes: readonly C[],
+  termIds: readonly string[],
+  scope: Omit<TermScope, "selectedTermId">,
+): C[] {
+  if (termIds.length === 0) return [...classes];
+  return classes.filter((c) =>
+    termIds.some((t) => classInTerm(c.termId, { ...scope, selectedTermId: t })),
+  );
+}
+
 /** The subjects studied in at least one of the given classes: whole-institution subjects always count. */
 export function subjectsInClasses<S extends SubjectRef>(
   subjects: readonly S[],

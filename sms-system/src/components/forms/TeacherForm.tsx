@@ -25,6 +25,7 @@ import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { homeroomRoomField, homeroomBuildingField, addHomeroomRoomRequiredIssue } from "@/lib/homeroomFields";
 import PhotoUploadField from "@/components/PhotoUploadField";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
+import { useActiveClasses } from "@/hooks/useActiveClasses";
 import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 import { withoutTeacher } from "@/lib/subjectTeachers";
 import { useInstitutionDepartments } from "@/hooks/useInstitutionDepartments";
@@ -65,6 +66,7 @@ const TeacherForm = ({
   const canonicalizePhone = usePhoneCanonicalizer();
   const { data: departments = [] } = useInstitutionDepartments();
   const { data: classes = [] } = useInstitutionClasses();
+  const activeOf = useActiveClasses();
   const { data: subjects = [] } = useAllInstitutionSubjects();
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
 
@@ -96,6 +98,7 @@ const TeacherForm = ({
     handleSubmit,
     reset,
     setError,
+    watch,
     formState: { errors },
   } = useForm<Inputs>({
     resolver: zodResolver(schema),
@@ -411,7 +414,8 @@ const TeacherForm = ({
               {...register("assignedClassId")}
             >
               <option value="">No class assigned</option>
-              {classes.map((c) => (
+              {/* The classes running now (TL8, TL27), keeping the saved and the chosen homeroom (TL12). */}
+              {activeOf(classes, [loadedUser?.assignedClassId as string | undefined, watch("assignedClassId")]).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>

@@ -29,6 +29,7 @@ import { PAGE_SIZE } from "@/lib/utils";
 import { USE_MOCK } from "@/lib/data";
 import { useInstitutionUsers } from "@/hooks/useInstitutionUsers";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
+import { useActiveClasses } from "@/hooks/useActiveClasses";
 import { classNameMap } from "@/lib/classNames";
 import { queryClient } from "@/lib/queryClient";
 import { shortList, summariseHouses } from "@/lib/classPopulation";
@@ -64,6 +65,7 @@ const HousesListPage = () => {
   // replaces the old uncached query per house on every visit.
   const { data: users, isError: usersError } = useInstitutionUsers();
   const { data: classes } = useInstitutionClasses();
+  const activeOf = useActiveClasses();
   const houseSummaries = useMemo(
     () => summariseHouses(users, classNameMap(classes)),
     [users, classes],
@@ -145,9 +147,14 @@ const HousesListPage = () => {
   const [classChoice, setClassChoice] = useState(() => getPersistedFilter("houses", "class"));
   const classFilter =
     !classes || classes.length === 0 ? classChoice : validChoice(classChoice, classes.map((c) => c.id));
+  // The menu lists the classes running now (TL8, TL27) and keeps the chosen one.
   const classOptions = useMemo(
-    () => sortByNameNatural(classes ?? [], (c) => c.name).map((c) => ({ value: c.id, label: c.name })),
-    [classes],
+    () =>
+      sortByNameNatural(activeOf(classes ?? [], [classFilter]), (c) => c.name).map((c) => ({
+        value: c.id,
+        label: c.name,
+      })),
+    [activeOf, classes, classFilter],
   );
   // Until the cached users list has loaded there is no per-house class data, so the class
   // filter is not applied yet (every house shows and the count reads "…") rather than
