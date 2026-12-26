@@ -645,7 +645,7 @@ Feedback comments allow teachers to record a conduct grade and a comment for eac
    - Select the **Student**, **Subject**, and **Term**. The Term lists only the terms the student's class belongs to (its time block, or the terms of its school year). A new entry starts on the current term, and choosing a student whose class isn't in it clears the term.
    - Choose a **Conduct Grade**: G (Good), S (Satisfactory), F (Fair), U (Unsatisfactory), P (Poor) or D (Disruption).
    - Tick up to five **Comments** from the list of 20 standard comments (there is no free-text comment). The student's name, pronouns and the subject are filled in for you.
-4. Click **Save**.
+4. Click **Submit** (**Update** when editing).
 
 ---
 
@@ -1030,18 +1030,9 @@ Feedback comments must be submitted for each student you teach, for each term, b
 1. In the sidebar, click **Feedback** (under **CONDUCT**).
 2. Click **+** to add a new comment, or click the pencil icon to edit an existing one.
 3. Select the **Student**, **Subject**, and **Term**. The Term lists only the terms the student's class belongs to (its time block, or the terms of its school year). A new entry starts on the current term, and choosing a student whose class isn't in it clears the term.
-4. Choose a **Conduct Grade** from the dropdown:
-
-   | Grade | Meaning        |
-   | ----- | -------------- |
-   | A     | Outstanding    |
-   | B     | Commendable    |
-   | C     | Satisfactory   |
-   | D     | Disruption     |
-   | E     | Unsatisfactory |
-
-5. Select a **Preset Comment** from the dropdown (20 options available), or write a free-text comment in the **Comment** field. At least one is required. If you fill in both, the free-text comment will appear on the report card.
-6. Click **Save**.
+4. Choose a **Conduct Grade**: G (Good), S (Satisfactory), F (Fair), U (Unsatisfactory), P (Poor) or D (Disruption).
+5. Tick up to five **Comments** from the list of 20 standard comments (there is no free-text comment). The student's name, pronouns and the subject are filled in for you.
+6. Click **Submit** (**Update** when editing).
 
 > Submit feedback before the term closes. Once a report card is generated, it captures the comments that exist at that point in time.
 
