@@ -381,6 +381,7 @@ Supersedes the single `subjectId` / `subjectName` of §4.1 and the single-subjec
 | Subjects per note | 0 to **5**, a checkbox list in the form. Teachers choose among the subjects they teach; an administrator any subject. |
 | Who sees a note | A student (or a parent's child) who is in one of the note's classes **and takes at least one of its subjects there** (`takesSubject`: the home class gives every subject, an additional class only the subjects chosen for it). Classes and subjects are two independent lists; there is no per-subject class pairing. A note with no subject is seen by everyone in its classes. |
 | Class list for a teacher | The classes where they teach **any** ticked subject (`classOptionsForSubjects`); every class they teach when no subject is ticked. Ticking or unticking a subject drops the ticked classes that are no longer offered. |
+| Lists the form starts from (since v2.134.8, `TERM_SUBJECT_CLASS_LINKING_SPEC.md` TL30) | The classes running now and their subjects (whole-institution subjects, and those of a running class); an edited note keeps its own subjects and classes. The teacher limits above apply within these lists. |
 | Page | Every subject is shown (Subject column, one chip each on a phone card, "Subjects/Courses" in the details dialog). The Subject dropdown and chips list each subject once and a note appears under each of its subjects; search matches any. |
 
 ### 13.2 Data model
