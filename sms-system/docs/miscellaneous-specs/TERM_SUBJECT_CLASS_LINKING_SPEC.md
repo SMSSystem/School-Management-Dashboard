@@ -1,6 +1,6 @@
 # Linked Term, Subject and Class Dropdowns: Spec
 
-> **Status (2026-12-26): PR 1 merged (SMS-162, v2.134.1); PR 2 split into 2a, 2b and 2c; 2a merged (SMS-163, v2.134.2); 2b merged (SMS-164, v2.134.3); 2c in review; PRs 3 and 4 not started.** Written against app v2.134.0 (`9d71a8f2`). The owner made decisions TL1–TL22 (section 2) on 2026-12-23, 2026-12-25 and 2026-12-26.
+> **Status (2026-12-26): PR 1 merged (SMS-162, v2.134.1); PR 2 split into 2a, 2b and 2c; 2a merged (SMS-163, v2.134.2); 2b merged (SMS-164, v2.134.3); 2c merged (SMS-165, v2.134.4); PR 3 split into 3a and 3b; 3a in review; 3b and PR 4 not started.** Written against app v2.134.0 (`9d71a8f2`). The owner made decisions TL1–TL26 (section 2) on 2026-12-23, 2026-12-25 and 2026-12-26.
 >
 > **Scope of this document:** how every group of Term, Subject and Class dropdowns in the app narrows its options to fit the other choices; the shared rules; what each pull request changes; the Firebase cost; and the tests. Any step-by-step build plan is kept separately; this spec holds every decision.
 
@@ -36,6 +36,10 @@ The goal: picking a term narrows the subjects and classes offered, and the subje
 | TL20 | **Lesson Plan editor** (2026-12-26, PR 2c): a new plan starts on the current term (TL10), once nothing has been typed. The term narrows the Subject list (TL2) and the Classes checklist (the subject's classes of that term). A term change unticks classes outside it and clears a subject it does not offer. Nothing is picked for the person. A saved plan keeps its own subject and classes listed while its own term is chosen (TL12). |
 | TL21 | **Import, Gradebook step** (2026-12-26, PR 2c): the Class leads, as on Results. The Class list keeps the classes that study at least one subject the person may import for; the Subject list the class's subjects; the Term list the class's terms (`termsForClass`). A choice that no longer fits is cleared and a lone option is picked. |
 | TL22 | **Possibly Outdated Plans** (2026-12-26, PR 2c): a term change resets Teacher and Subject to All and keeps Reason. Teacher and Subject narrow each other to the plans shown. |
+| TL23 | **Forms asked Term, Subject, Class** (2026-12-26): the Assignment and Exam forms (PR 3a) and the Timetable Slot form (PR 3b). A new record starts on the current term when the form offers it and nothing is chosen yet (a duplicate, or a homework draft from the Gradebook, keeps its own). The term narrows the Subject list (TL2) and the Class list; the Subject leads the Class (TL16). A choice that no longer fits is cleared, and an administrator's Teacher choice with the subject; nothing is picked for the person. A record being edited keeps its own subject and class listed while its own term is chosen (TL12). A locked place (a group assignment, an online exam in the Gradebook) never changes. The assignment form keeps offering only the terms it did (S20, SC7). |
+| TL24 | **Result and Feedback Comment forms** (2026-12-26, PR 3b): the Term follows the student. It lists the terms of the chosen student's class (`termsForClass`), and a new record starts on the current term when it fits. A subject that lists no classes offers no students (TL5, TL13). Editing is unchanged: the student, class and term stay locked. |
+| TL25 | **Generate Report panel, batch mode** (2026-12-26, PR 3b): the Class leads, as on Results. The Term lists the class's terms (`termsForClass`) and still starts on the current term; another class clears a term that does not fit, or picks the class's only term. |
+| TL26 | **PR 3 ships as two** (2026-12-26): 3a the Assignment and Exam forms, with the shared hook; 3b the Result and Feedback Comment forms, the Timetable Slot form and the Generate Report panel's batch mode. |
 
 ## 3. Data facts
 
@@ -58,7 +62,10 @@ Pure functions, unit-tested in `src/lib/__tests__/scopeLinking.test.ts`:
 - `startingChoice(options, pickedId, currentId)`: TL10, the picked option, else the current term, else the first.
 - `linkScope({ terms, classes, subjects, isCustomMode, termId, classId, subjectId, saved?, autoPick?, lead? })`: returns the class and subject options and the class and subject to show (TL4). The lists passed in are already narrowed for the person's role.
 
-`teacherScope.subjectTeachesAllClasses`, `assignmentFormLogic.classOptionsFor` and `classSubjects.subjectsForClass` follow the same rule.
+- `savedOnTerm(saved, termId)`: TL12 for a form whose term can change: a saved record's own choices count only while its own term is chosen (PR 3a; the Lesson Plan editor uses it too).
+- `newFormTerm(chosen, termIds, currentTermId)`: TL10 and TL23, the term a new record's form starts on (PR 3a).
+
+`teacherScope.subjectTeachesAllClasses` and `classSubjects.subjectsForClass` follow the same rule. PR 3a removed `assignmentFormLogic.classOptionsFor`, which `useFormScopeLinks` replaces.
 
 Two hooks (PR 2a) put the rules on a page:
 
@@ -70,6 +77,7 @@ PR 2c adds three pure modules for places whose choices do not fit the hook (a mu
 - `src/lib/lessonPlanScope.ts`: the Lesson Plan editor's subjects and classes for a term, and the fit after a term change (TL20).
 - `src/lib/importGradebookScope.ts`: the Import Gradebook step's three menus with the class leading, and `fitChoice` (TL21).
 - `lessonPlansView.filterOptions` and `fitPlanFilters` (`src/scenes/(dashboard)/lesson-plans/lessonPlansView.ts`): the Lesson Plans list filters (TL19).
+- `useFormScopeLinks` (`src/hooks/useFormScopeLinks.ts`, PR 3a): a form's Term, Subject and Class through `useLinkedScope`, with the subject leading and nothing auto-picked; it starts a new record on the current term, keeps a saved record's choices on its own term, and changes nothing before the lists load or while the place is locked (TL23).
 - `useRegisterBlock` (`src/hooks/useRegisterBlock.ts`): the time block of the General and Subject registers and the PDF dialog: the one picked, else a preferred block (a register link's, or the dialog's class's), else the current term, else the first active block. It never writes the current term and remembers no block between visits.
 
 ## 5. Firebase cost
@@ -83,8 +91,9 @@ None. No new queries, listeners, indexes or rules. Everything is computed in the
 | 1. Shared rules | `scopeLinking.ts` and its tests; TL5 and TL6 aligned in the helpers above | Merged (SMS-162, v2.134.1) |
 | 2a. Attendance registers | The `useLinkedScope` and `useRegisterBlock` hooks; `classInTerm` moved into `scopeLinking.ts`; the General Register (Class follows the block or the active term's year), the Subject Register (Subject and Class follow the term; the Subject leads, TL16), the Summary Register (every term in calendar order, starts on the current term, stops writing it; Class follows the term) and the Attendance PDF scope dialog (as the General Register; mounted only while open) | Merged (SMS-163, v2.134.2) |
 | 2b. Results and reports | Report Card Comments (Class follows the shared term); Results (the Class leads: Term follows it from All Terms, TL17; whole-institution subjects for regular teachers through the Gradebook's role filter, which replaces the page's copy); Report Builder (`useReportBuilderScope`, TL18); Grade-Entry Tracking (a term change clears the teacher filter) | Merged (SMS-164, v2.134.3) |
-| 2c. Plans, Import, Gradebook | Lesson Plans list (filters narrow each other over the loaded plans, TL19); Possibly Outdated Plans (Teacher and Subject reset on a term change and narrow each other, TL22); the Lesson Plan editor (starts on the current term; the term narrows Subject and Classes, TL20); the Import Gradebook step (the Class leads, TL21); the Gradebook and Student Groups (`subjectCoversClass` in `gradebookLogic.visibleSubjectsFor` and `groupSets/scope.ts`; their Term → Class → Subject chain was already linked) | In review |
-| 3. Forms with a Term dropdown | Assignment and Exam (respecting a locked place; assignments keep their pickable terms); Result and Feedback Comment (TL13); Timetable Slot; the Generate Report panel's batch mode. Disciplinary Action is unchanged (its class comes from the student) | Not started |
+| 2c. Plans, Import, Gradebook | Lesson Plans list (filters narrow each other over the loaded plans, TL19); Possibly Outdated Plans (Teacher and Subject reset on a term change and narrow each other, TL22); the Lesson Plan editor (starts on the current term; the term narrows Subject and Classes, TL20); the Import Gradebook step (the Class leads, TL21); the Gradebook and Student Groups (`subjectCoversClass` in `gradebookLogic.visibleSubjectsFor` and `groupSets/scope.ts`; their Term → Class → Subject chain was already linked) | Merged (SMS-165, v2.134.4) |
+| 3a. Assignment and Exam | `useFormScopeLinks`, `savedOnTerm` and `newFormTerm`; the Assignment and Exam forms start on the current term, and the term narrows Subject and Class with the subject leading (TL23), keeping a locked place and the assignment's pickable terms | In review |
+| 3b. Other forms with a Term dropdown | Result and Feedback Comment (the Term follows the student, TL24; TL13); Timetable Slot (TL23); the Generate Report panel's batch mode (the Class leads, TL25). Disciplinary Action is unchanged (its class comes from the student) | Not started |
 | 4. Pickers with no Term dropdown | Students and Houses class filters; Schedule "Show a class"; home and additional classes in Create Account and Edit Student; the senior teacher's homeroom; the Subject form's classes checklist; Backfill Student Classes; the Lesson Note form; the Teacher form's subjects checklist | Not started |
 
 ## 7. Tests
