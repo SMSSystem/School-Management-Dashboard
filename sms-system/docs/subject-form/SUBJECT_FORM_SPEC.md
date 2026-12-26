@@ -213,6 +213,8 @@ query(
 
 Each option shows the class name. The multi-select stores `classIds` (UIDs) and `classNames` (display names) as parallel arrays.
 
+> **Since v2.134.8** (`TERM_SUBJECT_CLASS_LINKING_SPEC.md` TL27, TL30): the checklist lists only the classes running now (every active time block's in a custom calendar, or the current school year's), through `useActiveClasses`. The subject's saved classes and the ticked ones stay listed. Enrolment still reads every class.
+
 Validation: if scope is "Specific Class(es)" and no class is selected, Zod fails: "Select at least one class."
 
 ### Field 5 — Teachers multi-select
