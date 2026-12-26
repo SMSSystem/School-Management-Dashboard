@@ -40,13 +40,14 @@ import { lessonNoteDetail } from "@/lib/teacherAudit";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
 import { useInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
+import { useActiveClasses, useActiveSubjects } from "@/hooks/useActiveClasses";
 import {
   MAX_LESSON_NOTE_LINKS,
   validateLessonNoteLinks,
   cleanLessonNoteLinks,
 } from "@/lib/lessonNoteLinks";
-import { MAX_LESSON_NOTE_CLASSES, classFieldsFor, classLabel } from "@/lib/lessonNoteClasses";
-import { MAX_LESSON_NOTE_SUBJECTS, subjectFieldsFor } from "@/lib/lessonNoteSubjects";
+import { MAX_LESSON_NOTE_CLASSES, classFieldsFor, classLabel, noteClassIds } from "@/lib/lessonNoteClasses";
+import { MAX_LESSON_NOTE_SUBJECTS, noteSubjectIds, subjectFieldsFor } from "@/lib/lessonNoteSubjects";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Name is required.").max(150, "Name must be 150 characters or less."),
@@ -96,8 +97,19 @@ const LessonNoteForm = ({
   // Database); every other role keeps the 500KB limit.
   const uploadPolicy = largeUploadPolicy(role);
 
-  const { data: rawSubjects = [] } = useInstitutionSubjects();
-  const { data: allClasses = [] } = useInstitutionClasses();
+  const { data: institutionSubjects = [] } = useInstitutionSubjects();
+  const { data: institutionClasses = [] } = useInstitutionClasses();
+  // The classes running now and their subjects (TL9, TL27); a note's own subjects and classes stay listed (TL12).
+  const activeOf = useActiveClasses();
+  const subjectsOf = useActiveSubjects();
+  const allClasses = useMemo(
+    () => activeOf(institutionClasses, noteClassIds(data ?? {})),
+    [activeOf, institutionClasses, data],
+  );
+  const rawSubjects = useMemo(
+    () => subjectsOf(institutionSubjects, institutionClasses, noteSubjectIds(data ?? {})),
+    [subjectsOf, institutionSubjects, institutionClasses, data],
+  );
 
   const {
     subjectChoices,

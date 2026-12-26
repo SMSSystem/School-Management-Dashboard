@@ -10,7 +10,8 @@ import { classesTaughtBy, classOptionsForSubjects, subjectsTaughtBy, type Teacha
 type Named = { id: string; name: string };
 
 // The subjects and classes a lesson note is for, as the form picks them. A teacher is offered only what they
-// teach (UI-level, Gradebook precedent); an administrator everything. The classes offered follow the subjects
+// teach (UI-level, Gradebook precedent); an administrator everything it is given (the form passes the classes
+// running now and their subjects, TL30). The classes offered follow the subjects
 // ticked: the classes where the teacher teaches any of them (every taught class when none is ticked). Ticking or
 // unticking a subject drops the ticked classes that are no longer offered. A note's own subjects and classes stay
 // selectable even when the editor does not teach them (a senior teacher editing a colleague's note), so opening the

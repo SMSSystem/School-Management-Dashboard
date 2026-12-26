@@ -25,7 +25,7 @@ import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { homeroomRoomField, homeroomBuildingField, addHomeroomRoomRequiredIssue } from "@/lib/homeroomFields";
 import PhotoUploadField from "@/components/PhotoUploadField";
 import { useInstitutionClasses } from "@/hooks/useInstitutionClasses";
-import { useActiveClasses } from "@/hooks/useActiveClasses";
+import { useActiveClasses, useActiveSubjects } from "@/hooks/useActiveClasses";
 import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
 import { withoutTeacher } from "@/lib/subjectTeachers";
 import { useInstitutionDepartments } from "@/hooks/useInstitutionDepartments";
@@ -67,6 +67,7 @@ const TeacherForm = ({
   const { data: departments = [] } = useInstitutionDepartments();
   const { data: classes = [] } = useInstitutionClasses();
   const activeOf = useActiveClasses();
+  const subjectsOf = useActiveSubjects();
   const { data: subjects = [] } = useAllInstitutionSubjects();
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
 
@@ -121,6 +122,12 @@ const TeacherForm = ({
   // for its audit entry (see onSubmit).
   const [loadedUser, setLoadedUser] = useState<Record<string, unknown> | null>(null);
   const uid = (data?.uid ?? data?.id) as string | undefined;
+  // Whole-school subjects and those of the classes running now (TL9, TL27), keeping the teacher's own and the ticked
+  // ones (TL12); saving still checks every subject.
+  const shownSubjects = subjectsOf(subjects, classes, [
+    ...selectedSubjectIds,
+    ...subjects.filter((s) => uid && s.teacherIds?.includes(uid)).map((s) => s.id),
+  ]);
 
   // Photo upload/replace/remove is admin-only (PHOTO_UPLOAD_SPEC.md §Design
   // Decisions) and only applies to the edit (update) flow.
@@ -447,10 +454,10 @@ const TeacherForm = ({
         <div className="flex flex-col gap-2 w-full">
           <label className="text-xs text-gray-500 dark:text-gray-300">Subjects</label>
           <div className="ring-[1.5px] ring-gray-300 rounded-md p-2 max-h-40 overflow-y-auto dark:ring-gray-600 dark:bg-gray-900">
-            {subjects.length === 0 ? (
+            {shownSubjects.length === 0 ? (
               <p className="text-xs text-gray-400">No subjects found.</p>
             ) : (
-              subjects.map((subject) => (
+              shownSubjects.map((subject) => (
                 <label key={subject.id} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
                   <input
                     type="checkbox"

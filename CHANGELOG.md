@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.134.7 · **Last updated:** 2026-12-26
+**Current version:** v2.134.8 · **Last updated:** 2026-12-26
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.134.7"></a>
+<a id="v2.134.8"></a>
 <details open>
+<summary><strong>v2.134.8</strong> · 2026-12-26 · Subject, Teacher and Lesson Note Checklists List the Running Classes and Subjects</summary>
+
+- **Changed** For a subject taught in specific classes, the classes checklist lists only the classes running now (every active time block's, or the current school year's); the subject's saved classes stay listed.
+- **Changed** A teacher's Subjects checklist lists the whole-school subjects and those of the classes running now; the teacher's own subjects stay listed.
+- **Changed** The Lesson Note form offers only the classes running now and their subjects; an edited note keeps its own.
+- **Deploy notes** Nothing to deploy: no rules, index, script or environment change.
+
+</details>
+
+<a id="v2.134.7"></a>
+<details>
 <summary><strong>v2.134.7</strong> · 2026-12-26 · Class Menus List the Running Classes Where No Term Menu Is Shown</summary>
 
 - **Changed** The Class menus on the Students and Houses lists, Create Account, Edit Student, a senior teacher's homeroom and Backfill Student Classes list only the classes running now (every active time block's, or the current school year's); a class already chosen or saved stays listed.
