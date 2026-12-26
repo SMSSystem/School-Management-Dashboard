@@ -4,7 +4,9 @@ import {
   classesInTerm,
   keepSaved,
   linkScope,
+  startingChoice,
   subjectCoversClass,
+  subjectIsWholeInstitution,
   subjectsForClassId,
   subjectsInClasses,
 } from "../scopeLinking";
@@ -133,6 +135,32 @@ describe("subjectsInClasses, classesForSubject, subjectsForClassId", () => {
   });
 });
 
+describe("startingChoice", () => {
+  const options = [{ id: "b1" }, { id: "b2" }, { id: "b3" }];
+
+  it("shows the pick, else the current term, else the first option", () => {
+    expect(startingChoice(options, "b3", "b2")?.id).toBe("b3");
+    expect(startingChoice(options, "", "b2")?.id).toBe("b2");
+    expect(startingChoice(options, "", "")?.id).toBe("b1");
+  });
+
+  it("skips a pick or a current term that is not offered (an ended block)", () => {
+    expect(startingChoice(options, "gone", "b2")?.id).toBe("b2");
+    expect(startingChoice(options, "gone", "ended")?.id).toBe("b1");
+    expect(startingChoice([], "b1", "b2")).toBeUndefined();
+  });
+});
+
+describe("subjectIsWholeInstitution", () => {
+  it("is true for a whole-institution subject and one with no classScope, false for a class-scoped one", () => {
+    expect(subjectIsWholeInstitution({ classScope: "institution" })).toBe(true);
+    expect(subjectIsWholeInstitution({})).toBe(true);
+    expect(
+      subjectIsWholeInstitution({ classScope: "class", classIds: [] }),
+    ).toBe(false);
+  });
+});
+
 describe("keepSaved", () => {
   it("adds a record's own choice the narrowing dropped, and nothing when it is listed or gone", () => {
     const all = [{ id: "a" }, { id: "b" }];
@@ -236,5 +264,54 @@ describe("linkScope", () => {
     const r = linkScope({ ...base, isCustomMode: false, subjectId: "music" });
     expect(ids(r.classOptions)).toEqual(["9A"]);
     expect(r.subjectOptions).toHaveLength(5);
+  });
+});
+
+describe("linkScope with a leading menu (TL16)", () => {
+  // Term 1 without the whole-institution subject: art is 7B's only subject, and 7B is art's only class.
+  const noPe = {
+    ...base,
+    subjects: subjects.filter((s) => s.id !== "pe"),
+    isCustomMode: true,
+    termId: "t1",
+    autoPick: true,
+  };
+
+  it("without a lead, a lone class and its lone subject pick each other back (why a lead exists)", () => {
+    const picked = linkScope({ ...noPe, subjectId: "art" });
+    expect(picked.classId).toBe("7B");
+    expect(ids(picked.subjectOptions)).toEqual(["art"]);
+    expect(linkScope({ ...noPe, classId: "7B" }).subjectId).toBe("art");
+  });
+
+  it("a leading Subject lists the term's subjects whatever the class, so it can always be changed", () => {
+    const picked = linkScope({ ...noPe, subjectId: "art", lead: "subject" });
+    expect(picked.classId).toBe("7B");
+    expect(ids(picked.subjectOptions)).toEqual(["maths", "art"]);
+
+    const cleared = linkScope({ ...noPe, classId: "7B", lead: "subject" });
+    expect(cleared.subjectId).toBe("");
+
+    const switched = linkScope({
+      ...noPe,
+      classId: "7B",
+      subjectId: "maths",
+      lead: "subject",
+    });
+    expect(switched).toMatchObject({ subjectId: "maths", classId: "7A" });
+  });
+
+  it("a leading Class lists the term's classes, and the subject gives way when they don't fit", () => {
+    const r = linkScope({
+      ...base,
+      isCustomMode: true,
+      termId: "t1",
+      classId: "7A",
+      subjectId: "art",
+      lead: "class",
+    });
+    expect(r).toMatchObject({ classId: "7A", subjectId: "" });
+    expect(ids(r.classOptions)).toEqual(["7A", "7B"]);
+    expect(ids(r.subjectOptions)).toEqual(["pe", "maths"]);
   });
 });

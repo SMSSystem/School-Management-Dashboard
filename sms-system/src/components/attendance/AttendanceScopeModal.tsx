@@ -8,6 +8,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { institutionCollection } from '@/lib/paths';
 import { USE_MOCK } from '@/lib/data';
 import { useInstitutionClasses } from '@/hooks/useInstitutionClasses';
+import { useLinkedScope } from '@/hooks/useLinkedScope';
+import { useRegisterBlock } from '@/hooks/useRegisterBlock';
 import type { AttendancePDFData } from '@/components/attendance/AttendancePDF';
 import { mondayOfIso, todayIso } from '@/lib/isoDate';
 
@@ -54,14 +56,16 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
   const { activeTerm, activeTimeBlocks, loading: calLoading, timedOut: calTimedOut } = useInstitutionAcademicCalendar();
   const isCustomMode = institution?.calendarMode === 'custom';
 
-  const { data: classes = [] } = useInstitutionClasses();
+  const { data: classes = [], isSuccess: classesLoaded } = useInstitutionClasses();
   const fieldId = useId();
   const [selectedClassId, setSelectedClassId] = useState(defaultClassId ?? '');
   // Time Block selector (§3.2, custom-mode only). No persistence — this is a
-  // one-shot per-open modal, not a page-level filter. Re-derived (not reset
-  // to a fixed value) on open so it defaults to whichever block the caller's
-  // defaultClassId already belongs to, per §3.2's explicit instruction.
-  const [selectedBlockTermId, setSelectedBlockTermId] = useState('');
+  // one-shot per-open modal, not a page-level filter. Re-derived on open so it
+  // defaults to whichever block the caller's defaultClassId already belongs to,
+  // per §3.2's explicit instruction, then the app-wide current term (useRegisterBlock).
+  const defaultClass = defaultClassId ? classes.find((c) => c.id === defaultClassId) : undefined;
+  const { selectedBlock, setSelectedBlockTermId } = useRegisterBlock(activeTimeBlocks, defaultClass?.termId);
+
   const [scope, setScope] = useState<Scope>('term');
   const [sessions, setSessions] = useState<Session[]>(['AM', 'PM']);
   const [generating, setGenerating] = useState(false);
@@ -77,18 +81,18 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
     setSessions(['AM', 'PM']);
     setPdfData(null);
     setError(null);
-  }, [open, defaultClassId]);
-
-  const defaultClass = defaultClassId ? classes.find((c) => c.id === defaultClassId) : undefined;
-  const blockValid = activeTimeBlocks.some((b) => b.term.id === selectedBlockTermId);
-  const selectedBlock = blockValid
-    ? activeTimeBlocks.find((b) => b.term.id === selectedBlockTermId)!
-    : (defaultClass && activeTimeBlocks.find((b) => b.term.id === defaultClass.termId)) || activeTimeBlocks[0] || null;
+  }, [open, defaultClassId, setSelectedBlockTermId]);
 
   const effectiveTerm = isCustomMode ? selectedBlock?.term ?? null : activeTerm;
-  const scopedClasses = isCustomMode
-    ? classes.filter((c) => c.termId === selectedBlock?.term.id)
-    : classes;
+  // The Class list follows the term, as on the General Register (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL11): the
+  // block in a custom calendar, the active term's academic year otherwise.
+  const { classOptions: scopedClasses } = useLinkedScope({
+    classes,
+    termId: effectiveTerm?.id ?? '',
+    classId: selectedClassId,
+    setClassId: setSelectedClassId,
+    ready: open && classesLoaded && !calLoading,
+  });
 
   function toggleSession(s: Session) {
     setSessions((prev) =>
@@ -223,11 +227,7 @@ export function AttendanceScopeModal({ open, onClose, defaultClassId }: Props) {
                   id={`${fieldId}-block`}
                   value={selectedBlock?.term.id ?? ''}
                   onChange={(e) => {
-                    const newTermId = e.target.value;
-                    setSelectedBlockTermId(newTermId);
-                    if (!classes.some((c) => c.id === selectedClassId && c.termId === newTermId)) {
-                      setSelectedClassId('');
-                    }
+                    setSelectedBlockTermId(e.target.value);
                     setPdfData(null);
                   }}
                   className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-sky-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"

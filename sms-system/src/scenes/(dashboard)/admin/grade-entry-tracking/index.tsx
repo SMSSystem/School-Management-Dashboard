@@ -62,7 +62,7 @@ const GradeEntryTrackingPage = () => {
 
   const { data: terms = [] } = useInstitutionTerms();
   // App-wide "current term" (DEV_NOTES Item 6.2) — synced with Gradebook,
-  // Schedule, Attendance Gridsheet, and Report Card Comments.
+  // Student Groups and Report Card Comments.
   const { currentTermId: termId, setCurrentTermId: setTermId } = useCurrentTerm();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

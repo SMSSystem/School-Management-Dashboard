@@ -6,12 +6,12 @@ import { createRequiredContext } from './createRequiredContext';
 
 /**
  * App-wide "current term" (DEV_NOTES Item 6.2) — a single shared value read
- * and written by the five term-scoped workflow pages (Gradebook, Schedule,
- * Attendance Gridsheet, Report Card Comments, Grade-Entry Tracking), so
- * picking a term on one carries over to the others on next visit. Other pages
- * with a term selector (student detail lookup, report-card/report-builder
- * generation panels) only read this as their initial default — see each
- * page's own comment for why they don't write back.
+ * and written by the term-scoped workflow pages (Gradebook, Student Groups,
+ * Report Card Comments, Grade-Entry Tracking), so picking a term on one
+ * carries over to the others on next visit. Other pages with a term selector
+ * (the attendance registers, student detail lookup, report-card/report-builder
+ * generation panels) only read this as their initial default and never write
+ * back (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL10) — see each page's own comment.
  *
  * Backed by sessionStorage via filterPersistence.ts's dedicated
  * getPersistedCurrentTerm/setPersistedCurrentTerm — reusing Item 6.1's

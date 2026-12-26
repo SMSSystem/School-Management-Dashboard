@@ -572,12 +572,15 @@ export default function GeneralAttendanceRegisterPage() {
         }
       />
 
-      {/* PDF export scope modal */}
-      <AttendanceScopeModal
-        open={exportModalOpen}
-        onClose={() => setExportModalOpen(false)}
-        defaultClassId={effectiveClassId || undefined}
-      />
+      {/* PDF export scope modal. Mounted only while open, so it starts from the page's class and that class's time
+          block every time, rather than from what was left in it last time (its Class menu follows the block). */}
+      {exportModalOpen && (
+        <AttendanceScopeModal
+          open
+          onClose={() => setExportModalOpen(false)}
+          defaultClassId={effectiveClassId || undefined}
+        />
+      )}
 
       <SaveDialogs
         confirmDialogOpen={confirmDialogOpen}

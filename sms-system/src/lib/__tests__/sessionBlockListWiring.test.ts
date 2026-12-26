@@ -140,11 +140,15 @@ describe("the register's link", () => {
     for (const [key, filter] of [
       ["subject", "selectedSubjectId"],
       ["class", "selectedClassId"],
-      ["block", "selectedBlockTermId"],
     ])
       expect(scope).toContain(
         flat(`useState(() => linked('${key}', '${filter}'))`),
       );
+    // The block comes from the link only, then the current term (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL11).
+    expect(scope).toContain(flat(`useState(() => linked('block'))`));
+    expect(scope).toContain(
+      flat(`useRegisterBlock(activeTimeBlocks, linkedBlockTermId)`),
+    );
     expect(flat(registerRaw)).toContain(
       flat(`registerStartWeek(params.get("week"), jamaicaNow())`),
     );

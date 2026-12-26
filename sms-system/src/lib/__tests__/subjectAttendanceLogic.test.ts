@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSubjectRecords,
-  classesForSubjectDropdown,
   effectiveRecordOf,
   isOverdueDate,
-  needsClassSelector,
   registerWeekSessions,
+  subjectPickNotice,
   type SubjectAttendanceDoc,
 } from '../subjectAttendanceLogic';
 import { dayOffSessionsFor, isSubjectSessionDay } from '../sessions';
@@ -156,34 +155,6 @@ describe('buildSubjectRecords', () => {
   });
 });
 
-describe('classesForSubjectDropdown and needsClassSelector', () => {
-  const classes = [
-    { id: 'c1', name: '1A', termId: 't1' },
-    { id: 'c2', name: '1B', termId: 't2' },
-    { id: 'c3', name: '1C', termId: 't1' },
-  ];
-
-  it('offers every class for an institution-wide subject, and the subject’s own otherwise', () => {
-    expect(classesForSubjectDropdown(subject({ classScope: 'institution', classIds: [] }), classes, false, null)).toEqual(classes);
-    expect(classesForSubjectDropdown(subject({ classIds: ['c1', 'c3'] }), classes, false, null).map((c) => c.id)).toEqual(['c1', 'c3']);
-    expect(classesForSubjectDropdown(null, classes, false, null)).toEqual([]);
-  });
-
-  it('narrows to the selected time block in custom mode only', () => {
-    const s = subject({ classScope: 'institution', classIds: [] });
-    expect(classesForSubjectDropdown(s, classes, true, { term: { id: 't1' } }).map((c) => c.id)).toEqual(['c1', 'c3']);
-    expect(classesForSubjectDropdown(s, classes, true, null)).toEqual(classes);
-    expect(classesForSubjectDropdown(s, classes, false, { term: { id: 't1' } })).toEqual(classes);
-  });
-
-  it('asks for a class only when there is more than one to choose from', () => {
-    expect(needsClassSelector(null)).toBe(false);
-    expect(needsClassSelector(subject({ classIds: ['c1'] }))).toBe(false);
-    expect(needsClassSelector(subject({ classIds: ['c1', 'c2'] }))).toBe(true);
-    expect(needsClassSelector(subject({ classScope: 'institution', classIds: [] }))).toBe(true);
-  });
-});
-
 describe('dayOffSessionsFor', () => {
   const calendar = (nonSchoolDays: NonSchoolDayDocument[], termEnd = '2026-12-18') => ({
     termStart: TERM_START,
@@ -211,5 +182,14 @@ describe('dayOffSessionsFor', () => {
   it('is empty with no day off, or when the day off is outside the term', () => {
     expect(dayOffs(subject(), [])).toEqual([]);
     expect(dayOffs(subject({ sessionDayOfWeek: [5] }), [holiday('2026-10-09')], '2026-10-08')).toEqual([]);
+  });
+});
+
+describe('subjectPickNotice', () => {
+  it('says why nothing shows until a subject is chosen', () => {
+    expect(subjectPickNotice(0, 0, false)).toMatch(/^No subjects found\./);
+    expect(subjectPickNotice(3, 0, false)).toBe("No subject is taught in this term's classes.");
+    expect(subjectPickNotice(3, 2, false)).toBe('Select a subject above to view its register.');
+    expect(subjectPickNotice(3, 2, true)).toBeNull();
   });
 });

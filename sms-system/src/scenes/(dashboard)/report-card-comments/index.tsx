@@ -69,7 +69,7 @@ const ReportCardCommentsPage = () => {
   const { data: terms = [] } = useInstitutionTerms();
   const [selectedClassId, setSelectedClassId] = useState("");
   // App-wide "current term" (DEV_NOTES Item 6.2) — synced with Gradebook,
-  // Schedule, Attendance Gridsheet, and Grade-Entry Tracking.
+  // Student Groups and Grade-Entry Tracking.
   const { currentTermId: selectedTermId, setCurrentTermId: setSelectedTermId } = useCurrentTerm();
 
   const [students, setStudents] = useState<StudentItem[]>([]);

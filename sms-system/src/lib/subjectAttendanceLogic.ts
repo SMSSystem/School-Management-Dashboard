@@ -2,7 +2,6 @@ import type { DraftRecord } from '@/lib/attendanceDraft';
 import type { StudentRow } from '@/lib/generalAttendanceLogic';
 import { jamaicaNow } from '@/lib/isoDate';
 import type { NonSchoolDayDocument, SubjectDocument } from '@/types/institution';
-import { classesForSubject } from '@/lib/scopeLinking';
 import type { NonSchoolRange } from '@/lib/nonSchoolDays';
 import { dayOffSessionsFor, registerColumns, type RegisterColumn, type SessionChange } from '@/lib/sessions';
 
@@ -97,24 +96,13 @@ export function buildSubjectRecords(
   return records;
 }
 
-/**
- * The classes the page offers for a subject: every class for an institution-wide subject, otherwise the
- * subject's own; in custom mode further narrowed to the selected time block, since every class carries its
- * own termId (§3.2).
- */
-export function classesForSubjectDropdown<C extends { id: string; termId?: string }>(
-  subject: SubjectDocument | null,
-  allClasses: C[],
-  isCustomMode: boolean,
-  selectedBlock: { term: { id: string } } | null,
-): C[] {
-  if (!subject) return [];
-  return classesForSubject(subject, allClasses).filter(
-    (c) => !isCustomMode || !selectedBlock || c.termId === selectedBlock.term.id,
-  );
+// The Subject Register's note while no subject is chosen: none set up, none taught in the term's classes (the Subject
+// menu follows the term, TERM_SUBJECT_CLASS_LINKING_SPEC.md TL11), or pick one. Null once a subject is chosen.
+export function subjectPickNotice(subjectCount: number, offeredCount: number, subjectChosen: boolean): string | null {
+  if (subjectChosen) return null;
+  if (subjectCount === 0) {
+    return 'No subjects found. Subjects must be configured by your institution admin before you can submit attendance.';
+  }
+  return offeredCount === 0 ? "No subject is taught in this term's classes." : 'Select a subject above to view its register.';
 }
 
-/** The class picker shows only when the subject has more than one class to choose from. */
-export function needsClassSelector(subject: SubjectDocument | null): boolean {
-  return !!subject && (subject.classScope === 'institution' || subject.classIds.length > 1);
-}

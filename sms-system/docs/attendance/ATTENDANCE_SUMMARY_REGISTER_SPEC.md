@@ -304,6 +304,8 @@ getDocs(
 
 The term dropdown is ordered newest-first (`startDate DESC`) so the most recent term appears at the top. The active term is auto-selected on load.
 
+> **Updated 2026-12-25 (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL11, PR 2a):** the dropdown now lists every term in the calendar's order (`useInstitutionTerms`: earliest start first in an academic-year calendar, the newest time block first in a custom one). It starts on the app-wide current term (`CurrentTermContext`) and never writes it, so a term picked here changes only this page. The Class dropdown lists only the classes of the chosen term (`useLinkedScope`), and a class that no longer fits is cleared.
+
 **Classes query (fires for admin/super_admin on `institutionId` change):**
 ```typescript
 // lines 236–243
@@ -565,7 +567,7 @@ As part of the PDF export implementation, the interface field names and the web 
 | `classes` | `(ClassDocument & { id: string })[]` | Admin class dropdown options |
 | `selectedClassId` | `string` | Admin class selection |
 | `terms` | `(TermDocument & { id: string })[]` | Term dropdown options |
-| `selectedTermId` | `string` | Term selection (auto-defaults to active term) |
+| `selectedTermId` | `string` | Term selection: the term picked on this page, else the app-wide current term; never written back (TL11) |
 | `gridLoading` | `boolean` | Shows spinner during fetch + compute |
 | `gridData` | `GridsheetData \| null` | Computed gridsheet; null when no selection or loading |
 | `pdfOpen` | `boolean` | Controls visibility of the PDF preview modal |

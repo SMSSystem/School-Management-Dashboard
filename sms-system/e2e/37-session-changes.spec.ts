@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { login, logout, dismissTourIfPresent } from "./helpers";
+import { dismissTourIfPresent, forceLiveData, login, logout } from "./helpers";
 import {
   HAS_ADMIN_SDK,
   db,
@@ -23,6 +23,11 @@ const col = (name: string) =>
   db().collection("institutions").doc(fixtures.iid).collection(name);
 
 test.describe.configure({ mode: "serial" });
+
+// The dev server starts in mock mode, where the Subject Register shows only its demo notice; every test needs live data.
+test.beforeEach(async ({ context }) => {
+  await forceLiveData(context);
+});
 
 test.beforeAll(async () => {
   test.skip(!HAS_ADMIN_SDK, "scripts/service-account.json is required");

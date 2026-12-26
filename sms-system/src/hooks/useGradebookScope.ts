@@ -28,8 +28,8 @@ export function useGradebookScope() {
   // Selection — class/subject restored from the last selection made this
   // session (cleared on logout), per DEV_NOTES Item 6.1. Term reads/writes the
   // app-wide "current term" (Item 6.2) — changing it here also updates it on
-  // the other synced pages (Schedule, Attendance Gridsheet, Report Card
-  // Comments, Grade-Entry Tracking) the next time they're visited.
+  // the other synced pages (Student Groups, Report Card Comments, Grade-Entry
+  // Tracking) the next time they're visited.
   const { currentTermId: selectedTermId, setCurrentTermId: setSelectedTermId } =
     useCurrentTerm();
   const [selectedClassId, setSelectedClassId] = useState(() =>
@@ -66,7 +66,7 @@ export function useGradebookScope() {
   // Role-filtered class / subject options
   // ---------------------------------------------------------------------------
 
-  // The Class list follows the Term list: only the classes of the selected term (lib/gradebookLogic.ts classInTerm).
+  // The Class list follows the Term list: only the classes of the selected term (lib/scopeLinking.ts classInTerm).
   const isCustomMode = institution?.calendarMode === "custom";
   const visibleClasses = useMemo(
     () =>

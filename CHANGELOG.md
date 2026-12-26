@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.134.1 · **Last updated:** 2026-12-25
+**Current version:** v2.134.2 · **Last updated:** 2026-12-25
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.134.1"></a>
+<a id="v2.134.2"></a>
 <details open>
+<summary><strong>v2.134.2</strong> · 2026-12-25 · Linked Term, Subject and Class Menus on the Attendance Registers</summary>
+
+- **Changed** On the General and Subject registers and the attendance PDF dialog, the Class menu (and the Subject menu on the Subject Register) lists only what fits the chosen time block, or the current school year; a lone class is picked for you.
+- **Changed** The registers start on the current term and no longer remember the last time block. The Summary Register lists every term in the calendar's order, and choosing a term there no longer changes the term other pages show.
+- **Changed** The Subject Register says when no subject is taught in the term's classes, or no class takes the chosen subject in that term.
+- **Deploy notes** Nothing to deploy: no rules, index, script or environment change.
+
+</details>
+
+<a id="v2.134.1"></a>
+<details>
 <summary><strong>v2.134.1</strong> · 2026-12-25 · Shared Rules for Linked Term, Subject and Class Dropdowns</summary>
 
 - **Changed** Groundwork for linked Term, Subject and Class dropdowns: one set of rules now decides which classes and subjects fit a term and each other. Nothing on screen changes yet; the dropdowns follow in the next releases.
