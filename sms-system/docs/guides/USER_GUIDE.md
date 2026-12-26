@@ -435,7 +435,7 @@ New to the page? **Take a tour** (beside the heading) walks you through it, incl
 
 Lesson Notes are the teaching material (a file and/or links) that teachers share with a class. In the sidebar, click **Lesson Notes** (under **TEACHING**). As an Institution Administrator you see every note in the institution and can create, edit or delete any of them.
 
-1. Click **+**, enter a name, and optionally tick the subjects (up to 5) and the classes (up to 20).
+1. Click **+**, enter a name, and optionally tick the subjects (up to 5) and the classes (up to 20). Only the classes running now, and their subjects, are offered; when you edit a note, its own subjects and classes stay listed.
 2. Optionally add **up to 12 files** (5 MB each, 15 MB in total) and up to 10 links. A bar shows how much of the 15 MB you have used. If you choose more than fit, the form adds what it can and names the files it left out. Anyone opening a link from a note first sees a **You're leaving** check with the full address; **Continue to site** opens it in a new tab, **Go back** stays.
 3. Click **Create**. A note is visible to the students and parents of every class you ticked who take at least one of the subjects you ticked (a note with no subject is visible to the whole class); a note with no class is visible to staff only. The table and the note's details list all of its classes. Editing a note lets you add or remove classes.
 
