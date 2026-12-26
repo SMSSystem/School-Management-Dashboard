@@ -19,6 +19,8 @@ import { useInstitutionSubjects, useAllInstitutionSubjects } from "@/hooks/useIn
 import type { ResultDocument } from "@/lib/firebase";
 import ExportMenu from "@/components/ExportMenu";
 import { hasStaffView } from "@/lib/roleCapabilities";
+import { subjectsForRole, visibleClassesFor, visibleSubjectsFor } from "@/lib/gradebookLogic";
+import { termsForClass } from "@/lib/scopeLinking";
 import {
   downloadCSV,
   downloadXLSX,
@@ -122,7 +124,7 @@ function buildResultExportColumns(
 }
 
 const ResultListPage = () => {
-  const { user, role, institutionId } = useAuth();
+  const { user, role, institutionId, institution } = useAuth();
   const [page, setPage] = useState(1);
   const [liveResults, setLiveResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(!USE_MOCK);
@@ -145,14 +147,12 @@ const ResultListPage = () => {
 
   const { data: classes = [] } = useInstitutionClasses();
   // Server-filtered for regular_teacher (useInstitutionSubjects()); Results
-  // additionally narrows for senior_teacher client-side, same as Gradebook —
-  // a page-level UX choice, not a rule requirement (see the hook's comment).
+  // additionally narrows for senior_teacher client-side, through the Gradebook's
+  // own role filter (lib/gradebookLogic.ts) — a page-level UX choice, not a rule
+  // requirement (see the hook's comment).
   const { data: rawSubjects = [] } = useInstitutionSubjects();
   const subjects = useMemo<SubjectOption[]>(
-    () =>
-      role === "senior_teacher"
-        ? rawSubjects.filter((s) => s.teacherIds?.includes(user?.uid ?? ""))
-        : rawSubjects,
+    () => subjectsForRole(rawSubjects, role, user?.uid ?? ""),
     [rawSubjects, role, user?.uid],
   );
   const { data: terms = [] } = useInstitutionTerms();
@@ -204,32 +204,27 @@ const ResultListPage = () => {
     }
   }, [role, assignedClassId, classes]);
 
-  const visibleClasses = useMemo(() => {
-    if (role === "senior_teacher") {
-      return assignedClassId ? classes.filter((c) => c.id === assignedClassId) : [];
-    }
-    if (role === "regular_teacher") {
-      const teacherClassIds = new Set<string>();
-      subjects.forEach((s) => {
-        if (s.teacherIds?.includes(user?.uid ?? "")) {
-          s.classIds?.forEach((cid) => teacherClassIds.add(cid));
-        }
-      });
-      return classes.filter((c) => teacherClassIds.has(c.id));
-    }
-    return classes;
-  }, [classes, subjects, role, user?.uid, assignedClassId]);
+  // The Gradebook's role filter (lib/gradebookLogic.ts): a senior teacher's own class, a regular teacher's taught
+  // classes (every class when one of their subjects is for the whole institution), everyone else every class.
+  const visibleClasses = useMemo(
+    () =>
+      visibleClassesFor({ classes, subjects, role, uid: user?.uid ?? "", assignedClassId }),
+    [classes, subjects, role, user?.uid, assignedClassId],
+  );
 
-  const visibleSubjects = useMemo(() => {
-    if (!selectedClassId) return [];
-    const forClass = subjects.filter(
-      (s) => s.classScope === "institution" || s.classIds?.includes(selectedClassId),
-    );
-    if (role === "regular_teacher" || role === "senior_teacher") {
-      return forClass.filter((s) => s.teacherIds?.includes(user?.uid ?? ""));
-    }
-    return forClass;
-  }, [subjects, selectedClassId, role, user?.uid]);
+  const visibleSubjects = useMemo(
+    () => visibleSubjectsFor({ subjects, selectedClassId, role, uid: user?.uid ?? "" }),
+    [subjects, selectedClassId, role, user?.uid],
+  );
+
+  // The Class leads (TERM_SUBJECT_CLASS_LINKING_SPEC.md TL16): the Term menu lists only the terms the class is part
+  // of (its time block, or its school year's terms). "All Terms" stays the start, so nothing is picked for the person.
+  const isCustomMode = institution?.calendarMode === "custom";
+  const selectedClassTermId = classes.find((c) => c.id === selectedClassId)?.termId;
+  const termOptions = useMemo(
+    () => termsForClass(terms, selectedClassTermId, isCustomMode),
+    [terms, selectedClassTermId, isCustomMode],
+  );
 
   // Drop a selected class/subject that's no longer in the visible list once
   // reference data has loaded (e.g. reassigned away from this teacher).
@@ -244,6 +239,12 @@ const ResultListPage = () => {
       setSelectedSubjectId("");
     }
   }, [selectedSubjectId, visibleSubjects]);
+
+  useEffect(() => {
+    if (selectedTermId && terms.length > 0 && !termOptions.some((t) => t.id === selectedTermId)) {
+      setSelectedTermId("");
+    }
+  }, [selectedTermId, terms, termOptions]);
 
   // ---------------------------------------------------------------------------
   // Results query — staff (filtered getDocs, §4) vs. student/parent
@@ -469,7 +470,7 @@ const ResultListPage = () => {
             disabled={!selectedClassId}
             onChange={setSelectedTermId}
             placeholder="All Terms"
-            options={terms}
+            options={termOptions}
           />
           {selectedClassId && (
             <>

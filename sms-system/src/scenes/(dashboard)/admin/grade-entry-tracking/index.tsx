@@ -93,10 +93,13 @@ const GradeEntryTrackingPage = () => {
     }, onLoadError('the grade tracking settings'));
   }, [institutionId]);
 
-  // Selecting a different term invalidates any previously selected period.
+  // Selecting a different term invalidates any previously selected period, and the Teacher filter: the new term's
+  // teachers may not include the one picked (TERM_SUBJECT_CLASS_LINKING_SPEC.md, PR 2b).
   useEffect(() => {
     setPeriodKey('');
     setIsEditingLabel(false);
+    setTeacherFilter('');
+    setPage(1);
   }, [termId]);
 
   // Changing the term shows already-cached data for it (free) and otherwise waits for "Load tracking".
