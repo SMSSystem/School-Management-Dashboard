@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { linkScope, newFormTerm, savedOnTerm } from "@/lib/scopeLinking";
+import {
+  keepSaved,
+  linkScope,
+  newFormTerm,
+  savedOnTerm,
+} from "@/lib/scopeLinking";
 import hookRaw from "@/hooks/useFormScopeLinks.ts?raw";
 import assignmentRaw from "@/components/forms/AssignmentForm.tsx?raw";
 import examRaw from "@/components/forms/ExamForm.tsx?raw";
@@ -163,5 +168,73 @@ describe("the hook and the two forms", () => {
     for (const form of [flat(assignmentRaw), flat(examRaw)]) {
       expect(form).toContain(flat(`keepTeacher: isTeacherRole`));
     }
+  });
+});
+
+describe("a teacher who no longer teaches an edited record's subject (TL12, TL23)", () => {
+  // Their own list lacks "art"; the hook adds it from the whole school's list, on the record's own term only.
+  const record = { termId: "b2", subjectId: "art", classId: "6a" };
+  const teacherSubjects = SUBJECTS.filter((s) => s.id !== "art");
+  const art = SUBJECTS.filter((s) => s.id === "art");
+  const listed = (termId: string) => {
+    const own = savedOnTerm(record, termId);
+    const linked = linkScope({
+      terms: TERMS,
+      classes: CLASSES,
+      subjects: teacherSubjects,
+      isCustomMode: true,
+      termId,
+      subjectId: "art",
+      classId: "6a",
+      saved: { classId: own?.classId, subjectId: own?.subjectId },
+      lead: "subject",
+      autoPick: false,
+    });
+    return {
+      ...linked,
+      subjects: keepSaved(linked.subjectOptions, own?.subjectId, art),
+    };
+  };
+
+  it("keeps the subject chosen and listed on the record's own term", () => {
+    const own = listed("b2");
+    expect([own.subjectId, own.classId]).toEqual(["art", "6a"]);
+    expect(ids(own.subjects)).toEqual(["pe", "art"]);
+  });
+
+  it("does not offer it on another term", () => {
+    const other = listed("b1");
+    expect(other.subjectId).toBe("");
+    expect(ids(other.subjects)).toEqual(["maths", "pe"]);
+  });
+
+  it("reads the whole school's subjects only for an edit whose subject the person's list lacks", () => {
+    const hook = flat(hookRaw);
+    expect(hook).toContain(
+      flat(
+        `const savedId = type === "update" ? idOf(record?.subjectId) : undefined;`,
+      ),
+    );
+    expect(hook).toContain(
+      flat(`loaded && !!savedId && !subjects.some((s) => s.id === savedId);`),
+    );
+    expect(hook).toContain(
+      flat(`useAllInstitutionSubjects({ enabled: missing })`),
+    );
+  });
+
+  it("is used by both forms for the Subject menu, the teachers and the saved subject name", () => {
+    for (const form of [flat(assignmentRaw), flat(examRaw)]) {
+      expect(form).toContain(
+        flat(`const selectedSubject = find(watchedSubjectId);`),
+      );
+      expect(form).toContain(flat(`keepTeacher: isTeacherRole, savedSubject`));
+    }
+    expect(flat(assignmentRaw)).toContain(
+      flat(`useSavedSubject(subjects, type, data, loaded)`),
+    );
+    expect(flat(examRaw)).toContain(
+      flat(`useSavedSubject(subjects, type, saved, loaded)`),
+    );
   });
 });

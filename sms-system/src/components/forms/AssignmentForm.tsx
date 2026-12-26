@@ -7,7 +7,7 @@ import { useMyDepartment } from "@/hooks/useMyDepartment";
 import { largeUploadPolicy } from "@/lib/blobStore";
 import { useAuth } from "@/lib/AuthContext";
 import { useAssignmentFormLists } from "@/hooks/useAssignmentFormLists";
-import { useFormScopeLinks } from "@/hooks/useFormScopeLinks";
+import { useFormScopeLinks, useSavedSubject } from "@/hooks/useFormScopeLinks";
 import { useAssignmentFormOptions } from "@/hooks/useAssignmentFormOptions";
 import { useLockedTeacher } from "@/hooks/useLockedTeacher";
 import {
@@ -85,7 +85,9 @@ const AssignmentForm = ({
   const watchedTermId = watch("termId");
   const watchedType = watch("type");
   const watchedGradingMode = watch("gradingMode");
-  const selectedSubject = subjects.find((s) => s.id === watchedSubjectId);
+  // A teacher's own assignment keeps its subject even if they no longer teach it (useSavedSubject).
+  const { savedSubject, find } = useSavedSubject(subjects, type, data, loaded);
+  const selectedSubject = find(watchedSubjectId);
   // Finished terms are not offered, except the assignment's own when editing (SUBMISSION_FILES_SPEC.md S20) and an
   // ended time block whose subject still runs past its end for the class (SC7, usePickableTerms.ts).
   const terms = usePickableTerms(
@@ -145,6 +147,7 @@ const AssignmentForm = ({
     locked: lockPlace,
     set: setValue,
     keepTeacher: isTeacherRole,
+    savedSubject,
   });
 
   const teacherOptions = teacherOptionsFor(selectedSubject);

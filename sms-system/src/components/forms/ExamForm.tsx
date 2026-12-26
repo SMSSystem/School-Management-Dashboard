@@ -43,7 +43,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { institutionCollection, institutionDoc } from "@/lib/paths";
 import { useAssignmentFormLists } from "@/hooks/useAssignmentFormLists";
-import { useFormScopeLinks } from "@/hooks/useFormScopeLinks";
+import { useFormScopeLinks, useSavedSubject } from "@/hooks/useFormScopeLinks";
 import { useTeachersMeta } from "@/hooks/useTeachersMeta";
 import { useLockedTeacher } from "@/hooks/useLockedTeacher";
 
@@ -82,7 +82,9 @@ const ExamForm = ({
   });
 
   const watchedSubjectId = watch("subjectId");
-  const selectedSubject = subjects.find((s) => s.id === watchedSubjectId);
+  // A teacher's own exam keeps its subject even if they no longer teach it (useSavedSubject).
+  const { savedSubject, find } = useSavedSubject(subjects, type, saved, loaded);
+  const selectedSubject = find(watchedSubjectId);
   const watchedClassId = watch("classId");
   const watchedDate = watch("date");
   const watchedStartTime = watch("startTime");
@@ -117,6 +119,7 @@ const ExamForm = ({
     locked: locks.lockPlace,
     set: setValue,
     keepTeacher: isTeacherRole,
+    savedSubject,
   });
   const teacherOptions = teacherOptionsFor(selectedSubject);
 

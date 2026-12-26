@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useCurrentTerm } from "@/lib/CurrentTermContext";
 import { useLinkedScope } from "@/hooks/useLinkedScope";
+import { useAllInstitutionSubjects } from "@/hooks/useInstitutionSubjects";
+import type { InstitutionSubject } from "@/lib/subjectsQuery";
 import {
+  keepSaved,
   newFormTerm,
   savedOnTerm,
   type ClassRef,
@@ -42,6 +45,8 @@ type FormScopeLinksArgs<C extends ClassRef, S extends SubjectRef> = {
    * a subject that no longer fits, as choosing another subject does (TermSubjectClassTeacherFields).
    */
   keepTeacher: boolean;
+  /** The record's subject when the person's own list lacks it (useSavedSubject), listed on its own term. */
+  savedSubject?: S;
 };
 
 export function useFormScopeLinks<C extends ClassRef, S extends SubjectRef>({
@@ -52,6 +57,7 @@ export function useFormScopeLinks<C extends ClassRef, S extends SubjectRef>({
   locked,
   set,
   keepTeacher,
+  savedSubject,
 }: FormScopeLinksArgs<C, S>): { classes: C[]; subjects: S[] } {
   const chosen: Choice = {
     termId: values.termId ?? "",
@@ -83,7 +89,39 @@ export function useFormScopeLinks<C extends ClassRef, S extends SubjectRef>({
     lead: "subject",
     autoPick: false,
   });
-  return { classes: linked.classOptions, subjects: linked.subjectOptions };
+  // Only on its own term, so a subject the person no longer teaches is never offered for another one.
+  const subjects = keepSaved(
+    linked.subjectOptions,
+    idOf(own?.subjectId),
+    savedSubject ? [savedSubject] : [],
+  );
+  return { classes: linked.classOptions, subjects };
+}
+
+/**
+ * The subject of a record being edited, from the whole school's list when the person's own lacks it: a regular
+ * teacher who no longer teaches it (TL12, TL23). That list is read only then (one cached read of the subjects); for
+ * everyone else it is the list already loaded. `find` looks a subject up in the person's list, then this one, so the
+ * form's teachers and the saved subject name come from it too.
+ */
+export function useSavedSubject(
+  subjects: readonly InstitutionSubject[],
+  type: "create" | "update",
+  record: Partial<Record<Field, unknown>> | undefined,
+  loaded: boolean,
+) {
+  const savedId = type === "update" ? idOf(record?.subjectId) : undefined;
+  const missing =
+    loaded && !!savedId && !subjects.some((s) => s.id === savedId);
+  const { data: all = [] } = useAllInstitutionSubjects({ enabled: missing });
+  const savedSubject = missing ? all.find((s) => s.id === savedId) : undefined;
+  const find = (id: string | undefined) =>
+    keepSaved(
+      subjects,
+      savedSubject?.id,
+      savedSubject ? [savedSubject] : [],
+    ).find((s) => s.id === id);
+  return { savedSubject, find };
 }
 
 const idOf = (value: unknown) =>
