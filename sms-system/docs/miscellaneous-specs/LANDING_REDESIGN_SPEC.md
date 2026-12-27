@@ -1,6 +1,6 @@
 # Landing Page Redesign: Spec
 
-> **Status (2026-12-27): draft for the owner's review, in the docs-only draft pull request SMS-174. Nothing built.** Written against app v2.135.1 (`246e54ee`). The owner set the brief on 2026-12-27 and answered every decision, LR1 to LR25 (section 2), the same day; LR22 to LR25 came from a review of this spec against the code (section 18). Still open: the owner's approval of the new copy (section 15).
+> **Status (2026-12-27): draft for the owner's review, in the docs-only draft pull request SMS-174. Nothing built.** Written against app v2.135.1 (`246e54ee`). The owner set the brief on 2026-12-27 and answered every decision, LR1 to LR28 (section 2), the same day; LR22 to LR28 came from two reviews of this spec against the code (section 18). Still open: the owner's approval of the new copy (section 15).
 >
 > **Scope of this document:** the second version of the public landing page at `/`. It covers typography, colour, layout, motion and new sections; the code, test and doc changes; accessibility, browsers and devices; security and privacy; and the order of the pull requests. The page stays off in production throughout. How the page is built, served and gated is in [`LANDING_PAGE_SPEC.md`](LANDING_PAGE_SPEC.md) and does not change here.
 
@@ -18,10 +18,10 @@ The current page was reviewed against [`../DESIGN_PRINCIPLES.md`](../DESIGN_PRIN
 | Strength | Where |
 |---|---|
 | Complete HTML before any JavaScript runs (prerendered); enhancements only under `html.js` | `scripts/landingBuild.mjs`, `public/landing-boot.js` |
-| No Firebase or app code on the page, enforced by a test | `src/landing/__tests__/landingBoundaries.test.ts` |
+| No Firebase, router, query client or app shell on the page, enforced by a test | `src/landing/__tests__/landingBoundaries.test.ts` |
 | Motion in CSS, each effect behind `prefers-reduced-motion: no-preference`, plus a final backstop rule | `src/landing/landing.css` |
 | Light and dark screenshots at three widths, only one twin ever downloaded | `components/Screenshot.tsx` |
-| All copy in one file | `src/landing/content.ts` |
+| All copy in one place, apart from layout | `src/landing/content.ts` (split into `content/` in LR-D1, 12) |
 | Proportional sizing to 4K and TV screens (rem plus a growing root size) | `landing.css` `html { font-size }` |
 | WCAG 2.2 AA checked with axe in Chromium, Firefox and WebKit | `e2e/landing/landing.spec.ts` |
 
@@ -68,6 +68,9 @@ The current page was reviewed against [`../DESIGN_PRINCIPLES.md`](../DESIGN_PRIN
 | LR23 | **Imports are described as "checked before saving"**, never "all or nothing": every row is checked first, and nothing is saved until every row passes. The app saves in batches of 450 after the check, and a failed batch does not undo earlier ones (`spreadsheetImport.ts`, `chunkedBatchWrite`), so "all or nothing" would not be true (7.2, 7.6). | Owner, 2026-12-27 |
 | LR24 | **Everything included, refined:** also leave out Home, User Profile, Institution Info and Brand Settings; My Attendance and Child Attendance become one item, "Attendance at home", worded so students see their own record and parents see each child's; Institution Profile is listed as "School profile"; no role tags, but every line is true for the roles that have it (7.7). | Owner, 2026-12-27 |
 | LR25 | **High contrast in LR-B:** a `prefers-contrast: more` block and `forced-colors: active` rules (6.5). | Owner, 2026-12-27 |
+| LR26 | **Phone headline stays 2.75rem** (44px at 375px), as today; the hero scales to 4.75rem at 1440px (5.2). | Owner, 2026-12-27 |
+| LR27 | **Section highlighting lights only the five linked sections.** On a section with no menu link, no link is current (7.4). | Owner, 2026-12-27 |
+| LR28 | **BACKLOG items close in the PR that does the work:** "Feature list tab stop on desktop" and the landing part of "Dialog and page sizes in dvw" in LR-A, with the launch checklist's tab-stop line ticked there too (16, 17). | Owner, 2026-12-27 |
 
 ## 3. What the reference sites showed
 
@@ -88,7 +91,7 @@ Astro 5, GSAP 3.15 with ScrollTrigger, and Lenis 1.3.
 | Top scroll-progress bar | **Adapt** (section 6.3). |
 | Motion opt-in on `html.motion` with a failsafe | Already done the same way (`html.js` plus a media query); keep. |
 | Phone: "View details" disclosures, labelled "Swipe to see more" strip | Good. The swipe strip already exists; the FAQ (7.2) uses disclosures. |
-| Strong phone headline (44px at 375px) | **Adopt** the principle: the hero headline never drops below about 2.5rem (section 5.2). |
+| Strong phone headline (44px at 375px) | **Adopt**: the hero headline stays at 2.75rem (44px) at 375px, as today, and never drops below it (LR26, section 5.2). |
 
 ### 3.2 coderabbit.ai (patterns to adapt)
 
@@ -151,16 +154,17 @@ The `--font-sans` token stays but points at Plus Jakarta Sans instead of Inter, 
 
 ### 5.2 Scale and rhythm
 
-- **Fluid headings** with `clamp()` between 375px and 1440px wide; above 1440px the root size takes over, as today.
+- **Fluid headings** with `clamp()` between 375px and 1440px wide; above 1440px the root size takes over, as today. The tokens sit in `@theme` under Tailwind's font-size namespace, so each one is also a utility (`text-hero`, `text-section`, `text-card`, `text-lead`). They are not named `--step-*`, which would clash with the existing `--step-dark` colour and with the "How it works" steps.
 
   | Token | 375px | 1440px | Use |
   |---|---|---|---|
-  | `--step-hero` | 2.5rem | 4.75rem | h1 |
-  | `--step-section` | 2rem | 3rem | h2 |
-  | `--step-card` | 1.625rem | 2.25rem | step titles, story titles |
-  | `--step-lead` | 1.125rem | 1.25rem | hero and section lead text |
+  | `--text-hero` | 2.75rem | 4.75rem | h1 (LR26) |
+  | `--text-section` | 2rem | 3rem | h2 |
+  | `--text-card` | 1.625rem | 2.25rem | step titles, story titles |
+  | `--text-lead` | 1.125rem | 1.25rem | hero and section lead text |
 
   Body text stays 1rem to 1.125rem (`text-lg` for leads). Sizes stay in rem, so the visitor's own font size still applies.
+- **Zoom (WCAG 1.4.4):** each `clamp()` middle value has a rem part plus a small viewport part (for example `2.05rem + 3vw`), never viewport units alone (W3C failure F94). The largest size is at most 2.5 times the smallest (the hero is 1.7 times), which keeps 200% zoom reachable in current browsers. 200% zoom is checked by hand at 375px and 1280px (14).
 - `text-wrap: balance` on headings and `text-wrap: pretty` on paragraphs.
 - Paragraph measure 65–75 characters (`max-w-[68ch]`). Line height about 1.5 for body text and about 1.05–1.15 for display headings.
 - Eyebrows (section labels): Plus Jakarta Sans, 0.8125rem, weight 700, upper case, letter-spacing 0.12em. Not mono (LR3).
@@ -190,7 +194,7 @@ The "band" is the always-dark area: hero, privacy section and closing card. Rati
 | `--line` | `#E4E1DA` | `#253358` | Borders; decorative, never the only edge of a control |
 | `--text` | `#141B2D` (navy-tinted ink) | `#ECE9E2` (warm off-white) | Body text |
 | `--text-muted` | `#4C5363` | `#B5B3AD` | Secondary text |
-| `--primary` | `#1E3A8A` (navy) | `#E8C872` (gold) | Main buttons, links, focus ring, headings' accents |
+| `--primary` | `#1E3A8A` (navy) | `#E8C872` (gold) | Main buttons, links, headings' accents (the focus ring has its own token, `--focus`) |
 | `--on-primary` | `#FFFFFF` | `#0B1530` | Text on `--primary` |
 | `--accent-text` | `#8A5A00` (deep amber) | `#E8C872` | Small warm text marks (eyebrows, step labels), where gold itself would be too light |
 | `--mark` | `#E8C872` (gold) | `#E8C872` | Non-text marks only: heading rules, step badges, progress fill on dark areas |
@@ -205,7 +209,7 @@ The "band" is the always-dark area: hero, privacy section and closing card. Rati
 | Text on surface / on `--surface-2` | 16.1 / 17.2 | 14.9 / 13.5 |
 | Muted on surface / on `--surface-2` | 7.3 / 7.7 | 8.6 / 7.8 |
 | Button text on primary | 10.4 | 11.1 |
-| Primary (links, focus ring) on surface | 9.8 | 11.1 |
+| Primary (links) on surface | 9.8 | 11.1 |
 | Accent text on surface / on `--surface-2` | 5.6 / 5.9 | 11.1 |
 | Text on card tint | 8.7 (navy) | 12.2 |
 | Badge text on gold | 10.6 | 11.1 |
@@ -272,11 +276,11 @@ Pointer effects also need `(hover: hover) and (pointer: fine)`. Nothing moves on
 | Privacy cards slide in one after another | **Keep** | As today. |
 | Closing card zooms in | **Tweak** | From 0.92 instead of 0.8 (less travel), plus the P1 fix. The one-time fallback stays. |
 | Hero headline | **Add** | One masked rise on load (0.7s, `--ease-out-soft`): the `h1` moves up 0.4em inside a `clip-path` window. Time-based, plays once, pure CSS. The final state is the normal one, so nothing is hidden if it never runs. |
-| Scroll-progress bar | **Add** | A 0.1875rem bar on the top edge, `transform: scaleX()` on `animation-timeline: scroll(root)`. `aria-hidden`. Gold over the band, the accent colour (6.1 build rules) elsewhere. Not drawn where unsupported. |
+| Scroll-progress bar | **Add** | A 0.1875rem bar on the top edge, `transform: scaleX()` on `animation-timeline: scroll(root)`, with `animation-duration: 1ms` like the other scroll-linked effects (P1). `aria-hidden`. Gold over the band, the accent colour (6.1 build rules) elsewhere. Not drawn where unsupported. |
 | Hero laptop tilt | **Add** | The laptop leans up to 4° towards the pointer (`perspective` plus `rotateX`/`rotateY` from two CSS variables) and eases back on leave. About 15 lines in a `useTilt` hook; it listens only while the pointer is over the hero, and stops when reduced motion turns on. |
 | Privacy card spotlight | **Add** | A soft, low-opacity gold radial gradient follows the pointer inside each card (`--x`/`--y` set on `pointermove`). Text contrast is checked with the glow at its brightest. |
 | Theme switch (LR15) | **Add** | A 0.25s cross-fade through `document.startViewTransition()` where supported. Instant elsewhere and under reduced motion. Lives in `theme.ts` `setThemePref`; `landing-boot.js` is unchanged. |
-| Header link highlighting (LR12) | **Add** | The link for the section on screen gets an underline bar and `aria-current="true"`, with `useInView`. |
+| Header link highlighting (LR12, LR27) | **Add** | The link for the section on screen gets an underline bar and `aria-current="true"`, with `useInView`. Only the five linked sections light a link; elsewhere none is current (7.4). |
 
 Rejected: smooth-scroll libraries, magnetic buttons, custom cursors, marquees, pinned horizontal scrolling, parallax backgrounds and word-split headings (section 3).
 
@@ -328,6 +332,7 @@ The owner chose softer shapes as one source of warmth (2026-12-27).
   6. How do we get started? (contact; the owner supplies the route)
   7. Can we bring our existing records? (Import Data, section 7.6: what imports, the templates, every row checked before anything is saved (LR23); no time or volume figures)
 - No pricing question (LR10).
+- No `FAQPage` structured data. Google limited FAQ rich results to government and health sites in August 2023, and reports from May 2026 say it stopped showing them for any site (not yet confirmed in Google's own documentation, 2026-12-27). The page is also `noindex` until launch. Revisit only if a search engine the owner cares about uses it.
 
 ### 7.3 Live register (LR11)
 
@@ -346,7 +351,7 @@ A section of its own, after the workflow cards. It contains:
 - It plays **once**, the first time the section comes on screen (`useInView` with `once`). Then a **Replay** button appears.
 - Replay restarts it from step 1 and returns focus to the button when it ends.
 - Under reduced motion it shows the final state and no Replay button.
-- Without JavaScript, the prerendered HTML is the final state.
+- Without JavaScript, the prerendered HTML is the final state. With JavaScript, the unmarked starting state comes from `js:` CSS keyed on `html.js` (set by `landing-boot.js` before the first paint), so the marks never flash in and out before playing (7.9).
 
 **Phones** (below 48rem): the same animation in a narrow layout inside the phone frame: names and marks only, the totals under the list. Tablets and wider get the laptop frame.
 
@@ -369,7 +374,7 @@ A section of its own, after the workflow cards. It contains:
 
 ### 7.4 Section highlighting (LR12)
 
-See section 6.3. It uses one `useInView` per section, set with a `rootMargin` that picks the section crossing the middle of the screen.
+See section 6.3. It uses one `useInView` per linked section (Features, Workflows, Import, Privacy, FAQ), set with a `rootMargin` that picks the section crossing the middle of the screen. When that section has no menu link, no link is current (LR27), so the menu never claims a place the visitor is not in.
 
 ### 7.5 Workflow cards (LR17, LR18)
 
@@ -390,7 +395,7 @@ Before the copy is final (LR-D1), re-check each claim in the app and drop or rew
 **Markup and keys:**
 - One `h2` ("From lesson plan to report card", `OWNER REVIEW`) and one short sentence.
 - Each card has a heading-level `<button>` with `aria-expanded` and `aria-controls`. Its panel is `role="region"` labelled by the button. This is the disclosure (accordion) pattern: one card open at a time, card 1 open at first.
-- All five buttons are in the tab order. Enter and Space open a card; Left, Right, Home and End move focus between the buttons without opening them.
+- All five buttons are in the tab order. Enter and Space open a card; Left, Right, Home and End move focus between the buttons without opening them. Up and Down do the same, so the keys still make sense in the vertical stack below 64rem.
 - **No auto-rotation and no hover-open** (LR17). Nothing moves until the visitor acts, so there is no pause control and no timer.
 
 **64rem and wider:**
@@ -400,7 +405,7 @@ Before the copy is final (LR-D1), re-check each claim in the app and drop or rew
 
 **Below 64rem:** a vertical stack of the same disclosures, with the flow line running down the left edge. coderabbit's swipe carousel is not used, so no content is hidden off to the side.
 
-**Without JavaScript:** every card is open and stacked (the `nojs` variant), and each mini-mock shows its final state.
+**Without JavaScript:** every card is open and stacked (the `nojs` variant), and each mini-mock shows its final state. With JavaScript, cards 2 to 5 are collapsed by `js:` CSS from the first paint; `hidden="until-found"` is added only after hydration, because the prerendered HTML must leave every panel visible for the no-JavaScript case (7.9).
 
 **Showing the flow:**
 - **Connector:** a thin connector with arrowheads runs along the row's top edge (along the left edge in the vertical stack), joining the cards in order. It is decorative and `aria-hidden`.
@@ -431,13 +436,14 @@ A section that sells switching. It is the app's answer to "what about everything
 
   It plays once when the section comes on screen (under 5s), then shows a Replay button, the same as the live register. Under reduced motion, or without JavaScript, the final state is static.
 - **No promise of help with the move**, and **no time or volume figures** (student imports have a per-batch cap today).
+- **Who imports:** administrators and teachers both see Import Data in the sidebar (checked 2026-12-27), so the copy may say "your office or your teachers" but must not say "only administrators".
 - **Elsewhere on the page:** an item in the hero trust strip ("Imports from your spreadsheets", linking here) and the FAQ question "Can we bring our existing records?" (7.2). The header menu links here (section 4).
 
 ### 7.7 Everything included (LR20)
 
 A compact list of every user-facing feature, so the breadth shows even though the cards cover only one flow.
 
-- **Structure:** 34 items, grouped like the app's sidebar: People, Attendance, Timetable, Teaching, Assessment, Outcomes, Conduct, Reports, Collectives, Admissions and Administration. The sidebar's one-item groups after the exclusions (System, Other) fold into Administration. Each item is its name plus one line.
+- **Structure:** 34 items, grouped like the app's sidebar: People, Attendance, Timetable, Teaching, Assessment, Outcomes, Conduct, Reports, Collectives, Admissions and Administration. System and Other fold into Administration, because what is left of them after the exclusions (Import Data, School profile) is administration work. Timetable and Admissions keep their own one-item groups, as in the sidebar. Each item is its name plus one line.
 - **Where the list lives:** in `content.ts`, not imported from `sidebarNav.ts`, which brings icons and role lists the page does not need. (The boundaries test bans Firebase, the router, the query client and the app shell; pure modules such as `publicLinks.ts` are allowed.)
 - **Counted from the sidebar (2026-12-27):** 43 labels. 8 are left out, and 2 fold into 1, so 34 items.
 - **Left out:** Backfill Classes, Rebuild Summaries, Spectators and Password Requests (LR20); Home, User Profile, Institution Info and Brand Settings (LR24).
@@ -453,16 +459,25 @@ A compact list of every user-facing feature, so the breadth shows even though th
 
 The page may describe Lesson Notes → Assignments before it exists, but it must never go live while that is untrue.
 
-- **Markers:** copy that is not yet true carries a comment `// UNSHIPPED: <feature-id>`, and drafts carry `OWNER REVIEW`. They may sit in any file under `src/landing/` (mini-mocks hold copy too), so the gate scans that whole folder, except `__tests__/`. `content.ts`'s header comment already says `OWNER REVIEW` today, so the gate will count it until the owner signs the copy off; that is intended.
-- **Pure function:** `findLaunchBlockers(files)` in `scripts/landingLaunchBlockers.mjs` takes `{ path, text }` pairs and returns every marker with its file and line. It is plain JavaScript so `landingBuild.mjs` can import it in Node with no TypeScript step, as the boundaries test already imports `scripts/bundleGraphLogic.mjs`. The pattern matches only the comment forms above, so docs and this function's own source do not trip it.
+- **Markers:** copy that is not yet true carries a comment `UNSHIPPED: <feature-id>`, and drafts carry `OWNER REVIEW`, in any comment form (`//`, `/* */` or `{/* */}` in JSX). They may sit in any file under `src/landing/` (mini-mocks hold copy too), so the gate scans that whole folder, except `__tests__/`. **Any** occurrence of either text there counts, wherever it sits in the comment: `content.ts`'s header says "… OWNER REVIEW: all copy and claims are drafts …" mid-sentence today, and the gate must count it until the owner signs the copy off. So landing source never mentions the markers except to mark something; the explanation lives in this spec and `LANDING_PAGE_SPEC.md`.
+- **Pure function:** `findLaunchBlockers(files)` in `scripts/landingLaunchBlockers.mjs` takes `{ path, text }` pairs and returns every marker with its file and line. It is plain JavaScript so `landingBuild.mjs` can import it in Node with no TypeScript step, as the boundaries test already imports `scripts/bundleGraphLogic.mjs`. It lives in `scripts/`, outside the scanned folder, so its own source does not trip it.
 - **Build gate:** `scripts/landingBuild.mjs` reads the files in `generateBundle` and fails the build when the landing flag is on and `process.env.VERCEL_ENV === "production"` while any marker remains. Local builds and Previews are not blocked. This is the stated, narrow exception to LR1; without it, nothing actually stops the page going live while untrue.
-- **Tests:** a unit test covers the function (comment forms, a docs mention that must not count) and checks that `landingBuild.mjs` calls it.
-- **Launch checklist:** the list in `LANDING_PAGE_SPEC.md` gains "No `UNSHIPPED` or `OWNER REVIEW` markers remain".
+- **Tests:** a unit test covers the function (each comment form, a marker mid-sentence, a file under `__tests__/` that must not count) and checks that `landingBuild.mjs` calls it.
+- **Launch checklist:** the list in `LANDING_PAGE_SPEC.md` gains "No `UNSHIPPED` or `OWNER REVIEW` markers remain", in LR-D1 with the gate itself.
 - **Removing the marker:** the marker comes out in the pull request that ships the feature. That feature gets its own spec after the landing PRs (BACKLOG, section 17).
+
+### 7.9 Prerendering and hydration
+
+The page is prerendered and then hydrated by React (`landingBuild.mjs`, `main.tsx`), and React needs its first client render to match the prerendered HTML exactly. The new interactive sections (role switcher, workflow cards, live register, import mock, Everything included) follow one rule:
+
+- **The prerendered HTML is the no-JavaScript page:** every role panel, workflow card and feature group present and readable, every mock in its final state.
+- **The JavaScript look comes from CSS first:** `js:` rules (keyed on `html.js`, which `landing-boot.js` sets before the first paint) hide the other role panels, collapse cards 2 to 5 and put the mocks in their starting state. So there is no flash and no layout shift on load.
+- **Attributes that change what the HTML means are added after hydration:** `role="tablist"` and its ARIA, `hidden="until-found"`, `data-playing`. The first client render matches the server's; an effect then adds them.
+- An e2e test loads the page with JavaScript on and fails on any React hydration error or warning in the console.
 
 ## 8. Accessibility
 
-Target unchanged: **WCAG 2.2 AA**, with the AAA items the app already meets (44px targets, a 2px focus ring at 3:1, no motion under reduced motion).
+Target unchanged: **WCAG 2.2 AA**, with the AAA items the page already meets (44px targets on touch screens, as `landing.css` sets for `pointer: coarse`; a 2px focus ring at 3:1; no motion under reduced motion).
 
 New or confirmed rules:
 - **2.2.2 Pause, Stop, Hide:** nothing moves on its own for more than 5 seconds. The live register and the import mock each play once, under 5 seconds (7.3, 7.6). The workflow cards never rotate on their own (7.5). Anything added later that runs longer gets a visible pause button.
@@ -479,6 +494,8 @@ New or confirmed rules:
 - **No hover-only content:** every hover effect is decoration on top of content that is already visible. No card opens on hover (LR17).
 - **1.4.1 Use of Color:** the workflow flow is told in text ("Feeds into → …"), not only by arrows or colour.
 - **High contrast:** `prefers-contrast: more` and Windows High Contrast are handled (6.5).
+- **1.4.10 Reflow:** every section works at 320px wide (1280px at 400% zoom) with no sideways scrolling of the page; only the swipe strip and the role tab row scroll sideways, as designed.
+- **1.4.4 Resize text:** fluid headings stay zoomable to 200% (5.2).
 - **Find in page:** collapsed workflow panels use `hidden="until-found"` where the browser supports it, and its `beforematch` event opens that card, so a visitor's Ctrl+F still finds the text. Elsewhere they use plain `hidden`. Closed `<details>` already behave this way in current browsers.
 - Headings stay one `h1`, an `h2` per section and `h3` for items. The new sections are labelled with `aria-labelledby`.
 
@@ -494,7 +511,7 @@ New or confirmed rules:
 | `startViewTransition` | Feature-checked; an instant switch elsewhere. |
 | `prefers-contrast`, `forced-colors` | Media queries; ignored where unsupported (6.5). |
 | `hidden="until-found"` | Feature-checked; plain `hidden` elsewhere (8). |
-| Phones (375–430px) | Hero headline at least 2.5rem; swipe strip; bottom bar; tabs scroll sideways; workflow cards stacked vertically; Everything-included groups folded. |
+| Phones (320–430px) | Hero headline 2.75rem from 320px to 375px (LR26, the `clamp()` floor); no sideways page scroll at 320px (8); swipe strip; bottom bar; tabs scroll sideways; workflow cards stacked vertically; Everything-included groups folded. |
 | Tablets (768–1024px) | Stacked features until 64rem, so no sticky-column gaps (3.3). Cards by container queries. |
 | Laptops and short windows | Sticky step cards only where a whole card fits (the existing height guards). |
 | TVs and 4K (2560–3840px+) | The root grows with the screen. No hover. Focus rings large enough to see from a distance, as they scale with the root. Every control can be reached with a D-pad in DOM order. |
@@ -557,7 +574,7 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
 
   The launch markers are enforced by the build gate and `landingLaunchBlockers.test.ts` (7.8), not by failing `npm test` before launch.
 - **Boundaries:** `landingBoundaries.test.ts` unchanged; it also catches any new import from the app.
-- **End to end (`npm run test:e2e:landing`, Chromium, Firefox, WebKit, axe WCAG 2.2 AA, light and dark, 375/768/1280/2560px):**
+- **End to end (`npm run test:e2e:landing`, Chromium, Firefox, WebKit, axe WCAG 2.2 AA, light and dark, 320/375/768/1280/2560px):**
   - reduced motion: no element has a running animation or transition;
   - no JavaScript: role panels stacked, FAQ opens, no hidden content;
   - role switcher keyboard: arrows, Home and End; `aria-selected`; only one panel visible;
@@ -573,7 +590,10 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
   - the trust-strip item and the Import nav link scroll to the Import section;
   - the P1 rule: computed `animation-duration` is not `0s` on the scroll-linked elements, and in Firefox (162 with Playwright 1.66, LR22) the hero shrink and the reveals actually play;
   - high contrast (Playwright's `contrast: "more"` and `forcedColors: "active"`): axe passes, cards keep a visible border, and register marks keep their letters (6.5);
-  - a collapsed workflow card opens when its text is found with find-in-page, where `hidden="until-found"` is supported.
+  - a collapsed workflow card opens when its text is found with find-in-page, where `hidden="until-found"` is supported;
+  - no React hydration error or warning in the console on load (7.9), and no layout shift from the new sections on load;
+  - at 320px the page has no sideways scroll (1.4.10);
+  - only the five linked sections set `aria-current`; on the live register no link is current (LR27).
 - **Other new unit tests:** `landingTokens.test.ts` (P2), `landingLaunchBlockers.test.ts` (7.8), `landingFeatureIndex.test.ts` (7.7).
 - **Firefox:** with Playwright 1.66 (LR22), Firefox e2e covers the scroll-driven path. A manual Firefox check stays in section 14 for a real browser.
 - **Gotcha (known):** WebKit on Windows stalls transitions part-way; the existing `finish()` workaround stays.
@@ -584,6 +604,7 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
 - **Firefox 159 or later** (desktop): hero shrink, reveals, closing zoom and progress bar all play (confirms P1).
 - Safari or iPadOS if available: the same, plus the theme on Safari 16.4–17.4 if testable (LR14).
 - Each with reduced motion on (operating system setting), and once with JavaScript off.
+- Browser zoom at 200% at 375px and 1280px: every heading grows and nothing is cut off (5.2).
 - Windows High Contrast (Settings, Accessibility, Contrast themes) once per PR from LR-B: every section readable, controls and cards outlined, focus visible.
 - Keyboard only: skip link, header, every control (including the workflow cards and Replay buttons), focus never hidden.
 
@@ -605,7 +626,7 @@ The page stays off in production for all of them. Each changes shipped code (`sr
 | LR-D1: Live register and workflow cards | 7.3, 7.5, 7.8: the shared mini-mock pieces, the live register, the workflow cards, the launch gate and the first `UNSHIPPED` marker; Workflows nav link. | Minor |
 | LR-D2: Import and Everything included | 7.6, 7.7: the Import section and mock, the trust-strip item, the feature index (34 items, LR24) and its drift test; Import nav link. | Minor |
 | LR-D3: Role switcher and FAQ | 7.1, 7.2: the role switcher, the FAQ (with the import question); FAQ nav link. | Minor |
-| LR-E: Docs | Update `LANDING_PAGE_SPEC.md` (fonts, design, accessibility, bundle size); tick the BACKLOG tab-stop and `dvw` items. Docs only. | None |
+| LR-E: Docs | Update `LANDING_PAGE_SPEC.md` (fonts, design, accessibility, token list, bundle size). Docs only. The BACKLOG items and the gate's checklist line are handled in the PRs that do the work (LR28, 7.8). | None |
 
 LR-A comes first because the others build on its classes. LR-B and LR-C can swap places. LR-D1 to D3 need the owner's copy; D3 also needs the role screenshots (LR13). D1 comes first, because D2 reuses its mini-mock pieces.
 
@@ -615,13 +636,13 @@ LR-A comes first because the others build on its classes. LR-B and LR-C can swap
 - **`LANDING_PAGE_SPEC.md`:**
   - the "Fonts" row and the "Design" section (palette, fonts);
   - the motion list;
-  - a note to re-check the live register and every mini-mock when the page it copies changes;
-  - the launch checklist line "No `UNSHIPPED` or `OWNER REVIEW` markers remain" (7.8);
+  - a note to re-check the live register and every mini-mock when the page it copies changes (LR-D1, with the mocks);
+  - the launch checklist line "No `UNSHIPPED` or `OWNER REVIEW` markers remain" (LR-D1, 7.8);
   - the accessibility notes for the new controls, and the high-contrast rules (6.5);
   - the final token list (6.1);
   - the bundle size;
   - a link to this spec.
-- **`../BACKLOG.md`:** close "Feature list tab stop on desktop" (LR-A); note the landing part of "Dialog and page sizes in dvw" as done (LR-A); "Lesson notes into assignments" (make an assignment from a lesson note, and attach notes to any assignment) was **added in SMS-174**, with its own spec to be written after the landing PRs; shipping it removes the `UNSHIPPED: lesson-notes-to-assignments` marker, which LR-D1 adds with the build gate (LR19).
+- **`../BACKLOG.md`:** close "Feature list tab stop on desktop" and tick the matching launch checklist line in `LANDING_PAGE_SPEC.md` (LR-A, LR28); note the landing part of "Dialog and page sizes in dvw" as done (LR-A); "Lesson notes into assignments" (make an assignment from a lesson note, and attach notes to any assignment) was **added in SMS-174**, with its own spec to be written after the landing PRs; shipping it removes the `UNSHIPPED: lesson-notes-to-assignments` marker, which LR-D1 adds with the build gate (LR19).
 - **`../guides/USER_GUIDE.md`:** describe Lesson Notes → Assignments when that feature ships (not before).
 - **`CHANGELOG.md`:** bullets under `## Unreleased` in each PR.
 - **In code:** a short comment at the top of each new hook and component, and in `landing.css` for each new effect (why, and its fallback).
@@ -661,3 +682,10 @@ LR-A comes first because the others build on its classes. LR-B and LR-C can swap
   - §5.1 both removed and kept `--font-sans`; P3 missed two inline styles; the focus ring had no token for the band; gold icons on light areas would fail 1.4.11;
   - the launch gate now scans all of `src/landing/` with a strict comment pattern, in a plain `.mjs` module;
   - `content.ts` and `landing.css` splits planned; the five-link header menu and the LR1 exception stated where they were still out of date.
+- 2026-12-27: second review against the code and the web. The owner answered LR26 to LR28. Corrections:
+  - the hero's phone size was 2.5rem in the type scale, smaller than today's 2.75rem, against the "strong phone headline" principle (LR26);
+  - section highlighting did not say what happens on the seven sections with no menu link (LR27);
+  - sections 16 and 17 disagreed on which PR closes the two BACKLOG items (LR28);
+  - the launch gate's "comment forms only" pattern would have missed the `OWNER REVIEW` already in `content.ts`, which sits mid-sentence; any occurrence now counts;
+  - `hidden="until-found"` conflicted with the no-JavaScript "every card open" rule, so a prerendering and hydration rule was added (7.9);
+  - type tokens renamed from `--step-*` to `--text-*`; zoom (1.4.4) and reflow at 320px (1.4.10) added; the progress bar gets the P1 duration; `--primary` no longer claims the focus ring; Up and Down keys in the vertical workflow stack; 44px targets are for touch screens; teachers can import too; no `FAQPage` markup.
