@@ -51,10 +51,13 @@ const serviceWorkerUpdate: ChunkReloadUpdate = {
 function switchOrReload(win: Window, update: ChunkReloadUpdate): void {
   if (!update.waiting()) return win.location.reload();
   const reload = () => win.location.reload();
-  update.safe().then((safe) => {
-    if (!safe || !update.apply(win)) return reload();
-    setTimeout(reload, SWITCH_FALLBACK_MS); // in case the new version never takes over
-  }, reload);
+  update
+    .safe()
+    .then((safe) => {
+      if (!safe || !update.apply(win)) return reload();
+      setTimeout(reload, SWITCH_FALLBACK_MS); // in case the new version never takes over
+    })
+    .catch(reload);
 }
 
 // Returns a function that removes the listener again (used by the tests).

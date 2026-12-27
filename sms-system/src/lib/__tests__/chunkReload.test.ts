@@ -127,10 +127,15 @@ describe('installChunkReloadGuard with a new version waiting', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  const update = (o: { waiting?: boolean; safe?: boolean | Error; applies?: boolean } = {}): ChunkReloadUpdate => ({
+  const update = (
+    o: { waiting?: boolean; safe?: boolean | Error; applies?: boolean; throws?: boolean } = {},
+  ): ChunkReloadUpdate => ({
     waiting: () => o.waiting ?? true,
     safe: () => (o.safe instanceof Error ? Promise.reject(o.safe) : Promise.resolve(o.safe ?? true)),
-    apply: vi.fn(() => o.applies ?? true),
+    apply: vi.fn(() => {
+      if (o.throws) throw new Error('the waiting worker is gone');
+      return o.applies ?? true;
+    }),
   });
 
   it('moves to it at a safe moment instead of a plain reload (the tab reloads once it takes over)', async () => {
@@ -163,8 +168,8 @@ describe('installChunkReloadGuard with a new version waiting', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('reloads when the switch does not happen or the check fails', async () => {
-    for (const o of [{ applies: false }, { safe: new Error('no outbox') }]) {
+  it('reloads when the switch does not happen, the check fails or the switch throws', async () => {
+    for (const o of [{ applies: false }, { safe: new Error('no outbox') }, { throws: true }]) {
       const { win, fire, reload } = fakeWindow();
       installChunkReloadGuard(win, update(o));
       fire();
