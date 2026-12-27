@@ -2,8 +2,8 @@
 // The service worker (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice E). It keeps the app's code on the
 // device, never school data: the page, the core app and the two registers' code (lib/serviceWorker/precacheSelection.ts).
 // Online, every page load is fetched from the network, so a tab opened before a deploy gets the current version's page;
-// offline, it is answered with the stored copy, so a signed-in tab can reload. Nothing else is stored, and this worker
-// never writes to the store itself: Firebase, reCAPTCHA and EmailJS are on other origins, which it never sees.
+// offline, it is answered with the stored copy, so a signed-in tab can reload. The worker stores only its own files,
+// when it installs, and nothing at run time: Firebase, reCAPTCHA and EmailJS are on other origins, which it never sees.
 //
 // A new version installs in the background and waits. The app tells it to take over at a safe moment
 // (components/UpdateController.tsx), so it never switches during marking.
@@ -26,8 +26,8 @@ declare const self: ServiceWorkerGlobalScope & {
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
-// The network first, and the stored copy `storedPage` when there is no connection or no answer within
-// PAGE_NETWORK_TIMEOUT_MS (lib/serviceWorker/networkThenStored.ts).
+// The network first, and the stored copy `storedPage` when there is no connection, the server answers with an error,
+// or there is no answer within PAGE_NETWORK_TIMEOUT_MS (lib/serviceWorker/networkThenStored.ts).
 const PAGE_NETWORK_TIMEOUT_MS = 4000;
 const pageFromNetworkThen =
   (storedPage: string) =>
@@ -47,8 +47,8 @@ registerRoute(
 
 // Every other page load. Its stored copy is `app.html`, which the build always writes as a copy of the app's
 // index.html (scripts/landingBuild.mjs), so app pages keep working offline when `/` is the landing page. Files
-// (anything with an extension), the built assets and this worker go to the network as usual, as the Vercel rewrite
-// in vercel.json does.
+// (anything with an extension), the built assets and this worker are not page loads, as in the Vercel rewrite in
+// vercel.json; built files use the route below.
 registerRoute(
   new NavigationRoute(pageFromNetworkThen("app.html"), {
     denylist: [/^\/$/, /^\/assets\//, /^\/sw\.js$/, /\/[^/]+\.[^/]+$/],
