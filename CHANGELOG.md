@@ -12,7 +12,7 @@ _Nothing yet._
 
 <a id="v2.135.0"></a>
 <details open>
-<summary><strong>v2.135.0</strong> · 2026-12-26 · Inactivity sign-out countdown dialog</summary>
+<summary><strong>v2.135.0</strong> · 2026-12-26 · Inactivity Sign-Out Countdown Dialog</summary>
 
 - **Changed** The warning before an inactivity sign-out is now a large countdown in the middle of the screen, with the page behind it blurred, shown 30 seconds before instead of 10.
 - **Changed** Once the countdown shows, only **Stay signed in** (or Escape) keeps you signed in; a stray mouse move or key press no longer does. **Sign Out** leaves straight away, asking first about unsaved changes. Offline staff see **Lock now** instead.
