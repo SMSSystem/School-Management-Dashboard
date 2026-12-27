@@ -8,6 +8,7 @@ All notable changes to the School Management System, newest first. Versions foll
 
 - **Fixed** The super admin's Audit Log opens again. It had crashed on two reserved records with no name.
 - **Fixed** The institution pickers on the Audit Log, Brand Settings, Create User and Password Requests list only real schools, in name order. The Audit Log keeps "Platform" first for platform-wide entries.
+- **Fixed** The super admin dashboard no longer lists "Platform" among the institutions, and its institution counts leave out the reserved records once they are marked.
 - **Security** The database rules refuse creating users or school data inside a reserved record, and changing or deleting those records from the app.
 - **Deploy notes** Deploy the Firestore rules (`npx firebase deploy --only firestore:rules`). Then run `node scripts/mark-system-institutions.mjs --key=<path>` as a dry run, and again with `--live`, to mark the three reserved records `system: true`.
 

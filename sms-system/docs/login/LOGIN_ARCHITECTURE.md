@@ -905,7 +905,8 @@ scripts:
   (`SYSTEM_INSTITUTION_IDS`) and `firestore.rules` (`isSystemInstitution`);
   a test keeps the lists equal, so a new one goes in all of them. The records
   also carry `system: true` (`scripts/mark-system-institutions.mjs`), and the
-  super admin's pickers hide a record named by either.
+  super admin's pickers and dashboard lists hide a record named by either;
+  the dashboard's institution counts subtract only the marked ones.
 - **Two palettes.** The signed-out pages use the slate colour tokens in
   `src/public-theme.css`; the dashboard still uses gray classes with
   `dark:` variants. Signing in moves from one to the other until the
