@@ -153,6 +153,8 @@ The `Link` import at the top of the file (`import { useNavigate, Link } from 're
 
 ## 3. 5-minute inactivity auto-logout
 
+> **Since 2026-12-26** the warning before the sign-out is a 30-second countdown dialog, and the hook is mounted through `InactivityGuard`: see [INACTIVITY_WARNING_SPEC.md](INACTIVITY_WARNING_SPEC.md). The text below is kept as the original record.
+
 ### What
 
 Automatically sign out a user after 5 continuous minutes of inactivity. Applies to `super_admin`, `institution_admin`, `senior_teacher`, `regular_teacher`. Does **not** apply to `student` or `parent`.
