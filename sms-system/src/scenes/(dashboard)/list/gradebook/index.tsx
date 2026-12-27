@@ -16,6 +16,7 @@ import { useGradebookTourBridge } from "@/hooks/useGradebookTourBridge";
 import { useExamsColumnUse } from "@/hooks/useExamsColumnUse";
 import { deleteGradebookColumn, saveGradebookChanges } from "@/lib/gradebookSave";
 import { examColumnsOf, teacherMayDeleteExamColumn, withoutExamCells } from "@/lib/gradebookExamColumns";
+import { unloadAllowed } from "@/lib/unloadBypass";
 import {
   affectedCountOf,
   averageOf,
@@ -175,8 +176,9 @@ const GradebookPage = () => {
   });
 
   useEffect(() => {
+    // Not on the reload after a sign-out (lib/unloadBypass.ts): the person is signed out, so the save could only fail.
     const handler = () => {
-      if (isDirtyRef.current) saveRef.current();
+      if (isDirtyRef.current && !unloadAllowed()) saveRef.current();
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);

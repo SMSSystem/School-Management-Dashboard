@@ -37,6 +37,7 @@ import { forgetVerifier } from "./offline/unlockVerifier";
 import { unlockTab } from "./offline/idleLock";
 import { clearPendingLoginInstitution } from "./pendingLoginInstitution";
 import { queryClient } from "./queryClient";
+import { allowUnload } from "./unloadBypass";
 import {
   QUERY_CACHE_STORAGE_KEY,
   stopQueryPersistence,
@@ -117,8 +118,12 @@ export function purgeSession(): void {
   }
 }
 
-/** Leaves the app with a cold start: the SDK's memory cache goes with the page. */
+/**
+ * Leaves the app with a cold start: the SDK's memory cache goes with the page. No page's "leave this page?" guard may
+ * stop it (lib/unloadBypass.ts), or a signed-out tab would keep the last person's data.
+ */
 export function reloadToLogin(): void {
   if (typeof window === "undefined") return;
+  allowUnload();
   window.location.replace("/login");
 }

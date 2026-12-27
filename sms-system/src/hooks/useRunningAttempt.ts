@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { loadMyAttemptStatus, loadMyDeadline, saveCheckpoint, submitAttempt } from "@/lib/examAttemptSession";
+import { unloadAllowed } from "@/lib/unloadBypass";
 import { classifyAttemptWrite, submitFailureOutcome, submitSummary } from "@/lib/examAttemptLogic";
 import { clearExamDraft, writeExamDraft } from "@/lib/examAnswerDraft";
 import { localDraftBaseMs } from "@/lib/examClock";
@@ -243,9 +244,11 @@ export function useRunningAttempt(session: RunningSession, onFinish: (kind: Fini
     return () => window.removeEventListener("online", onOnline);
   }, [checkpoint]);
 
-  // Closing or reloading the page asks first while the attempt is running.
+  // Closing or reloading the page asks first while the attempt is running, but never stops the reload after a sign-out
+  // (lib/unloadBypass.ts).
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
+      if (unloadAllowed()) return;
       e.preventDefault();
     };
     window.addEventListener("beforeunload", warn);

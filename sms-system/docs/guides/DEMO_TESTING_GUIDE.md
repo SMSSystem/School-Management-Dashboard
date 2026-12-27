@@ -14,7 +14,7 @@ Before starting:
 - [ ] App is running in **Live Mode** — if the DevDataModeToggle shows "Mock", switch it to "Live"
 - [ ] A `super_admin` has already completed the onboard-institution wizard; an `institution_admin` account exists and is ready to sign in
 
-> **Inactivity sign-out:** The app signs you out after 5 minutes of inactivity for staff accounts and after 30 minutes for student and parent accounts. Stay active during the demo, or simply log back in if this triggers. While offline, teachers and administrators are locked instead of signed out, and can lock the screen themselves with **Lock** in the top bar; their account password unlocks it.
+> **Inactivity sign-out:** The app signs you out after 5 minutes of inactivity for staff accounts and after 30 minutes for student and parent accounts. Thirty seconds before, a countdown appears in the middle of the screen: press **Stay signed in** (or Escape) to carry on, since moving the mouse no longer counts once it shows. If it runs out, sign in again. While offline, teachers and administrators are locked instead of signed out, and can lock the screen themselves with **Lock** in the top bar; their account password unlocks it.
 >
 > **One session per account (when enabled):** an account can only be signed in in one place at a time, and closing a tab signs that tab out. Do not share one demo login across several machines or browsers at once. If a sign-in is refused with _already signed in_, sign out in the other place, or ask an Institution Administrator to use _Clear session_ on that user's row.
 
@@ -369,7 +369,7 @@ As a student or parent, open an assignment with a rubric, read the note above it
 | `profileComplete` is `false` on the institution   | Generation blocked with an error                                                                      | Complete the institution profile wizard (Phase A)                                                          |
 | No results for the selected student+term          | Generation blocked with an error — not a permissions issue                                            | Enter at least one result in Phase I before generating                                                     |
 | Attendance summary rebuild fails after save       | Dismissible orange warning banner appears below the save buttons                                      | Dismiss the banner; run "Rebuild Summaries" from the admin menu if report card attendance data looks stale |
-| Inactivity (5 min staff, 30 min students/parents) | Automatic sign-out                                                                                    | Sign back in; all Firestore data is preserved                                                              |
+| Inactivity (5 min staff, 30 min students/parents) | A 30-second countdown, then automatic sign-out                                                        | Press Stay signed in during the countdown, or sign in again; all Firestore data is preserved               |
 | App in Mock Mode                                  | Attendance register and Firestore writes are disabled                                                 | Switch to Live Mode using the DevDataModeToggle                                                            |
 
 ---

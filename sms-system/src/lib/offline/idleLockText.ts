@@ -1,6 +1,7 @@
 // The offline lock's wording (components/IdleLockScreen.tsx and components/LockButton.tsx, slice D). Kept apart so it
 // can be tested and read in one place. The first line says why the screen locked (lib/offline/idleLock.ts
-// IdleLockReason); add a case there and here together.
+// IdleLockReason); add a case there and here together. The countdown before an idle lock or sign-out has its own
+// wording, in lib/inactivityText.ts.
 
 import type { IdleLockReason } from "./idleLock";
 
@@ -10,11 +11,6 @@ export const lockScreenText = {
     reason === "manual"
       ? "You locked the screen. Enter your password to carry on."
       : "You were away while offline, so the screen locked. Enter your password to carry on.",
-  /** The countdown before an idle timeout: staff who work offline lock while offline, everyone else signs out. */
-  idleWarning: (secondsLeft: number, action: "lock" | "sign-out") =>
-    action === "lock"
-      ? `The screen will lock in ${secondsLeft}s due to inactivity.`
-      : `You'll be signed out in ${secondsLeft}s due to inactivity.`,
   lockButton: "Lock",
   lockButtonLabel: "Lock the screen",
   unlock: "Unlock",

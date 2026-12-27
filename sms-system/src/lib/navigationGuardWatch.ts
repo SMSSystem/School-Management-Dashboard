@@ -1,4 +1,5 @@
 import { interceptTarget, type Here } from './navigationGuard';
+import { unloadAllowed } from './unloadBypass';
 
 // The two listeners behind the unsaved-changes guard: one for clicks on links, one for closing or reloading the tab. They
 // take the document and window they listen on, so the rules in navigationGuard.ts can be exercised without a browser.
@@ -44,9 +45,13 @@ export function watchLinks(env: WatchEnv, ask: (to: string) => void): () => void
   return () => env.document.removeEventListener('click', onClick, true);
 }
 
-/** Asks the browser to confirm closing or reloading the tab. Returns a function that stops. */
+/**
+ * Asks the browser to confirm closing or reloading the tab, except for the reload after a sign-out (lib/unloadBypass.ts),
+ * which must always happen. Returns a function that stops.
+ */
 export function watchUnload(env: Pick<WatchEnv, 'window'>): () => void {
   const warn = (event: BeforeUnloadEvent) => {
+    if (unloadAllowed()) return;
     event.preventDefault();
   };
   env.window.addEventListener('beforeunload', warn);

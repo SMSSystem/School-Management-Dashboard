@@ -9,6 +9,7 @@ import changePasswordSrc from "../../scenes/(auth)/change-password/index.tsx?raw
 import headerSrc from "../../components/TopHeader.tsx?raw";
 import lockButtonSrc from "../../components/LockButton.tsx?raw";
 import { lockScreenText } from "../offline/idleLockText";
+import { inactivityText } from "../inactivityText";
 import { flat } from "./sourceText";
 
 // The offline idle lock's wiring (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice D).
@@ -148,15 +149,16 @@ describe("the Lock button", () => {
 
 describe("the idle warning", () => {
   it("says the screen will lock when it will, and sign-out otherwise", () => {
-    expect(lockScreenText.idleWarning(7, "lock")).toBe(
-      "The screen will lock in 7s due to inactivity.",
+    expect(inactivityText.message(7, "lock")).toBe(
+      "You've been inactive, so the screen will lock in 7 seconds.",
     );
-    expect(lockScreenText.idleWarning(7, "sign-out")).toBe(
-      "You'll be signed out in 7s due to inactivity.",
+    expect(inactivityText.message(7, "sign-out")).toBe(
+      "You've been inactive, so you'll be signed out in 7 seconds.",
     );
+    // the countdown dialog is given what idleAction decides now; the lock itself is decided again at expiry
     expect(flat(hookSrc)).toContain(
       flat(
-        "const message = lockScreenText.idleWarning(secondsLeft, idleAction({ role, offline: deviceOffline() }));",
+        "show({ secondsLeft, action: idleAction({ role, offline: deviceOffline() }) });",
       ),
     );
   });

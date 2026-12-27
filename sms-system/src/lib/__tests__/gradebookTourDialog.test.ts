@@ -129,7 +129,7 @@ describe("a column dialog that loses its connection", () => {
     expect(write).toContain(
       flat("open.current = false; if (savingRef.current)"),
     );
-    // warnings are sticky unless given a time
+    // the warning names its own time
     expect(write).toContain(
       flat('message: pending, variant: "warning", durationMs: TOAST_MS'),
     );
