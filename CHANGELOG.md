@@ -2,19 +2,28 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.134.9 · **Last updated:** 2026-12-26
+**Current version:** v2.135.0 · **Last updated:** 2026-12-26
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.135.0"></a>
+<details open>
+<summary><strong>v2.135.0</strong> · 2026-12-26 · Inactivity sign-out countdown dialog</summary>
 
 - **Changed** The warning before an inactivity sign-out is now a large countdown in the middle of the screen, with the page behind it blurred, shown 30 seconds before instead of 10.
 - **Changed** Once the countdown shows, only **Stay signed in** (or Escape) keeps you signed in; a stray mouse move or key press no longer does. **Sign Out** leaves straight away, asking first about unsaved changes. Offline staff see **Lock now** instead.
 - **Added** The browser tab's title counts down with it, and after an inactivity sign-out the login page says why.
 - **Fixed** The warning now gives enough time to respond, as the WCAG 2.2.1 accessibility rule asks.
+- **Fixed** Being signed out on a page with unsaved changes, during an exam or in the academic-year set-up now always returns to the login page and clears this browser's copies of school data; before, the page could stay open, signed out.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.134.9"></a>
-<details open>
+<details>
 <summary><strong>v2.134.9</strong> · 2026-12-26 · Super Admin Audit Log and Reserved Records</summary>
 
 - **Fixed** The super admin's Audit Log opens again. It had crashed on two reserved records with no name.
