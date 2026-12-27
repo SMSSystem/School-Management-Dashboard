@@ -22,7 +22,7 @@ const ACTIVITY_OPTIONS = { passive: true, capture: true } as const;
 const WAKE_EVENTS = ['focus', 'pageshow'] as const;
 
 /** The countdown the dialog shows (components/InactivityWarningDialog.tsx): seconds left, and what happens at zero. */
-export type InactivityWarning = { secondsLeft: number; action: IdleAction };
+type InactivityWarning = { secondsLeft: number; action: IdleAction };
 
 const sameWarning = (a: InactivityWarning | null, b: InactivityWarning | null) =>
   a === b || (!!a && !!b && a.secondsLeft === b.secondsLeft && a.action === b.action);
