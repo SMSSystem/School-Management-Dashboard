@@ -111,9 +111,11 @@ service cloud.firestore {
       return isSuperAdmin() || myInstitutionId() == docInstitutionId;
     }
 
-    // For creates: check the institution on the incoming document
+    // For creates: check the institution on the incoming document. A super admin may write to any school, but never
+    // into a system record (isSystemInstitution below); .get() keeps a document without the field allowed.
     function writingToMyInstitution() {
-      return isSuperAdmin() || request.resource.data.institutionId == myInstitutionId();
+      return (isSuperAdmin() && !isSystemInstitution(request.resource.data.get('institutionId', '')))
+        || request.resource.data.institutionId == myInstitutionId();
     }
 
     // NEW (§11 step 5) — for collections nested under institutions/{institutionId}/...
@@ -131,8 +133,19 @@ service cloud.firestore {
     // display convenience, but is no longer trusted for scoping — this guard
     // just keeps it honest on write, so a document's denormalized field can
     // never disagree with the subtree it actually lives in.
+    // It also refuses any write under a system record, so no school data can be created inside one. The platform
+    // audit log under _platform is unaffected: its create rule checks validAuditEntry(), not this.
     function institutionFieldMatchesPath(institutionId) {
-      return request.resource.data.institutionId == institutionId;
+      return request.resource.data.institutionId == institutionId
+        && !isSystemInstitution(institutionId);
+    }
+
+    // The documents in institutions that are not schools (LOGIN_ARCHITECTURE.md §6, ISSUES_AND_GAPS item 101):
+    // _platform holds the super admin's platform audit log; _placeholder and master are reserved and have no name.
+    // The same ids are in src/lib/systemInstitutions.ts and the scripts (SYSTEM_INSTITUTION_IDS); a test keeps them
+    // equal. The records also carry system: true, but the rules check the ids, which costs no document read.
+    function isSystemInstitution(institutionId) {
+      return institutionId in ['_placeholder', '_platform', 'master'];
     }
 
     // Returns true if the calling user is a senior teacher whose department
@@ -788,7 +801,9 @@ service cloud.firestore {
       // non-privileged roles and cannot elevate to institution_admin or super_admin.
       // 'spectator' (read-only) is allowed: its clearance is a strict subset of the
       // creating admin's, so this elevates no one.
-      allow create: if isSuperAdmin()
+      // A super admin creates a user in any school or as a super admin ('*'), never inside a system record
+      // (isSystemInstitution). Nobody can move a user later: the update rules freeze institutionId.
+      allow create: if (isSuperAdmin() && !isSystemInstitution(request.resource.data.get('institutionId', '')))
         || (isAdmin() && writingToMyInstitution() && request.resource.data.role in ['senior_teacher', 'regular_teacher', 'student', 'parent', 'spectator']);
 
       // An owner may change only the fields ownerMayEditOwnProfile() lists — an
@@ -1482,12 +1497,14 @@ service cloud.firestore {
     // super_admin reads all (audit-log filter dropdown). All other signed-in
     // users may only read their own institution. super_admin can create or delete.
     // institution_admin can update their own institution (e.g. gradingSystem field — N-2).
+    // A system record (isSystemInstitution) is never created, changed or deleted from the app; only the Admin SDK
+    // scripts touch it (mark-system-institutions.mjs sets its system: true).
     match /institutions/{institutionId} {
       allow read: if isSuperAdmin() || myInstitutionId() == institutionId;
-      allow create: if isSuperAdmin();
-      allow update: if isSuperAdmin()
+      allow create: if isSuperAdmin() && !isSystemInstitution(institutionId);
+      allow update: if (isSuperAdmin() && !isSystemInstitution(institutionId))
         || (isAdmin() && myInstitutionId() == institutionId);
-      allow delete: if isSuperAdmin();
+      allow delete: if isSuperAdmin() && !isSystemInstitution(institutionId);
     }
 
     // ── Institution email settings (first-login emails) ────────────────────────

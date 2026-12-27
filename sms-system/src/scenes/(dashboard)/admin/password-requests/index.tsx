@@ -4,6 +4,7 @@ import { DATA_MODE } from "@/lib/data";
 import { REQUEST_TABS, type RequestTab } from "@/lib/passwordRequests";
 import { isForgotPasswordOpen } from "@/lib/forgotPasswordSwitch";
 import { useAllInstitutions } from "@/hooks/useAllInstitutions";
+import { schoolInstitutions } from "@/lib/systemInstitutions";
 import {
   ALL_ADMIN_ACCOUNTS,
   useExpiredCleanup,
@@ -46,14 +47,19 @@ function useInstitutionNames(demo: boolean, isSuper: boolean) {
   const institutions = useAllInstitutions(isSuper);
   const names = useMemo(() => {
     const map = new Map<string, string>();
-    for (const i of institutions.data ?? []) map.set(i.id, i.name);
+    for (const i of institutions.data ?? []) map.set(i.id, i.name || i.id);
     if (institutionId && institution?.name)
       map.set(institutionId, institution.name);
     return map;
   }, [institutions.data, institutionId, institution?.name]);
+  // The picker lists the schools only, not the system records (src/lib/systemInstitutions.ts).
+  const list = useMemo(
+    () => schoolInstitutions(institutions.data ?? []),
+    [institutions.data],
+  );
   const fallback = demo ? "Demo School" : "this institution";
   return {
-    list: institutions.data ?? [],
+    list,
     nameOf: (id: string) => names.get(id) ?? fallback,
   };
 }

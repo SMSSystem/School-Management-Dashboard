@@ -205,6 +205,16 @@ Design: `docs/miscellaneous-specs/GROUP_WORK_SPEC.md` (sections 4.4, 5 and 9). S
 - **Rule calls:** a first commit adds the group view to a student's commit; a large first reserve reads me(), the assignment, the group submission, the group view, both gates, both counters and `appConfig`. `rules-tests/groupSubmissions.rules.test.ts` commits 12 files both ways.
 - **Deletion:** deleting the assignment removes every group's uploads, gate, submission, attempts, members' grades and tombstone, and a set made for it alone; deleting a school removes both collections.
 
+## System records in `institutions` (SMS-171)
+
+Three documents in `institutions` are not schools: `_placeholder`, `_platform` (the super admin's platform audit log) and `master` (LOGIN_ARCHITECTURE.md §6, ISSUES_AND_GAPS item 101). `isSystemInstitution(id)` lists them; the same ids are in `src/lib/systemInstitutions.ts` and the scripts, and a test keeps them equal.
+
+- **Users:** a super admin cannot create a user whose `institutionId` is a system id. No one can move a user later: `institutionNotChanged()` already freezes the field.
+- **School data:** `institutionFieldMatchesPath()` refuses every nested write under a system id, and the super-admin branch of `writingToMyInstitution()` refuses a flat document naming one (`.get('institutionId', '')`, so a document without the field still passes).
+- **The records:** a super admin cannot create, update or delete a system record from the app; only the Admin SDK scripts touch them.
+- **Unchanged:** entries in `institutions/_platform/audit_log` (that rule checks `validAuditEntry()`), and every real school.
+- **Size:** about +270 bytes in the deploy copy. Tests: `rules-tests/systemInstitutions.rules.test.ts`.
+
 ## Realtime Database rules (`database.rules.json`)
 
 The tracked file `database.rules.json` is authoritative; deploy with `firebase deploy --only database --project <id>`. It is pinned by `src/lib/__tests__/databaseRules.test.ts`, tested against the emulator by `rules-tests/rtdbFiles.rules.test.ts` and `rules-tests/rtdbMembers.rules.test.ts` (`npm run test:rules`), and explained in `docs/miscellaneous-specs/LARGE_ATTACHMENTS_RTDB_SPEC.md`. Default is deny; three branches are open:

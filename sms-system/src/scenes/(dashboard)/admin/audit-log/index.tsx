@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { institutionCollection } from "@/lib/paths";
 import { useCursorPages } from "@/hooks/useCursorPages";
 import { useAllInstitutions } from "@/hooks/useAllInstitutions";
+import { auditLogInstitutionOptions } from "@/lib/systemInstitutions";
 import {
   AUDIT_CATEGORY_LABELS,
   auditEventLabel,
@@ -41,17 +42,14 @@ const AuditLogPage = () => {
   // An institution admin or a spectator reads only their own institution's log.
   const isInstitutionScoped = role === "institution_admin" || role === "spectator";
 
-  // The institution picker's options come from the shared cached list (hooks/useAllInstitutions.ts).
+  // The institution picker's options come from the shared cached list (hooks/useAllInstitutions.ts): the platform
+  // log first, then the schools in natural order. The other system records are left out; two of them have no name,
+  // and sorting on a missing name crashed the page (ISSUES_AND_GAPS item 101, src/lib/systemInstitutions.ts).
   const allInstitutions = useAllInstitutions(isSuperAdmin);
-  const institutions = useMemo<FilterOption[]>(() => {
-    const list: FilterOption[] = (allInstitutions.data ?? []).map((d) => ({ id: d.id, name: d.name }));
-    list.sort((a, b) => {
-      if (a.id === "_platform") return -1;
-      if (b.id === "_platform") return 1;
-      return a.name.localeCompare(b.name);
-    });
-    return list;
-  }, [allInstitutions.data]);
+  const institutions = useMemo<FilterOption[]>(
+    () => auditLogInstitutionOptions(allInstitutions.data ?? []),
+    [allInstitutions.data],
+  );
   const [selected, setSelected] = useState<string>(ALL);
   const [category, setCategory] = useState<AuditCategory>("all");
 
@@ -66,9 +64,10 @@ const AuditLogPage = () => {
   // permit reading their own institution's audit_log directly, so their view
   // skips the picker/collectionGroup path entirely below rather than
   // attempting a query their rules would reject outright.
+  // Every record's name for the entry chips, the id when it has none.
   const institutionNames = useMemo(
-    () => Object.fromEntries(institutions.map((i) => [i.id, i.name])),
-    [institutions],
+    () => Object.fromEntries((allInstitutions.data ?? []).map((i) => [i.id, i.name || i.id])),
+    [allInstitutions.data],
   );
 
   const scope = isInstitutionScoped ? institutionId : selected;

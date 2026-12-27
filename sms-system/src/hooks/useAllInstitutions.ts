@@ -13,7 +13,9 @@ import { INSTITUTIONS_ROOT, allInstitutionsKey, invalidateInstitutionsIn } from 
 //
 // Everything cached under the 'institutions' root (this list, the dashboard's pages, recent sign-ups) is
 // refreshed by invalidateInstitutions(), which the forms that create or change an institution call after saving.
-type PlatformInstitution = InstitutionDocument & { id: string };
+// The list includes the system records (src/lib/systemInstitutions.ts), and two of them have no name, so `name` is
+// optional here: a picker goes through schoolInstitutions(), a name lookup falls back to the id.
+type PlatformInstitution = Omit<InstitutionDocument, 'name'> & { id: string; name?: string };
 
 export { INSTITUTIONS_ROOT };
 

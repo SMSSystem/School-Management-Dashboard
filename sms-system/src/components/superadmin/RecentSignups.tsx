@@ -6,6 +6,7 @@ import { db, Timestamp, type InstitutionDocument } from "@/lib/firebase";
 import { queryClient } from "@/lib/queryClient";
 import { REFERENCE_STALE_MS } from "@/lib/queryPolicies";
 import { INSTITUTIONS_ROOT } from "@/hooks/useAllInstitutions";
+import { isSystemInstitution } from "@/lib/systemInstitutions";
 
 type SignupRow = {
   id: string;
@@ -42,16 +43,19 @@ const RecentSignups = () => {
           staleTime: REFERENCE_STALE_MS,
         });
         setRecentSignups(
-          snap.docs.map((d) => {
-            const doc = d.data() as InstitutionDocument;
-            return {
-              id: d.id,
-              name: doc.name,
-              location: doc.location ?? "—",
-              status: doc.status,
-              date: doc.createdAt instanceof Timestamp ? doc.createdAt.toDate().toISOString().slice(0, 10) : String(doc.createdAt ?? ''),
-            };
-          })
+          snap.docs
+            // The system records (ISSUES_AND_GAPS item 101) are not schools.
+            .filter((d) => !isSystemInstitution({ id: d.id, ...(d.data() as InstitutionDocument) }))
+            .map((d) => {
+              const doc = d.data() as InstitutionDocument;
+              return {
+                id: d.id,
+                name: doc.name,
+                location: doc.location ?? "—",
+                status: doc.status,
+                date: doc.createdAt instanceof Timestamp ? doc.createdAt.toDate().toISOString().slice(0, 10) : String(doc.createdAt ?? ''),
+              };
+            })
         );
       } catch {
         // recentSignups stays [] on error

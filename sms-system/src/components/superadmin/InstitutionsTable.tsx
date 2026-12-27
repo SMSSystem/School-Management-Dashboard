@@ -10,6 +10,7 @@ import { queryClient } from "@/lib/queryClient";
 import { REFERENCE_STALE_MS } from "@/lib/queryPolicies";
 import { INSTITUTIONS_ROOT } from "@/hooks/useAllInstitutions";
 import SchoolSpaceCell from "@/components/submissionSpace/SchoolSpaceCell";
+import { isSystemInstitution } from "@/lib/systemInstitutions";
 
 type TableRow = {
   id: string;
@@ -76,9 +77,11 @@ const InstitutionsTable = () => {
         queryFn: () => getDocs(q),
         staleTime: REFERENCE_STALE_MS,
       });
-      setRows(snap.docs.map((d) =>
-        liveToRow({ id: d.id, ...(d.data() as InstitutionDocument) })
-      ));
+      // The system records (ISSUES_AND_GAPS item 101) are not schools; hasMore stays on the full page size.
+      setRows(snap.docs
+        .map((d) => ({ id: d.id, ...(d.data() as InstitutionDocument) }))
+        .filter((inst) => !isSystemInstitution(inst))
+        .map(liveToRow));
       setLastDoc(snap.docs[snap.docs.length - 1] ?? null);
       setHasMore(snap.docs.length === PAGE_SIZE);
     } catch {
