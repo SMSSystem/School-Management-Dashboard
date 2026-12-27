@@ -16,7 +16,7 @@ The warning used to be a small toast in the bottom-right corner, shown 10 second
 | IW2  | It appears when **30 seconds** are left (`WARNING_LEAD_MS`), for every role.                                                                                                                                                   |
 | IW3  | Its backdrop is darker and blurs the page (`DialogShell` `urgent`). Only this dialog has it; other dialogs keep theirs.                                                                                                        |
 | IW4  | Once it shows, only **Stay signed in** or Escape keeps the session. Mouse moves, key presses, scrolling and keep-alive pings are ignored (`activityEffect` in `src/lib/inactivityClock.ts`). Before it shows, they count as before. |
-| IW5  | Stay signed in has the focus. The other button is **Sign Out**, or **Lock now** when the tab would lock (offline staff). Both ask about unsaved changes first, as the header's buttons do. Sign Out leaves unsent register saves on the device, as the idle sign-out does. |
+| IW5  | Stay signed in has the focus. The other button is **Sign Out**, or **Lock now** when the tab would lock (offline staff). Both ask about unsaved changes first, as the header's buttons do. Unlike the header's Sign Out, it doesn't ask about unsent register saves: they stay on the device, as after the idle sign-out, and the next sign-in says so. |
 | IW6  | The countdown keeps running under that question. At zero the automatic sign-out (or lock) happens, and nothing stops it.                                                                                                        |
 | IW7  | The text is large: the number is 4 dialog units (about 64px on a laptop, about 115px on a 4K TV), capped by the screen width on a narrow phone. A ring around it empties as time runs out.                                     |
 | IW8  | The browser tab's title counts down too ("(0:25) Signing out · …"), so the warning is seen from another tab. The page's title comes back afterwards.                                                                           |
@@ -26,7 +26,7 @@ The warning used to be a small toast in the bottom-right corner, shown 10 second
 
 ## How it is built
 
-- **`src/hooks/useInactivityLogout.ts`** keeps the clock (last activity, a one-second tick, a look at the clock on every wake-up). It returns `{ warning, stay }`: the seconds left and what happens at zero, or `null`, and the function the dialog calls to keep the session. It re-renders only while the countdown shows.
+- **`src/hooks/useInactivityLogout.ts`** keeps the clock (last activity, a one-second tick, a look at the clock on every wake-up). It returns `{ warning, stay, signOutNow }`: the seconds left and what happens at zero, or `null`; the function the dialog calls to keep the session; and the one its Sign Out calls. `signOutNow` stands the timer down before signing out, so a countdown that reaches zero while that sign-out finishes can't sign out a second time and tell the login page it was for inactivity. It re-renders only while the countdown shows.
 - **`src/components/InactivityGuard.tsx`** is the one place it is mounted. The dashboard layout and the forced change-password page render it, so the once-a-second update re-renders only the guard.
 - **`src/components/InactivityWarningDialog.tsx`** draws the dialog, the ring and the tab title. Its wording is in `src/lib/inactivityText.ts`, and its styles are in `src/inactivity-warning.css`.
 
@@ -41,7 +41,7 @@ The warning used to be a small toast in the bottom-right corner, shown 10 second
 ## Other dialogs and overlays
 
 - **A dialog already open** (the unsaved-changes question, a form): the countdown opens later, so it is on top, and the other one is inert behind it. After Stay signed in, the focus goes back where it was.
-- **A dialog that opens by itself while the countdown shows** (an expired register save): the countdown opens again on top (`useStayOnTop`). It doesn't after the person pressed Sign Out or Lock now, so the question they asked for stays on top.
+- **A dialog that opens by itself while the countdown shows** (an expired register save): the countdown opens again on top (`useStayOnTop`). It doesn't after the person pressed Sign Out or Lock now, so the question they asked for stays on top; once that question closes (Cancel), the countdown goes back to staying on top.
 - **Popovers** (the register grids' cell pickers) close when any modal dialog opens. Losing one 30 seconds before a sign-out is accepted.
 - **The page tour** is not in the top layer, so the countdown covers it. Escape in the dialog never reaches the tour as a skip.
 - **The lock screen** replaces the page, and a sign-out reloads to the login page, so the countdown goes with them.
@@ -60,4 +60,9 @@ The dialog is drawn by React, so a `<noscript>` inside it would never show. The 
 
 ## Later
 
-- **Drafts:** keep unsaved work as an encrypted, account-bound draft that comes back after the next sign-in and is deleted after 24 hours. A spec of its own. Today the sign-out purge keeps an exam's answer backup only when another device takes the session (`keepExamAnswersOnNextPurge`), so an inactivity sign-out deletes it.
+- **Drafts:** keep unsaved work as an encrypted, account-bound draft that comes back after the next sign-in and is deleted after 24 hours. A spec of its own, after this one. Today the sign-out purge keeps an exam's answer backup only when another device takes the session (`keepExamAnswersOnNextPurge`), so an inactivity sign-out deletes it. Decided so far (2026-12-26):
+  - Encrypted with the person's own key (`src/lib/offline/sessionKey.ts`), like the downloaded submission files that already outlive a sign-out (`sessionPurge.ts` names the exception). The key is read only when the account has a draft waiting: at most one Firestore read per sign-in, and drafts never go to Firebase.
+  - First screens: lesson plans (editor, template, reflection), exam work (the builder, and a student's answers), gradebook marks, the General and Subject attendance registers, and the Student Groups editor. Other pages and pop-up forms later.
+  - Kept after an inactivity sign-out and the person's own Sign Out; wiped when the account is deactivated, the session is taken by another device, or the sign-in expires.
+  - After sign-in, a dashboard banner lists each draft with Open and Discard; opening the page fills it back in and says "Restored your unsaved changes from 2:14 pm", with Undo.
+  - Clashes: a register marks each student whose saved mark differs, for the teacher to choose; a closed register window follows today's rules; Student Groups warns that the set changed and offers "Use my draft" or "Keep the saved groups"; exam answers come back only while the attempt is open.

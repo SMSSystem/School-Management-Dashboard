@@ -27,8 +27,9 @@ import { subscribeToastHosts, topToastHost } from "@/lib/toastHost";
 //
 // - An alert dialog in the top layer (DialogShell `alert`), with the blurred, darker `urgent` backdrop.
 // - Stay signed in has the focus; it and Escape are the only ways to keep the session (the hook ignores other activity).
-// - Sign Out asks about unsaved changes first, as the header's button does. Offline staff get Lock now instead, since
-//   the timeout would lock the tab. The countdown keeps running underneath either question.
+// - Sign Out asks about unsaved changes first, as the header's button does, but not about unsent register saves: they
+//   stay on the device and the next sign-in says so (components/attendance/OutboxSignOutDialog.tsx). Offline staff get
+//   Lock now instead, since the timeout would lock the tab. The countdown keeps running underneath the question.
 // - Screen readers hear the title and the description once, when it opens, and "10 seconds left" once; the big number
 //   and the ring are hidden from them.
 
@@ -57,7 +58,8 @@ function useCountdownTitle(secondsLeft: number, action: IdleAction): void {
 /**
  * A dialog that opens by itself while the countdown shows (an expired register save, say) would cover it. When the most
  * recently opened dialog (lib/toastHost.ts) is not this one, it opens again, on top. Not after the person pressed Sign
- * Out or Lock now: the unsaved-changes question they asked for belongs on top.
+ * Out or Lock now: the unsaved-changes question they asked for belongs on top. Once that question closes (Cancel), this
+ * dialog is the top one again and goes back to staying on top.
  */
 function useStayOnTop(
   mine: RefObject<HTMLElement | null>,
@@ -77,8 +79,13 @@ function useStayOnTop(
       return;
     }
     const frame = mine.current?.closest("dialog");
-    if (!allowed.current || !frame || !top || frame.contains(top)) return;
-    setGeneration((g) => g + 1);
+    if (!frame || !top) return;
+    if (frame.contains(top)) {
+      // On top again, as after Cancel on the unsaved-changes question.
+      allowed.current = true;
+      return;
+    }
+    if (allowed.current) setGeneration((g) => g + 1);
   }, [top, mine, allowed]);
   return generation;
 }

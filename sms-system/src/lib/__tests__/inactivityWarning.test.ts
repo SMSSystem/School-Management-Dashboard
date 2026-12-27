@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inactivityText } from "../inactivityText";
-import { countdownLeft } from "../inactivityClock";
+import { countdownLeft, WARNING_LEAD_MS } from "../inactivityClock";
 import dialogRaw from "../../components/InactivityWarningDialog.tsx?raw";
 import guardRaw from "../../components/InactivityGuard.tsx?raw";
 import shellRaw from "../../components/DialogShell.tsx?raw";
@@ -43,6 +43,8 @@ describe("the wording", () => {
   });
 
   it("counts down in the tab's title, padded to two digits", () => {
+    // "(0:SS)" holds only while the countdown is shorter than a minute
+    expect(WARNING_LEAD_MS).toBeLessThan(60_000);
     expect(inactivityText.tabTitle(25, "sign-out", "School")).toBe(
       "(0:25) Signing out · School",
     );
@@ -93,14 +95,14 @@ describe("the dialog", () => {
   });
 
   it("asks about unsaved changes before a Sign Out or Lock now the person pressed, as the header's buttons do", () => {
+    // but not about unsent register saves, which stay on the device
+    expect(dialog).not.toContain("unsentCount");
     expect(dialog).toContain(
       flat('if (uid) confirmLeave(() => lockTab(uid, "manual"));'),
     );
     expect(dialog).toContain(flat("confirmLeave(onSignOut);"));
     // and the question they asked for stays on top of the countdown
-    const signOutAt = dialog.indexOf(
-      flat("confirmLeave(onSignOut);"),
-    );
+    const signOutAt = dialog.indexOf(flat("confirmLeave(onSignOut);"));
     expect(signOutAt).toBeGreaterThan(-1);
     expect(dialog.indexOf(flat("raise.current = false;"))).toBeLessThan(
       signOutAt,
@@ -128,11 +130,18 @@ describe("the dialog", () => {
 
   it("opens again on top when another dialog opens by itself over it", () => {
     expect(dialog).toContain(
-      flat(
-        "if (!allowed.current || !frame || !top || frame.contains(top)) return;",
-      ),
+      flat("if (allowed.current) setGeneration((g) => g + 1);"),
     );
     expect(dialog).toContain(flat("key={generation}"));
+  });
+
+  it("goes back to staying on top once the question the person asked for closes (Cancel)", () => {
+    const onTop = dialog.slice(
+      dialog.indexOf(flat("if (frame.contains(top)) {")),
+      dialog.indexOf(flat("if (allowed.current) setGeneration")),
+    );
+    expect(onTop).toContain(flat("allowed.current = true;"));
+    expect(onTop).toContain("return;");
   });
 
   it("is loaded with the app, never on demand, and drawn by the guard only while there is a warning", () => {
