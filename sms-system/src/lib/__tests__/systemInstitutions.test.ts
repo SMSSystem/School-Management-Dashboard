@@ -4,6 +4,7 @@ import {
   SYSTEM_INSTITUTION_IDS,
   auditLogInstitutionOptions,
   isSystemInstitution,
+  schoolCounts,
   schoolInstitutions,
 } from "../systemInstitutions";
 import { SYSTEM_INSTITUTION_IDS as DELETE_SCRIPT_IDS } from "../../../scripts/deleteInstitutionLogic.mjs";
@@ -18,6 +19,9 @@ import auditLogPage from "../../scenes/(dashboard)/admin/audit-log/index.tsx?raw
 import brandSettingsPage from "../../scenes/(dashboard)/brand-settings/index.tsx?raw";
 import passwordRequestsPage from "../../scenes/(dashboard)/admin/password-requests/index.tsx?raw";
 import createUserOptions from "../../hooks/useCreateUserOptions.ts?raw";
+import institutionsTable from "../../components/superadmin/InstitutionsTable.tsx?raw";
+import recentSignups from "../../components/superadmin/RecentSignups.tsx?raw";
+import superAdminPage from "../../scenes/(dashboard)/super-admin/index.tsx?raw";
 import scriptsReadme from "../../../scripts/README.md?raw";
 import { flat } from "./sourceText";
 
@@ -124,6 +128,47 @@ describe("the school pickers", () => {
     );
     expect(flat(passwordRequestsPage)).toContain(
       flat("map.set(i.id, i.name || i.id)"),
+    );
+  });
+});
+
+describe("the super admin dashboard", () => {
+  it("takes the marked system records out of the institution counts", () => {
+    expect(
+      schoolCounts({ total: 7, active: 6 }, [
+        { status: "active" },
+        { status: "active" },
+        {},
+      ]),
+    ).toEqual({ total: 4, active: 4 });
+    expect(schoolCounts({ total: 7, active: 6 }, [])).toEqual({
+      total: 7,
+      active: 6,
+    });
+    expect(
+      schoolCounts({ total: 1, active: 0 }, [{ status: "active" }, {}]),
+    ).toEqual({ total: 0, active: 0 });
+  });
+
+  it("leaves the system records out of its table, recent sign-ups and counts", () => {
+    expect(flat(institutionsTable)).toContain(
+      flat(".filter((inst) => !isSystemInstitution(inst))"),
+    );
+    expect(flat(recentSignups)).toContain(
+      flat(
+        ".filter((d) => !isSystemInstitution({ id: d.id, ...(d.data() as InstitutionDocument) }))",
+      ),
+    );
+    expect(flat(superAdminPage)).toContain(
+      flat(
+        'getDocs(query(collection(db, "institutions"), where("system", "==", true)))',
+      ),
+    );
+    expect(flat(superAdminPage)).toContain(
+      flat("institutions: schools.total,"),
+    );
+    expect(flat(superAdminPage)).toContain(
+      flat("activeInstitutions: schools.active,"),
     );
   });
 });

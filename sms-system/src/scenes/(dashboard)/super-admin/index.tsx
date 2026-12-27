@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getCountFromServer, collection, query, where } from "firebase/firestore";
+import { getCountFromServer, getDocs, collection, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { DATA_MODE } from "@/lib/data";
 import GrowthChart from "@/components/superadmin/GrowthChart";
@@ -13,6 +13,7 @@ import { Plus, Megaphone, Settings, MoreHorizontal, type LucideIcon } from "luci
 import { queryClient } from "@/lib/queryClient";
 import { COUNT_STALE_MS } from "@/lib/queryPolicies";
 import { INSTITUTIONS_ROOT } from "@/hooks/useAllInstitutions";
+import { schoolCounts } from "@/lib/systemInstitutions";
 
 type KpiLive = {
   institutions: number | null;
@@ -90,7 +91,9 @@ const SuperAdminPage = () => {
     async function fetchCounts() {
       try {
         // Head counts, kept for COUNT_STALE_MS (the institution counts are also dropped when one changes).
-        const [instSnap, usersSnap, activeSnap, saSnap] = await queryClient.fetchQuery({
+        // The records marked system: true are not schools (ISSUES_AND_GAPS item 101), so they are read (three
+        // small documents) and taken out of the institution counts.
+        const [instSnap, usersSnap, activeSnap, saSnap, systemSnap] = await queryClient.fetchQuery({
           queryKey: [INSTITUTIONS_ROOT, "platformCounts"],
           queryFn: () =>
             Promise.all([
@@ -102,13 +105,18 @@ const SuperAdminPage = () => {
               getCountFromServer(
                 query(collection(db, "users"), where("role", "==", "super_admin"))
               ),
+              getDocs(query(collection(db, "institutions"), where("system", "==", true))),
             ]),
           staleTime: COUNT_STALE_MS,
         });
+        const schools = schoolCounts(
+          { total: instSnap.data().count, active: activeSnap.data().count },
+          systemSnap.docs.map((d) => d.data() as { status?: string })
+        );
         setKpiLive({
-          institutions: instSnap.data().count,
+          institutions: schools.total,
           users: usersSnap.data().count,
-          activeInstitutions: activeSnap.data().count,
+          activeInstitutions: schools.active,
           superAdmins: saSnap.data().count,
         });
       } catch {

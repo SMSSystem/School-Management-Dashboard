@@ -34,6 +34,19 @@ export function schoolInstitutions(
   return sortByNameNatural(schools, (s) => s.name);
 }
 
+/** The super admin dashboard's head counts with the marked system records taken out. The counts come from
+ *  getCountFromServer over the whole collection, so a record without the mark is still counted. */
+export function schoolCounts(
+  counts: { total: number; active: number },
+  systemRecords: readonly { status?: string }[],
+): { total: number; active: number } {
+  const active = systemRecords.filter((r) => r.status === "active").length;
+  return {
+    total: Math.max(0, counts.total - systemRecords.length),
+    active: Math.max(0, counts.active - active),
+  };
+}
+
 /** The Audit Log's institution picker: the platform log first, then the schools. */
 export function auditLogInstitutionOptions(
   records: readonly InstitutionRecord[],
