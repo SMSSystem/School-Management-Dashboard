@@ -235,13 +235,10 @@ describe("toasts while a dialog is open", () => {
     expect(toast).toContain(
       flat('<span role={urgent ? "alert" : "status"} className="flex-1">'),
     );
-    // a countdown is read once, as it first appeared, not every second
-    expect(toast).toContain(
-      flat('<span role="alert" className="sr-only">{toast.spoken}</span>'),
-    );
-    expect(toast).toContain(
-      flat('<span aria-hidden="true">{toast.message}</span>'),
-    );
+    // the inactivity countdown, the one toast that changed every second, is a dialog now
+    // (components/InactivityWarningDialog.tsx), so a toast is read as it is
+    expect(toast).not.toContain("spoken");
+    expect(toast).not.toContain("updateToast");
   });
 
   it("are announced once: moving into or out of a dialog draws them again without reading them again", () => {

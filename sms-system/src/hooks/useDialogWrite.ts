@@ -5,7 +5,7 @@ import { useToast } from "@/lib/ToastContext";
 /** How a write ended for the dialog that started it: "closed" means the dialog was gone by then, and a toast said so. */
 type DialogWriteResult = "done" | "failed" | "closed";
 
-// How long the toasts stay. Warnings are sticky unless told otherwise (lib/ToastContext.tsx).
+// How long the toasts stay (lib/ToastContext.tsx).
 const TOAST_MS = 5000;
 
 /**
