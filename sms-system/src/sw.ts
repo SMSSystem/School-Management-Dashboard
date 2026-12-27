@@ -2,8 +2,8 @@
 // The service worker (docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md, slice E). It keeps the app's code on the
 // device, never school data: the page, the core app and the two registers' code (lib/serviceWorker/precacheSelection.ts).
 // Online, every page load is fetched from the network, so a tab opened before a deploy gets the current version's page;
-// offline, it is answered with the stored copy, so a signed-in tab can reload. There is no other caching: Firebase,
-// reCAPTCHA and EmailJS are on other origins, which this worker never sees.
+// offline, it is answered with the stored copy, so a signed-in tab can reload. Nothing else is stored, and this worker
+// never writes to the store itself: Firebase, reCAPTCHA and EmailJS are on other origins, which it never sees.
 //
 // A new version installs in the background and waits. The app tells it to take over at a safe moment
 // (components/UpdateController.tsx), so it never switches during marking.
@@ -14,7 +14,10 @@ import {
   precacheAndRoute,
 } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
-import { networkThenStored } from "./lib/serviceWorker/networkThenStored";
+import {
+  networkThenAnyStored,
+  networkThenStored,
+} from "./lib/serviceWorker/networkThenStored";
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null }>;
@@ -50,6 +53,15 @@ registerRoute(
   new NavigationRoute(pageFromNetworkThen("app.html"), {
     denylist: [/^\/$/, /^\/assets\//, /^\/sw\.js$/, /\/[^/]+\.[^/]+$/],
   }),
+);
+
+// Built files this worker doesn't keep (precacheAndRoute, registered first, answers its own): the network, and offline
+// any stored copy, such as a newer version's files that its waiting worker has stored (networkThenAnyStored).
+registerRoute(
+  ({ url }) =>
+    url.origin === self.location.origin && url.pathname.startsWith("/assets/"),
+  ({ request }) =>
+    networkThenAnyStored(fetch(request), () => caches.match(request)),
 );
 
 self.addEventListener("message", (event) => {

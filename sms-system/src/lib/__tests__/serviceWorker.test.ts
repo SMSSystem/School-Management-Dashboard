@@ -230,7 +230,7 @@ describe("the worker", () => {
     expect(swSrc.indexOf('url.pathname === "/"')).toBeLessThan(swSrc.indexOf("new NavigationRoute("));
   });
 
-  it("never caches anything else: no runtime caching, no Firebase", () => {
+  it("never caches anything else: no runtime caching, no Firebase, no writes to the store", () => {
     for (const banned of [
       "CacheFirst",
       "NetworkFirst",
@@ -238,8 +238,22 @@ describe("the worker", () => {
       "googleapis",
       "firebase",
       "caches.open",
+      ".put(",
     ])
       expect(swSrc, banned).not.toContain(banned);
+  });
+
+  it("answers built files it doesn't keep from the network, and offline from any stored copy", () => {
+    expect(sw).toContain(
+      flat('url.origin === self.location.origin && url.pathname.startsWith("/assets/"),'),
+    );
+    expect(sw).toContain(
+      flat("networkThenAnyStored(fetch(request), () => caches.match(request)));"),
+    );
+    // After precacheAndRoute, so this worker's own files are still answered from the store first.
+    expect(swSrc.indexOf("precacheAndRoute(self.__WB_MANIFEST)")).toBeLessThan(
+      swSrc.indexOf('url.pathname.startsWith("/assets/")'),
+    );
   });
 
   it("takes over only when the app asks", () => {

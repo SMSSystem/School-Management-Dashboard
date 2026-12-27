@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { networkThenStored } from "../serviceWorker/networkThenStored";
+import {
+  networkThenAnyStored,
+  networkThenStored,
+} from "../serviceWorker/networkThenStored";
 
 // How the service worker answers a page load (src/sw.ts): the network first, so a tab opened before a deploy gets the
 // current page, and the stored copy offline or after the timeout (docs/ISSUES_AND_GAPS.md item 102).
@@ -73,5 +76,34 @@ describe("networkThenStored", () => {
     await vi.advanceTimersByTimeAsync(TIMEOUT);
     network.resolve(page("new"));
     expect(await (await answer).text()).toBe("new");
+  });
+});
+
+// A built file this worker doesn't keep: a tab that got a newer page from the network runs that version's code, and the
+// newer worker stores its files as soon as it installs, so they open offline too.
+describe("networkThenAnyStored", () => {
+  it("answers with the network, even a 404, without reading the store", async () => {
+    const stored = vi.fn(async () => page("stored"));
+    const answer = await networkThenAnyStored(
+      Promise.resolve(page("gone", 404)),
+      stored,
+    );
+    expect(answer.status).toBe(404);
+    expect(stored).not.toHaveBeenCalled();
+  });
+
+  it("answers with a stored copy when there is no connection", async () => {
+    const answer = await networkThenAnyStored(
+      Promise.reject(new TypeError("Failed to fetch")),
+      async () => page("stored"),
+    );
+    expect(await answer.text()).toBe("stored");
+  });
+
+  it("fails as the network did when nothing is stored", async () => {
+    const offline = new TypeError("Failed to fetch");
+    await expect(
+      networkThenAnyStored(Promise.reject(offline), async () => undefined),
+    ).rejects.toBe(offline);
   });
 });
