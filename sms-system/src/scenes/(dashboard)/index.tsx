@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { NextStepViewport, useNextStep } from "nextstepjs";
 import Menu from "@/components/Menu";
 import TopHeader from "@/components/TopHeader";
-import { useInactivityLogout } from "@/hooks/useInactivityLogout";
+import InactivityGuard from "@/components/InactivityGuard";
 import { BrandApplicator } from "@/components/BrandApplicator";
 import { SidebarContext } from "@/lib/SidebarContext";
 import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
@@ -79,7 +79,6 @@ export default function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  useInactivityLogout();
   const { role } = useAuth();
 
   // Staff who can work offline get the register pages' code while online, so a register still opens if the
@@ -136,6 +135,7 @@ export default function DashboardLayout({
 
   return (
     <SidebarContext.Provider value={{ collapsed, toggleSidebar, collapseForTour }}>
+      <InactivityGuard />
       <BrandApplicator />
       {/* Printing (a lesson plan's Print button) shows the page itself only: no header or sidebar, and no scroll box
           cutting it off after one screen. */}

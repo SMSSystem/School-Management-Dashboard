@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WARNING_LEAD_MS, inactivityState } from '../inactivityClock';
+import { WARNING_LEAD_MS, activityEffect, inactivityState } from '../inactivityClock';
 import { noteActivity, onActivity } from '../activityBus';
 import { KEEP_ALIVE_CAP_MS, KEEP_ALIVE_PING_MS, keepAliveStillCounts } from '../../hooks/useKeepAliveWhileOpen';
 import { LEARNER_INACTIVITY_MS, STAFF_INACTIVITY_MS } from '../inactivityTimeout';
@@ -26,8 +26,11 @@ describe('inactivityState', () => {
     expect(inactivityState(0, T - WARNING_LEAD_MS - 1, T).state).toBe('active');
   });
 
-  it('warns for the last ten seconds, counting them down', () => {
-    expect(inactivityState(0, T - WARNING_LEAD_MS, T)).toEqual({ state: 'warning', secondsLeft: 10 });
+  it('warns for the last thirty seconds, counting them down: at least the 20 s WCAG 2.2.1 asks for', () => {
+    expect(WARNING_LEAD_MS).toBe(30_000);
+    expect(WARNING_LEAD_MS).toBeGreaterThanOrEqual(20_000);
+    expect(inactivityState(0, T - WARNING_LEAD_MS, T)).toEqual({ state: 'warning', secondsLeft: 30 });
+    expect(inactivityState(0, T - 10_000, T)).toEqual({ state: 'warning', secondsLeft: 10 });
     expect(inactivityState(0, T - 4_200, T)).toEqual({ state: 'warning', secondsLeft: 5 });
     expect(inactivityState(0, T - 1, T)).toEqual({ state: 'warning', secondsLeft: 1 });
   });
@@ -35,6 +38,19 @@ describe('inactivityState', () => {
   it('expires at the timeout and stays expired however late it is looked at (a tab that slept)', () => {
     expect(inactivityState(0, T, T)).toEqual({ state: 'expired', secondsLeft: 0 });
     expect(inactivityState(0, T + 3_600_000, T).state).toBe('expired');
+  });
+
+  it('lets only Stay keep the session once the countdown shows, and nothing revive one that ran out', () => {
+    const at = (nowMs: number, warned: boolean, fromStay: boolean) =>
+      activityEffect({ lastActivityMs: 0, nowMs, timeoutMs: T, warned, fromStay });
+    // before the countdown, any activity restarts the clock
+    expect(at(1000, false, false)).toBe('reset');
+    // while it shows, activity is ignored and Stay restarts the clock
+    expect(at(T - 5_000, true, false)).toBe('ignore');
+    expect(at(T - 5_000, true, true)).toBe('reset');
+    // after the deadline neither does: the hook looks at the clock and signs out
+    expect(at(T, true, true)).toBe('check');
+    expect(at(T + 60_000, false, false)).toBe('check');
   });
 
   it('does not treat a clock set backwards as inactivity', () => {
@@ -113,10 +129,11 @@ describe('the hook', () => {
     }
   });
 
-  it('signs out through signOut() and leaves for the login page, once', () => {
+  it('signs out through signOut(), once, saying why on the login page', () => {
     expect(hook).toContain('signingOut = true;');
-    expect(hook).toContain('await latest.current.signOut();');
-    expect(hook).toContain("latest.current.navigate('/login', { replace: true });");
+    expect(hook).toContain('await latest.current.signOut(inactivityText.signedOut);');
+    // signOut() itself purges and reloads to /login (lib/AuthContext.tsx), so the hook doesn't navigate
+    expect(hook).not.toContain('navigate(');
   });
 
   it('counts scrolling and pressing inside inner containers, by listening in the capture phase', () => {
@@ -124,26 +141,42 @@ describe('the hook', () => {
     expect(hook).toContain('window.addEventListener(e, markActive, ACTIVITY_OPTIONS)');
   });
 
-  it('does not let activity revive a session that has already run out', () => {
-    const markActive = hook.slice(hook.indexOf('const markActive = () => {'), hook.indexOf('const onVisibility'));
-    expect(markActive).toContain("inactivityState(lastActivity, Date.now(), timeoutMs).state === 'expired'");
-    expect(markActive.indexOf("state === 'expired'")).toBeLessThan(markActive.indexOf('lastActivity = Date.now();'));
-    expect(markActive).toContain('void check();');
+  it('judges activity and Stay through activityEffect, looking at the clock before restarting it', () => {
+    const respond = hook.slice(hook.indexOf('const respond = (fromStay: boolean) => {'), hook.indexOf('const onVisibility'));
+    expect(respond).toContain('activityEffect({ lastActivityMs: lastActivity, nowMs: Date.now(), timeoutMs, warned, fromStay })');
+    expect(respond.indexOf("effect === 'check'")).toBeLessThan(respond.indexOf('lastActivity = Date.now();'));
+    expect(respond.indexOf("effect === 'ignore'")).toBeLessThan(respond.indexOf('lastActivity = Date.now();'));
+    expect(respond).toContain('void check();');
+    expect(respond).toContain('const markActive = () => respond(false);');
+    expect(respond).toContain('stayRef.current = () => respond(true);');
   });
 
   it('does not restart its timer when the provider re-renders, and retries a sign-out that failed', () => {
     // the effect depends on the role (and, since slice D, on whether the tab is locked offline, when the timer stops);
     // the functions it calls come from a ref that is refreshed after each render
-    expect(hook).toContain('const latest = useRef({ signOut, navigate, showToast, updateToast, dismissToast, uid: user?.uid });');
+    expect(hook).toContain('const latest = useRef({ signOut, uid: user?.uid });');
     expect(hook).toContain('  }, [role, locked]);');
     expect(hook).not.toContain('[role, signOut');
     const failure = hook.slice(hook.indexOf('try {'), hook.indexOf('return;', hook.indexOf('catch (err)')));
     expect(failure).toContain('signingOut = false;');
   });
 
-  it('is mounted on the dashboard and on the forced change-password page', () => {
-    expect(lf(dashboardRaw)).toContain('useInactivityLogout();');
-    expect(lf(guardRaw)).toContain('useInactivityLogout();');
+  it('stands the timer down when the person presses Sign Out, so it cannot sign out again as "inactive"', () => {
+    const now = hook.slice(hook.indexOf('signOutRef.current = () => {'), hook.indexOf('const onVisibility'));
+    expect(now).toContain('if (signingOut) return;');
+    expect(now.indexOf('signingOut = true;')).toBeLessThan(now.indexOf('latest.current.signOut()'));
+    // no notice: the login page says "inactive" only after the timer's own sign-out
+    expect(now).toContain('latest.current.signOut().catch(');
+    expect(now).toContain('signingOut = false;');
+    expect(hook).toContain('signOutRef.current = noop;');
+    expect(lf(guardRaw)).toContain('onSignOut={signOutNow}');
+  });
+
+  it('is mounted once, by InactivityGuard, on the dashboard and on the forced change-password page', () => {
+    // the guard, not the layout, re-renders with the countdown
+    expect(lf(dashboardRaw)).toContain('<InactivityGuard />');
+    expect(lf(dashboardRaw)).not.toContain('useInactivityLogout');
+    expect(lf(guardRaw)).toContain('const { warning, stay, signOutNow } = useInactivityLogout();');
     const gate = lf(protectedRaw);
     expect(gate).toMatch(/<InactivityGuard \/>\s*<ChangePasswordPage \/>/);
   });

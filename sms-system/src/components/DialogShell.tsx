@@ -28,6 +28,8 @@ import { MOBILE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 //   no hand-written trap is needed.
 // - `alert` is for a consequential choice (submitting an exam, deleting, deactivating): role="alertdialog" and no X,
 //   so the dialog's own buttons are the way out; Escape still cancels unless busy.
+// - `urgent` blurs and darkens the page behind more than other dialogs do (src/index.css): only for the inactivity
+//   countdown (components/InactivityWarningDialog.tsx), so it stands out from every other dialog.
 // - Toasts are drawn inside the top dialog (lib/toastHost.ts), or they'd be hidden behind it.
 // - Sizes come from --dialog-unit (src/index.css), which grows on wide screens; the sheet closes with a downward
 //   swipe on touch screens (components/SheetHandle.tsx).
@@ -89,6 +91,7 @@ export default function DialogShell({
   sheetOnPhone = false,
   swipe = true,
   fullscreen = false,
+  urgent,
   headerActions,
   children,
 }: {
@@ -118,6 +121,8 @@ export default function DialogShell({
   swipe?: boolean;
   /** Fills the screen under a dark header bar holding the title, `headerActions` and the X (the PDF viewers). */
   fullscreen?: boolean;
+  /** A blurred, darker backdrop: the inactivity countdown only. */
+  urgent?: boolean;
   /** Buttons for the fullscreen header bar, before the X (Download PDF). */
   headerActions?: ReactNode;
   children: ReactNode;
@@ -130,6 +135,7 @@ export default function DialogShell({
     alert,
     fullscreen,
     sheetOnPhone,
+    urgent,
   });
   const dialog = useRef<HTMLDialogElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -237,6 +243,7 @@ function useDialogLook(look: {
   alert: boolean;
   fullscreen: boolean;
   sheetOnPhone: boolean;
+  urgent?: boolean;
 }) {
   const { sheet, card, sheetOnPhone } = look;
   const onPhone = useMediaQuery(MOBILE_QUERY);
@@ -250,6 +257,7 @@ function useDialogLook(look: {
   const frame = {
     "data-sheet": asSheet || undefined,
     "data-fullscreen": look.fullscreen || undefined,
+    "data-urgent": look.urgent || undefined,
     className: `${FRAME_CLS} ${asSheet ? "items-end" : "items-center"}`,
   };
   return { variant, asSheet, frame };

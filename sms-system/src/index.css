@@ -1,6 +1,8 @@
 @import "tailwindcss";
 /* The signed-out pages' light and dark colours (bg-card, text-ink and the rest). */
 @import "./public-theme.css";
+/* The inactivity countdown dialog (components/InactivityWarningDialog.tsx): its blurred backdrop and large type. */
+@import "./inactivity-warning.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
