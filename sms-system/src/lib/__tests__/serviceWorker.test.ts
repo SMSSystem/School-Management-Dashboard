@@ -204,24 +204,28 @@ describe("installServiceWorker", () => {
 describe("the worker", () => {
   const sw = flat(swSrc);
 
-  it("keeps only the built files and answers app page loads with the stored app shell (app.html)", () => {
+  it("keeps only the built files, and answers app page loads from the network first, with the stored app shell (app.html) offline", () => {
     expect(sw).toContain(flat("precacheAndRoute(self.__WB_MANIFEST);"));
-    expect(sw).toContain(flat('createHandlerBoundToURL("app.html")'));
-    expect(sw).not.toContain(flat('createHandlerBoundToURL("index.html")'));
+    expect(sw).toContain(flat('new NavigationRoute(pageFromNetworkThen("app.html"), {'));
     expect(sw).toContain(
       flat("denylist: [/^\\/$/, /^\\/assets\\//, /^\\/sw\\.js$/, /\\/[^/]+\\.[^/]+$/]"),
     );
+    // Never the stored page while online: it asks for the old version's files after a deploy (ISSUES_AND_GAPS item 102).
+    expect(swSrc).not.toContain("createHandlerBoundToURL");
   });
 
-  it("fetches `/` (the app or the landing page) from the network first, and the stored copy offline or after 4 s", () => {
+  it("fetches every page load from the network first, and the stored copy offline or after 4 s", () => {
+    expect(sw).toContain(flat("const PAGE_NETWORK_TIMEOUT_MS = 4000;"));
     expect(sw).toContain(
-      flat('({ request, url }) => request.mode === "navigate" && url.pathname === "/",'),
+      flat(
+        "networkThenStored({ network: fetch(request), stored: () => matchPrecache(storedPage), timeoutMs: PAGE_NETWORK_TIMEOUT_MS, });",
+      ),
     );
-    expect(sw).toContain(flat("const ROOT_NETWORK_TIMEOUT_MS = 4000;"));
-    expect(sw).toContain(flat("const network = fetch(request);"));
-    expect(sw).toContain(flat("network.catch(() => undefined);"));
-    expect(sw).toContain(flat("const response = await Promise.race([network, timer]);"));
-    expect(sw).toContain(flat('return (await matchPrecache("index.html")) ?? network;'));
+    expect(sw).toContain(
+      flat(
+        '({ request, url }) => request.mode === "navigate" && url.pathname === "/", pageFromNetworkThen("index.html"));',
+      ),
+    );
     // The `/` route is registered before the app-shell route, because the first match wins.
     expect(swSrc.indexOf('url.pathname === "/"')).toBeLessThan(swSrc.indexOf("new NavigationRoute("));
   });
