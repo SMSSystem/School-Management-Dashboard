@@ -68,13 +68,14 @@ describe("the reload after a sign-out", () => {
       recursive: true,
       encoding: "utf8",
     }).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("__tests__"));
-    const listeners = files.filter(
-      (f) =>
-        read(f).includes("addEventListener('beforeunload'") ||
-        read(f).includes('addEventListener("beforeunload"'),
-    );
+    // Any quoted event name or `onbeforeunload` counts, however the listener is written or wrapped; a mention in a
+    // comment (in backticks) does not.
+    const listener = /["']beforeunload["']|onbeforeunload/;
+    const listeners = files
+      .map((file) => ({ file, src: read(file) }))
+      .filter(({ src }) => listener.test(src));
     expect(listeners.length).toBeGreaterThanOrEqual(4);
-    for (const file of listeners)
-      expect(read(file), file).toContain("unloadAllowed()");
+    for (const { file, src } of listeners)
+      expect(src, file).toContain("unloadAllowed()");
   });
 });
