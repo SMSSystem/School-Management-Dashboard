@@ -170,9 +170,9 @@ Until you choose, the application follows the theme you picked on the home page,
 
 ### 1.6 Inactivity Sign-Out
 
-If you are inactive, the application signs you out automatically: after **5 minutes** for teachers and administrators, and after **30 minutes** for students and parents. A warning appears 10 seconds before. Any unsaved changes will be lost, and you will need to sign in again to continue. Signing out also frees your account for signing in somewhere else.
+If you are inactive, the application signs you out automatically: after **5 minutes** for teachers and administrators, and after **30 minutes** for students and parents. Thirty seconds before, a large countdown appears in the middle of the screen, with the page behind it blurred. Press **Stay signed in** (or Escape) to carry on: moving the mouse or pressing other keys doesn't count once the countdown shows. **Sign Out** signs you out straight away, asking first if a page has unsaved changes. The browser tab's title counts down too, so you can see it from another tab. If the time runs out, any unsaved changes are lost, and the login page says you were signed out because you were inactive. Signing out also frees your account for signing in somewhere else.
 
-**Offline (teachers and administrators):** if the internet is down when the time runs out, the screen locks instead of signing you out, so register work on the device isn't lost; the warning says "The screen will lock". To lock it yourself before stepping away from a shared computer, press **Lock** in the top bar (it appears only while offline). Enter your account password to unlock; five wrong tries sign you out, keeping unsent attendance. If the tab stays locked for 30 minutes after the internet returns, it signs you out.
+**Offline (teachers and administrators):** if the internet is down when the time runs out, the screen locks instead of signing you out, so register work on the device isn't lost; the countdown says the screen will lock, and offers **Lock now** instead of **Sign Out**. To lock it yourself before stepping away from a shared computer, press **Lock** in the top bar (it appears only while offline). Enter your account password to unlock; five wrong tries sign you out, keeping unsent attendance. If the tab stays locked for 30 minutes after the internet returns, it signs you out.
 
 ---
 

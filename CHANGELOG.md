@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** The warning before an inactivity sign-out is now a large countdown in the middle of the screen, with the page behind it blurred, shown 30 seconds before instead of 10.
+- **Changed** Once the countdown shows, only **Stay signed in** (or Escape) keeps you signed in; a stray mouse move or key press no longer does. **Sign Out** leaves straight away, asking first about unsaved changes. Offline staff see **Lock now** instead.
+- **Added** The browser tab's title counts down with it, and after an inactivity sign-out the login page says why.
+- **Fixed** The warning now gives the time WCAG 2.2.1 asks for.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
