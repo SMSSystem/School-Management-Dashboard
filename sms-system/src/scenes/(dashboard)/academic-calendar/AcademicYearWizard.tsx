@@ -15,6 +15,7 @@ import {
 import { Spinner } from './CalendarFields';
 import { YearDatesStep, TermsStep, SchoolWeekStep, HolidaysStep, ClosuresStep, ReviewStep } from './WizardSteps';
 import { useHolidayReview } from './useHolidayReview';
+import { unloadAllowed } from '@/lib/unloadBypass';
 
 export function AcademicYearWizard({
   draftYear,
@@ -101,9 +102,12 @@ export function AcademicYearWizard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftYear?.id, institutionId]);
 
-  // Beforeunload guard while wizard is active
+  // Beforeunload guard while wizard is active; never against the reload after a sign-out (lib/unloadBypass.ts).
   useEffect(() => {
-    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    const handler = (e: BeforeUnloadEvent) => {
+      if (unloadAllowed()) return;
+      e.preventDefault();
+    };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, []);
