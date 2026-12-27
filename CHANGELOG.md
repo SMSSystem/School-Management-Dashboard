@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Fixed** A page opened right after an update no longer shows "Something went wrong on this page" until a hard reload; it loads the new version instead.
+- **Fixed** While online, the app now always opens its current version. The copy kept on the device is used only offline or on a connection that doesn't answer within 4 seconds.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
