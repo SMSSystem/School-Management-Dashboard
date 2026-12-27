@@ -13,7 +13,7 @@ Working name on the page: Scholarch (one constant, `PRODUCT_NAME` in `src/landin
 | Switch | `vite.config.ts` (`landingEnabled`) | Reads `VITE_LANDING_ENABLED === "true"` at build time. Off: only `index.html` is built. On: `landing.html` is built too. |
 | Build step | `scripts/landingBuild.mjs` | Always writes the app a second time as `dist/app.html`. When on, renders the landing page to HTML on the build machine and writes it as `dist/index.html`. |
 | Hosting | `vercel.json` | Vercel serves a real file before any rewrite, so `/` is always `dist/index.html`. Every other path is rewritten to `/app.html`. |
-| Service worker | `src/sw.ts`, `src/lib/serviceWorker/precacheSelection.ts` | App page loads get the stored `app.html`. `/` is fetched from the network first and falls back to the stored `index.html` offline, or after 4 seconds on a connection that hangs. Only the landing page's stylesheet is kept, never its code. |
+| Service worker | `src/sw.ts`, `src/lib/serviceWorker/precacheSelection.ts` | Every page load is fetched from the network first (SMS-173). `/` falls back to the stored `index.html`, and app pages to the stored `app.html`, offline or after 4 seconds on a connection that hangs. Only the landing page's stylesheet is kept, never its code. |
 | Page shell | `landing.html` | The HTML around the page: meta tags, font preloads, the boot script, `<noscript>`, and the slot the build fills. |
 | Boot script | `public/landing-boot.js` | Runs before paint: adds `js` to `<html>`, applies the saved theme, redirects a signed-in visitor to `/login`. |
 | Page | `src/landing/` | `LandingPage.tsx`, `components/`, `content.ts` (all copy), `landing.css` (all styles), `theme.ts`, `entry-server.tsx` (build), `main.tsx` (browser). |

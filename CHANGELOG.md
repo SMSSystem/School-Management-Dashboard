@@ -8,7 +8,8 @@ All notable changes to the School Management System, newest first. Versions foll
 
 - **Fixed** A page opened right after an update no longer shows "Something went wrong on this page" until a hard reload; it loads the new version instead.
 - **Fixed** While online, the app now always opens its current version. The copy kept on the device is used only offline or on a connection that doesn't answer within 4 seconds.
-- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change.
+- **Fixed** A password-change link, or another sign-in page, opens the right page even in a browser that hasn't opened the app for a while.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change. The fix takes effect from the next update on: this one is still served by each browser's old copy once, so a tab can need a hard reload (or **Update now**) one last time.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
