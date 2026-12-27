@@ -2,9 +2,17 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.134.8 · **Last updated:** 2026-12-26
+**Current version:** v2.134.9 · **Last updated:** 2026-12-26
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.134.9"></a>
+<details open>
+<summary><strong>v2.134.9</strong> · 2026-12-26 · Super Admin Audit Log and Reserved Records</summary>
 
 - **Fixed** The super admin's Audit Log opens again. It had crashed on two reserved records with no name.
 - **Fixed** The institution pickers on the Audit Log, Brand Settings, Create User and Password Requests list only real schools, in name order. The Audit Log keeps "Platform" first for platform-wide entries.
@@ -12,10 +20,10 @@ All notable changes to the School Management System, newest first. Versions foll
 - **Security** The database rules refuse creating users or school data inside a reserved record, and changing or deleting those records from the app.
 - **Deploy notes** Deploy the Firestore rules (`npx firebase deploy --only firestore:rules`). Then run `node scripts/mark-system-institutions.mjs --key=<path>` as a dry run, and again with `--live`, to mark the three reserved records `system: true`.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.134.8"></a>
-<details open>
+<details>
 <summary><strong>v2.134.8</strong> · 2026-12-26 · Subject, Teacher and Lesson Note Checklists List the Running Classes and Subjects</summary>
 
 - **Changed** For a subject taught in specific classes, the classes checklist lists only the classes running now (every active time block's, or the current school year's); the subject's saved classes stay listed.
