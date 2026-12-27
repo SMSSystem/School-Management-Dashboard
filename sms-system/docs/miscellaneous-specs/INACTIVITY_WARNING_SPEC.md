@@ -1,6 +1,6 @@
 # Inactivity warning: the countdown dialog
 
-**Status:** built 2026-12-26 on branch `inactivity-countdown-dialog` (not yet merged). Resolves ISSUES_AND_GAPS item 103.
+**Status:** shipped in v2.135.0 (SMS-172), 2026-12-26. Resolves ISSUES_AND_GAPS items 103 and 104.
 
 **Scope:** the warning before the inactivity sign-out (or the offline lock). The timeouts themselves are unchanged: 5 minutes for staff and spectators, 30 minutes for students and parents (`src/lib/inactivityTimeout.ts`).
 
@@ -45,6 +45,7 @@ The warning used to be a small toast in the bottom-right corner, shown 10 second
 - **Popovers** (the register grids' cell pickers) close when any modal dialog opens. Losing one 30 seconds before a sign-out is accepted.
 - **The page tour** is not in the top layer, so the countdown covers it. Escape in the dialog never reaches the tour as a skip.
 - **The lock screen** replaces the page, and a sign-out reloads to the login page, so the countdown goes with them.
+- **Leave-page guards** (unsaved changes, an exam in progress, the academic-year wizard) never stop that reload (`src/lib/unloadBypass.ts`, ISSUES_AND_GAPS item 104). Before, the time running out on a page with unsaved work signed out but left the page open, without the login page's reason.
 - **Exams:** a modal dialog doesn't blur the window, so the exam's activity log records no "left the page". An exam in progress still keeps the student active (`useKeepAliveWhileOpen`).
 
 ## Browsers

@@ -125,6 +125,12 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **Why it waits:** spec decision SC9 keeps session changes online only: each save is a transaction that checks saved registers and other editors, which can't be done offline, and a queued change could clash with a register saved meanwhile.
 - **Starts when:** teachers say they need to move sessions where there is no connection.
 
+### Unsaved work kept across a sign-out (drafts)
+
+- **What:** keep unsaved changes as an encrypted draft that only the same account can read, for 24 hours, so they come back after an inactivity sign-out or the person's own Sign Out. Drafts are encrypted with the person's own key, as the downloaded submission files already are, and never go to Firebase: at most one read per sign-in, for the key, and only when a draft waits. After sign-in a dashboard banner lists each draft with Open and Discard, and opening the page fills it back in with an Undo. First screens: lesson plans, exam work (the builder and a student's answers), gradebook marks, the General and Subject attendance registers, and the Student Groups editor. The decisions so far are in [INACTIVITY_WARNING_SPEC.md](miscellaneous-specs/INACTIVITY_WARNING_SPEC.md), "Later".
+- **Why it waits:** it needs its own spec, written after the countdown dialog (SMS-172) merges. Each screen keeps its own form state, so drafts are added one screen at a time, each with a rule for a record that changed on the server meanwhile.
+- **Starts when:** the owner asks for the drafts spec.
+
 ## Navigation and refreshing
 
 ### Refresh button in the top bar
@@ -138,7 +144,7 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 - **What:** ask before a refresh only when there is unsaved work. Our own dialog can cover the new refresh button and the keyboard shortcuts (F5, Ctrl+R, Cmd+R) on a desktop.
 - **Limits:** browsers don't allow a custom dialog for their own reload button, closing the tab or typing an address, so those get the browser's generic box, and iOS Safari reportedly shows nothing. Work must still be saved as it goes rather than rely on a prompt.
-- **Needs:** the existing unsaved-changes guard (`NavigationGuardProvider`) has only two callers, so it must be added to pages that lack it, such as the gradebook, `FormModal` forms, profile and create-user. Forced sign-outs and app-driven reloads must never be stopped, so they need a shared bypass (`sessionPurge.ts`, `chunkReload.ts`, `PageErrorBoundary.tsx`).
+- **Needs:** the existing unsaved-changes guard (`NavigationGuardProvider`) has only two callers, so it must be added to pages that lack it, such as the gradebook, `FormModal` forms, profile and create-user. Forced sign-outs and app-driven reloads must never be stopped. The sign-out reload already gets past every leave-page guard (`lib/unloadBypass.ts`, since SMS-172); the app-driven reloads (`chunkReload.ts`, `PageErrorBoundary.tsx`) would need the same.
 - **Why it waits:** it is most useful alongside the offline outbox, which changes what counts as unsaved. Pages that join the guard also each need testing.
 - **Starts when:** the outbox's first phase starts, or lost edits are reported sooner.
 
