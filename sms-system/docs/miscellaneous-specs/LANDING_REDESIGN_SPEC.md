@@ -1,6 +1,6 @@
 # Landing Page Redesign: Spec
 
-> **Status (2026-12-27): draft for the owner's review, in the docs-only draft pull request SMS-174. Nothing built.** Written against app v2.135.1 (`246e54ee`). The owner set the brief on 2026-12-27 and answered every decision, LR1 to LR30 (section 2), the same day; LR22 to LR30 came from three reviews of this spec against the code (section 18). Still open: the owner's approval of the new copy (section 15).
+> **Status (2026-12-27): draft for the owner's review, in the docs-only draft pull request SMS-174. Nothing built.** Written against app v2.135.1 (`246e54ee`). The owner set the brief on 2026-12-27 and answered every decision, LR1 to LR33 (section 2), the same day; LR22 to LR33 came from four reviews of this spec against the code, the principles documents and OWASP ASVS (section 18). Still open: the owner's approval of the new copy (section 15).
 >
 > **Scope of this document:** the second version of the public landing page at `/`. It covers typography, colour, layout, motion and new sections; the code, test and doc changes; accessibility, browsers and devices; security and privacy; and the order of the pull requests. The page stays off in production throughout. How the page is built, served and gated is in [`LANDING_PAGE_SPEC.md`](LANDING_PAGE_SPEC.md) and does not change here.
 
@@ -39,6 +39,39 @@ The current page was reviewed against [`../DESIGN_PRINCIPLES.md`](../DESIGN_PRIN
 | P8 | The step cards reuse screenshots the feature story already shows (dashboard, report cards, attendance). | `content.ts` `steps` | Repetition; the cards look like the features again. |
 | P9 | The root size uses `vw`; the owner prefers `dvw` (BACKLOG, "Dialog and page sizes in dvw"). | `landing.css` `html { font-size }` | Inconsistent with the signed-out pages. |
 
+### 1.3 Principles and standards (LR33)
+
+The three principles documents bind the dashboard and the sign-in pages; `DESIGN_PRINCIPLES.md` leaves the landing page to its own spec. This section says where the redesign follows them anyway, where it differs on purpose, and which parts of OWASP ASVS 5.0 apply.
+
+**Followed:**
+
+| Document | What the redesign follows | Where |
+|---|---|---|
+| `DESIGN_PRINCIPLES.md` | WCAG 2.2 AA plus the chosen AAA items (44px touch targets, a 2px focus ring at 3:1, no motion under reduced motion); reflow at 320px and 400% zoom; text spacing (1.4.12); nothing under 12px, mock text included; alt text, semantic HTML, full keyboard patterns; screen-reader checks; dates like "3 Apr 2027"; "sign in" wording; the Core Web Vitals budget (LCP, INP, CLS); `prefers-contrast: more` | 5.2, 6.5, 7, 8, 11, 14 |
+| `ENGINEERING_PRINCIPLES.md` | One responsibility per file and the 600-line cap (`content.ts` and `landing.css` splits); DRY (one token per colour, mark labels from the app, the feature index's drift test); errors never blank the page (7.9); `rem`, `dvw` and `px` only for hairlines and shadows; the no-JavaScript baseline; no new runtime dependency | 7.3, 7.7, 7.9, 12 |
+| `SECURITY_PRINCIPLES.md` | Minimise the attack surface (no new origins, scripts or runtime packages); third-party trust (self-hosted fonts, no analytics); encode output (all copy rendered as React text: no `dangerouslySetInnerHTML`, no inline scripts); fictional data only; public docs state targets, not weaknesses | 10 |
+
+**Different on purpose:**
+
+- **Warm neutrals and gold, not slate and the school's brand colour.** The landing page carries the product's own identity, not a school's, so the "neutrals are slate" and "brand colour is the school's" rules do not fit it (6.1).
+- **Two self-hosted web fonts,** where the dashboard uses the system stack: the page's voice depends on them, and they are about 95 KB, preloaded and under the performance budget (5.1, 11).
+- **Longer motion** than the dashboard's ~150 ms: page-scale effects run 0.25 to 0.7 s, and every one is off under reduced motion (6.3).
+- **`title` only on icon-only controls.** The page has few controls, and every one with text already shows its name; icon-only ones carry a `title` equal to their name: the theme toggle's options already do, and the swipe buttons gain one in LR-A, when they move into `SwipeControls.tsx`.
+
+**OWASP ASVS 5.0, Level 2 (the project's target).** For a static page with no input, sign-in or API, the chapters that apply are:
+
+- **V3 Web Frontend Security:**
+  - 3.4 headers: `vercel.json` already sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Cross-Origin-Opener-Policy`, `Strict-Transport-Security` and a report-only CSP on every path. ASVS 3.4.3 moves a CSP from report-only to enforced; the landing page is made ready for that and tested under it (LR31, 10);
+  - 3.6 external resource integrity: not needed, since every script, style, font and image is same-origin;
+  - links to other sites keep `noopener noreferrer` (`OutsideLink`).
+- **V1 Encoding and Sanitization:** React escapes all copy; nothing injects HTML.
+- **V12 Secure Communication:** HTTPS with HSTS, from Vercel and `vercel.json`.
+- **V13 Configuration:** no developer notes in the shipped page: `landingBuild.mjs` strips HTML comments, and the `OWNER REVIEW` and `UNSHIPPED` markers live only in source comments (7.8).
+- **V14 Data Protection:** `landing-boot.js` reads only the *name* of the sign-in key; the page stores only the theme choice and collects no personal data.
+- **V15 Secure Coding and Architecture:** no new runtime packages; the lockfile and the daily dependency workflow cover the Playwright update.
+
+The other chapters (validation, APIs, files, authentication, sessions, authorization, tokens, OAuth, cryptography, logging, WebRTC) have nothing on this page to apply to.
+
 ## 2. Decisions
 
 | # | Decision | Status |
@@ -71,8 +104,11 @@ The current page was reviewed against [`../DESIGN_PRINCIPLES.md`](../DESIGN_PRIN
 | LR26 | **Phone headline stays 2.75rem** (44px at 375px), as today; the hero scales to 4.75rem at 1440px (5.2). | Owner, 2026-12-27 |
 | LR27 | **Section highlighting lights only the five linked sections.** On a section with no menu link, no link is current (7.4). | Owner, 2026-12-27 |
 | LR28 | **BACKLOG items close in the PR that does the work:** "Feature list tab stop on desktop" and the landing part of "Dialog and page sizes in dvw" in LR-A, with the launch checklist's tab-stop line ticked there too (16, 17). | Owner, 2026-12-27 |
-| LR29 | **Performance budget:** each code PR records Lighthouse mobile LCP and CLS; the targets are LCP 2.5 s or less and CLS 0.1 or less. If the headline rise or the lazy hero screenshot breaks LCP, the rise starts partly visible and the hero's twin for the current theme loads eagerly (11). | Owner, 2026-12-27 |
+| LR29 | **Performance budget:** each code PR records Lighthouse mobile LCP and CLS, and INP from the new controls; the targets are those of `DESIGN_PRINCIPLES.md` §8: LCP 2.5 s or less, INP 200 ms or less, CLS 0.1 or less. If the headline rise or the lazy hero screenshot breaks LCP, the rise starts partly visible and the hero's twin for the current theme loads eagerly (11). | Owner, 2026-12-27 |
 | LR30 | **Review history is kept in full** as an audit trail; an entry a later review changed is marked "superseded" (18). | Owner, 2026-12-27 |
+| LR31 | **Ready for an enforced CSP, and tested:** the landing page runs under a strict policy with no `'unsafe-inline'` for scripts or styles, and an e2e test fails on any violation. Enforcing the policy stays a separate security change; `vercel.json` is untouched (LR1, 10). | Owner, 2026-12-27 |
+| LR32 | **The live register imports the mark letters and names** from `src/lib/attendanceStates.ts` (a pure file with no imports), so there is one source (ENGINEERING_PRINCIPLES.md §6); the boundaries test lists it as allowed (7.3). | Owner, 2026-12-27 |
+| LR33 | **A "Principles and standards" section** records where the page follows the design, engineering and security principles, where it differs and why, and which ASVS chapters apply (1.3). | Owner, 2026-12-27 |
 
 ## 3. What the reference sites showed
 
@@ -167,6 +203,8 @@ The `--font-sans` token stays but points at Plus Jakarta Sans instead of Inter, 
 
   Body text stays 1rem to 1.125rem; leads use `text-lead`. Sizes stay in rem, so the visitor's own font size still applies.
 - **Zoom (WCAG 1.4.4):** each `clamp()` middle value has a rem part plus a small viewport part (for example `2.05rem + 3vw`), never viewport units alone (W3C failure F94). The largest size is at most 2.5 times the smallest (the hero is 1.7 times), which keeps 200% zoom reachable in current browsers. 200% zoom is checked by hand at 375px and 1280px (14).
+- **Text spacing (WCAG 1.4.12):** nothing clips or overlaps when a reader sets line height to 1.5, paragraph spacing to 2 em, letter spacing to 0.12 em and word spacing to 0.16 em. The collapsed workflow cards (7.5 rem wide) and the role tab row are the places to watch.
+- **Nothing under 12px (0.75rem),** including the text inside the mini-mocks; a mock is simplified rather than shrunk.
 - `text-wrap: balance` on headings and `text-wrap: pretty` on paragraphs.
 - Paragraph measure 65–75 characters (`max-w-[68ch]`). Line height about 1.5 for body text and about 1.05–1.15 for display headings.
 - Eyebrows (section labels): Plus Jakarta Sans, 0.8125rem, weight 700, upper case, letter-spacing 0.12em. Not mono (LR3).
@@ -367,7 +405,7 @@ A section of its own, after the workflow cards. It contains:
 **Accessibility:**
 - The mock is a picture of the app, not a working form. Its wrapper is `role="img"` with a description in `content.ts`, for example "A class register being marked: all present, then one absent, one late and one sick, then saved". Its parts are hidden from screen readers.
 - Nothing inside it can be focused except the Replay button.
-- Mark letters and names come from the app's own list (`ATTENDANCE_STATE_LABELS` in `src/lib/attendanceStates.ts`: P Present, A Absent, L Late, S Sick, E Excused, B Blank). The mock uses P, A, L and S. Mark colours match the app's register, and each mark also shows its letter, so colour is never the only signal.
+- Mark letters and names are imported from the app's own list (`ATTENDANCE_STATE_LABELS` in `src/lib/attendanceStates.ts`: P Present, A Absent, L Late, S Sick, E Excused, B Blank), so a renamed mark changes the mock too (LR32). That file has no imports, and the boundaries test lists it as allowed. The mock uses P, A, L and S. Mark colours match the app's register, and each mark also shows its letter, so colour is never the only signal.
 
 **Keeping it true:**
 - Before building, Claude captures a reference screenshot of the demo school's register in light and dark (LR13), and the mock copies its layout, labels and mark letters.
@@ -420,6 +458,7 @@ Before the copy is final (LR-D1), re-check each claim in the app and drop or rew
 - They are built from shared pieces in `src/landing/components/mocks/` (rows, chips, score cells, a status pill). The live register (7.3) and the import mock (7.6) use the same pieces.
 - Each mock is `role="img"` with a description in `content.ts`; its parts are hidden from screen readers.
 - Each mock has a drift note: re-check it when the page it copies changes (as for the live register).
+- Mock text follows the app's writing rules: dates like "3 Apr 2027", the app's own labels, and nothing under 12px (5.2).
 
 ### 7.6 Import (LR21)
 
@@ -477,6 +516,7 @@ The page is prerendered and then hydrated by React (`landingBuild.mjs`, `main.ts
 - **The JavaScript look comes from CSS first:** `js:` rules (keyed on `html.js`, which `landing-boot.js` sets before the first paint) hide the other role panels, collapse cards 2 to 5 and put the mocks in their starting state. So there is no flash and no layout shift on load.
 - **Attributes that change what the HTML means are added after hydration:** `role="tablist"` and its ARIA, `hidden="until-found"`, `data-playing`. The first client render matches the server's; an effect then adds them.
 - An e2e test loads the page with JavaScript on and fails on any React hydration error or warning in the console.
+- **Errors never blank the page** (`ENGINEERING_PRINCIPLES.md` §7). Without a boundary, an error thrown while hydrating one section would make React drop the whole prerendered page. Each new interactive section sits in a small error boundary whose fallback is that section's no-JavaScript markup, so the visitor still reads it. Promises the page starts, such as `startViewTransition()`'s, are handled, never left to reject unseen.
 
 ## 8. Accessibility
 
@@ -499,6 +539,8 @@ New or confirmed rules:
 - **High contrast:** `prefers-contrast: more` and Windows High Contrast are handled (6.5).
 - **1.4.10 Reflow:** every section works at 320px wide (1280px at 400% zoom) with no sideways scrolling of the page; only the swipe strip and the role tab row scroll sideways, as designed.
 - **1.4.4 Resize text:** fluid headings stay zoomable to 200% (5.2).
+- **1.4.12 Text spacing:** nothing clips under the reader's spacing overrides (5.2).
+- **Screen readers:** each new control is checked aloud, not only by eye (14).
 - **Find in page:** collapsed workflow panels use `hidden="until-found"` where the browser supports it, and its `beforematch` event opens that card, so a visitor's Ctrl+F still finds the text. Elsewhere they use plain `hidden`. Closed `<details>` already behave this way in current browsers.
 - Headings stay one `h1`, an `h2` per section and `h3` for items. The new sections are labelled with `aria-labelledby`.
 
@@ -506,7 +548,7 @@ New or confirmed rules:
 
 | Target | Rule |
 |---|---|
-| Chrome/Edge (Blink), Firefox (Gecko), Safari and iPadOS (WebKit) | Last two versions, and Safari 16.4 or later (Tailwind 4's floor). Firefox has released every two weeks since 155 (September 2026), so "last two versions" is only about a month there; Firefox ESR is also supported and gets the static path if it predates 159. |
+| Chrome/Edge and Samsung Internet (Blink), Firefox (Gecko), Safari and iPadOS (WebKit) | Last two versions, and Safari 16.4 or later (Tailwind 4's floor), as in `LANDING_PAGE_SPEC.md` and `DESIGN_PRINCIPLES.md` §10. Firefox has released every two weeks since 155 (September 2026), so "last two versions" is only about a month there; Firefox ESR is also supported and gets the static path if it predates 159. |
 | Scroll-driven effects | Inside `@supports (animation-timeline: …)`, with `animation-duration: 1ms` (P1). Static where unsupported (Safari before 26, Firefox before 159). |
 | Colour tokens | Not used: `light-dark()` (Safari 17.5 and later). LR14 keeps dark mode on Safari 16.4–17.4, so the two plain dark blocks stay, guarded by a test. **Gotcha, for anyone revisiting this:** a later custom-property declaration always wins, even if the browser cannot use its `light-dark()` value, so a "fallback first" declaration does not work. A real fallback needs `@supports not (color: light-dark(#000, #fff))`, which would bring the duplication back as a third block. |
 | `text-wrap: balance/pretty` | Progressive: ignored where unsupported. |
@@ -524,7 +566,13 @@ New or confirmed rules:
 - **No new outside origins, scripts or runtime packages.** Fonts stay self-hosted; no analytics, tag managers or motion libraries (`SECURITY_PRINCIPLES.md`, "Minimise the attack surface" and "Third-party trust").
 - **No school names, crests or client logos** without the school's written consent. The page is about a system that holds children's information.
 - **Screenshots only from the fictional demo school.** Check every new crop for real names before committing.
-- **CSP readiness:** no inline `style` attributes for backgrounds, optical size or sticky offsets (P3). The only remaining inline styles are CSS custom properties: `--i` in the prerendered HTML (the privacy cards' order), and `--x`, `--y` and the tilt set by script. `style-src-attr` must allow them, or they move to `element.style.setProperty` (covered by the same directive), and `--i` can become `:nth-child` rules. Note this for when a CSP is written.
+- **Ready for an enforced CSP (LR31, ASVS 3.4.3).** `vercel.json` already sends a report-only Content-Security-Policy on every path, which still allows `'unsafe-inline'` styles. The landing page is made to run without it:
+  - no `style` attribute in the prerendered HTML: the gradients, optical size and sticky offsets become classes (P3), and the privacy cards' `--i` becomes `:nth-child` rules, all in LR-A;
+  - the pointer effects set `--x`, `--y` and the tilt through `element.style.setProperty` from script. A CSP does not block style changes made through the CSSOM, only `style` attributes in markup and `setAttribute("style")` (MDN). So the hooks never render a `style` prop on the first render, which would put a `style` attribute in the prerendered HTML;
+  - no inline `<script>`: `landing-boot.js` is a file, and the page adds no JSON-LD (7.2);
+  - an e2e test serves the page with a strict policy (`default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`) through Playwright's request routing, and fails on any `securitypolicyviolation` event.
+
+  Enforcing the policy for real is a separate security change, not part of this redesign.
 - `public/landing-boot.js` keeps checking only the *name* of the sign-in key, never its value.
 - All links to other sites keep going through `OutsideLink` (`noopener noreferrer`, "(opens in a new tab)").
 - **Mini-mocks use invented names and figures only**, never demo-school or real data.
@@ -538,7 +586,7 @@ New or confirmed rules:
 - **The page's JavaScript is mostly React** (hydrating the whole page). Measure the landing bundle before and after with `npm run build`, and record its size in `LANDING_PAGE_SPEC.md`. No code splitting unless a new piece turns out heavy. The live register, the workflow mini-mocks and the import mock are HTML and CSS, and need no dynamic `import()` (7.3, 7.5, 7.6). The page is longer now; measure the prerendered HTML size too.
 - Animated properties are only `transform`, `opacity` and `clip-path`, plus `background-color` on the mocks' marks. No layout-affecting animation, with **one stated exception**: the workflow cards' `flex-grow` change (7.5), contained with `contain: layout` and instant under reduced motion.
 - Pointer listeners are attached only while the pointer is over the hero or a card, and use `requestAnimationFrame`.
-- **Budget (LR29):** every code PR records Lighthouse mobile LCP and CLS for the landing page, before and after, in its description. Targets: LCP 2.5 s or less, CLS 0.1 or less. Two known risks:
+- **Budget (LR29, `DESIGN_PRINCIPLES.md` §8):** every code PR records, before and after, in its description: Lighthouse mobile LCP and CLS for the landing page, and INP for the new controls (opening a workflow card, switching a role tab, Replay), measured with Lighthouse's timespan mode or the DevTools Performance panel, since a page-load run cannot measure INP. Targets: LCP 2.5 s or less, INP 200 ms or less, CLS 0.1 or less. Two known LCP risks:
   - the hero screenshot is `loading="lazy"` (with `fetchpriority="high"`), which is how only one theme twin downloads, but lazy loading can delay the LCP image. If LCP misses, the hero's twin for the current theme (known from `html.dark`, set by `landing-boot.js` before the first paint) loads eagerly and the other stays lazy;
   - the headline rise (6.3) hides the `h1` for up to 0.7 s, and a hidden element cannot be the LCP. If LCP misses, the rise starts with the heading partly visible.
 
@@ -548,7 +596,7 @@ New or confirmed rules:
 |---|---|---|
 | `src/landing/landing.css` | Changes: <ul><li>the new palette's tokens in both dark blocks (B);</li><li>gradient classes (P3);</li><li>`@utility ld-btn-accent`, `ld-btn-primary`, `ld-btn-outline` (P4; named by role, so the palette change in LR-B needs no renaming);</li><li>`animation-duration: 1ms` (P1);</li><li>`dvw` (P9);</li><li>type tokens (`--text-*`, 5.2) and radius tokens (6.4);</li><li>high-contrast rules (6.5);</li><li>new effects (6.3).</li></ul> It is 523 lines today, and LR-A to LR-C add classes, tokens, high-contrast rules and effects. The first PR that would take it past 600 lines (likely LR-B) moves the motion rules into `landing-motion.css`. | A, B, C |
 | `src/landing/components/ThemedImage.tsx` (new) | The light and dark `<img>` pair, used by `Screenshot.tsx` and `PhoneShot` (P5). | A |
-| `src/landing/components/FeatureStory.tsx` | Split into `StoryList.tsx`, `StorySticky.tsx` and `SwipeControls.tsx`. Tab stop only in the swipe layout (P6). Progress rail and clickable items (C). | A, C |
+| `src/landing/components/FeatureStory.tsx` | Split into `StoryList.tsx`, `StorySticky.tsx` and `SwipeControls.tsx`. Tab stop only in the swipe layout (P6); the swipe buttons gain a `title` (1.3). Progress rail and clickable items (C). | A, C |
 | `Hero.tsx`, `CtaBand.tsx`, `PrivacyBand.tsx` | Classes instead of inline gradients; headline rise, tilt and spotlight (C). | A, C |
 | `Header.tsx`, `BottomBar.tsx` | Button utilities (A); section highlighting (C). | A, C |
 | `Headings.tsx`, `StepCards.tsx` | Optical size by class per heading size, and sticky offsets by class, instead of inline styles (P3, A). Fluid type tokens; `text-wrap` (B). | A, B |
@@ -563,6 +611,7 @@ New or confirmed rules:
 | `src/landing/content.ts` | Copy for new sections, nav links, step visuals, the live register's names and description, the workflow cards, the import tiles, the feature index with its exclusion and fold lists, the trust-strip item; `OWNER REVIEW` and `UNSHIPPED` markers. It is 199 lines today and the new copy adds several hundred, so LR-D1 splits it into `src/landing/content/` (one file per section, re-exported from `content.ts`) before it reaches the 600-line limit. | C, D |
 | `src/landing/__tests__/landingTokens.test.ts` (new) | Fails when the two dark token blocks in `landing.css` differ (P2). | A |
 | `src/landing/__tests__/landingLaunchBlockers.test.ts` (new) | `findLaunchBlockers()` and its wiring into `landingBuild.mjs` (7.8). | D1 |
+| `src/landing/__tests__/landingBoundaries.test.ts` | One line adds `src/lib/attendanceStates.ts` to the shared files the page may reach (LR32). | D1 |
 | `src/landing/__tests__/landingFeatureIndex.test.ts` (new) | Every sidebar label is listed, folded or excluded, and no exclusion is stale (7.7). | D2 |
 | `src/landing/assets/fonts/`, `public/licenses/` | Delete Inter and Manrope. | B |
 | `public/landing/shots/` | Step crops (C), role screenshots (D). | C, D |
@@ -580,7 +629,8 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
   - every workflow card, import tile and feature-index item has copy.
 
   The launch markers are enforced by the build gate and `landingLaunchBlockers.test.ts` (7.8), not by failing `npm test` before launch.
-- **Boundaries:** `landingBoundaries.test.ts` unchanged; it also catches any new import that reaches Firebase, the router, the query client or the app shell.
+- **Boundaries:** `landingBoundaries.test.ts` gains `attendanceStates.ts` as an allowed shared file (LR32); it still catches any new import that reaches Firebase, the router, the query client or the app shell.
+- **Lint:** the new components pass the accessibility lint (`eslint-plugin-jsx-a11y-x`), which already covers the landing page.
 - **End to end (`npm run test:e2e:landing`, Chromium, Firefox, WebKit, axe WCAG 2.2 AA, light and dark, 320/375/768/1280/2560px):**
   - reduced motion: no element has a running animation or transition;
   - no JavaScript: role panels stacked, FAQ opens, no hidden content;
@@ -599,6 +649,9 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
   - a collapsed workflow card opens when its text is found with find-in-page, where `hidden="until-found"` is supported;
   - no React hydration error or warning in the console on load (7.9), and no layout shift from the new sections on load;
   - at 320px the page has no sideways scroll (1.4.10);
+  - with the text-spacing overrides of 1.4.12 injected, no text is clipped (5.2);
+  - under the strict CSP of section 10, no `securitypolicyviolation` event fires (LR31, from LR-A);
+  - a section whose script throws still shows its no-JavaScript content (7.9);
   - `aria-current` moves with scroll, and only the five linked sections set it; on the live register no link is current (LR27).
 - **Other new unit tests:** `landingTokens.test.ts` (P2), `landingLaunchBlockers.test.ts` (7.8), `landingFeatureIndex.test.ts` (7.7).
 - **Firefox:** with Playwright 1.66 (LR22), Firefox e2e covers the scroll-driven path. A manual Firefox check stays in section 14 for a real browser.
@@ -614,6 +667,8 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
 - Browser zoom at 200% at 375px and 1280px: every heading grows and nothing is cut off (5.2).
 - Windows High Contrast (Settings, Accessibility, Contrast themes) once per PR from LR-B: every section readable, controls and cards outlined, focus visible.
 - Keyboard only: skip link, header, every control (including the workflow cards and Replay buttons), focus never hidden.
+- Screen readers (`DESIGN_PRINCIPLES.md` §6): NVDA with Firefox or Chrome on Windows, VoiceOver with Safari on iOS, and TalkBack with Chrome on Android. The role tabs, the workflow disclosures, the FAQ and each `role="img"` mock should make sense read aloud.
+- INP for the new controls, with the DevTools Performance panel (LR29).
 
 ## 15. Still open
 
@@ -627,10 +682,10 @@ The page stays off in production for all of them. LR-A to LR-D3 change shipped c
 
 | PR | Contents | Suggested bump |
 |---|---|---|
-| LR-A: Clean-up | P1 to P6 and P9: the token test, classes instead of inline styles, button utilities, `ThemedImage`, the FeatureStory split and tab stop; Playwright 1.66 and the Firefox scroll check (LR22). **No visible change** except Firefox now animating. | Patch |
+| LR-A: Clean-up | P1 to P6 and P9: the token test, classes instead of inline styles, button utilities, `ThemedImage`, the FeatureStory split and tab stop; Playwright 1.66 and the Firefox scroll check (LR22); `--i` as `:nth-child` rules and the strict-CSP e2e test (LR31). **No visible change** except Firefox now animating. | Patch |
 | LR-B: Typography and colour | LR6, LR16 and sections 5 and 6.1: two families, fluid scale, `text-wrap`, eyebrows, palette A with its OKLCH ramps, softer corners and tinted shadows (6.4), the token map, and high contrast (6.5, LR25). | Minor |
 | LR-C: Motion and layout | Sections 6.2 and 6.3: progress bar, headline rise, tilt, spotlight, progress rail, gentler zoom, container queries, step visuals, section highlighting, theme cross-fade. | Minor |
-| LR-D1: Live register and workflow cards | 7.3, 7.5, 7.8: the shared mini-mock pieces, the live register, the workflow cards, the launch gate and the first `UNSHIPPED` marker; Workflows nav link. | Minor |
+| LR-D1: Live register and workflow cards | 7.3, 7.5, 7.8: the shared mini-mock pieces, the live register, the workflow cards, the launch gate and the first `UNSHIPPED` marker; the mark labels imported from the app (LR32); error boundaries for the new sections (7.9); Workflows nav link. | Minor |
 | LR-D2: Import and Everything included | 7.6, 7.7: the Import section and mock, the trust-strip item, the feature index (34 items, LR24) and its drift test; Import nav link. | Minor |
 | LR-D3: Role switcher and FAQ | 7.1, 7.2: the role switcher, the FAQ (with the import question); FAQ nav link. | Minor |
 | LR-E: Docs | Update `LANDING_PAGE_SPEC.md` (fonts, design, accessibility, token list, bundle size). Docs only. The BACKLOG items and the gate's checklist line are handled in the PRs that do the work (LR28, 7.8). | None |
@@ -705,3 +760,8 @@ LR-A comes first because the others build on its classes. LR-B and LR-C can swap
   - the import spec citations now link to their real paths; `LandingPage.tsx` added to the code table; the `landing.css` split moved to whichever PR first passes 600 lines;
   - "Each PR gets a version bump" excluded the docs-only LR-E; copy approval is needed from LR-C (step text); D1 needs the register reference screenshot;
   - the "link to this spec" doc task was already done in SMS-174; the "does not back up" wording was ambiguous; the boundaries test's reach stated exactly; a superseded first-review entry marked (LR30).
+- 2026-12-27: fourth review, against `DESIGN_PRINCIPLES.md`, `ENGINEERING_PRINCIPLES.md`, `SECURITY_PRINCIPLES.md` and OWASP ASVS 5.0. The owner answered LR31 to LR33. Changes:
+  - a new section 1.3 maps the redesign to the three documents and to ASVS, and says where it differs on purpose (LR33);
+  - "for when a CSP is written" was out of date: `vercel.json` already sends a report-only CSP. The page is now made ready for an enforced strict policy and tested under it (LR31). The old claim that `element.style.setProperty` falls under `style-src-attr` was wrong: a CSP does not block CSSOM changes;
+  - the mark labels are imported from the app, not copied (LR32);
+  - added from the principles: INP in the budget, text spacing (1.4.12), the 12px floor for mock text, the app's date style in mocks, screen-reader checks, error boundaries that fall back to the no-JavaScript markup, and Samsung Internet in the browser list (it was in `LANDING_PAGE_SPEC.md` but missing here).
