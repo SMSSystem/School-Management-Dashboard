@@ -4,6 +4,8 @@ import {
   CHUNK_RELOAD_WINDOW_MS,
   installChunkReloadGuard,
   shouldReloadForChunkError,
+  SWITCH_FALLBACK_MS,
+  type ChunkReloadUpdate,
 } from '../chunkReload';
 import mainSource from '../../main.tsx?raw';
 import { routingFile } from './appSource';
@@ -115,6 +117,74 @@ describe('installChunkReloadGuard', () => {
     installChunkReloadGuard(win)();
     fire();
     expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe('installChunkReloadGuard with a new version waiting', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-27T12:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const update = (
+    o: { waiting?: boolean; safe?: boolean | Error; applies?: boolean; throws?: boolean } = {},
+  ): ChunkReloadUpdate => ({
+    waiting: () => o.waiting ?? true,
+    safe: () => (o.safe instanceof Error ? Promise.reject(o.safe) : Promise.resolve(o.safe ?? true)),
+    apply: vi.fn(() => {
+      if (o.throws) throw new Error('the waiting worker is gone');
+      return o.applies ?? true;
+    }),
+  });
+
+  it('moves to it at a safe moment instead of a plain reload (the tab reloads once it takes over)', async () => {
+    const { win, fire, reload } = fakeWindow();
+    const u = update();
+    installChunkReloadGuard(win, u);
+    fire();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(u.apply).toHaveBeenCalledWith(win);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('reloads anyway if the new version has not taken over within a few seconds', async () => {
+    const { win, fire, reload } = fakeWindow();
+    installChunkReloadGuard(win, update());
+    fire();
+    await vi.advanceTimersByTimeAsync(SWITCH_FALLBACK_MS - 1);
+    expect(reload).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('with a register draft or unsent saves, reloads without switching (the update notice stays)', async () => {
+    const { win, fire, reload } = fakeWindow();
+    const u = update({ safe: false });
+    installChunkReloadGuard(win, u);
+    fire();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(u.apply).not.toHaveBeenCalled();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads when the switch does not happen, the check fails or the switch throws', async () => {
+    for (const o of [{ applies: false }, { safe: new Error('no outbox') }, { throws: true }]) {
+      const { win, fire, reload } = fakeWindow();
+      installChunkReloadGuard(win, update(o));
+      fire();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reload).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('reloads at once when nothing is waiting', () => {
+    const { win, fire, reload } = fakeWindow();
+    const u = update({ waiting: false });
+    installChunkReloadGuard(win, u);
+    fire();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(u.apply).not.toHaveBeenCalled();
   });
 });
 

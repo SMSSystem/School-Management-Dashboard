@@ -596,13 +596,6 @@ Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_S
 - **Needs:** the guardian lookup, a choice on the page (or a school setting), the extra emails in the monthly count and the per-person limits, and tests. Probably a minor version.
 - **Starts when:** once the guardian lookup exists, or a school asks for it.
 
-### Open new public pages from an old saved copy of the app
-
-- **What:** the service worker (`src/sw.ts`) answers every page load except `/` with the stored `app.html`. A browser whose stored copy is older than a page does not know that page: a copy from before v2.77.0 sends Firebase's change link (`/password/change`) to `/login`, and the one-time code is lost from that tab. The update installs in the background, so a second click on the link works. Seen in the PR C3b live test (2026-12-09), and every future public page would hit the same thing. Options: load public sign-in pages (`/password/*`, `/register*`) from the network first with a timeout, as `/` already is, falling back to the stored copy offline; or have the app reload once when it meets an unknown path while an update is waiting.
-- **Why it waits:** it only affects browsers that have not opened the app since the page was added, and a second click recovers. The service worker change needs care so offline reloads of the registers keep working.
-- **Needs:** a change to `src/sw.ts` (or the app's update handling), its tests, and a check on a device with an old stored copy. No reads, rules or indexes. Probably a patch.
-- **Starts when:** before the next public page ships, or when a school reports a change link opening the sign-in page.
-
 ### Make the Content-Security-Policy enforcing
 
 - **What:** `vercel.json` sends the CSP as `Content-Security-Policy-Report-Only`. Move it to enforcing once the report stream is clean.

@@ -281,11 +281,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     await saveCopy(PROFILE_COPY, copy);
     // Today's registers, in the background (loaded on demand: it reaches into the register hooks, which use this file).
+    // After a deploy its code can be gone from the server until the tab reloads; the registers then load when opened.
     const institutionId = text(data?.institutionId);
     if (institutionId) {
       void import('./offline/prefetchRegisters').then(({ prefetchRegisters }) =>
         prefetchRegisters({ uid, role: fetchedRole, institutionId, profile: data }),
-      );
+      ).catch(() => {});
     }
   }
 
