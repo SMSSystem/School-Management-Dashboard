@@ -35,8 +35,10 @@ export default function StepCards() {
             className={`ld-step mb-8 grid overflow-hidden rounded-lg shadow-[0_-0.75rem_2.5rem_-1.5rem_var(--raised-up)] md:grid-cols-2 ${CARD[i]} ${TOPS[i]}`}
           >
             <div className="flex flex-col justify-center p-8 sm:p-12">
+              {/* A gold badge (a decorative mark, 6.1): the number on it is 10.6:1 or more, and screen readers get
+                  "Step N:" from the heading instead. */}
               <span
-                className="font-ui text-5xl font-bold tabular opacity-75"
+                className="grid size-11 place-items-center rounded-sm bg-mark font-ui text-xl font-extrabold tabular text-on-mark"
                 aria-hidden="true"
               >
                 {step.n}
