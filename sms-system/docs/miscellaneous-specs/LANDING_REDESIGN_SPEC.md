@@ -612,13 +612,13 @@ New or confirmed rules:
 | `src/landing/theme.ts` | Cross-fade on theme change (LR15). | C |
 | `src/landing/LandingPage.tsx` | Renders the new sections in the order of section 4. | D1 to D3 |
 | `src/landing/content.ts` | Copy for new sections, nav links, step visuals, the live register's names and description, the workflow cards, the import tiles, the feature index with its exclusion and fold lists, the trust-strip item; `OWNER REVIEW` and `UNSHIPPED` markers. It is 199 lines today and the new copy adds several hundred, so LR-D1 splits it into `src/landing/content/` (one file per section, re-exported from `content.ts`) before it reaches the 600-line limit. | C, D |
-| `src/landing/__tests__/landingTokens.test.ts` (new) | Fails when the two dark token blocks in `landing.css` differ (P2). | A |
+| `src/landing/__tests__/landingTokens.test.ts` (new) | Fails when the two dark token blocks in `landing.css` differ (P2). From LR-B1 it also checks the motion file (imported right after `landing.css`, the backstop last, no motion left in `landing.css`) and the two font families (only Fraunces and Plus Jakarta Sans, matching the preloads in `landing.html`). | A, B1 |
 | `src/landing/__tests__/landingLaunchBlockers.test.ts` (new) | `findLaunchBlockers()` and its wiring into `landingBuild.mjs` (7.8). | D1 |
 | `src/landing/__tests__/landingBoundaries.test.ts` | One line adds `src/lib/attendanceStates.ts` to the shared files the page may reach (LR32). | D1 |
 | `src/landing/__tests__/landingFeatureIndex.test.ts` (new) | Every sidebar label is listed, folded or excluded, and no exclusion is stale (7.7). | D2 |
 | `src/landing/assets/fonts/`, `public/licenses/` | Delete Inter and Manrope. | B1 |
 | `public/landing/shots/` | Step crops (C), role screenshots (D). | C, D |
-| `e2e/landing/landing.spec.ts` | Tests in section 13. | A to D |
+| `e2e/landing/landing.spec.ts` | Tests in section 13. It is 560 of the 600 lines the lint counts after LR-B1 (blank and comment lines are not counted), so the first PR that would pass 600 splits it into files by topic, as `landing.css` was split. | A to D |
 
 Unchanged (LR1): `vite.config.ts`, `scripts/landingBuild.mjs` (except the launch gate, 7.8), `public/landing-boot.js`, `landing.html` (it has no Inter or Manrope references), `src/sw.ts`, `vercel.json`.
 
@@ -655,8 +655,10 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
   - with the text-spacing overrides of 1.4.12 injected, no text is clipped (5.2);
   - under the strict CSP of section 10, no `securitypolicyviolation` event fires (LR31, from LR-A);
   - a section whose script throws still shows its no-JavaScript content (7.9);
-  - `aria-current` moves with scroll, and only the five linked sections set it; on the live register no link is current (LR27).
-- **Other new unit tests:** `landingTokens.test.ts` (P2), `landingLaunchBlockers.test.ts` (7.8), `landingFeatureIndex.test.ts` (7.7).
+  - `aria-current` moves with scroll, and only the five linked sections set it; on the live register no link is current (LR27);
+  - only the two font files load (LR6, from LR-B1);
+  - the headings follow the type scale at 375, 900 and 1440px and past 1440px, and the eyebrows stay 13px, bold and upper case (5.2, from LR-B1).
+- **Other new unit tests:** `landingTokens.test.ts` (P2; from LR-B1 also the motion file and the font families), `landingLaunchBlockers.test.ts` (7.8), `landingFeatureIndex.test.ts` (7.7).
 - **Firefox:** with Playwright 1.66 (LR22), Firefox e2e covers the scroll-driven path. A manual Firefox check stays in section 14 for a real browser.
 - **Gotcha (known):** WebKit on Windows stalls transitions part-way; the existing `finish()` workaround stays.
 
@@ -712,7 +714,7 @@ LR-A comes first because the others build on its classes. LR-B1 comes before LR-
 - **`../BACKLOG.md`:** close "Feature list tab stop on desktop" and tick the matching launch checklist line in `LANDING_PAGE_SPEC.md` (LR-A, LR28); note the landing part of "Dialog and page sizes in dvw" as done (LR-A); "Lesson notes into assignments" (make an assignment from a lesson note, and attach notes to any assignment) was **added in SMS-174**, with its own spec to be written after the landing PRs; shipping it removes the `UNSHIPPED: lesson-notes-to-assignments` marker, which LR-D1 adds with the build gate (LR19).
 - **`../guides/USER_GUIDE.md`:** describe Lesson Notes → Assignments when that feature ships (not before).
 - **`CHANGELOG.md`:** bullets under `## Unreleased` in each PR.
-- **In code:** a short comment at the top of each new hook and component, and in `landing.css` for each new effect (why, and its fallback).
+- **In code:** a short comment at the top of each new hook and component, and in `landing-motion.css` for each new effect (why, and its fallback).
 
 ## 18. Review history
 
@@ -772,3 +774,4 @@ LR-A comes first because the others build on its classes. LR-B1 comes before LR-
 - 2026-12-29: LR-A built (SMS-175). P1 turned out not to be a live Firefox bug (section 1.2); the `1ms` guard stays. A pixel diff against the SMS-174 build showed no change in Chromium or Firefox at 320 to 2560px in both themes; WebKit on Windows differed from itself between runs, so it was not used for exact comparison. `landing.css` is 588 lines, so LR-B, which adds tokens and high-contrast rules, moves the motion rules into `landing-motion.css` first (section 12).
 - 2026-12-29: pre-PR review of LR-A. It found that without JavaScript, touch phones still drew the swipe strip, which the list's JavaScript-only tab stop left unscrollable by keyboard; the strip now needs JavaScript (LR34), with an e2e test. The outline button's hover tint became a variable, so the hero's hover matches the SMS-174 build exactly; the header's differs only in two anti-aliased pixels on its left edge, in Chromium dark mode (at most 4 of 255), with the same computed colours. The pixel diff (Chromium and Firefox, 320 to 2560px, both themes) was otherwise identical. Stale lines here were corrected (glow class names, `landing.css` length, the P1 test, the LR-A summary), and the P table marks what LR-A fixed.
 - 2026-12-29: LR-B1 built (SMS-176), after LR-B was split in two (LR35). The motion rules moved to `landing-motion.css` unchanged; the built stylesheet holds the same rules, and a pixel diff against the SMS-175 build (Chromium and Firefox, 320 to 2560px, both themes, motion on and off) was identical. Inter and Manrope are gone; numbers use Plus Jakarta Sans, which has tabular figures. The four `--text-*` tokens carry their own line heights (1.05, 1.1, 1.15 and 1.55). Measured in the browser: the hero is 44px at 375px and 76px at 1440px, the section headings 32px and 48px, and the smallest text is the 13px eyebrow. `max-w-[68ch]` turned out not to limit the measure in this font (5.2), so the privacy paragraph uses `max-w-2xl`. The text-spacing test (1.4.12) and the 200% zoom check are left for a later PR. Lighthouse mobile (local, median of three runs, LR29): LCP 3.6 s before and 3.1 s after, CLS 0 both, fonts 169 KB in four files before and 95 KB in two after. LCP is still over the 2.5 s target: its element is the hero's phone screenshot, and almost all of the time is render delay from main-thread work, not loading, so it belongs to the budget work in LR-C (section 11).
+- 2026-12-29: pre-PR review of LR-B1. No correctness bugs; Firebase is untouched and the page still loads nothing from other sites. Browser probes on a local build: with the 1.4.12 text-spacing overrides nothing visible clips or scrolls sideways at 320 to 1280px; at 200% browser zoom everything doubles in a 375px window, while in a 1280px window the headings grow 1.46 times (2.47 times at 400%) and body text doubles, which meets 1.4.4 by the 2.5 times rule (5.2). The owner skipped the manual zoom check (14) for LR-B1. Fixed: the e2e test now checks the 13px eyebrow at each width and says "upper case" rather than "small capitals"; a repeated `font-ui` class came off the feature numbers; the spec's test lists (12, 13) and the code-comment rule (17) now name `landing-motion.css` and the new checks, and `landing.spec.ts` has a split rule (560 of 600 counted lines). Left for LR-B2: card and story titles now share `--text-card` but keep different optical sizes (60 and 48).

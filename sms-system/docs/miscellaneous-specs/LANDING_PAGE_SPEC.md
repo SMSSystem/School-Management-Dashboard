@@ -111,7 +111,7 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/landing.spec.ts` (axe, light an
 
 - **Palette B:** navy `#1E3A8A`, sky `#7CC2EC` (fills and tints only, never text on white), night `#0B1530`, pastel cards. Dark mode is a separate token set, not inverted colours.
 - **Fonts:**
-  - Fraunces (weight and optical size) for headings, with `text-wrap: balance`
+  - Fraunces (weight and optical size) for headings, with `text-wrap: balance` where supported (Safari from 17.5); paragraphs use `text-wrap: pretty`, which Firefox skips
   - Plus Jakarta Sans for everything else: body text, the interface, eyebrows (section labels) and numbers (tabular figures)
 - **Type sizes:** the hero, section and card headings and the lead paragraphs use fluid sizes (`--text-hero`, `--text-section`, `--text-card` and `--text-lead` in `landing.css`). Each grows from its 375px size to its 1440px size, as a rem part plus a little `vw`, so zoom and the visitor's text size still apply; past 1440px it follows the growing root size. Nothing on the page is under 12px.
 - **Scroll effects:**
