@@ -38,7 +38,7 @@
   }
   to {
     transform: scale(0.94);
-    clip-path: inset(0 0 0 0 round 0 0 3rem 3rem);
+    clip-path: inset(0 0 0 0 round 0 0 var(--radius-lg) var(--radius-lg));
   }
 }
 @supports (animation-timeline: scroll()) {

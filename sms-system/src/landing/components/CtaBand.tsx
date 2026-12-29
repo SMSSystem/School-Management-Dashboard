@@ -20,7 +20,7 @@ export default function CtaBand() {
       <div
         ref={cardRef}
         data-revealed={revealed || undefined}
-        className="ld-cta-zoom ld-cta-bg on-dark rounded-[2.5rem] px-8 py-16 text-center text-white sm:px-16"
+        className="ld-cta-zoom ld-cta-bg on-dark rounded-lg px-8 py-16 text-center text-white sm:px-16"
       >
         <DisplayHeading id="cta-title" size="section" className="text-section">
           {cta.title}

@@ -47,7 +47,7 @@ export default function PrivacyBand() {
             return (
               <li
                 key={p.title}
-                className="rounded-3xl border border-white/10 bg-white/[0.04] p-7"
+                className="rounded-md border border-white/10 bg-white/[0.04] p-7"
               >
                 <Icon className="size-7 text-gold" aria-hidden="true" />
                 <h3 className="mt-5 font-ui text-lg font-bold">{p.title}</h3>

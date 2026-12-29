@@ -11,7 +11,7 @@ export default function StorySticky({ active }: { active: number }) {
     <div className="ld-story-sticky" aria-hidden="true">
       <div className="sticky top-28">
         <div
-          className={`relative aspect-[5/4] overflow-hidden rounded-[2rem] motion-safe:transition-colors motion-safe:duration-500 ${STORY_TINT[stories[active].tint]}`}
+          className={`relative aspect-[5/4] overflow-hidden rounded-md motion-safe:transition-colors motion-safe:duration-500 ${STORY_TINT[stories[active].tint]}`}
         >
           {stories.map((s, i) => (
             <div

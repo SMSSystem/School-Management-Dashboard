@@ -93,7 +93,7 @@ export default function Header({ atTop }: { atTop: boolean }) {
             <div
               aria-label={ui.menuLabel}
               role="region"
-              className="on-glass fixed inset-x-3 top-[4.75rem] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-3xl border border-line bg-surface-2 p-5 shadow-2xl"
+              className="on-glass fixed inset-x-3 top-[4.75rem] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-lg border border-line bg-surface-2 p-5 shadow-raised"
             >
               <nav aria-label={ui.mainNavLabel} className="flex flex-col">
                 {nav.map((item) => (

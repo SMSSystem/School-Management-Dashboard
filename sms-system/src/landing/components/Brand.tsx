@@ -7,7 +7,7 @@ export default function Brand() {
   return (
     <a
       href="#top"
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg"
+      className="inline-flex min-h-11 items-center gap-2 rounded-sm"
       aria-label={`${PRODUCT_NAME}, ${ui.brandHome}`}
     >
       <img src="/logo.png" alt="" width={32} height={32} className="size-8" />

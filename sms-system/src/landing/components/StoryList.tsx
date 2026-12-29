@@ -29,7 +29,7 @@ export default function StoryList({
       // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a sideways scroll container must take focus to scroll by keyboard (WCAG 2.1.1; axe scrollable-region-focusable), and only in the swipe layout
       tabIndex={tabbable ? 0 : undefined}
       aria-label={ui.swipeRegionLabel}
-      className="ld-story-list flex flex-col gap-20 rounded-2xl lg:gap-0"
+      className="ld-story-list flex flex-col gap-20 rounded-md lg:gap-0"
     >
       {stories.map((s, i) => (
         <li
@@ -55,7 +55,7 @@ export default function StoryList({
             {s.body}
           </p>
           <div
-            className={`ld-story-inline mt-8 rounded-[2rem] p-5 sm:p-8 ${STORY_TINT[s.tint]}`}
+            className={`ld-story-inline mt-8 rounded-md p-5 sm:p-8 ${STORY_TINT[s.tint]}`}
           >
             <LaptopFrame>
               <Screenshot
