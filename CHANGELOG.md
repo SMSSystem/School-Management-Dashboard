@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** The landing page (still switched off for visitors) was tidied behind the scenes, with no visible change: its styles moved out of the page's markup, so it can run under a strict security policy, and repeated buttons and images now share one definition each.
+- **Changed** On a computer, the landing page's feature list is no longer an empty stop when moving through the page with the Tab key; on touch phones it still is, so the swipe strip can be scrolled with the arrow keys.
+- **Changed** The landing page's Previous and Next feature buttons show their name when hovered.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 

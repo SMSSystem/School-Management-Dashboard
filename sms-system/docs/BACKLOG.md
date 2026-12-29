@@ -169,7 +169,7 @@ The first offline release keeps a teacher's unsent work safe when the connection
 
 ### Dialog and page sizes in dvw
 
-- **What:** switch every remaining `vw` size to `dvw`, which the owner prefers: the dialogs' `--dialog-unit` and three more sizes in `src/index.css`, the landing page's root size in `src/landing/landing.css` (two uses), and `vw` in seven component files. Check each from a narrow phone to a 3840px screen. The signed-out pages already use `dvw` since v2.121.0 (`--public-unit`).
+- **What:** switch every remaining `vw` size to `dvw`, which the owner prefers: the dialogs' `--dialog-unit` and three more sizes in `src/index.css`, and `vw` in seven component files. *Landing page done (SMS-175):* its root size and the phone frame in `src/landing/` use `dvw`, with a `vw` fallback for the root. Check each from a narrow phone to a 3840px screen. The signed-out pages already use `dvw` since v2.121.0 (`--public-unit`).
 - **Why it waits:** for width, `dvw` and `vw` are the same size on today's screens, so nothing is broken; it is a consistency clean-up that touches every dialog.
 - **Starts when:** with the `FormModal` rebuild, which already changes every dialog.
 
@@ -193,12 +193,6 @@ The first offline release keeps a teacher's unsent work safe when the connection
 - **What:** the signed-out pages draw every colour from named tokens with a light and a dark value (`src/public-theme.css`, v2.122.0), so they have no `dark:` classes and a test checks their contrast in both themes. The dashboard still uses about 2,500 gray classes, each with a `dark:` partner. Move it onto tokens the same way, in slate, as the design principles ask.
 - **Why it waits:** it touches every page; it belongs with the design clean-ups, page by page, each checked in both themes.
 - **Starts when:** the first design clean-up PR.
-
-### Feature list tab stop on desktop
-
-- **What:** on the landing page the feature list (`src/landing/components/FeatureStory.tsx`) is always focusable (`tabIndex={0}`) so touch-phone users can scroll it sideways with the arrow keys. On desktop it does not scroll, so it is an extra, empty tab stop. Make it focusable only in the swipe layout.
-- **Why it waits:** it does not block anyone, and the landing page is not live yet.
-- **Starts when:** before the landing page goes live (it is on the launch checklist in `docs/miscellaneous-specs/LANDING_PAGE_SPEC.md`).
 
 ## Design system
 

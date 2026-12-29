@@ -77,7 +77,7 @@ The landing page goes live in its own pull request (the "launch PR"). **Copy thi
 
 **Checks**
 - [ ] `npm run test:e2e:landing` passes (Chromium, Firefox, WebKit)
-- [ ] The feature list is a tab stop only where it scrolls sideways (touch phones), not on desktop (`docs/BACKLOG.md`, Accessibility)
+- [x] The feature list is a tab stop only where it scrolls sideways (touch phones), not on desktop (done in SMS-175, LR-A of `LANDING_REDESIGN_SPEC.md`)
 - [ ] Checked by hand on a real phone (iOS Safari and Android Chrome), with a screen reader (VoiceOver or TalkBack) and with reduced motion on
 - [ ] Lighthouse (or similar) on the deployed page: no accessibility or SEO errors
 ```
