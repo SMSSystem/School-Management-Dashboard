@@ -67,6 +67,19 @@
   /* `font-sans` is Tailwind's default family, so it points at the interface face too. */
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
 
+  /* Fluid display sizes (LANDING_REDESIGN_SPEC.md, 5.2): each grows from its 375px size to its 1440px size, then
+     follows the root size, which grows past 1440px. A rem part plus a little `vw`, never viewport units alone, so
+     browser zoom and the visitor's text size still apply (WCAG 1.4.4, F94). Not `--step-*`, which would clash with
+     `--step-dark` and the "How it works" steps. */
+  --text-hero: clamp(2.75rem, 2.046rem + 3.005vw, 4.75rem);
+  --text-hero--line-height: 1.05;
+  --text-section: clamp(2rem, 1.648rem + 1.502vw, 3rem);
+  --text-section--line-height: 1.1;
+  --text-card: clamp(1.625rem, 1.405rem + 0.939vw, 2.25rem);
+  --text-card--line-height: 1.15;
+  --text-lead: clamp(1.125rem, 1.081rem + 0.188vw, 1.25rem);
+  --text-lead--line-height: 1.55;
+
   --ease-out-soft: cubic-bezier(0.33, 1, 0.68, 1);
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -212,6 +225,10 @@
   svg {
     max-width: 100%;
   }
+  /* Fewer lone words on a paragraph's last line (headings are balanced in components/Headings.tsx). */
+  p {
+    text-wrap: pretty;
+  }
   /* A focus ring everywhere, without changing the element's shape (rounded pills stay pills). */
   :focus-visible {
     outline: 0.125rem solid var(--focus);
@@ -281,6 +298,16 @@
 @utility ld-btn-outline {
   @apply border-2 hover:bg-[var(--btn-hover,color-mix(in_srgb,currentColor_10%,transparent))];
   border-color: var(--btn-edge, currentColor);
+}
+
+/* Section labels above the headings (eyebrows): small, bold, upper case and spaced out, in the interface face. */
+@utility ld-eyebrow {
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .ld-noscript {

@@ -41,11 +41,7 @@ export default function StepCards() {
               >
                 {step.n}
               </span>
-              <DisplayHeading
-                as="h3"
-                size="card"
-                className="mt-4 text-3xl sm:text-4xl"
-              >
+              <DisplayHeading as="h3" size="card" className="mt-4 text-card">
                 <span className="sr-only">Step {Number(step.n)}: </span>
                 {step.title}
               </DisplayHeading>

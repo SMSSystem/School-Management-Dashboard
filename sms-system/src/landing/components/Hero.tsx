@@ -18,18 +18,16 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
         />
         <div className="relative mx-auto grid max-w-[80rem] items-center gap-12 px-6 pt-28 pb-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:px-10 lg:pt-40 lg:pb-24">
           <div>
-            <p className="font-ui text-sm font-semibold tracking-wide text-sky uppercase">
-              {hero.eyebrow}
-            </p>
+            <p className="ld-eyebrow text-sky">{hero.eyebrow}</p>
             <DisplayHeading
               as="h1"
               size="hero"
               id="hero-title"
-              className="mt-4 text-[2.75rem] leading-[1.05] sm:text-6xl lg:text-[4.75rem]"
+              className="mt-4 text-hero"
             >
               {hero.title}
             </DisplayHeading>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/85">
+            <p className="mt-6 max-w-xl text-lead leading-relaxed text-white/85">
               {hero.body}
             </p>
             <div ref={ctaRef} className="mt-9 flex flex-col gap-3 sm:flex-row">

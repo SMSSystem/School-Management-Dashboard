@@ -33,7 +33,9 @@ export default function PrivacyBand() {
           title={privacy.title}
           tone="onDark"
         >
-          <p className="mt-5 text-lg text-white/80">{privacy.body}</p>
+          <p className="mt-5 max-w-2xl text-lead text-white/80">
+            {privacy.body}
+          </p>
         </SectionHeader>
         <ul
           ref={listRef}

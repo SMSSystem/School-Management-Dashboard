@@ -49,7 +49,7 @@ export default function StoryList({
           <DisplayHeading
             as="h3"
             size="story"
-            className="mt-3 text-3xl leading-snug text-heading sm:text-[2.125rem]"
+            className="mt-3 text-card text-heading"
           >
             {s.title}
           </DisplayHeading>

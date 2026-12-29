@@ -458,6 +458,51 @@ test("uses only its two font families, Fraunces and Plus Jakarta Sans (LR6)", as
   ]);
 });
 
+test("headings follow the fluid type scale, and eyebrows are small capitals (5.2)", async ({
+  page,
+}) => {
+  // [window width, h1, h2, card title], in px at the browser's 16px root: the 375px and 1440px ends of each clamp(),
+  // a point between them, and past 1440px, where they follow the growing root.
+  for (const [width, hero, section, card] of [
+    [375, 44, 32, 26],
+    [900, 59.8, 39.9, 30.9],
+    [1440, 76, 48, 36],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const sizes = await page.evaluate(() =>
+      [
+        "h1",
+        "#features-title",
+        'section[aria-labelledby="steps-title"] ol h3',
+      ].map((s) =>
+        parseFloat(getComputedStyle(document.querySelector(s)!).fontSize),
+      ),
+    );
+    expect(sizes[0], `h1 at ${width}px`).toBeCloseTo(hero, 0);
+    expect(sizes[1], `h2 at ${width}px`).toBeCloseTo(section, 0);
+    expect(sizes[2], `card title at ${width}px`).toBeCloseTo(card, 0);
+  }
+
+  await page.setViewportSize({ width: 2560, height: 900 });
+  await page.goto("/");
+  const wide = await page.evaluate(() => {
+    const px = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+    return {
+      root: px(document.documentElement),
+      h1: px(document.querySelector("h1")!),
+    };
+  });
+  expect(wide.h1 / wide.root).toBeCloseTo(4.75, 2);
+
+  const eyebrow = page
+    .locator("#features-title")
+    .locator("xpath=preceding-sibling::p[1]");
+  await expect(eyebrow).toHaveCSS("text-transform", "uppercase");
+  await expect(eyebrow).toHaveCSS("font-weight", "700");
+  await expect(page.locator("h1")).toHaveCSS("text-wrap", /balance/);
+});
+
 test("step cards stack on short laptop windows only where a whole card fits", async ({
   page,
 }) => {

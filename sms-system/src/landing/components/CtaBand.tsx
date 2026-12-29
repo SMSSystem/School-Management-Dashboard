@@ -22,14 +22,10 @@ export default function CtaBand() {
         data-revealed={revealed || undefined}
         className="ld-cta-zoom ld-cta-bg on-dark rounded-[2.5rem] px-8 py-16 text-center text-white sm:px-16"
       >
-        <DisplayHeading
-          id="cta-title"
-          size="section"
-          className="text-4xl leading-tight sm:text-5xl"
-        >
+        <DisplayHeading id="cta-title" size="section" className="text-section">
           {cta.title}
         </DisplayHeading>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">
+        <p className="mx-auto mt-4 max-w-xl text-lead text-white/85">
           {cta.body}
         </p>
         <DemoLink className="ld-btn ld-btn-accent mt-8 inline-flex min-h-12 px-8" />
