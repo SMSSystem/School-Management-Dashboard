@@ -27,7 +27,7 @@ export function DisplayHeading({
   return (
     <Tag
       id={id}
-      className={`font-display font-semibold ${OPSZ[size]} ${className}`}
+      className={`font-display font-semibold text-balance ${OPSZ[size]} ${className}`}
     >
       {children}
     </Tag>
@@ -55,14 +55,14 @@ export function SectionHeader({
       className={`ld-reveal max-w-3xl ${align === "center" ? "mx-auto text-center" : ""}`}
     >
       <p
-        className={`font-ui text-sm font-semibold tracking-wide uppercase ${tone === "onDark" ? "text-sky" : "text-accent"}`}
+        className={`ld-eyebrow ${tone === "onDark" ? "text-sky" : "text-accent"}`}
       >
         {kicker}
       </p>
       <DisplayHeading
         id={id}
         size="section"
-        className={`mt-3 text-4xl leading-tight sm:text-5xl ${tone === "onDark" ? "text-white" : "text-heading"}`}
+        className={`mt-3 text-section ${tone === "onDark" ? "text-white" : "text-heading"}`}
       >
         {title}
       </DisplayHeading>

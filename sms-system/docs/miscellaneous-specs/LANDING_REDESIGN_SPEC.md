@@ -1,6 +1,6 @@
 # Landing Page Redesign: Spec
 
-> **Status (2026-12-29): approved and merged in SMS-174 (2026-12-29). LR-A (clean-up) built in SMS-175; LR-B to LR-E not started.** Written against app v2.135.1 (`246e54ee`). The owner set the brief on 2026-12-27 and answered every decision, LR1 to LR33 (section 2), the same day; LR22 to LR33 came from four reviews of this spec against the code, the principles documents and OWASP ASVS (section 18). LR34 came from the pre-PR review of LR-A (2026-12-29). Still open: the owner's approval of the new copy (section 15).
+> **Status (2026-12-29): approved and merged in SMS-174 (2026-12-29). LR-A (clean-up) built in SMS-175; LR-B1 (typography) built in SMS-176; LR-B2 to LR-E not started.** Written against app v2.135.1 (`246e54ee`). The owner set the brief on 2026-12-27 and answered every decision, LR1 to LR33 (section 2), the same day; LR22 to LR33 came from four reviews of this spec against the code, the principles documents and OWASP ASVS (section 18). LR34 came from the pre-PR review of LR-A, and LR35 from planning LR-B (both 2026-12-29). Still open: the owner's approval of the new copy (section 15).
 >
 > **Scope of this document:** the second version of the public landing page at `/`. It covers typography, colour, layout, motion and new sections; the code, test and doc changes; accessibility, browsers and devices; security and privacy; and the order of the pull requests. The page stays off in production throughout. How the page is built, served and gated is in [`LANDING_PAGE_SPEC.md`](LANDING_PAGE_SPEC.md) and does not change here.
 
@@ -19,7 +19,7 @@ The current page was reviewed against [`../DESIGN_PRINCIPLES.md`](../DESIGN_PRIN
 |---|---|
 | Complete HTML before any JavaScript runs (prerendered); enhancements only under `html.js` | `scripts/landingBuild.mjs`, `public/landing-boot.js` |
 | No Firebase, router, query client or app shell on the page, enforced by a test | `src/landing/__tests__/landingBoundaries.test.ts` |
-| Motion in CSS, each effect behind `prefers-reduced-motion: no-preference`, plus a final backstop rule | `src/landing/landing.css` |
+| Motion in CSS, each effect behind `prefers-reduced-motion: no-preference`, plus a final backstop rule | `src/landing/landing-motion.css` (in `landing.css` until LR-B1) |
 | Light and dark screenshots at three widths, only one twin ever downloaded | `components/Screenshot.tsx` |
 | All copy in one place, apart from layout | `src/landing/content.ts` (split into `content/` in LR-D1, 12) |
 | Proportional sizing to 4K and TV screens (rem plus a growing root size) | `landing.css` `html { font-size }` |
@@ -110,6 +110,7 @@ The other chapters (validation, APIs, files, authentication, sessions, authoriza
 | LR32 | **The live register imports the mark letters and names** from `src/lib/attendanceStates.ts` (a pure file with no imports), so there is one source (ENGINEERING_PRINCIPLES.md §6); the boundaries test lists it as allowed (7.3). | Owner, 2026-12-27 |
 | LR33 | **A "Principles and standards" section** records where the page follows the design, engineering and security principles, where it differs and why, and which ASVS chapters apply (1.3). | Owner, 2026-12-27 |
 | LR34 | **The swipe strip needs JavaScript.** Without it, touch phones get the stacked blocks, as every other enhancement turns on under `html.js` only (`LANDING_PAGE_SPEC.md`). The list's tab stop is set by JavaScript in the swipe layout, so a strip without JavaScript could not be scrolled by keyboard (WCAG 2.1.1). Found in the pre-PR review of LR-A. | Owner, 2026-12-29 |
+| LR35 | **LR-B is split in two.** LR-B1 is typography: the motion rules move to `landing-motion.css`, two font families, the fluid type scale, `text-wrap` and eyebrows (5.1, 5.2). LR-B2 is colour and shape: palette A and its ramps, the token map, corners, shadows and high contrast (6.1, 6.4, 6.5); it starts with a swatch page of every new value and its contrast ratios for the owner's approval. Two smaller PRs are easier to review and to check by eye. | Owner, 2026-12-29 |
 
 ## 3. What the reference sites showed
 
@@ -184,7 +185,7 @@ The page is now long. Each new section must earn its place in review; if the own
 | Display (h1, h2, step and story titles) | **Fraunces** (variable: weight 100–900, optical size 9–144; checked 2026-12-27) | Optical size follows the heading's size (`Headings.tsx`, `OPSZ`). Roman only; no italic file is added (LR3). |
 | Interface, body text, numbers | **Plus Jakarta Sans** (variable weight) | Tabular figures with `.tabular`. Body text at weight 400–500, interface at 600–700. |
 
-Removed:
+Removed (done in LR-B1):
 - `inter-latin-wght-normal.woff2` and `manrope-latin-wght-normal.woff2`, and their `@font-face` rules;
 - the `--font-num` token (Manrope), with its uses moved to `font-ui` plus `.tabular`;
 - `public/licenses/OFL-inter.txt` and `OFL-manrope.txt`, after checking that nothing else uses them.
@@ -203,11 +204,11 @@ The `--font-sans` token stays but points at Plus Jakarta Sans instead of Inter, 
   | `--text-lead` | 1.125rem | 1.25rem | hero and section lead text |
 
   Body text stays 1rem to 1.125rem; leads use `text-lead`. Sizes stay in rem, so the visitor's own font size still applies.
-- **Zoom (WCAG 1.4.4):** each `clamp()` middle value has a rem part plus a small viewport part (for example `2.05rem + 3vw`), never viewport units alone (W3C failure F94). The largest size is at most 2.5 times the smallest (the hero is 1.7 times), which keeps 200% zoom reachable in current browsers. 200% zoom is checked by hand at 375px and 1280px (14).
+- **Zoom (WCAG 1.4.4):** each `clamp()` middle value has a rem part plus a small viewport part (for example `2.05rem + 3vw`), never viewport units alone (W3C failure F94). The largest size is at most 2.5 times the smallest (the hero is 1.7 times), which keeps 200% zoom reachable in current browsers. 200% zoom is checked by hand at 375px and 1280px (14). The tokens use `vw`, not `dvw`: a theme token cannot carry a `vw` fallback line for browsers without `dvw`, and for width the two are the same size (LR-B1).
 - **Text spacing (WCAG 1.4.12):** nothing clips or overlaps when a reader sets line height to 1.5, paragraph spacing to 2 em, letter spacing to 0.12 em and word spacing to 0.16 em. The collapsed workflow cards (7.5 rem wide) and the role tab row are the places to watch.
 - **Nothing under 12px (0.75rem),** including the text inside the mini-mocks; a mock is simplified rather than shrunk.
 - `text-wrap: balance` on headings and `text-wrap: pretty` on paragraphs.
-- Paragraph measure 65–75 characters (`max-w-[68ch]`). Line height about 1.5 for body text and about 1.05–1.15 for display headings.
+- Paragraph measure 65–75 characters, set with rem widths (`max-w-md`, `max-w-xl`, `max-w-2xl`). Not `max-w-[68ch]`: a `ch` is the width of a zero, which is 0.73em in Plus Jakarta Sans, so 68ch holds about 83 average characters (measured in LR-B1, where the longest line was 65). Line height about 1.5 for body text and about 1.05–1.15 for display headings.
 - Eyebrows (section labels): Plus Jakarta Sans, 0.8125rem, weight 700, upper case, letter-spacing 0.12em. Not mono (LR3).
 - Headline letter-spacing: Fraunces at large optical sizes needs none; keep `normal`.
 
@@ -260,9 +261,9 @@ The "band" is the always-dark area: hero, privacy section and closing card. Rati
 
 Every pair passes AA, and every pair except the deep-amber text and gold at the band's light end reaches AAA (7:1).
 
-The card tint keeps two cool siblings (today's lavender and mint roles), re-derived for the warm surface and checked the same way in LR-B. The owner chose warm neutrals and gold for warmth, not warm card tints.
+The card tint keeps two cool siblings (today's lavender and mint roles), re-derived for the warm surface and checked the same way in LR-B2. The owner chose warm neutrals and gold for warmth, not warm card tints.
 
-**Tokens not in the table.** `landing.css` has more tokens than the table names: `--surface-3`, `--heading`, `--primary-hover`, `--accent`, `--pastel-*` and `--on-pastel`, `--glass`, `--glass-solid`, `--glass-edge`, `--hero-from`, `--hero-to`, `--step-dark`, `--frame-screen` and `--privacy-bg`. LR-B maps each one to a palette A value or removes it, derives the hover shades (navy and gold) from the OKLCH ramps, and checks every text pair again. The final token list goes into `LANDING_PAGE_SPEC.md` in LR-E.
+**Tokens not in the table.** `landing.css` has more tokens than the table names: `--surface-3`, `--heading`, `--primary-hover`, `--accent`, `--pastel-*` and `--on-pastel`, `--glass`, `--glass-solid`, `--glass-edge`, `--hero-from`, `--hero-to`, `--step-dark`, `--frame-screen` and `--privacy-bg`. LR-B2 maps each one to a palette A value or removes it, derives the hover shades (navy and gold) from the OKLCH ramps, and checks every text pair again. The final token list goes into `LANDING_PAGE_SPEC.md` in LR-E.
 
 #### Colour rules
 
@@ -275,10 +276,10 @@ These come from the colour-theory research of 2026-12-27; the sources are listed
 
    Main buttons and links on light areas stay navy. Gold is never text on a light background (1.5:1); deep amber `#8A5A00` takes that role.
 3. **Each theme is designed, not inverted.** Dark mode keeps a deep navy (not black) and swaps the main colour to gold. Light colours are softened against dark surfaces, and every pair is checked in both themes.
-4. **Ramps in OKLCH, hue-shifted.** When LR-B builds the full steps (for example navy 50–900), they are made in OKLCH, with chroma reduced near white and black. Light navy tints lean slightly toward cyan and deep shades toward violet-blue, so they stay lively instead of grey. The final values are stored as hex in `landing.css`, and every text pair is re-checked.
+4. **Ramps in OKLCH, hue-shifted.** When LR-B2 builds the full steps (for example navy 50–900), they are made in OKLCH, with chroma reduced near white and black. Light navy tints lean slightly toward cyan and deep shades toward violet-blue, so they stay lively instead of grey. The final values are stored as hex in `landing.css`, and every text pair is re-checked.
 5. **Neutrals carry a trace of the palette.** Light neutrals are warm (a little yellow-red); dark text and greys are warm off-whites, so dark mode does not feel icy.
 6. **Colour is never the only signal** (WCAG 1.4.1). States also change shape, weight, an icon or text. Brand colour carries no meaning on its own (`DESIGN_PRINCIPLES.md`).
-7. **Grayscale first.** Each new section must read in grayscale before colour is applied. In LR-B, check the page with a grayscale filter.
+7. **Grayscale first.** Each new section must read in grayscale before colour is applied. In LR-B2, check the page with a grayscale filter.
 8. **App screenshots keep the app's own colours.** The palette frames them; it does not tint them. The landing palette is for the landing page only, and the app is unchanged (owner, 2026-12-27).
 
 **Build rules:**
@@ -303,7 +304,7 @@ Every effect below:
 - is decorative;
 - runs only under `prefers-reduced-motion: no-preference`;
 - leaves the content fully visible where it is not supported;
-- is caught by the final backstop rule in `landing.css`.
+- is caught by the final backstop rule in `landing-motion.css`.
 
 Pointer effects also need `(hover: hover) and (pointer: fine)`. Nothing moves on its own for more than 5 seconds.
 
@@ -335,7 +336,7 @@ The owner chose softer shapes as one source of warmth (2026-12-27).
 
 ### 6.5 High contrast (LR25)
 
-`DESIGN_PRINCIPLES.md` makes `prefers-contrast: more` a target. LR-B adds both of these to `landing.css`:
+`DESIGN_PRINCIPLES.md` makes `prefers-contrast: more` a target. LR-B2 adds both of these to `landing.css`:
 
 - **`@media (prefers-contrast: more)`:** `--line` darkens to at least 3:1 against its surface; cards and mocks get a visible border instead of relying on tint and shadow; muted text moves to the body text colour; the focus ring grows to 0.1875rem; glows, the spotlight and the decorative gold rules are hidden.
 - **`@media (forced-colors: active)`** (Windows High Contrast): the browser replaces colours with system colours, sets `box-shadow` to none, and drops `background-image` values that are not `url()`, such as gradients (MDN, checked 2026-12-27). So:
@@ -595,12 +596,13 @@ New or confirmed rules:
 
 | File | Change | PR |
 |---|---|---|
-| `src/landing/landing.css` | Changes: <ul><li>the new palette's tokens in both dark blocks (B);</li><li>gradient classes (P3);</li><li>`@utility ld-btn-accent`, `ld-btn-primary`, `ld-btn-outline` (P4; named by role, so the palette change in LR-B needs no renaming);</li><li>`animation-duration: 1ms` (P1);</li><li>`dvw` (P9);</li><li>type tokens (`--text-*`, 5.2) and radius tokens (6.4);</li><li>high-contrast rules (6.5);</li><li>new effects (6.3).</li></ul> It is 588 lines after LR-A, and LR-A to LR-C add classes, tokens, high-contrast rules and effects. The first PR that would take it past 600 lines (likely LR-B) moves the motion rules into `landing-motion.css`. | A, B, C |
+| `src/landing/landing.css` | Changes: <ul><li>the new palette's tokens in both dark blocks (B2);</li><li>gradient classes (P3);</li><li>`@utility ld-btn-accent`, `ld-btn-primary`, `ld-btn-outline` (P4; named by role, so the palette change in LR-B2 needs no renaming);</li><li>`animation-duration: 1ms` (P1);</li><li>`dvw` (P9);</li><li>type tokens (`--text-*`, 5.2; B1) and radius tokens (6.4; B2);</li><li>high-contrast rules (6.5; B2).</li></ul> It was 588 lines after LR-A; LR-B1 moved the motion rules into `landing-motion.css`, leaving it at 450 lines. | A, B1, B2 |
+| `src/landing/landing-motion.css` (new) | Every animation and transition, and the reduced-motion backstop last, moved out of `landing.css` unchanged and loaded right after it (`main.tsx`), so the cascade order is the same. The new effects (6.3) go here. | B1, C |
 | `src/landing/components/ThemedImage.tsx` (new) | The light and dark `<img>` pair, used by `Screenshot.tsx` and `PhoneShot` (P5). | A |
 | `src/landing/components/FeatureStory.tsx` | Split into `StoryList.tsx`, `StorySticky.tsx` and `SwipeControls.tsx`. Tab stop only in the swipe layout (P6); the swipe buttons gain a `title` (1.3). Progress rail and clickable items (C). | A, C |
-| `Hero.tsx`, `CtaBand.tsx`, `PrivacyBand.tsx` | Classes instead of inline gradients; headline rise, tilt and spotlight (C). | A, C |
+| `Hero.tsx`, `CtaBand.tsx`, `PrivacyBand.tsx` | Classes instead of inline gradients (A); fluid type tokens and eyebrows, also in `StoryList.tsx` (B1); headline rise, tilt and spotlight (C). | A, B1, C |
 | `Header.tsx`, `BottomBar.tsx` | Button utilities (A); section highlighting (C). | A, C |
-| `Headings.tsx`, `StepCards.tsx` | Optical size by class per heading size, and sticky offsets by class, instead of inline styles (P3, A). Fluid type tokens; `text-wrap` (B). | A, B |
+| `Headings.tsx`, `StepCards.tsx` | Optical size by class per heading size, and sticky offsets by class, instead of inline styles (P3, A). Fluid type tokens; `text-wrap`; eyebrows (B1). | A, B1 |
 | `package.json`, `package-lock.json` | `@playwright/test` 1.63 → 1.66 (LR22). The app's e2e uses it too, and that suite runs against production Firebase, so LR-A runs the landing suite in full and one app spec, not the whole app suite. | A |
 | `src/landing/hooks/useTilt.ts`, `useSpotlight.ts` (new) | The pointer effects. | C |
 | `src/landing/components/RoleSwitcher.tsx`, `Faq.tsx` (new) | New sections. | D3 |
@@ -610,13 +612,13 @@ New or confirmed rules:
 | `src/landing/theme.ts` | Cross-fade on theme change (LR15). | C |
 | `src/landing/LandingPage.tsx` | Renders the new sections in the order of section 4. | D1 to D3 |
 | `src/landing/content.ts` | Copy for new sections, nav links, step visuals, the live register's names and description, the workflow cards, the import tiles, the feature index with its exclusion and fold lists, the trust-strip item; `OWNER REVIEW` and `UNSHIPPED` markers. It is 199 lines today and the new copy adds several hundred, so LR-D1 splits it into `src/landing/content/` (one file per section, re-exported from `content.ts`) before it reaches the 600-line limit. | C, D |
-| `src/landing/__tests__/landingTokens.test.ts` (new) | Fails when the two dark token blocks in `landing.css` differ (P2). | A |
+| `src/landing/__tests__/landingTokens.test.ts` (new) | Fails when the two dark token blocks in `landing.css` differ (P2). From LR-B1 it also checks the motion file (imported right after `landing.css`, the backstop last, no motion left in `landing.css`) and the two font families (only Fraunces and Plus Jakarta Sans, matching the preloads in `landing.html`). | A, B1 |
 | `src/landing/__tests__/landingLaunchBlockers.test.ts` (new) | `findLaunchBlockers()` and its wiring into `landingBuild.mjs` (7.8). | D1 |
 | `src/landing/__tests__/landingBoundaries.test.ts` | One line adds `src/lib/attendanceStates.ts` to the shared files the page may reach (LR32). | D1 |
 | `src/landing/__tests__/landingFeatureIndex.test.ts` (new) | Every sidebar label is listed, folded or excluded, and no exclusion is stale (7.7). | D2 |
-| `src/landing/assets/fonts/`, `public/licenses/` | Delete Inter and Manrope. | B |
+| `src/landing/assets/fonts/`, `public/licenses/` | Delete Inter and Manrope. | B1 |
 | `public/landing/shots/` | Step crops (C), role screenshots (D). | C, D |
-| `e2e/landing/landing.spec.ts` | Tests in section 13. | A to D |
+| `e2e/landing/landing.spec.ts` | Tests in section 13. It is 560 of the 600 lines the lint counts after LR-B1 (blank and comment lines are not counted), so the first PR that would pass 600 splits it into files by topic, as `landing.css` was split. | A to D |
 
 Unchanged (LR1): `vite.config.ts`, `scripts/landingBuild.mjs` (except the launch gate, 7.8), `public/landing-boot.js`, `landing.html` (it has no Inter or Manrope references), `src/sw.ts`, `vercel.json`.
 
@@ -653,8 +655,10 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
   - with the text-spacing overrides of 1.4.12 injected, no text is clipped (5.2);
   - under the strict CSP of section 10, no `securitypolicyviolation` event fires (LR31, from LR-A);
   - a section whose script throws still shows its no-JavaScript content (7.9);
-  - `aria-current` moves with scroll, and only the five linked sections set it; on the live register no link is current (LR27).
-- **Other new unit tests:** `landingTokens.test.ts` (P2), `landingLaunchBlockers.test.ts` (7.8), `landingFeatureIndex.test.ts` (7.7).
+  - `aria-current` moves with scroll, and only the five linked sections set it; on the live register no link is current (LR27);
+  - only the two font files load (LR6, from LR-B1);
+  - the headings follow the type scale at 375, 900 and 1440px and past 1440px, and the eyebrows stay 13px, bold and upper case (5.2, from LR-B1).
+- **Other new unit tests:** `landingTokens.test.ts` (P2; from LR-B1 also the motion file and the font families), `landingLaunchBlockers.test.ts` (7.8), `landingFeatureIndex.test.ts` (7.7).
 - **Firefox:** with Playwright 1.66 (LR22), Firefox e2e covers the scroll-driven path. A manual Firefox check stays in section 14 for a real browser.
 - **Gotcha (known):** WebKit on Windows stalls transitions part-way; the existing `finish()` workaround stays.
 
@@ -666,7 +670,7 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
 - Safari or iPadOS if available: the same, plus the theme on Safari 16.4–17.4 if testable (LR14).
 - Each with reduced motion on (operating system setting), and once with JavaScript off.
 - Browser zoom at 200% at 375px and 1280px: every heading grows and nothing is cut off (5.2).
-- Windows High Contrast (Settings, Accessibility, Contrast themes) once per PR from LR-B: every section readable, controls and cards outlined, focus visible.
+- Windows High Contrast (Settings, Accessibility, Contrast themes) once per PR from LR-B2: every section readable, controls and cards outlined, focus visible.
 - Keyboard only: skip link, header, every control (including the workflow cards and Replay buttons), focus never hidden.
 - Screen readers (`DESIGN_PRINCIPLES.md` §6): NVDA with Firefox or Chrome on Windows, VoiceOver with Safari on iOS, and TalkBack with Chrome on Android. The role tabs, the workflow disclosures, the FAQ and each `role="img"` mock should make sense read aloud.
 - INP for the new controls, with the DevTools Performance panel (LR29).
@@ -684,14 +688,15 @@ The page stays off in production for all of them. LR-A to LR-D3 change shipped c
 | PR | Contents | Suggested bump |
 |---|---|---|
 | LR-A: Clean-up | P1 to P6 and P9: the token test, classes instead of inline styles, button utilities, `ThemedImage`, the FeatureStory split and tab stop; Playwright 1.66 and the Firefox scroll check (LR22); `--i` as `:nth-child` rules and the strict-CSP e2e test (LR31); the swipe strip only with JavaScript (LR34). **No visible change**, except that the feature list is no tab stop on desktop, the swipe buttons show their name on hover, and without JavaScript touch phones get the stacked list. | Patch |
-| LR-B: Typography and colour | LR6, LR16 and sections 5 and 6.1: two families, fluid scale, `text-wrap`, eyebrows, palette A with its OKLCH ramps, softer corners and tinted shadows (6.4), the token map, and high contrast (6.5, LR25). | Minor |
+| LR-B1: Typography (LR35) | LR6 and section 5: the motion rules moved to `landing-motion.css`, two font families, the fluid type scale, `text-wrap` and eyebrows. | Minor |
+| LR-B2: Colour and shape (LR35) | LR16 and sections 6.1, 6.4 and 6.5: palette A with its OKLCH ramps, the token map, softer corners and tinted shadows, and high contrast (LR25). Starts with a swatch page for the owner's approval. | Minor |
 | LR-C: Motion and layout | Sections 6.2 and 6.3: progress bar, headline rise, tilt, spotlight, progress rail, gentler zoom, container queries, step visuals, section highlighting, theme cross-fade. | Minor |
 | LR-D1: Live register and workflow cards | 7.3, 7.5, 7.8: the shared mini-mock pieces, the live register, the workflow cards, the launch gate and the first `UNSHIPPED` marker; the mark labels imported from the app (LR32); error boundaries for the new sections (7.9); Workflows nav link. | Minor |
 | LR-D2: Import and Everything included | 7.6, 7.7: the Import section and mock, the trust-strip item, the feature index (34 items, LR24) and its drift test; Import nav link. | Minor |
 | LR-D3: Role switcher and FAQ | 7.1, 7.2: the role switcher, the FAQ (with the import question); FAQ nav link. | Minor |
 | LR-E: Docs | Update `LANDING_PAGE_SPEC.md` (fonts, design, accessibility, token list, bundle size). Docs only. The BACKLOG items and the gate's checklist line are handled in the PRs that do the work (LR28, 7.8). | None |
 
-LR-A comes first because the others build on its classes. LR-B and LR-C can swap places. LR-D1 to D3 need the owner's copy; D1 also needs the register reference screenshot, and D3 the role screenshots (LR13). D1 comes first, because D2 reuses its mini-mock pieces.
+LR-A comes first because the others build on its classes. LR-B1 comes before LR-B2. LR-B2 and LR-C can swap places. LR-D1 to D3 need the owner's copy; D1 also needs the register reference screenshot, and D3 the role screenshots (LR13). D1 comes first, because D2 reuses its mini-mock pieces.
 
 ## 17. Docs to create or update
 
@@ -709,7 +714,7 @@ LR-A comes first because the others build on its classes. LR-B and LR-C can swap
 - **`../BACKLOG.md`:** close "Feature list tab stop on desktop" and tick the matching launch checklist line in `LANDING_PAGE_SPEC.md` (LR-A, LR28); note the landing part of "Dialog and page sizes in dvw" as done (LR-A); "Lesson notes into assignments" (make an assignment from a lesson note, and attach notes to any assignment) was **added in SMS-174**, with its own spec to be written after the landing PRs; shipping it removes the `UNSHIPPED: lesson-notes-to-assignments` marker, which LR-D1 adds with the build gate (LR19).
 - **`../guides/USER_GUIDE.md`:** describe Lesson Notes → Assignments when that feature ships (not before).
 - **`CHANGELOG.md`:** bullets under `## Unreleased` in each PR.
-- **In code:** a short comment at the top of each new hook and component, and in `landing.css` for each new effect (why, and its fallback).
+- **In code:** a short comment at the top of each new hook and component, and in `landing-motion.css` for each new effect (why, and its fallback).
 
 ## 18. Review history
 
@@ -768,3 +773,5 @@ LR-A comes first because the others build on its classes. LR-B and LR-C can swap
   - added from the principles: INP in the budget, text spacing (1.4.12), the 12px floor for mock text, the app's date style in mocks, screen-reader checks, error boundaries that fall back to the no-JavaScript markup, and Samsung Internet in the browser list (it was in `LANDING_PAGE_SPEC.md` but missing here).
 - 2026-12-29: LR-A built (SMS-175). P1 turned out not to be a live Firefox bug (section 1.2); the `1ms` guard stays. A pixel diff against the SMS-174 build showed no change in Chromium or Firefox at 320 to 2560px in both themes; WebKit on Windows differed from itself between runs, so it was not used for exact comparison. `landing.css` is 588 lines, so LR-B, which adds tokens and high-contrast rules, moves the motion rules into `landing-motion.css` first (section 12).
 - 2026-12-29: pre-PR review of LR-A. It found that without JavaScript, touch phones still drew the swipe strip, which the list's JavaScript-only tab stop left unscrollable by keyboard; the strip now needs JavaScript (LR34), with an e2e test. The outline button's hover tint became a variable, so the hero's hover matches the SMS-174 build exactly; the header's differs only in two anti-aliased pixels on its left edge, in Chromium dark mode (at most 4 of 255), with the same computed colours. The pixel diff (Chromium and Firefox, 320 to 2560px, both themes) was otherwise identical. Stale lines here were corrected (glow class names, `landing.css` length, the P1 test, the LR-A summary), and the P table marks what LR-A fixed.
+- 2026-12-29: LR-B1 built (SMS-176), after LR-B was split in two (LR35). The motion rules moved to `landing-motion.css` unchanged; the built stylesheet holds the same rules, and a pixel diff against the SMS-175 build (Chromium and Firefox, 320 to 2560px, both themes, motion on and off) was identical. Inter and Manrope are gone; numbers use Plus Jakarta Sans, which has tabular figures. The four `--text-*` tokens carry their own line heights (1.05, 1.1, 1.15 and 1.55). Measured in the browser: the hero is 44px at 375px and 76px at 1440px, the section headings 32px and 48px, and the smallest text is the 13px eyebrow. `max-w-[68ch]` turned out not to limit the measure in this font (5.2), so the privacy paragraph uses `max-w-2xl`. The text-spacing test (1.4.12) and the 200% zoom check are left for a later PR. Lighthouse mobile (local, median of three runs, LR29): LCP 3.6 s before and 3.1 s after, CLS 0 both, fonts 169 KB in four files before and 95 KB in two after. LCP is still over the 2.5 s target: its element is the hero's phone screenshot, and almost all of the time is render delay from main-thread work, not loading, so it belongs to the budget work in LR-C (section 11).
+- 2026-12-29: pre-PR review of LR-B1. No correctness bugs; Firebase is untouched and the page still loads nothing from other sites. Browser probes on a local build: with the 1.4.12 text-spacing overrides nothing visible clips or scrolls sideways at 320 to 1280px; at 200% browser zoom everything doubles in a 375px window, while in a 1280px window the headings grow 1.46 times (2.47 times at 400%) and body text doubles, which meets 1.4.4 by the 2.5 times rule (5.2). The owner skipped the manual zoom check (14) for LR-B1. Fixed: the e2e test now checks the 13px eyebrow at each width and says "upper case" rather than "small capitals"; a repeated `font-ui` class came off the feature numbers; the spec's test lists (12, 13) and the code-comment rule (17) now name `landing-motion.css` and the new checks, and `landing.spec.ts` has a split rule (560 of 600 counted lines). Left for LR-B2: card and story titles now share `--text-card` but keep different optical sizes (60 and 48).

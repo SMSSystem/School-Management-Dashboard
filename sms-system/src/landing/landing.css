@@ -7,7 +7,8 @@
     icons and images alike).
   - Without JavaScript the page is complete and readable; `html.js` (set by public/landing-boot.js) turns on the
     enhancements.
-  - Motion runs only under `prefers-reduced-motion: no-preference`; the last rule in this file stops the rest.
+  - Motion lives in landing-motion.css, loaded right after this file; it runs only under
+    `prefers-reduced-motion: no-preference`, and the last rule there stops the rest.
   - Hover styles only apply on devices that can hover (Tailwind's `hover:` already uses `(hover: hover)`);
     touch devices (`pointer: coarse`) get 44px targets and the swipeable feature strip.
 */
@@ -36,7 +37,8 @@
 /* Phones and tablets with a finger as the pointer (the swipe strip, bigger targets). */
 @custom-variant coarse (@media (pointer: coarse));
 
-/* Fonts (SIL Open Font License; licence texts in public/licenses/). Roman only, Latin subset. */
+/* Fonts (SIL Open Font License; licence texts in public/licenses/). Roman only, Latin subset. Two families (LR6):
+   Fraunces for display headings, Plus Jakarta Sans for everything else, numbers included. */
 @font-face {
   font-family: "Fraunces";
   src: url("./assets/fonts/fraunces-latin-opsz-normal.woff2") format("woff2");
@@ -52,20 +54,6 @@
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: "Manrope";
-  src: url("./assets/fonts/manrope-latin-wght-normal.woff2") format("woff2");
-  font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Inter";
-  src: url("./assets/fonts/inter-latin-wght-normal.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
 
 /* Palette B (owner, 2026-11-24) and the type roles. */
 @theme {
@@ -76,8 +64,21 @@
 
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-ui: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-num: "Manrope", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, sans-serif;
+  /* `font-sans` is Tailwind's default family, so it points at the interface face too. */
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+
+  /* Fluid display sizes (LANDING_REDESIGN_SPEC.md, 5.2): each grows from its 375px size to its 1440px size, then
+     follows the root size, which grows past 1440px. A rem part plus a little `vw`, never viewport units alone, so
+     browser zoom and the visitor's text size still apply (WCAG 1.4.4, F94). Not `--step-*`, which would clash with
+     `--step-dark` and the "How it works" steps. */
+  --text-hero: clamp(2.75rem, 2.046rem + 3.005vw, 4.75rem);
+  --text-hero--line-height: 1.05;
+  --text-section: clamp(2rem, 1.648rem + 1.502vw, 3rem);
+  --text-section--line-height: 1.1;
+  --text-card: clamp(1.625rem, 1.405rem + 0.939vw, 2.25rem);
+  --text-card--line-height: 1.15;
+  --text-lead: clamp(1.125rem, 1.081rem + 0.188vw, 1.25rem);
+  --text-lead--line-height: 1.55;
 
   --ease-out-soft: cubic-bezier(0.33, 1, 0.68, 1);
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
@@ -212,11 +213,6 @@
       scroll-padding-bottom: 6rem;
     }
   }
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
-  }
   body {
     margin: 0;
     font-family: var(--font-sans);
@@ -228,6 +224,10 @@
   img,
   svg {
     max-width: 100%;
+  }
+  /* Fewer lone words on a paragraph's last line (headings are balanced in components/Headings.tsx). */
+  p {
+    text-wrap: pretty;
   }
   /* A focus ring everywhere, without changing the element's shape (rounded pills stay pills). */
   :focus-visible {
@@ -300,6 +300,16 @@
   border-color: var(--btn-edge, currentColor);
 }
 
+/* Section labels above the headings (eyebrows): small, bold, upper case and spaced out, in the interface face. */
+@utility ld-eyebrow {
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .ld-noscript {
   margin: 0;
   padding: 0.75rem 1.25rem;
@@ -357,14 +367,6 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
     box-shadow: inset 0 0 0 0.0625rem var(--glass-edge);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ld-header-bar {
-    transition:
-      max-width 0.4s var(--ease-in-out-soft),
-      background-color 0.4s var(--ease-in-out-soft),
-      box-shadow 0.4s var(--ease-in-out-soft);
-  }
-}
 
 /* The phone and tablet menu is a native <details>, so it opens without JavaScript and screen readers announce it as an
    expandable button. */
@@ -373,115 +375,6 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
 }
 .ld-menu > summary::-webkit-details-marker {
   display: none;
-}
-
-/* ── Hero: the full-width hero becomes an inset rounded card as the page scrolls ─────
-   Uses `transform` and `clip-path` (cheaper to animate than border-radius). Tied to the first 26rem of page scroll;
-   static where scroll-driven animations are unsupported (older Safari and Firefox) or motion is reduced. */
-@keyframes ld-hero-shrink {
-  from {
-    transform: scale(1);
-    clip-path: inset(0 0 0 0 round 0 0 0 0);
-  }
-  to {
-    transform: scale(0.94);
-    clip-path: inset(0 0 0 0 round 0 0 3rem 3rem);
-  }
-}
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .ld-hero-card {
-      transform-origin: 50% 0;
-      animation: ld-hero-shrink linear both;
-      animation-duration: 1ms; /* P1: a guard for engines that need a non-zero duration here (MDN) */
-      animation-timeline: scroll(root);
-      animation-range: 0 26rem;
-    }
-  }
-}
-
-/* ── Reveal on scroll (CSS only; content is visible wherever this is unsupported) ── */
-@keyframes ld-reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(1.75rem) scale(0.985);
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .ld-reveal {
-      animation: ld-reveal-up linear both;
-      animation-duration: 1ms; /* P1, as for the hero */
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
-  }
-}
-
-/* ── Privacy cards slide in, one after another (components/PrivacyBand.tsx) ──────
-   Plays once, when the list first reaches the screen (`data-revealed`, set by JavaScript), 0.15s apart (by
-   `:nth-child`, not a `style` attribute, for the strict CSP). Cards rise from below where they stack (phones,
-   tablets) and come in from the right where they sit in a row (64rem and wider). Hidden only under `html.js` with
-   motion allowed, so without JavaScript and with reduced motion they are simply there. */
-@media (prefers-reduced-motion: no-preference) {
-  html.js .ld-privacy-cards > li {
-    transition:
-      opacity 0.6s var(--ease-out-soft),
-      transform 0.6s var(--ease-out-soft);
-    transition-delay: 0s;
-  }
-  html.js .ld-privacy-cards > li:nth-child(2) {
-    transition-delay: 0.15s;
-  }
-  html.js .ld-privacy-cards > li:nth-child(3) {
-    transition-delay: 0.3s;
-  }
-  html.js .ld-privacy-cards > li:nth-child(4) {
-    transition-delay: 0.45s;
-  }
-  html.js .ld-privacy-cards:not([data-revealed]) > li {
-    opacity: 0;
-    transform: translateY(2rem);
-  }
-}
-@media (prefers-reduced-motion: no-preference) and (min-width: 64rem) {
-  html.js .ld-privacy-cards:not([data-revealed]) > li {
-    transform: translateX(3rem);
-  }
-}
-
-/* ── Call-to-action zoom (components/CtaBand.tsx) ──────────────────────────────────
-   The card grows from 80% to full size as it comes on screen, reaching full size once the whole card is visible,
-   and shrinks again when scrolled back. Browsers without scroll-linked animation (Firefox before 159, older Safari)
-   get the same zoom once, over 0.6s, when the card is first seen (`data-revealed`). */
-@keyframes ld-cta-zoom {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .ld-cta-zoom {
-      animation: ld-cta-zoom linear both;
-      animation-duration: 1ms; /* P1, as for the hero */
-      animation-timeline: view();
-      animation-range: entry 0% entry 100%;
-    }
-  }
-}
-@supports not (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    html.js .ld-cta-zoom {
-      transition:
-        opacity 0.6s var(--ease-out-soft),
-        transform 0.6s var(--ease-out-soft);
-    }
-    html.js .ld-cta-zoom:not([data-revealed]) {
-      opacity: 0;
-      transform: scale(0.8);
-    }
-  }
 }
 
 /* ── Feature story ──────────────────────────────────────────────────────────────
@@ -530,13 +423,6 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
     display: none !important;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ld-story-layer {
-    transition:
-      opacity 0.55s var(--ease-out-soft),
-      transform 0.55s var(--ease-out-soft);
-  }
-}
 
 /* ── Step cards stack (sticky at 5, 6 and 7rem) only where a whole card fits on screen ──
    A stuck card must fit below its offset, or the next card would cover its lower half before it was ever seen. The two
@@ -557,33 +443,8 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
 .ld-bottom-bar {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ld-bottom-bar {
-    transition:
-      transform 0.3s var(--ease-out-soft),
-      opacity 0.3s var(--ease-out-soft);
-  }
-}
 
-/* Tabular figures for the step numbers (Manrope supports them; checked 2026-11-25). */
+/* Tabular figures for the step and feature numbers (Plus Jakarta Sans has `tnum`; checked 2026-12-29). */
 .tabular {
   font-variant-numeric: tabular-nums;
-}
-
-/* Reduced motion, the backstop. Every effect above, and every `motion-safe:` utility in the components, is already
-   off under this setting; this stops anything added later without a guard: no animation or transition runs, nothing
-   waits on a delay, and in-page links jump instead of scrolling. */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto !important;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-  }
 }

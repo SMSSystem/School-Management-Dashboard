@@ -8,8 +8,8 @@ const ICONS = [ShieldCheck, Lock, EyeOff, Scale];
 // The page's dark band: night blue in light mode. In dark mode (where the page itself is night blue) it goes deeper
 // (`--privacy-bg`), with thin edges and a faint sky glow, so it still reads as its own section.
 // The cards slide in one after another the first time the list reaches the screen: `data-revealed` starts the CSS
-// transitions in landing.css ("Privacy cards slide in"), staggered there by `:nth-child`. The prerendered page has no
-// `data-revealed`, which is fine: the cards are hidden only under `html.js` with motion allowed.
+// transitions in landing-motion.css ("Privacy cards slide in"), staggered there by `:nth-child`. The prerendered page
+// has no `data-revealed`, which is fine: the cards are hidden only under `html.js` with motion allowed.
 export default function PrivacyBand() {
   const [listRef, revealed] = useInView<HTMLUListElement>(
     "0px 0px -15% 0px",
@@ -33,7 +33,9 @@ export default function PrivacyBand() {
           title={privacy.title}
           tone="onDark"
         >
-          <p className="mt-5 text-lg text-white/80">{privacy.body}</p>
+          <p className="mt-5 max-w-2xl text-lead text-white/80">
+            {privacy.body}
+          </p>
         </SectionHeader>
         <ul
           ref={listRef}

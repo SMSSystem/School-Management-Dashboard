@@ -2,7 +2,7 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.135.2 · **Last updated:** 2026-12-29
+**Current version:** v2.136.0 · **Last updated:** 2026-12-29
 
 ## Unreleased
 
@@ -10,8 +10,19 @@ _Nothing yet._
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
-<a id="v2.135.2"></a>
+<a id="v2.136.0"></a>
 <details open>
+<summary><strong>v2.136.0</strong> · 2026-12-29 · Landing Page Typography</summary>
+
+- **Changed** The landing page (still switched off for visitors) now uses two typefaces instead of four: Fraunces for headings and Plus Jakarta Sans for everything else, so it downloads less.
+- **Changed** The landing page's headings and opening paragraphs grow smoothly with the screen width instead of jumping at set widths, and headings break into evenly balanced lines.
+- **Changed** The small labels above the landing page's section headings are now bold capitals with a little more spacing.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
+
+</details>
+
+<a id="v2.135.2"></a>
+<details>
 <summary><strong>v2.135.2</strong> · 2026-12-29 · Landing Page Clean-up</summary>
 
 - **Changed** The landing page (still switched off for visitors) was tidied behind the scenes, with no visible change: its styles moved out of the page's markup, so it can run under a strict security policy, and repeated buttons and images now share one definition each.

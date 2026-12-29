@@ -41,15 +41,13 @@ export default function StoryList({
           } border-transparent`}
         >
           <p className="font-ui text-sm font-semibold text-accent">
-            <span className="font-num tabular">
-              {String(i + 1).padStart(2, "0")}
-            </span>{" "}
-            · {s.kicker}
+            <span className="tabular">{String(i + 1).padStart(2, "0")}</span> ·{" "}
+            {s.kicker}
           </p>
           <DisplayHeading
             as="h3"
             size="story"
-            className="mt-3 text-3xl leading-snug text-heading sm:text-[2.125rem]"
+            className="mt-3 text-card text-heading"
           >
             {s.title}
           </DisplayHeading>
