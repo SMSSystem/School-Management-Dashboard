@@ -346,11 +346,30 @@ test.describe("on a touch phone", () => {
     expect(
       await strip.evaluate((el) => el.scrollWidth > el.clientWidth * 3),
     ).toBe(true);
+    // A tab stop here, since it scrolls sideways; its icon-only buttons carry a title (P6).
+    await expect(strip).toHaveAttribute("tabindex", "0");
+    for (const name of ["Previous feature", "Next feature"])
+      await expect(page.getByRole("button", { name })).toHaveAttribute(
+        "title",
+        name,
+      );
     await page.getByRole("button", { name: "Next feature" }).click();
     await expect
       .poll(() => strip.evaluate((el) => el.scrollLeft))
       .toBeGreaterThan(0);
   });
+});
+
+test("on desktop the feature list is not a tab stop (it does not scroll)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".ld-story-list")).not.toHaveAttribute(
+    "tabindex",
+    /.*/,
+  );
 });
 
 test("sizes grow with the screen beyond 1440px and never overflow sideways", async ({
