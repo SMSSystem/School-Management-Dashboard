@@ -39,7 +39,7 @@ export function PhoneFrame({
 }) {
   return (
     <div
-      className={`mx-auto w-[min(16.25rem,80vw)] rounded-[2.6rem] bg-ink p-2.5 shadow-2xl ring-1 ring-white/10 ${className}`}
+      className={`mx-auto w-[min(16.25rem,80dvw)] rounded-[2.6rem] bg-ink p-2.5 shadow-2xl ring-1 ring-white/10 ${className}`}
     >
       <div className="relative overflow-hidden rounded-[2.1rem] bg-frame-screen [&_img]:h-auto [&_img]:w-full">
         <div

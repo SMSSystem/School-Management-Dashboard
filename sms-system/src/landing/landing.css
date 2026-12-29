@@ -192,11 +192,13 @@
     Proportional scaling with no ceiling (owner, 2026-11-26). Up to 1440px wide the root is the visitor's own font
     size (100%), so browser zoom and text-size settings work in full. Wider than that, the root grows with the screen
     (about 1.8x at 3840px, 3.6x at 7680px), and because every size is in rem, the page keeps the same proportions on
-    a 4K monitor or a TV. 50% + 0.556vw equals 100% (16px) at 1440px. Trade-off: on very wide screens browser zoom
-    has a smaller effect, since part of the size follows the screen width.
+    a 4K monitor or a TV. 50% + 0.556dvw equals 100% (16px) at 1440px. Trade-off: on very wide screens browser zoom
+    has a smaller effect, since part of the size follows the screen width. `dvw` as on the signed-out pages
+    (`--public-unit`); the `vw` line is the fallback for browsers without it, and for width the two are the same size.
   */
   html {
     font-size: max(100%, calc(50% + 0.556vw));
+    font-size: max(100%, calc(50% + 0.556dvw));
     background: var(--surface);
     color: var(--text);
     -webkit-text-size-adjust: 100%;
@@ -391,6 +393,7 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
     .ld-hero-card {
       transform-origin: 50% 0;
       animation: ld-hero-shrink linear both;
+      animation-duration: 1ms; /* P1: some engines need a non-zero duration for a scroll-linked animation (MDN) */
       animation-timeline: scroll(root);
       animation-range: 0 26rem;
     }
@@ -408,6 +411,7 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
   @media (prefers-reduced-motion: no-preference) {
     .ld-reveal {
       animation: ld-reveal-up linear both;
+      animation-duration: 1ms; /* P1, as for the hero */
       animation-timeline: view();
       animation-range: entry 0% entry 45%;
     }
@@ -460,6 +464,7 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
   @media (prefers-reduced-motion: no-preference) {
     .ld-cta-zoom {
       animation: ld-cta-zoom linear both;
+      animation-duration: 1ms; /* P1, as for the hero */
       animation-timeline: view();
       animation-range: entry 0% entry 100%;
     }

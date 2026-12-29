@@ -439,6 +439,32 @@ test("step cards stack on short laptop windows only where a whole card fits", as
   }
 });
 
+test("scroll-linked effects have a duration and play where supported (P1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  test.skip(
+    !(await page.evaluate(() => CSS.supports("animation-timeline: scroll()"))),
+    "no scroll-driven animations in this engine",
+  );
+  // Some engines skip a scroll-linked animation whose duration is 0s (MDN), so landing.css sets 1ms.
+  const durations = await page.evaluate(() =>
+    [".ld-hero-card", ".ld-reveal", ".ld-cta-zoom"].map(
+      (s) => getComputedStyle(document.querySelector(s)!).animationDuration,
+    ),
+  );
+  for (const d of durations) expect(d).not.toBe("0s");
+  const heroScale = () =>
+    page.locator(".ld-hero-card").evaluate((el) => {
+      const t = getComputedStyle(el).transform;
+      return new DOMMatrixReadOnly(t === "none" ? "" : t).a;
+    });
+  expect(await heroScale()).toBe(1);
+  await page.evaluate(() => window.scrollTo({ top: 208, behavior: "instant" }));
+  await expect.poll(heroScale).toBeLessThan(1);
+});
+
 // The policy in section 10 of docs/miscellaneous-specs/LANDING_REDESIGN_SPEC.md (LR31): no inline scripts or styles.
 // vercel.json sends only a report-only policy today, so the test adds this one itself.
 const STRICT_CSP = [
