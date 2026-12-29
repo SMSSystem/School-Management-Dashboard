@@ -419,3 +419,56 @@ test("step cards stack on short laptop windows only where a whole card fits", as
     }
   }
 });
+
+// The policy in section 10 of docs/miscellaneous-specs/LANDING_REDESIGN_SPEC.md (LR31): no inline scripts or styles.
+// vercel.json sends only a report-only policy today, so the test adds this one itself.
+const STRICT_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+test("runs under a strict Content-Security-Policy with no violations", async ({
+  page,
+}) => {
+  const html = await (await page.request.get("/")).text();
+  expect(html, "a style attribute in the prerendered page").not.toMatch(
+    /\sstyle="/,
+  );
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { __cspViolations: seen });
+    document.addEventListener("securitypolicyviolation", (e) =>
+      seen.push(`${e.violatedDirective} ${e.blockedURI} ${e.sample}`),
+    );
+  });
+  await page.route("**/*", async (route) => {
+    const response = await route.fetch();
+    const headers = response.headers();
+    if ((headers["content-type"] ?? "").includes("text/html"))
+      headers["content-security-policy"] = STRICT_CSP;
+    await route.fulfill({ response, headers });
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await scrollThrough(page);
+  await page
+    .getByRole("radiogroup", { name: "Colour theme" })
+    .first()
+    .getByRole("radio", { name: "Dark theme" })
+    .click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  // Hover the hero so the pointer-driven code paths run too.
+  await page.locator(".ld-hero-card").hover();
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { __cspViolations: string[] }).__cspViolations,
+    ),
+  ).toEqual([]);
+});

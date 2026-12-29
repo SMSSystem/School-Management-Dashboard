@@ -11,20 +11,10 @@ import { LOGIN_URL, hero, trust, ui } from "../content";
 export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   return (
     <section id="top" aria-labelledby="hero-title" className="relative">
-      <div
-        className="ld-hero-card on-dark relative overflow-hidden text-white"
-        style={{
-          background:
-            "linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%)",
-        }}
-      >
+      <div className="ld-hero-card ld-hero-bg on-dark relative overflow-hidden text-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-40 right-[-10%] size-[46rem] rounded-full opacity-30 blur-3xl"
-          style={{
-            background:
-              "radial-gradient(circle, var(--color-sky) 0%, transparent 65%)",
-          }}
+          className="ld-glow-hero pointer-events-none absolute -top-40 right-[-10%] size-[46rem] rounded-full opacity-30 blur-3xl"
         />
         <div className="relative mx-auto grid max-w-[80rem] items-center gap-12 px-6 pt-28 pb-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:px-10 lg:pt-40 lg:pb-24">
           <div>
