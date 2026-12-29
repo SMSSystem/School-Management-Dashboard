@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import ThemedImage from "./ThemedImage";
 
 // CSS device frames around a screenshot (decorative: the image inside carries the alt text). All sizes in rem so the
 // frames scale with the page.
@@ -53,27 +54,14 @@ export function PhoneFrame({
 
 /** The phone-sized attendance shot (one width, 750x1624, light and dark). */
 export function PhoneShot({ alt }: { alt: string }) {
-  const common = {
-    width: 750,
-    height: 1624,
-    loading: "lazy" as const,
-    decoding: "async" as const,
-    fetchPriority: "high" as const,
-  };
   return (
-    <>
-      <img
-        alt={alt}
-        {...common}
-        src="/landing/shots/attendance-mobile.webp"
-        className="block dark:hidden"
-      />
-      <img
-        alt={alt}
-        {...common}
-        src="/landing/shots/attendance-mobile-dark.webp"
-        className="hidden dark:block"
-      />
-    </>
+    <ThemedImage
+      alt={alt}
+      width={750}
+      height={1624}
+      fetchPriority="high"
+      light={{ src: "/landing/shots/attendance-mobile.webp" }}
+      dark={{ src: "/landing/shots/attendance-mobile-dark.webp" }}
+    />
   );
 }
