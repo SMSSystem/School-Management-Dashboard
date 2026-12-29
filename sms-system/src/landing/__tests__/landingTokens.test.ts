@@ -102,6 +102,7 @@ describe("landing-contrast.css", () => {
       /forced-color-adjust/,
     );
     expect(css).not.toMatch(/forced-color-adjust/);
+    expect(read("../landing-motion.css")).not.toMatch(/forced-color-adjust/);
   });
 });
 

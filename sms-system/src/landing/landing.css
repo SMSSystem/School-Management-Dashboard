@@ -55,13 +55,15 @@
   font-display: swap;
 }
 
-/* Palette A, "Navy and gold" (LR16; LANDING_REDESIGN_SPEC.md, 6.1), and the type roles. Gold is for the always-dark
-   areas (buttons, eyebrows, icons, the focus ring) and for small marks; never text on a light background (1.5:1). */
+/* Palette A, "Navy and gold" (LR16; LANDING_REDESIGN_SPEC.md, 6.1), and the type roles. Gold leads in dark mode (links,
+   buttons, the focus ring); on light pages it appears only inside the always-dark bands and as small marks, and is never
+   text on a light background (1.5:1). Navy 400 is the cool glow behind the hero and the dark high-contrast line. */
 @theme {
   --color-gold: #e8c872;
   --color-gold-hover: #dab252;
   --color-ink: #141b2d;
   --color-night: #0b1530;
+  --color-navy-400: #769ad0;
 
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-ui: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -297,7 +299,11 @@
   background: linear-gradient(135deg, var(--hero-to) 0%, var(--hero-from) 100%);
 }
 .ld-glow-hero {
-  background: radial-gradient(circle, #769ad0 0%, transparent 65%);
+  background: radial-gradient(
+    circle,
+    var(--color-navy-400) 0%,
+    transparent 65%
+  );
 }
 .ld-glow-privacy {
   background: radial-gradient(circle, var(--color-gold) 0%, transparent 60%);

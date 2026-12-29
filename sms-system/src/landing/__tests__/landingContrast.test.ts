@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
-// Palette A's text and ring pairs keep their WCAG 2.2 contrast in both themes (LANDING_REDESIGN_SPEC.md, 6.1; the
-// pairs are the ones on the swatch page the owner approved on 2026-12-29). axe in the e2e tests checks what is on
+// Palette A's text and ring pairs keep their WCAG 2.2 contrast in both themes (LANDING_REDESIGN_SPEC.md, 6.1; the text
+// and ring pairs from the swatch page the owner approved on 2026-12-29). axe in the e2e tests checks what is on
 // screen; this checks every pair a later token edit could break, including ones axe never sees (hover shades, focus).
 
 // Read from disk: Vitest hands CSS files to its CSS pipeline, so `?raw` gives an empty string.
@@ -110,13 +110,15 @@ describe("landing-contrast.css lines", () => {
     new URL("../landing-contrast.css", import.meta.url),
     "utf8",
   ).replace(/\r\n/g, "\n");
+  // A line's value, with `var(--color-…)` looked up in landing.css's @theme.
   const line = (selector: string) => {
     const open = contrast.indexOf("{", contrast.indexOf(`${selector} {`));
-    return (
-      /--line:\s*(#[0-9a-f]{6})/i.exec(
+    const value =
+      /--line:\s*([^;]+);/.exec(
         contrast.slice(open, contrast.indexOf("}", open)),
-      )?.[1] ?? ""
-    );
+      )?.[1] ?? "";
+    const ref = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+    return ref ? (theme[ref] ?? "") : value;
   };
   it.each([
     ["light", line(":root"), tokens(":root")],
