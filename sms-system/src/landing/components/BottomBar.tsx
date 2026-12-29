@@ -13,7 +13,7 @@ export default function BottomBar({ visible }: { visible: boolean }) {
       }`}
       inert={!visible}
     >
-      <DemoLink className="flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-primary font-ui font-bold text-on-primary" />
+      <DemoLink className="ld-btn ld-btn-primary flex min-h-12" />
     </div>
   );
 }

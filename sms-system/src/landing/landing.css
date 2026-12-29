@@ -281,6 +281,23 @@
   font-variation-settings: "opsz" 36;
 }
 
+/* Pill buttons, by role (so a palette change needs no renaming). `ld-btn` is the shape; each call site adds its own
+   display, height and padding, and one colour role. The outline takes its text colour from the call site and its edge
+   from `--btn-edge` (the text colour unless set). */
+@utility ld-btn {
+  @apply items-center justify-center gap-1.5 rounded-full font-ui font-bold motion-safe:transition-colors motion-safe:duration-100;
+}
+@utility ld-btn-accent {
+  @apply bg-sky text-night hover:bg-sky-hover;
+}
+@utility ld-btn-primary {
+  @apply bg-primary text-on-primary hover:bg-primary-hover;
+}
+@utility ld-btn-outline {
+  @apply border-2 hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)];
+  border-color: var(--btn-edge, currentColor);
+}
+
 .ld-noscript {
   margin: 0;
   padding: 0.75rem 1.25rem;
