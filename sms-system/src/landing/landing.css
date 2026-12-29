@@ -55,11 +55,12 @@
   font-display: swap;
 }
 
-/* Palette B (owner, 2026-11-24) and the type roles. */
+/* Palette A, "Navy and gold" (LR16; LANDING_REDESIGN_SPEC.md, 6.1), and the type roles. Gold is for the always-dark
+   areas (buttons, eyebrows, icons, the focus ring) and for small marks; never text on a light background (1.5:1). */
 @theme {
-  --color-sky: #7cc2ec;
-  --color-sky-hover: #9ad2f2;
-  --color-ink: #0f172a;
+  --color-gold: #e8c872;
+  --color-gold-hover: #dab252;
+  --color-ink: #141b2d;
   --color-night: #0b1530;
 
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
@@ -84,28 +85,33 @@
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* Colours by role. Light and dark are designed separately (surfaces get lighter as they rise in dark mode), not
-   inverted. The dark block is written twice: once for `.dark` (JavaScript on) and once for the device setting with
-   JavaScript off; keep the two identical. */
+/* Colours by role, from the approved token map (LANDING_REDESIGN_SPEC.md, 6.1; the swatch page of 2026-12-29). Light
+   and dark are designed separately (surfaces get lighter as they rise in dark mode), not inverted: navy leads in light,
+   gold in dark. `--accent-text` is deep amber for small warm text on light areas; `--mark` is gold for decorative
+   marks only. Every text pair is checked by __tests__/landingContrast.test.ts. The dark block is written twice: once
+   for `.dark` (JavaScript on) and once for the device setting with JavaScript off; keep the two identical. */
 :root {
-  --surface: #f8fafc;
+  --surface: #f9f8f5;
   --surface-2: #ffffff;
-  --surface-3: #eef2f8;
-  --text: #0f172a;
-  --text-muted: #475569;
+  --surface-3: #f2f0ea;
+  --text: #141b2d;
+  --text-muted: #4c5363;
   --heading: #1e3a8a;
-  --line: #dbe3ef;
+  --line: #e4e1da;
   --primary: #1e3a8a;
-  --primary-hover: #172e6e;
+  --primary-hover: #152a68;
   --on-primary: #ffffff;
   --accent: #1e3a8a;
-  --pastel-blue: #dceefb;
-  --pastel-lavender: #cfceff;
-  --pastel-mint: #d5f1e6;
+  --accent-text: #8a5a00;
+  --mark: #e8c872;
+  --on-mark: #141b2d;
+  --pastel-blue: #e7ecf7;
+  --pastel-lavender: #eceaf7;
+  --pastel-mint: #e0f0eb;
   --on-pastel: #1e3a8a;
-  --glass: rgb(255 255 255 / 0.78);
+  --glass: rgb(255 253 248 / 0.8);
   --glass-solid: #ffffff;
-  --glass-edge: rgb(15 23 42 / 0.08);
+  --glass-edge: rgb(20 27 45 / 0.08);
   --focus: #1e3a8a;
   --hero-from: #0b1530;
   --hero-to: #1e3a8a;
@@ -115,56 +121,62 @@
 }
 .dark {
   --surface: #0b1530;
-  --surface-2: #111d3f;
-  --surface-3: #17264f;
-  --text: #e6edf7;
-  --text-muted: #a8b6ce;
-  --heading: #f1f5fb;
-  --line: #22325c;
-  --primary: #7cc2ec;
-  --primary-hover: #9ad2f2;
+  --surface-2: #121e3d;
+  --surface-3: #1d2b4d;
+  --text: #ece9e2;
+  --text-muted: #b5b3ad;
+  --heading: #f7f3eb;
+  --line: #253358;
+  --primary: #e8c872;
+  --primary-hover: #dab252;
   --on-primary: #0b1530;
-  --accent: #7cc2ec;
-  --pastel-blue: #1b2d57;
-  --pastel-lavender: #27295a;
-  --pastel-mint: #153a3a;
-  --on-pastel: #e6edf7;
-  --glass: rgb(17 29 63 / 0.7);
-  --glass-solid: #111d3f;
-  --glass-edge: rgb(255 255 255 / 0.1);
-  --focus: #7cc2ec;
-  --hero-from: #050c1f;
-  --hero-to: #14275e;
-  --step-dark: #1d3a7a;
-  --frame-screen: #0b1120;
-  --privacy-bg: #050c1f;
+  --accent: #e8c872;
+  --accent-text: #e8c872;
+  --mark: #e8c872;
+  --on-mark: #0b1530;
+  --pastel-blue: #18264a;
+  --pastel-lavender: #2a2240;
+  --pastel-mint: #112e27;
+  --on-pastel: #ece9e2;
+  --glass: rgb(18 30 61 / 0.72);
+  --glass-solid: #121e3d;
+  --glass-edge: rgb(236 233 226 / 0.1);
+  --focus: #e8c872;
+  --hero-from: #0b1530;
+  --hero-to: #1e3a8a;
+  --step-dark: #1e3a8a;
+  --frame-screen: #0b1530;
+  --privacy-bg: #060d22;
 }
 @media (prefers-color-scheme: dark) {
   html:not(.js) {
     --surface: #0b1530;
-    --surface-2: #111d3f;
-    --surface-3: #17264f;
-    --text: #e6edf7;
-    --text-muted: #a8b6ce;
-    --heading: #f1f5fb;
-    --line: #22325c;
-    --primary: #7cc2ec;
-    --primary-hover: #9ad2f2;
+    --surface-2: #121e3d;
+    --surface-3: #1d2b4d;
+    --text: #ece9e2;
+    --text-muted: #b5b3ad;
+    --heading: #f7f3eb;
+    --line: #253358;
+    --primary: #e8c872;
+    --primary-hover: #dab252;
     --on-primary: #0b1530;
-    --accent: #7cc2ec;
-    --pastel-blue: #1b2d57;
-    --pastel-lavender: #27295a;
-    --pastel-mint: #153a3a;
-    --on-pastel: #e6edf7;
-    --glass: rgb(17 29 63 / 0.7);
-    --glass-solid: #111d3f;
-    --glass-edge: rgb(255 255 255 / 0.1);
-    --focus: #7cc2ec;
-    --hero-from: #050c1f;
-    --hero-to: #14275e;
-    --step-dark: #1d3a7a;
-    --frame-screen: #0b1120;
-    --privacy-bg: #050c1f;
+    --accent: #e8c872;
+    --accent-text: #e8c872;
+    --mark: #e8c872;
+    --on-mark: #0b1530;
+    --pastel-blue: #18264a;
+    --pastel-lavender: #2a2240;
+    --pastel-mint: #112e27;
+    --on-pastel: #ece9e2;
+    --glass: rgb(18 30 61 / 0.72);
+    --glass-solid: #121e3d;
+    --glass-edge: rgb(236 233 226 / 0.1);
+    --focus: #e8c872;
+    --hero-from: #0b1530;
+    --hero-to: #1e3a8a;
+    --step-dark: #1e3a8a;
+    --frame-screen: #0b1530;
+    --privacy-bg: #060d22;
   }
 }
 
@@ -179,6 +191,9 @@
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-mark: var(--mark);
+  --color-on-mark: var(--on-mark);
   --color-pastel-blue: var(--pastel-blue);
   --color-pastel-lavender: var(--pastel-lavender);
   --color-pastel-mint: var(--pastel-mint);
@@ -240,18 +255,19 @@
   }
 }
 
-/* Inside the always-dark areas (hero, privacy band, call-to-action card, header over the hero) the ring is sky; on
-   light pills inside them it goes back to the theme's colour. Sky on navy is 5.3:1, navy on white 10.4:1. */
+/* Inside the always-dark areas (hero, privacy band, call-to-action card, header over the hero) the ring is gold; on
+   light pills inside them it goes back to the theme's colour. Gold on the band's lighter end is 6.4:1, navy on white
+   10.4:1; a navy ring would vanish on navy. */
 .on-dark {
-  --focus: #7cc2ec;
+  --focus: var(--color-gold);
 }
 .on-glass {
   --focus: var(--primary);
 }
 
 /* Backgrounds, as classes rather than `style` attributes, so the page runs under a strict Content-Security-Policy
-   (LANDING_REDESIGN_SPEC.md, section 10). The two dark cards, and the soft sky glows behind the hero and the dark-mode
-   privacy band. */
+   (LANDING_REDESIGN_SPEC.md, section 10). The two dark cards, and the soft glows behind the hero (a cool navy, so gold
+   stays rare) and the dark-mode privacy band (gold). */
 .ld-hero-bg {
   background: linear-gradient(160deg, var(--hero-from) 0%, var(--hero-to) 100%);
 }
@@ -259,10 +275,10 @@
   background: linear-gradient(135deg, var(--hero-to) 0%, var(--hero-from) 100%);
 }
 .ld-glow-hero {
-  background: radial-gradient(circle, var(--color-sky) 0%, transparent 65%);
+  background: radial-gradient(circle, #769ad0 0%, transparent 65%);
 }
 .ld-glow-privacy {
-  background: radial-gradient(circle, var(--color-sky) 0%, transparent 60%);
+  background: radial-gradient(circle, var(--color-gold) 0%, transparent 60%);
 }
 
 /* Fraunces' optical size follows the heading's size: the display cut for large titles, the text cut for small ones
@@ -290,7 +306,7 @@
   @apply items-center justify-center gap-1.5 rounded-full font-ui font-bold motion-safe:transition-colors motion-safe:duration-100;
 }
 @utility ld-btn-accent {
-  @apply bg-sky text-night hover:bg-sky-hover;
+  @apply bg-gold text-night hover:bg-gold-hover;
 }
 @utility ld-btn-primary {
   @apply bg-primary text-on-primary hover:bg-primary-hover;
@@ -313,8 +329,8 @@
 .ld-noscript {
   margin: 0;
   padding: 0.75rem 1.25rem;
-  background: #fff7d6;
-  color: #3d2f00;
+  background: #fcf7e4; /* gold 50, with gold 900 text (15.2:1) */
+  color: #321a00;
   font: 500 0.95rem/1.5 var(--font-sans);
   text-align: center;
 }
@@ -344,7 +360,7 @@
 }
 html.js .ld-header[data-at-top="true"] .ld-header-bar {
   --hdr-fg: #ffffff;
-  --focus: #7cc2ec; /* sky ring over the dark hero */
+  --focus: var(--color-gold); /* gold ring over the dark hero */
   /* Almost the hero's own colour, so the split header still blends into it, but solid enough that the white text keeps
      its contrast whatever is behind (and contrast checkers, which cannot see through to the hero, agree). */
   background: color-mix(in srgb, var(--hero-from) 85%, transparent);

@@ -55,7 +55,7 @@ export function SectionHeader({
       className={`ld-reveal max-w-3xl ${align === "center" ? "mx-auto text-center" : ""}`}
     >
       <p
-        className={`ld-eyebrow ${tone === "onDark" ? "text-sky" : "text-accent"}`}
+        className={`ld-eyebrow ${tone === "onDark" ? "text-gold" : "text-accent-text"}`}
       >
         {kicker}
       </p>
