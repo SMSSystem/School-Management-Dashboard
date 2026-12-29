@@ -458,11 +458,12 @@ test("uses only its two font families, Fraunces and Plus Jakarta Sans (LR6)", as
   ]);
 });
 
-test("headings follow the fluid type scale, and eyebrows are small capitals (5.2)", async ({
+test("headings follow the fluid type scale, and eyebrows are bold upper case (5.2)", async ({
   page,
 }) => {
   // [window width, h1, h2, card title], in px at the browser's 16px root: the 375px and 1440px ends of each clamp(),
-  // a point between them, and past 1440px, where they follow the growing root.
+  // a point between them, and past 1440px, where they follow the growing root. The eyebrow above each h2 stays
+  // 0.8125rem (13px) at every width.
   for (const [width, hero, section, card] of [
     [375, 44, 32, 26],
     [900, 59.8, 39.9, 30.9],
@@ -470,18 +471,19 @@ test("headings follow the fluid type scale, and eyebrows are small capitals (5.2
   ] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    const sizes = await page.evaluate(() =>
-      [
-        "h1",
-        "#features-title",
-        'section[aria-labelledby="steps-title"] ol h3',
-      ].map((s) =>
-        parseFloat(getComputedStyle(document.querySelector(s)!).fontSize),
-      ),
-    );
+    const sizes = await page.evaluate(() => {
+      const h2 = document.querySelector("#features-title")!;
+      return [
+        document.querySelector("h1")!,
+        h2,
+        document.querySelector('section[aria-labelledby="steps-title"] ol h3')!,
+        h2.previousElementSibling!,
+      ].map((el) => parseFloat(getComputedStyle(el).fontSize));
+    });
     expect(sizes[0], `h1 at ${width}px`).toBeCloseTo(hero, 0);
     expect(sizes[1], `h2 at ${width}px`).toBeCloseTo(section, 0);
     expect(sizes[2], `card title at ${width}px`).toBeCloseTo(card, 0);
+    expect(sizes[3], `eyebrow at ${width}px`).toBeCloseTo(13, 0);
   }
 
   await page.setViewportSize({ width: 2560, height: 900 });
