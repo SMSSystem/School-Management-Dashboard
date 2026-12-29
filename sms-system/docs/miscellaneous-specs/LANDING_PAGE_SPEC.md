@@ -18,9 +18,9 @@ Working name on the page: Scholarch (one constant, `PRODUCT_NAME` in `src/landin
 | Service worker | `src/sw.ts`, `src/lib/serviceWorker/precacheSelection.ts` | Every page load is fetched from the network first (SMS-173). `/` falls back to the stored `index.html`, and app pages to the stored `app.html`, offline or after 4 seconds on a connection that hangs. Only the landing page's stylesheet is kept, never its code. |
 | Page shell | `landing.html` | The HTML around the page: meta tags, font preloads, the boot script, `<noscript>`, and the slot the build fills. |
 | Boot script | `public/landing-boot.js` | Runs before paint: adds `js` to `<html>`, applies the saved theme, redirects a signed-in visitor to `/login`. |
-| Page | `src/landing/` | `LandingPage.tsx`, `components/`, `content.ts` (all copy), `landing.css` (all styles), `theme.ts`, `entry-server.tsx` (build), `main.tsx` (browser). |
+| Page | `src/landing/` | `LandingPage.tsx`, `components/`, `content.ts` (all copy), `landing.css` (tokens, layout and colours), `landing-motion.css` (every animation and transition, and the reduced-motion backstop), `theme.ts`, `entry-server.tsx` (build), `main.tsx` (browser). |
 | Images | `public/landing/shots/` | Demo-school screenshots (fictional data), light and dark, at 800, 1600 and 2560 px wide (WebP). |
-| Fonts | `src/landing/assets/fonts/` | Fraunces, Plus Jakarta Sans, Manrope, Inter (self-hosted; SIL OFL texts in `public/licenses/`). |
+| Fonts | `src/landing/assets/fonts/` | Fraunces and Plus Jakarta Sans (self-hosted; SIL OFL texts in `public/licenses/`). |
 
 Shared with the rest of the app: `src/lib/publicLinks.ts` (demo and designer addresses, operator name; also used by `components/PublicFooter.tsx`), `components/OutsideLink.tsx` (every link to another site), `components/Genr8Logo.tsx`, `lib/appVersion.ts` (`BUILD_YEAR`).
 
@@ -97,7 +97,7 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/landing.spec.ts` (axe, light an
   - Links to other sites say "(opens in a new tab)" (`OutsideLink`).
   - The phone bottom bar is `inert` while hidden.
 - **No JavaScript:** the full page, all links, a working menu (`<details>`), and colours that follow the device's light or dark setting. A `<noscript>` note says so. The theme switch, swipe buttons and bottom bar are hidden.
-- **Reduced motion:** every animation and transition runs only under `prefers-reduced-motion: no-preference`: the effects in `landing.css` sit inside that media query, and the hover colour fades in the components use Tailwind's `motion-safe:`. A final rule in `landing.css` stops anything added later without a guard (durations, delays and smooth scrolling). The swipe buttons scroll without animation too.
+- **Reduced motion:** every animation and transition runs only under `prefers-reduced-motion: no-preference`: the effects in `landing-motion.css` sit inside that media query, and the hover colour fades in the components use Tailwind's `motion-safe:`. A final rule in `landing-motion.css` stops anything added later without a guard (durations, delays and smooth scrolling). The swipe buttons scroll without animation too.
 - **Touch** (`pointer: coarse`):
   - Below 64rem, with JavaScript, the features become a horizontal swipe strip (`scroll-snap-type: x mandatory`); without it they stay stacked.
   - Targets are at least 44px.
@@ -111,10 +111,9 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/landing.spec.ts` (axe, light an
 
 - **Palette B:** navy `#1E3A8A`, sky `#7CC2EC` (fills and tints only, never text on white), night `#0B1530`, pastel cards. Dark mode is a separate token set, not inverted colours.
 - **Fonts:**
-  - Fraunces (weight and optical size) for headings
-  - Plus Jakarta Sans for the interface
-  - Manrope for numbers (tabular figures)
-  - Inter for body text
+  - Fraunces (weight and optical size) for headings, with `text-wrap: balance`
+  - Plus Jakarta Sans for everything else: body text, the interface, eyebrows (section labels) and numbers (tabular figures)
+- **Type sizes:** the hero, section and card headings and the lead paragraphs use fluid sizes (`--text-hero`, `--text-section`, `--text-card` and `--text-lead` in `landing.css`). Each grows from its 375px size to its 1440px size, as a rem part plus a little `vw`, so zoom and the visitor's text size still apply; past 1440px it follows the growing root size. Nothing on the page is under 12px.
 - **Scroll effects:**
   - The hero shrinks into a rounded card (CSS scroll-driven, `transform` and `clip-path`).
   - The header merges from separate pieces into one glass pill.

@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** The landing page (still switched off for visitors) now uses two typefaces instead of four: Fraunces for headings and Plus Jakarta Sans for everything else, so it downloads less.
+- **Changed** The landing page's headings and opening paragraphs grow smoothly with the screen width instead of jumping at set widths, and headings break into evenly balanced lines.
+- **Changed** The small labels above the landing page's section headings are now bold capitals with a little more spacing.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
