@@ -509,8 +509,9 @@ html:has(dialog[open]:modal) {
 
 /* ─── Reduced motion backstop ─────────────────────────────────────
    When the device asks for reduced motion, every animation and transition finishes at once, including any added later
-   without a guard (the same rule as the landing page, src/landing/landing.css). Effects that matter are written for
-   `prefers-reduced-motion: no-preference` (or Tailwind's motion-safe:) in the first place; this only catches the rest.
+   without a guard (the same rule as the landing page, src/landing/landing-motion.css). Effects that matter are written
+   for `prefers-reduced-motion: no-preference` (or Tailwind's motion-safe:) in the first place; this only catches the
+   rest.
    Durations are near zero rather than none, so transitionend/animationend still fire for code that waits for them. */
 @media (prefers-reduced-motion: reduce) {
   *,

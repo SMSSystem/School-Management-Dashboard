@@ -7,10 +7,9 @@ import { readFileSync } from "node:fs";
 
 // Read from disk: Vitest hands CSS files to its CSS pipeline, so `?raw` gives an empty string. Windows checkouts
 // may have CRLF line endings.
-const css = readFileSync(
-  new URL("../landing.css", import.meta.url),
-  "utf8",
-).replace(/\r\n/g, "\n");
+const read = (path: string) =>
+  readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const css = read("../landing.css");
 
 /** The declarations of the first `selector { ... }` block found at or after `from`, as sorted "name: value" lines. */
 function declarations(selector: string, from = 0): string[] {
@@ -51,5 +50,35 @@ describe("landing.css dark tokens", () => {
   it("sets in dark every token the light theme sets", () => {
     const names = (lines: string[]) => lines.map((l) => l.split(":")[0]);
     expect(names(jsOn)).toEqual(names(declarations(":root")));
+  });
+});
+
+// The motion rules live in landing-motion.css, loaded after landing.css, with the reduced-motion backstop last
+// (LANDING_REDESIGN_SPEC.md, section 12). landing.css itself sets no animation or transition, so nothing can sit after
+// the backstop and slip past it.
+describe("landing-motion.css", () => {
+  const motion = read("../landing-motion.css");
+
+  it("is imported right after landing.css", () => {
+    const main = read("../main.tsx");
+    const imports = [...main.matchAll(/^import "\.\/([\w-]+\.css)";/gm)].map(
+      (m) => m[1],
+    );
+    expect(imports).toEqual(["landing.css", "landing-motion.css"]);
+  });
+
+  it("ends with the reduced-motion backstop", () => {
+    const last = motion.lastIndexOf("\n@media");
+    expect(motion.slice(last)).toMatch(
+      /^\n@media \(prefers-reduced-motion: reduce\) \{[\s\S]*animation-duration: 0\.01ms !important;/,
+    );
+  });
+
+  it("holds every animation, transition and keyframe the landing page's CSS sets", () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(rules).not.toMatch(
+      /@keyframes|^\s*(animation|transition)[\w-]*\s*:/m,
+    );
+    expect(rules).not.toMatch(/\bscroll-behavior/);
   });
 });

@@ -6,8 +6,8 @@ import Screenshot from "./Screenshot";
 import { DisplayHeading } from "./Headings";
 import { LOGIN_URL, hero, trust, ui } from "../content";
 
-// Full-width hero that shrinks into an inset rounded card as the page scrolls (.ld-hero-card in landing.css; CSS only,
-// static where unsupported or when motion is reduced). Always dark, in both themes, so it is an `on-dark` area.
+// Full-width hero that shrinks into an inset rounded card as the page scrolls (.ld-hero-card in landing-motion.css; CSS
+// only, static where unsupported or when motion is reduced). Always dark, in both themes, so it is an `on-dark` area.
 export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
   return (
     <section id="top" aria-labelledby="hero-title" className="relative">

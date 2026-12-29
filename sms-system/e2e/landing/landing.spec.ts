@@ -475,7 +475,7 @@ test("scroll-linked effects have a duration and play where supported (P1)", asyn
     !(await page.evaluate(() => CSS.supports("animation-timeline: scroll()"))),
     "no scroll-driven animations in this engine",
   );
-  // landing.css sets 1ms as a guard for engines that skip a scroll-linked animation whose duration is 0s (MDN).
+  // landing-motion.css sets 1ms as a guard for engines that skip a scroll-linked animation whose duration is 0s (MDN).
   const durations = await page.evaluate(() =>
     [".ld-hero-card", ".ld-reveal", ".ld-cta-zoom"].map(
       (s) => getComputedStyle(document.querySelector(s)!).animationDuration,

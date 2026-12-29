@@ -1,0 +1,174 @@
+/*
+  The landing page's motion: every animation and transition, and the reduced-motion backstop at the end. Split out of
+  landing.css (LANDING_REDESIGN_SPEC.md, section 12), which holds the tokens, layout and colours these rules use.
+  Loaded right after landing.css (main.tsx), so the cascade order is the same as when the two were one file.
+
+  - Every effect runs only under `prefers-reduced-motion: no-preference`, and the backstop, last in this file, stops
+    anything added later without that guard.
+  - Every effect is decorative: where it is unsupported, or motion is reduced, the content is simply there.
+  - Plain CSS (no Tailwind directives): tokens are read through `var()`.
+*/
+
+/* Smooth in-page scrolling, in the base layer as before the split. */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* ── Header: the split-apart and merged states blend into each other (layout in landing.css) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .ld-header-bar {
+    transition:
+      max-width 0.4s var(--ease-in-out-soft),
+      background-color 0.4s var(--ease-in-out-soft),
+      box-shadow 0.4s var(--ease-in-out-soft);
+  }
+}
+
+/* ── Hero: the full-width hero becomes an inset rounded card as the page scrolls ─────
+   Uses `transform` and `clip-path` (cheaper to animate than border-radius). Tied to the first 26rem of page scroll;
+   static where scroll-driven animations are unsupported (older Safari and Firefox) or motion is reduced. */
+@keyframes ld-hero-shrink {
+  from {
+    transform: scale(1);
+    clip-path: inset(0 0 0 0 round 0 0 0 0);
+  }
+  to {
+    transform: scale(0.94);
+    clip-path: inset(0 0 0 0 round 0 0 3rem 3rem);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-hero-card {
+      transform-origin: 50% 0;
+      animation: ld-hero-shrink linear both;
+      animation-duration: 1ms; /* P1: a guard for engines that need a non-zero duration here (MDN) */
+      animation-timeline: scroll(root);
+      animation-range: 0 26rem;
+    }
+  }
+}
+
+/* ── Reveal on scroll (CSS only; content is visible wherever this is unsupported) ── */
+@keyframes ld-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(1.75rem) scale(0.985);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-reveal {
+      animation: ld-reveal-up linear both;
+      animation-duration: 1ms; /* P1, as for the hero */
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+/* ── Privacy cards slide in, one after another (components/PrivacyBand.tsx) ──────
+   Plays once, when the list first reaches the screen (`data-revealed`, set by JavaScript), 0.15s apart (by
+   `:nth-child`, not a `style` attribute, for the strict CSP). Cards rise from below where they stack (phones,
+   tablets) and come in from the right where they sit in a row (64rem and wider). Hidden only under `html.js` with
+   motion allowed, so without JavaScript and with reduced motion they are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .ld-privacy-cards > li {
+    transition:
+      opacity 0.6s var(--ease-out-soft),
+      transform 0.6s var(--ease-out-soft);
+    transition-delay: 0s;
+  }
+  html.js .ld-privacy-cards > li:nth-child(2) {
+    transition-delay: 0.15s;
+  }
+  html.js .ld-privacy-cards > li:nth-child(3) {
+    transition-delay: 0.3s;
+  }
+  html.js .ld-privacy-cards > li:nth-child(4) {
+    transition-delay: 0.45s;
+  }
+  html.js .ld-privacy-cards:not([data-revealed]) > li {
+    opacity: 0;
+    transform: translateY(2rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 64rem) {
+  html.js .ld-privacy-cards:not([data-revealed]) > li {
+    transform: translateX(3rem);
+  }
+}
+
+/* ── Call-to-action zoom (components/CtaBand.tsx) ──────────────────────────────────
+   The card grows from 80% to full size as it comes on screen, reaching full size once the whole card is visible,
+   and shrinks again when scrolled back. Browsers without scroll-linked animation (Firefox before 159, older Safari)
+   get the same zoom once, over 0.6s, when the card is first seen (`data-revealed`). */
+@keyframes ld-cta-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-cta-zoom {
+      animation: ld-cta-zoom linear both;
+      animation-duration: 1ms; /* P1, as for the hero */
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@supports not (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html.js .ld-cta-zoom {
+      transition:
+        opacity 0.6s var(--ease-out-soft),
+        transform 0.6s var(--ease-out-soft);
+    }
+    html.js .ld-cta-zoom:not([data-revealed]) {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+  }
+}
+
+/* ── Feature story: the sticky screenshot cross-fades between features (layouts in landing.css) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .ld-story-layer {
+    transition:
+      opacity 0.55s var(--ease-out-soft),
+      transform 0.55s var(--ease-out-soft);
+  }
+}
+
+/* ── Phone bottom bar: slides in and out (padding in landing.css) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .ld-bottom-bar {
+    transition:
+      transform 0.3s var(--ease-out-soft),
+      opacity 0.3s var(--ease-out-soft);
+  }
+}
+
+/* Reduced motion, the backstop. Every effect above, and every `motion-safe:` utility in the components, is already
+   off under this setting; this stops anything added later without a guard: no animation or transition runs, nothing
+   waits on a delay, and in-page links jump instead of scrolling. Keep it last. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}

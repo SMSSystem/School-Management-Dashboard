@@ -4,8 +4,8 @@ import { cta } from "../content";
 import { useInView } from "../hooks/useInView";
 
 // The closing call to action: a dark card in both themes, so an `on-dark` area for the focus ring.
-// It zooms in from 80% as it comes on screen (landing.css, "Call-to-action zoom"). Where the browser can tie the zoom
-// to the scroll, CSS does it all; elsewhere `data-revealed` plays it once when the card is first seen.
+// It zooms in from 80% as it comes on screen (landing-motion.css, "Call-to-action zoom"). Where the browser can tie the
+// zoom to the scroll, CSS does it all; elsewhere `data-revealed` plays it once when the card is first seen.
 export default function CtaBand() {
   const [cardRef, revealed] = useInView<HTMLDivElement>(
     "0px 0px -15% 0px",
