@@ -536,6 +536,12 @@ Found while planning Group Work ([GROUP_WORK_SPEC.md](miscellaneous-specs/GROUP_
 - **Why it waits:** no new item needs the room yet.
 - **Starts when:** before the next sidebar item, such as Student Groups.
 
+### Lesson notes into assignments
+
+- **What:** make an assignment from a lesson note (started from the note and kept linked to it), and attach lesson notes to any assignment. The redesigned landing page already describes both ([LANDING_REDESIGN_SPEC.md](miscellaneous-specs/LANDING_REDESIGN_SPEC.md), LR19), behind an `UNSHIPPED: lesson-notes-to-assignments` marker that stops a production build of the landing page.
+- **Why it waits:** the owner chose to build it after the landing redesign PRs. It needs its own spec first: what carries over, whether files are copied or linked, and who sees linked notes.
+- **Starts when:** the landing redesign PRs (LR-A to LR-E) are merged. The pull request that ships it removes the marker.
+
 ## Submission files
 
 Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_SPEC.md), which is otherwise built.

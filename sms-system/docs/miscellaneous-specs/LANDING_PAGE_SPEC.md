@@ -6,6 +6,8 @@ Working name on the page: Scholarch (one constant, `PRODUCT_NAME` in `src/landin
 
 > The dashboard and sign-in pages follow [`../DESIGN_PRINCIPLES.md`](../DESIGN_PRINCIPLES.md); the landing page's own design and accessibility rules stay in this spec.
 
+> A redesign is proposed in [`LANDING_REDESIGN_SPEC.md`](LANDING_REDESIGN_SPEC.md) (draft, 2026-12-27); until it is built, this spec describes the page as it is.
+
 ## How it fits into the app
 
 | Piece | File | What it does |
