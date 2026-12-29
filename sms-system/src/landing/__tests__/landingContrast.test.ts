@@ -103,3 +103,28 @@ describe.each([
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(min);
   });
 });
+
+// With `prefers-contrast: more`, lines become real edges: 3:1 on both surfaces (landing-contrast.css).
+describe("landing-contrast.css lines", () => {
+  const contrast = readFileSync(
+    new URL("../landing-contrast.css", import.meta.url),
+    "utf8",
+  ).replace(/\r\n/g, "\n");
+  const line = (selector: string) => {
+    const open = contrast.indexOf("{", contrast.indexOf(`${selector} {`));
+    return (
+      /--line:\s*(#[0-9a-f]{6})/i.exec(
+        contrast.slice(open, contrast.indexOf("}", open)),
+      )?.[1] ?? ""
+    );
+  };
+  it.each([
+    ["light", line(":root"), tokens(":root")],
+    ["dark", line("  .dark"), tokens("\n.dark")],
+    ["dark, JavaScript off", line("html:not(.js)"), tokens("\n.dark")],
+  ])("%s lines reach 3:1", (_name, hc, t) => {
+    expect(hc).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(ratio(hc, t["--surface"])).toBeGreaterThanOrEqual(MARK);
+    expect(ratio(hc, t["--surface-2"])).toBeGreaterThanOrEqual(MARK);
+  });
+});

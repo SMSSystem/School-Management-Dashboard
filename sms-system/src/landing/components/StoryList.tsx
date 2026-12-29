@@ -36,6 +36,7 @@ export default function StoryList({
           key={s.id}
           ref={(el) => itemRef(i, el)}
           data-index={i}
+          data-active={active === i ? "true" : undefined}
           className={`ld-story-item flex flex-col justify-center border-l-4 pl-5 motion-safe:transition-colors motion-safe:duration-500 ${
             active === i ? "lg:border-accent" : ""
           } border-transparent`}

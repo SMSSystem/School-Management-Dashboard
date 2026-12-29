@@ -6,8 +6,11 @@ import AxeBuilder from "@axe-core/playwright";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-export async function axe(page: Page) {
-  const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+export async function axe(page: Page, skipRules: string[] = []) {
+  const result = await new AxeBuilder({ page })
+    .withTags(WCAG_TAGS)
+    .disableRules(skipRules)
+    .analyze();
   return result.violations.flatMap((v) =>
     v.nodes.map(
       (n) =>

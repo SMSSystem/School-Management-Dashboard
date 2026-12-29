@@ -38,7 +38,7 @@ export default function StepCards() {
               {/* A gold badge (a decorative mark, 6.1): the number on it is 10.6:1 or more, and screen readers get
                   "Step N:" from the heading instead. */}
               <span
-                className="grid size-11 place-items-center rounded-sm bg-mark font-ui text-xl font-extrabold tabular text-on-mark"
+                className="ld-badge grid size-11 place-items-center rounded-sm bg-mark font-ui text-xl font-extrabold tabular text-on-mark"
                 aria-hidden="true"
               >
                 {step.n}

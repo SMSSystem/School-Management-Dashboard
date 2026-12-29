@@ -64,7 +64,11 @@ describe("landing-motion.css", () => {
     const imports = [...main.matchAll(/^import "\.\/([\w-]+\.css)";/gm)].map(
       (m) => m[1],
     );
-    expect(imports).toEqual(["landing.css", "landing-motion.css"]);
+    expect(imports).toEqual([
+      "landing.css",
+      "landing-motion.css",
+      "landing-contrast.css",
+    ]);
   });
 
   it("ends with the reduced-motion backstop", () => {
@@ -80,6 +84,24 @@ describe("landing-motion.css", () => {
       /@keyframes|^\s*(animation|transition)[\w-]*\s*:/m,
     );
     expect(rules).not.toMatch(/\bscroll-behavior/);
+  });
+});
+
+// The high-contrast rules live in landing-contrast.css, loaded last (LANDING_REDESIGN_SPEC.md, 6.5): one block for a
+// visitor asking for more contrast, one for Windows contrast themes, and nothing that opts out of forced colours.
+describe("landing-contrast.css", () => {
+  const contrast = read("../landing-contrast.css");
+
+  it("holds both high-contrast blocks", () => {
+    expect(contrast).toMatch(/^@media \(prefers-contrast: more\) \{/m);
+    expect(contrast).toMatch(/^@media \(forced-colors: active\) \{/m);
+  });
+
+  it("never opts out of forced colours", () => {
+    expect(contrast.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(
+      /forced-color-adjust/,
+    );
+    expect(css).not.toMatch(/forced-color-adjust/);
   });
 });
 
