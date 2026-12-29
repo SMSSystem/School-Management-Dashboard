@@ -18,7 +18,7 @@ Working name on the page: Scholarch (one constant, `PRODUCT_NAME` in `src/landin
 | Service worker | `src/sw.ts`, `src/lib/serviceWorker/precacheSelection.ts` | Every page load is fetched from the network first (SMS-173). `/` falls back to the stored `index.html`, and app pages to the stored `app.html`, offline or after 4 seconds on a connection that hangs. Only the landing page's stylesheet is kept, never its code. |
 | Page shell | `landing.html` | The HTML around the page: meta tags, font preloads, the boot script, `<noscript>`, and the slot the build fills. |
 | Boot script | `public/landing-boot.js` | Runs before paint: adds `js` to `<html>`, applies the saved theme, redirects a signed-in visitor to `/login`. |
-| Page | `src/landing/` | `LandingPage.tsx`, `components/`, `content.ts` (all copy), `landing.css` (tokens, layout and colours), `landing-motion.css` (every animation and transition, and the reduced-motion backstop), `theme.ts`, `entry-server.tsx` (build), `main.tsx` (browser). |
+| Page | `src/landing/` | `LandingPage.tsx`, `components/`, `content.ts` (all copy), `landing.css` (tokens, layout and colours), `landing-motion.css` (every animation and transition, and the reduced-motion backstop), `landing-contrast.css` (the high-contrast rules, loaded last), `theme.ts`, `entry-server.tsx` (build), `main.tsx` (browser). |
 | Images | `public/landing/shots/` | Demo-school screenshots (fictional data), light and dark, at 800, 1600 and 2560 px wide (WebP). |
 | Fonts | `src/landing/assets/fonts/` | Fraunces and Plus Jakarta Sans (self-hosted; SIL OFL texts in `public/licenses/`). |
 
@@ -36,7 +36,7 @@ Shared with the rest of the app: `src/lib/publicLinks.ts` (demo and designer add
 - **Switching it on locally:** put `VITE_LANDING_ENABLED="true"` in `.env.local` (or `.env.development` for `npm run dev` only, `.env.production` for builds only). `vite.config.ts` reads it with Vite's `loadEnv`, so the `.env` files work; a real environment variable (Vercel's, or one set in the shell) takes precedence. Restart `npm run dev` after changing it.
 - **Development:** with the flag on, `npm run dev` shows the landing page at `/` (scripts/landingBuild.mjs, `landingDevRoot`); `/login`, `/dashboard` and every other path are the app as usual. The page renders in the browser (no prerendering in dev). With the flag off, `/` is the app, and the landing page can still be opened at `/landing.html`.
 - **Production build with the page on:** with the flag on, `npm run build` then `npm run preview`; `/` is the prerendered landing page. Note: `vite preview` answers unknown paths with `dist/index.html`, so `/login` there shows the landing page; on Vercel the rewrite sends it to `app.html`.
-- **Checks:** `npm run test:e2e:landing` builds with the page on, serves `dist/` on port 4180, and runs `e2e/landing/landing.spec.ts` in Chromium, Firefox and WebKit. It reads nothing from Firebase.
+- **Checks:** `npm run test:e2e:landing` builds with the page on, serves `dist/` on port 4180, and runs the specs in `e2e/landing/` (by topic: structure, motion, layout, type, safety and contrast, with shared helpers in `helpers.ts`) in Chromium, Firefox and WebKit. It reads nothing from Firebase.
 
 ## Deploying and launching
 
@@ -84,10 +84,10 @@ The landing page goes live in its own pull request (the "launch PR"). **Copy thi
 
 ## Accessibility and device support
 
-Target: **WCAG 2.2 AA**. Checked by `e2e/landing/landing.spec.ts` (axe, light and dark, 375/768/1280/2560 px) and by lint (`eslint-plugin-jsx-a11y-x` on `src/landing/**`, `eslint.config.ts`).
+Target: **WCAG 2.2 AA**. Checked by `e2e/landing/structure.spec.ts` (axe, light and dark, 375/768/1280/2560 px) and `contrast.spec.ts` (more contrast and forced colours), by `src/landing/__tests__/landingContrast.test.ts` (every token text and ring pair, both themes) and by lint (`eslint-plugin-jsx-a11y-x` on `src/landing/**`, `eslint.config.ts`).
 
 - **Structure:** a skip link to `<main tabindex="-1">`, then header, main and footer landmarks (the footer sits outside `<main>`). One `h1`, an `h2` per section, `h3` for items. Every screenshot has its own description in `content.ts`.
-- **Keyboard:** a visible focus ring on every surface, without changing the shape of rounded buttons. It is navy on light areas and sky inside the always-dark areas (`.on-dark`), with `.on-glass` for light pills inside them. `scroll-padding` keeps focused items clear of the fixed header and, on phones, the bottom bar (2.4.11).
+- **Keyboard:** a visible focus ring on every surface, without changing the shape of rounded buttons. It is navy on light areas and gold inside the always-dark areas (`.on-dark`), with `.on-glass` for light pills inside them. `scroll-padding` keeps focused items clear of the fixed header and, on phones, the bottom bar (2.4.11).
   - The theme switch is a radio group: arrow keys move and choose.
   - The phone menu is a native `<details>` that closes with Escape.
   - The feature swipe strip is focusable and scrolls with the arrow keys, or with the Previous/Next buttons.
@@ -98,6 +98,7 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/landing.spec.ts` (axe, light an
   - The phone bottom bar is `inert` while hidden.
 - **No JavaScript:** the full page, all links, a working menu (`<details>`), and colours that follow the device's light or dark setting. A `<noscript>` note says so. The theme switch, swipe buttons and bottom bar are hidden.
 - **Reduced motion:** every animation and transition runs only under `prefers-reduced-motion: no-preference`: the effects in `landing-motion.css` sit inside that media query, and the hover colour fades in the components use Tailwind's `motion-safe:`. A final rule in `landing-motion.css` stops anything added later without a guard (durations, delays and smooth scrolling). The swipe buttons scroll without animation too.
+- **High contrast:** with `prefers-contrast: more`, lines reach 3:1, muted text takes the body colour, cards get a visible border, the focus ring is thicker and the glows and gold rules are hidden. In forced colours (Windows contrast themes), cards, bands and badges keep a `CanvasText` border and the current story's bar uses `Highlight`; nothing opts out of forced colours (`landing-contrast.css`).
 - **Touch** (`pointer: coarse`):
   - Below 64rem, with JavaScript, the features become a horizontal swipe strip (`scroll-snap-type: x mandatory`); without it they stay stacked.
   - Targets are at least 44px.
@@ -109,7 +110,8 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/landing.spec.ts` (axe, light an
 
 ## Design
 
-- **Palette B:** navy `#1E3A8A`, sky `#7CC2EC` (fills and tints only, never text on white), night `#0B1530`, pastel cards. Dark mode is a separate token set, not inverted colours.
+- **Palette A, navy and gold:** navy `#1E3A8A`, gold `#E8C872`, night `#0B1530`, warm off-white `#F9F8F5` and pastel cards. Gold is for the always-dark areas (eyebrows, icons, the button and focus ring there) and for decorative marks on light areas: a short rule under each section heading and the step-number badges. It is never text on a light background; light-area eyebrows use a deep amber `#8A5A00` instead. Dark mode is a separate token set, not inverted colours, with gold as its link and button colour. The token values are in `LANDING_REDESIGN_SPEC.md`, 6.1.
+- **Shapes:** one corner scale, `--radius-sm` 0.75rem (small controls), `--radius-md` 1.25rem (cards, screenshot frames) and `--radius-lg` 1.5rem (bands, large panels, the hero's shrink); buttons are pills. Raised panels use a soft navy-tinted shadow (`--shadow-raised`), plain black in dark mode.
 - **Fonts:**
   - Fraunces (weight and optical size) for headings, with `text-wrap: balance` where supported (Safari from 17.5); paragraphs use `text-wrap: pretty`, which Firefox skips
   - Plus Jakarta Sans for everything else: body text, the interface, eyebrows (section labels) and numbers (tabular figures)
