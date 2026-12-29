@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 
 // Fraunces headings. Its optical-size axis is set to the heading's size so large titles get the display cut and
-// small ones the text cut (font-variation-settings "opsz"); one place instead of a copy in every section.
+// small ones the text cut (the `ld-opsz-*` classes in landing.css: 144, 96, 60, 48 and 36); one place instead of a
+// copy in every section, and a class rather than a `style` attribute, for the strict CSP.
 const OPSZ = {
-  hero: 144,
-  section: 96,
-  card: 60,
-  story: 48,
-  brand: 36,
+  hero: "ld-opsz-hero",
+  section: "ld-opsz-section",
+  card: "ld-opsz-card",
+  story: "ld-opsz-story",
+  brand: "ld-opsz-brand",
 } as const;
 
 export function DisplayHeading({
@@ -26,8 +27,7 @@ export function DisplayHeading({
   return (
     <Tag
       id={id}
-      className={`font-display font-semibold ${className}`}
-      style={{ fontVariationSettings: `"opsz" ${OPSZ[size]}` }}
+      className={`font-display font-semibold ${OPSZ[size]} ${className}`}
     >
       {children}
     </Tag>

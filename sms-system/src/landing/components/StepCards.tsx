@@ -12,7 +12,8 @@ const CARD = [
   "bg-pastel-blue text-on-pastel",
   "bg-step-dark text-white on-dark",
 ];
-const TOPS = ["5rem", "6rem", "7rem"];
+// Sticky offsets as classes, not `style` attributes, for the strict CSP.
+const TOPS = ["top-20", "top-24", "top-28"];
 
 export default function StepCards() {
   return (
@@ -31,8 +32,7 @@ export default function StepCards() {
         {steps.map((step, i) => (
           <li
             key={step.n}
-            className={`ld-step mb-8 grid overflow-hidden rounded-[2rem] shadow-[0_-0.75rem_2.5rem_-1.5rem_rgb(15_23_42/0.45)] md:grid-cols-2 ${CARD[i]}`}
-            style={{ top: TOPS[i] }}
+            className={`ld-step mb-8 grid overflow-hidden rounded-[2rem] shadow-[0_-0.75rem_2.5rem_-1.5rem_rgb(15_23_42/0.45)] md:grid-cols-2 ${CARD[i]} ${TOPS[i]}`}
           >
             <div className="flex flex-col justify-center p-8 sm:p-12">
               <span

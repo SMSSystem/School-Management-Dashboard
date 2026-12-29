@@ -20,11 +20,7 @@ export default function CtaBand() {
       <div
         ref={cardRef}
         data-revealed={revealed || undefined}
-        className="ld-cta-zoom on-dark rounded-[2.5rem] px-8 py-16 text-center text-white sm:px-16"
-        style={{
-          background:
-            "linear-gradient(135deg, var(--hero-to) 0%, var(--hero-from) 100%)",
-        }}
+        className="ld-cta-zoom ld-cta-bg on-dark rounded-[2.5rem] px-8 py-16 text-center text-white sm:px-16"
       >
         <DisplayHeading
           id="cta-title"
@@ -36,7 +32,7 @@ export default function CtaBand() {
         <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">
           {cta.body}
         </p>
-        <DemoLink className="mt-8 inline-flex min-h-12 items-center gap-1.5 rounded-full bg-sky px-8 font-ui font-bold text-night motion-safe:transition-colors motion-safe:duration-100 hover:bg-sky-hover" />
+        <DemoLink className="ld-btn ld-btn-accent mt-8 inline-flex min-h-12 px-8" />
       </div>
     </section>
   );

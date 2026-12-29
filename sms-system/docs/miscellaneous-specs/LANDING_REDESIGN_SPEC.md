@@ -1,6 +1,6 @@
 # Landing Page Redesign: Spec
 
-> **Status (2026-12-27): draft for the owner's review, in the docs-only draft pull request SMS-174. Nothing built.** Written against app v2.135.1 (`246e54ee`). The owner set the brief on 2026-12-27 and answered every decision, LR1 to LR33 (section 2), the same day; LR22 to LR33 came from four reviews of this spec against the code, the principles documents and OWASP ASVS (section 18). Still open: the owner's approval of the new copy (section 15).
+> **Status (2026-12-29): approved and merged in SMS-174 (2026-12-29). LR-A (clean-up) built in SMS-175; LR-B to LR-E not started.** Written against app v2.135.1 (`246e54ee`). The owner set the brief on 2026-12-27 and answered every decision, LR1 to LR33 (section 2), the same day; LR22 to LR33 came from four reviews of this spec against the code, the principles documents and OWASP ASVS (section 18). LR34 came from the pre-PR review of LR-A (2026-12-29). Still open: the owner's approval of the new copy (section 15).
 >
 > **Scope of this document:** the second version of the public landing page at `/`. It covers typography, colour, layout, motion and new sections; the code, test and doc changes; accessibility, browsers and devices; security and privacy; and the order of the pull requests. The page stays off in production throughout. How the page is built, served and gated is in [`LANDING_PAGE_SPEC.md`](LANDING_PAGE_SPEC.md) and does not change here.
 
@@ -29,15 +29,15 @@ The current page was reviewed against [`../DESIGN_PRINCIPLES.md`](../DESIGN_PRIN
 
 | # | Problem | Where | Effect |
 |---|---|---|---|
-| P1 | Scroll-linked animations set no `animation-duration`. MDN, and the write-ups of the Firefox 159 release (27 Oct 2026, which turned scroll-driven animations on), say Firefox needs a non-zero one. Not yet confirmed here: the installed Playwright 1.63 bundles Firefox 155, which predates the feature. Playwright 1.66 (10 Dec 2026) bundles Firefox 162, so LR-A updates it and confirms the fix in e2e (LR22). Adding `1ms` was tested and changes nothing in Chromium 153 or WebKit 26.6. | `landing.css`: `.ld-hero-card`, `.ld-reveal`, `.ld-cta-zoom` | In Firefox 159 or later, the effects may not play, or the hero may sit shrunk. |
-| P2 | The dark colour set is written out twice (for `.dark`, and for the device setting without JavaScript). | `landing.css` lines 115 to 168 | About 50 duplicated lines that must be kept identical by hand. Fix: a unit test that fails when the two blocks differ (LR14 rules out `light-dark()`). |
-| P3 | Background gradients and glows are inline `style` attributes, and so are the headings' optical size (`fontVariationSettings`) and the step cards' sticky offsets (`top`). | `Hero.tsx`, `CtaBand.tsx`, `PrivacyBand.tsx`, `Headings.tsx`, `StepCards.tsx` | A strict Content-Security-Policy would need `style-src-attr 'unsafe-inline'`. |
-| P4 | The same pill-button class strings are repeated. | `Hero.tsx`, `Header.tsx` (twice), `CtaBand.tsx`, `BottomBar.tsx` | Five copies to keep in step; Fallow duplication. |
-| P5 | The light and dark image twins are written out twice. | `Screenshot.tsx`, `PhoneShot` in `DeviceFrame.tsx` | Duplication. |
-| P6 | One 168-line file holds three layouts, and the list is always a tab stop, even on desktop where it does not scroll (BACKLOG, Accessibility). | `FeatureStory.tsx` | Hard to change; an empty tab stop on desktop. |
+| P1 | Scroll-linked animations set no `animation-duration`. MDN, and the write-ups of the Firefox 159 release (27 Oct 2026, which turned scroll-driven animations on), say Firefox needs a non-zero one. Checked in LR-A (2026-12-29) with Playwright 1.66: Firefox 162.0.1, like Chromium 161 and WebKit 27.2, already played the hero shrink and the reveals without it (computed duration `auto`), so this was not a live bug. The `1ms` was kept as a guard for engines that need it (owner), changes nothing in the three engines (pixel diff), and an e2e test now checks the duration and that the hero shrinks. | `landing.css`: `.ld-hero-card`, `.ld-reveal`, `.ld-cta-zoom` | In Firefox 159 or later, the effects may not play, or the hero may sit shrunk. |
+| P2 | The dark colour set is written out twice (for `.dark`, and for the device setting without JavaScript). | `landing.css` lines 115 to 168 | About 50 duplicated lines that must be kept identical by hand. Fix: a unit test that fails when the two blocks differ (LR14 rules out `light-dark()`). **Fixed in LR-A.** |
+| P3 | Background gradients and glows are inline `style` attributes, and so are the headings' optical size (`fontVariationSettings`) and the step cards' sticky offsets (`top`). | `Hero.tsx`, `CtaBand.tsx`, `PrivacyBand.tsx`, `Headings.tsx`, `StepCards.tsx` | A strict Content-Security-Policy would need `style-src-attr 'unsafe-inline'`. **Fixed in LR-A.** |
+| P4 | The same pill-button class strings are repeated. | `Hero.tsx`, `Header.tsx` (twice), `CtaBand.tsx`, `BottomBar.tsx` | Five copies to keep in step; Fallow duplication. **Fixed in LR-A.** |
+| P5 | The light and dark image twins are written out twice. | `Screenshot.tsx`, `PhoneShot` in `DeviceFrame.tsx` | Duplication. **Fixed in LR-A.** |
+| P6 | One 168-line file holds three layouts, and the list is always a tab stop, even on desktop where it does not scroll (BACKLOG, Accessibility). | `FeatureStory.tsx` | Hard to change; an empty tab stop on desktop. **Fixed in LR-A:** the list is a tab stop only in the swipe layout, which now needs JavaScript (LR34), so without it touch phones get the stacked blocks. |
 | P7 | Four font families (about 167 KB) where two suffice. Plus Jakarta Sans has tabular figures (`tnum`, checked 2026-12-27), so Manrope's only job is covered. | `src/landing/assets/fonts/` | About 73 KB and two requests that are not needed; a looser type voice. |
 | P8 | The step cards reuse screenshots the feature story already shows (dashboard, report cards, attendance). | `content.ts` `steps` | Repetition; the cards look like the features again. |
-| P9 | The root size uses `vw`; the owner prefers `dvw` (BACKLOG, "Dialog and page sizes in dvw"). | `landing.css` `html { font-size }` | Inconsistent with the signed-out pages. |
+| P9 | The root size uses `vw`; the owner prefers `dvw` (BACKLOG, "Dialog and page sizes in dvw"). | `landing.css` `html { font-size }` | Inconsistent with the signed-out pages. **Fixed in LR-A.** |
 
 ### 1.3 Principles and standards (LR33)
 
@@ -109,6 +109,7 @@ The other chapters (validation, APIs, files, authentication, sessions, authoriza
 | LR31 | **Ready for an enforced CSP, and tested:** the landing page runs under a strict policy with no `'unsafe-inline'` for scripts or styles, and an e2e test fails on any violation. Enforcing the policy stays a separate security change; `vercel.json` is untouched (LR1, 10). | Owner, 2026-12-27 |
 | LR32 | **The live register imports the mark letters and names** from `src/lib/attendanceStates.ts` (a pure file with no imports), so there is one source (ENGINEERING_PRINCIPLES.md §6); the boundaries test lists it as allowed (7.3). | Owner, 2026-12-27 |
 | LR33 | **A "Principles and standards" section** records where the page follows the design, engineering and security principles, where it differs and why, and which ASVS chapters apply (1.3). | Owner, 2026-12-27 |
+| LR34 | **The swipe strip needs JavaScript.** Without it, touch phones get the stacked blocks, as every other enhancement turns on under `html.js` only (`LANDING_PAGE_SPEC.md`). The list's tab stop is set by JavaScript in the swipe layout, so a strip without JavaScript could not be scrolled by keyboard (WCAG 2.1.1). Found in the pre-PR review of LR-A. | Owner, 2026-12-29 |
 
 ## 3. What the reference sites showed
 
@@ -281,7 +282,7 @@ These come from the colour-theory research of 2026-12-27; the sources are listed
 8. **App screenshots keep the app's own colours.** The palette frames them; it does not tint them. The landing palette is for the landing page only, and the app is unchanged (owner, 2026-12-27).
 
 **Build rules:**
-- The gradients and glows become classes in `landing.css` (`.ld-hero-bg`, `.ld-cta-bg`, `.ld-glow`), not inline styles (P3).
+- The gradients and glows become classes in `landing.css` (`.ld-hero-bg`, `.ld-cta-bg`, `.ld-glow-hero`, `.ld-glow-privacy`), and so do the headings' optical sizes (`.ld-opsz-*`), not inline styles (P3).
 - The two dark blocks (for `.dark`, and for the device setting without JavaScript) stay, because LR14 keeps dark mode on Safari 16.4–17.4, which has no `light-dark()`. A unit test reads `landing.css` and fails when the two blocks differ (P2).
 - Indicators that use "the accent colour" in 6.3 (progress rail, scroll bar, header underline) are navy on light areas and gold on dark areas and in dark mode.
 
@@ -594,7 +595,7 @@ New or confirmed rules:
 
 | File | Change | PR |
 |---|---|---|
-| `src/landing/landing.css` | Changes: <ul><li>the new palette's tokens in both dark blocks (B);</li><li>gradient classes (P3);</li><li>`@utility ld-btn-accent`, `ld-btn-primary`, `ld-btn-outline` (P4; named by role, so the palette change in LR-B needs no renaming);</li><li>`animation-duration: 1ms` (P1);</li><li>`dvw` (P9);</li><li>type tokens (`--text-*`, 5.2) and radius tokens (6.4);</li><li>high-contrast rules (6.5);</li><li>new effects (6.3).</li></ul> It is 523 lines today, and LR-A to LR-C add classes, tokens, high-contrast rules and effects. The first PR that would take it past 600 lines (likely LR-B) moves the motion rules into `landing-motion.css`. | A, B, C |
+| `src/landing/landing.css` | Changes: <ul><li>the new palette's tokens in both dark blocks (B);</li><li>gradient classes (P3);</li><li>`@utility ld-btn-accent`, `ld-btn-primary`, `ld-btn-outline` (P4; named by role, so the palette change in LR-B needs no renaming);</li><li>`animation-duration: 1ms` (P1);</li><li>`dvw` (P9);</li><li>type tokens (`--text-*`, 5.2) and radius tokens (6.4);</li><li>high-contrast rules (6.5);</li><li>new effects (6.3).</li></ul> It is 588 lines after LR-A, and LR-A to LR-C add classes, tokens, high-contrast rules and effects. The first PR that would take it past 600 lines (likely LR-B) moves the motion rules into `landing-motion.css`. | A, B, C |
 | `src/landing/components/ThemedImage.tsx` (new) | The light and dark `<img>` pair, used by `Screenshot.tsx` and `PhoneShot` (P5). | A |
 | `src/landing/components/FeatureStory.tsx` | Split into `StoryList.tsx`, `StorySticky.tsx` and `SwipeControls.tsx`. Tab stop only in the swipe layout (P6); the swipe buttons gain a `title` (1.3). Progress rail and clickable items (C). | A, C |
 | `Hero.tsx`, `CtaBand.tsx`, `PrivacyBand.tsx` | Classes instead of inline gradients; headline rise, tilt and spotlight (C). | A, C |
@@ -644,7 +645,7 @@ Code quality: every PR runs `npm run quality`. New hooks and components follow t
   - import mock: plays once when scrolled to, Replay restarts it and keeps focus; final state under reduced motion and without JavaScript;
   - Everything included: groups fold and open at 375px; all open at 1280px;
   - the trust-strip item and the Import nav link scroll to the Import section;
-  - the P1 rule: computed `animation-duration` is not `0s` on the scroll-linked elements, and in Firefox (162 with Playwright 1.66, LR22) the hero shrink and the reveals actually play;
+  - the P1 rule: computed `animation-duration` is not `0s` on the scroll-linked elements, and in every engine that supports scroll-driven animations, Firefox 162 with Playwright 1.66 included (LR22), the hero shrinks as the page scrolls;
   - high contrast (Playwright's `contrast: "more"` and `forcedColors: "active"`): axe passes, cards keep a visible border, and register marks keep their letters (6.5);
   - a collapsed workflow card opens when its text is found with find-in-page, where `hidden="until-found"` is supported;
   - no React hydration error or warning in the console on load (7.9), and no layout shift from the new sections on load;
@@ -682,7 +683,7 @@ The page stays off in production for all of them. LR-A to LR-D3 change shipped c
 
 | PR | Contents | Suggested bump |
 |---|---|---|
-| LR-A: Clean-up | P1 to P6 and P9: the token test, classes instead of inline styles, button utilities, `ThemedImage`, the FeatureStory split and tab stop; Playwright 1.66 and the Firefox scroll check (LR22); `--i` as `:nth-child` rules and the strict-CSP e2e test (LR31). **No visible change** except Firefox now animating. | Patch |
+| LR-A: Clean-up | P1 to P6 and P9: the token test, classes instead of inline styles, button utilities, `ThemedImage`, the FeatureStory split and tab stop; Playwright 1.66 and the Firefox scroll check (LR22); `--i` as `:nth-child` rules and the strict-CSP e2e test (LR31); the swipe strip only with JavaScript (LR34). **No visible change**, except that the feature list is no tab stop on desktop, the swipe buttons show their name on hover, and without JavaScript touch phones get the stacked list. | Patch |
 | LR-B: Typography and colour | LR6, LR16 and sections 5 and 6.1: two families, fluid scale, `text-wrap`, eyebrows, palette A with its OKLCH ramps, softer corners and tinted shadows (6.4), the token map, and high contrast (6.5, LR25). | Minor |
 | LR-C: Motion and layout | Sections 6.2 and 6.3: progress bar, headline rise, tilt, spotlight, progress rail, gentler zoom, container queries, step visuals, section highlighting, theme cross-fade. | Minor |
 | LR-D1: Live register and workflow cards | 7.3, 7.5, 7.8: the shared mini-mock pieces, the live register, the workflow cards, the launch gate and the first `UNSHIPPED` marker; the mark labels imported from the app (LR32); error boundaries for the new sections (7.9); Workflows nav link. | Minor |
@@ -765,3 +766,5 @@ LR-A comes first because the others build on its classes. LR-B and LR-C can swap
   - "for when a CSP is written" was out of date: `vercel.json` already sends a report-only CSP. The page is now made ready for an enforced strict policy and tested under it (LR31). The old claim that `element.style.setProperty` falls under `style-src-attr` was wrong: a CSP does not block CSSOM changes;
   - the mark labels are imported from the app, not copied (LR32);
   - added from the principles: INP in the budget, text spacing (1.4.12), the 12px floor for mock text, the app's date style in mocks, screen-reader checks, error boundaries that fall back to the no-JavaScript markup, and Samsung Internet in the browser list (it was in `LANDING_PAGE_SPEC.md` but missing here).
+- 2026-12-29: LR-A built (SMS-175). P1 turned out not to be a live Firefox bug (section 1.2); the `1ms` guard stays. A pixel diff against the SMS-174 build showed no change in Chromium or Firefox at 320 to 2560px in both themes; WebKit on Windows differed from itself between runs, so it was not used for exact comparison. `landing.css` is 588 lines, so LR-B, which adds tokens and high-contrast rules, moves the motion rules into `landing-motion.css` first (section 12).
+- 2026-12-29: pre-PR review of LR-A. It found that without JavaScript, touch phones still drew the swipe strip, which the list's JavaScript-only tab stop left unscrollable by keyboard; the strip now needs JavaScript (LR34), with an e2e test. The outline button's hover tint became a variable, so the hero's hover matches the SMS-174 build exactly; the header's differs only in two anti-aliased pixels on its left edge, in Chromium dark mode (at most 4 of 255), with the same computed colours. The pixel diff (Chromium and Firefox, 320 to 2560px, both themes) was otherwise identical. Stale lines here were corrected (glow class names, `landing.css` length, the P1 test, the LR-A summary), and the P table marks what LR-A fixed.

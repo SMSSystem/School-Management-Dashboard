@@ -69,11 +69,11 @@ export default function Header({ atTop }: { atTop: boolean }) {
           </div>
           <a
             href={LOGIN_URL}
-            className="inline-flex min-h-11 items-center rounded-full border-2 whitespace-nowrap border-[var(--hdr-fg)] px-4 font-ui text-sm font-bold text-[var(--hdr-fg)] motion-safe:transition-colors motion-safe:duration-100 hover:bg-[color-mix(in_srgb,var(--hdr-fg)_10%,transparent)] lg:px-5"
+            className="ld-btn ld-btn-outline inline-flex min-h-11 px-4 text-sm whitespace-nowrap text-[var(--hdr-fg)] lg:px-5"
           >
             {ui.login}
           </a>
-          <DemoLink className="hidden min-h-11 items-center gap-1.5 rounded-full bg-primary px-5 font-ui text-sm font-bold text-on-primary motion-safe:transition-colors motion-safe:duration-100 hover:bg-primary-hover lg:inline-flex" />
+          <DemoLink className="ld-btn ld-btn-primary hidden min-h-11 px-5 text-sm lg:inline-flex" />
 
           {/* Phones and tablets */}
           <details ref={menu} className="ld-menu lg:hidden">
@@ -113,7 +113,7 @@ export default function Header({ atTop }: { atTop: boolean }) {
                 </span>
                 <ThemeToggle />
               </div>
-              <DemoLink className="mt-5 flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-primary font-ui font-bold text-on-primary" />
+              <DemoLink className="ld-btn ld-btn-primary mt-5 flex min-h-12" />
             </div>
           </details>
         </div>

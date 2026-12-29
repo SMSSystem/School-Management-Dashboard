@@ -199,6 +199,33 @@ test.describe("with JavaScript off", () => {
     ).toBeVisible();
   });
 
+  test.describe("on a touch phone", () => {
+    // axe cannot run here: it injects a script, which a page with JavaScript off refuses. The two checks below cover
+    // what it would flag (a sideways scroller that is not a tab stop).
+    test.use({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 375, height: 812 },
+    });
+
+    test("the feature list stays stacked, with no sideways scroll and no tab stop", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      const list = page.locator(".ld-story-list");
+      expect(
+        await list.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      const [first, second] = await page
+        .locator(".ld-story-item")
+        .evaluateAll((els) =>
+          els.slice(0, 2).map((el) => el.getBoundingClientRect()),
+        );
+      expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+      await expect(list).not.toHaveAttribute("tabindex", /.*/);
+    });
+  });
+
   test("follows the device theme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
@@ -346,11 +373,30 @@ test.describe("on a touch phone", () => {
     expect(
       await strip.evaluate((el) => el.scrollWidth > el.clientWidth * 3),
     ).toBe(true);
+    // A tab stop here, since it scrolls sideways; its icon-only buttons carry a title (P6).
+    await expect(strip).toHaveAttribute("tabindex", "0");
+    for (const name of ["Previous feature", "Next feature"])
+      await expect(page.getByRole("button", { name })).toHaveAttribute(
+        "title",
+        name,
+      );
     await page.getByRole("button", { name: "Next feature" }).click();
     await expect
       .poll(() => strip.evaluate((el) => el.scrollLeft))
       .toBeGreaterThan(0);
   });
+});
+
+test("on desktop the feature list is not a tab stop (it does not scroll)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".ld-story-list")).not.toHaveAttribute(
+    "tabindex",
+    /.*/,
+  );
 });
 
 test("sizes grow with the screen beyond 1440px and never overflow sideways", async ({
@@ -418,4 +464,86 @@ test("step cards stack on short laptop windows only where a whole card fits", as
         ).toBeLessThanOrEqual(height);
     }
   }
+});
+
+test("scroll-linked effects have a duration and play where supported (P1)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  test.skip(
+    !(await page.evaluate(() => CSS.supports("animation-timeline: scroll()"))),
+    "no scroll-driven animations in this engine",
+  );
+  // landing.css sets 1ms as a guard for engines that skip a scroll-linked animation whose duration is 0s (MDN).
+  const durations = await page.evaluate(() =>
+    [".ld-hero-card", ".ld-reveal", ".ld-cta-zoom"].map(
+      (s) => getComputedStyle(document.querySelector(s)!).animationDuration,
+    ),
+  );
+  for (const d of durations) expect(d).not.toBe("0s");
+  const heroScale = () =>
+    page.locator(".ld-hero-card").evaluate((el) => {
+      const t = getComputedStyle(el).transform;
+      return new DOMMatrixReadOnly(t === "none" ? "" : t).a;
+    });
+  expect(await heroScale()).toBe(1);
+  await page.evaluate(() => window.scrollTo({ top: 208, behavior: "instant" }));
+  await expect.poll(heroScale).toBeLessThan(1);
+});
+
+// The policy in section 10 of docs/miscellaneous-specs/LANDING_REDESIGN_SPEC.md (LR31): no inline scripts or styles.
+// vercel.json sends only a report-only policy today, so the test adds this one itself.
+const STRICT_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+test("runs under a strict Content-Security-Policy with no violations", async ({
+  page,
+}) => {
+  const html = await (await page.request.get("/")).text();
+  expect(html, "a style attribute in the prerendered page").not.toMatch(
+    /\sstyle="/,
+  );
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { __cspViolations: seen });
+    document.addEventListener("securitypolicyviolation", (e) =>
+      seen.push(`${e.violatedDirective} ${e.blockedURI} ${e.sample}`),
+    );
+  });
+  await page.route("**/*", async (route) => {
+    const response = await route.fetch();
+    const headers = response.headers();
+    if ((headers["content-type"] ?? "").includes("text/html"))
+      headers["content-security-policy"] = STRICT_CSP;
+    await route.fulfill({ response, headers });
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await scrollThrough(page);
+  await page
+    .getByRole("radiogroup", { name: "Colour theme" })
+    .first()
+    .getByRole("radio", { name: "Dark theme" })
+    .click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  // Hover the hero's Sign In so the hover styles are applied under the policy too.
+  await page
+    .locator(".ld-hero-card")
+    .getByRole("link", { name: "Sign In" })
+    .hover();
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { __cspViolations: string[] }).__cspViolations,
+    ),
+  ).toEqual([]);
 });
