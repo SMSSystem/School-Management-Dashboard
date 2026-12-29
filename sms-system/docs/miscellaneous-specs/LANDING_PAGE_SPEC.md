@@ -99,7 +99,7 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/landing.spec.ts` (axe, light an
 - **No JavaScript:** the full page, all links, a working menu (`<details>`), and colours that follow the device's light or dark setting. A `<noscript>` note says so. The theme switch, swipe buttons and bottom bar are hidden.
 - **Reduced motion:** every animation and transition runs only under `prefers-reduced-motion: no-preference`: the effects in `landing.css` sit inside that media query, and the hover colour fades in the components use Tailwind's `motion-safe:`. A final rule in `landing.css` stops anything added later without a guard (durations, delays and smooth scrolling). The swipe buttons scroll without animation too.
 - **Touch** (`pointer: coarse`):
-  - Below 64rem the features become a horizontal swipe strip (`scroll-snap-type: x mandatory`).
+  - Below 64rem, with JavaScript, the features become a horizontal swipe strip (`scroll-snap-type: x mandatory`); without it they stay stacked.
   - Targets are at least 44px.
   - Hover styles apply only to devices that can hover.
 - **Sizes:** everything is in rem. The root size is `max(100%, calc(50% + 0.556vw))`: the visitor's own size up to 1440px wide, then growing with the screen (about 1.4x at 2560px, 1.8x at 3840px), with no ceiling. Screenshots come in three widths through `srcset`.
