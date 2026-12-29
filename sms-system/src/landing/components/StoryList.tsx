@@ -41,7 +41,7 @@ export default function StoryList({
           } border-transparent`}
         >
           <p className="font-ui text-sm font-semibold text-accent">
-            <span className="font-num tabular">
+            <span className="font-ui tabular">
               {String(i + 1).padStart(2, "0")}
             </span>{" "}
             · {s.kicker}

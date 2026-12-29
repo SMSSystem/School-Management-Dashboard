@@ -82,3 +82,33 @@ describe("landing-motion.css", () => {
     expect(rules).not.toMatch(/\bscroll-behavior/);
   });
 });
+
+// Two font families (LR6): Fraunces for display headings, Plus Jakarta Sans for everything else. landing.html
+// preloads both, so a third family would load late, and a dropped one would leave a stale preload.
+describe("landing fonts", () => {
+  const faces = [...css.matchAll(/@font-face \{([^}]*)\}/g)].map((m) => ({
+    family: /font-family: "([^"]+)"/.exec(m[1])?.[1],
+    file: /url\("\.\/assets\/fonts\/([^"]+)"\)/.exec(m[1])?.[1],
+  }));
+
+  it("declares exactly Fraunces and Plus Jakarta Sans", () => {
+    expect(faces.map((f) => f.family)).toEqual([
+      "Fraunces",
+      "Plus Jakarta Sans",
+    ]);
+  });
+
+  it("preloads exactly the declared font files", () => {
+    const html = read("../../../landing.html");
+    const preloads = [
+      ...html.matchAll(
+        /href="\/src\/landing\/assets\/fonts\/([^"]+)" as="font"/g,
+      ),
+    ].map((m) => m[1]);
+    expect(preloads).toEqual(faces.map((f) => f.file));
+  });
+
+  it("names no family the page no longer ships", () => {
+    expect(css).not.toMatch(/Inter|Manrope|--font-num/);
+  });
+});

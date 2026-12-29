@@ -431,6 +431,33 @@ test("loads nothing from other sites (no Firebase, reCAPTCHA or trackers)", asyn
   expect(others).toEqual([]);
 });
 
+test("uses only its two font families, Fraunces and Plus Jakarta Sans (LR6)", async ({
+  page,
+}) => {
+  const fonts: string[] = [];
+  page.on("request", (r) => {
+    if (r.resourceType() === "font") fonts.push(r.url());
+  });
+  await page.goto("/");
+  await scrollThrough(page);
+  const families = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts]
+      .filter((f) => f.status === "loaded")
+      .map((f) => f.family.replace(/"/g, ""))
+      .sort();
+  });
+  expect(families).toEqual(["Fraunces", "Plus Jakarta Sans"]);
+  // WebKit fetches a preloaded font a second time when it is used, so compare the set of files.
+  const files = new Set(
+    fonts.map((u) => u.replace(/^.*\/|-[\w-]{8}\.woff2$/g, "")),
+  );
+  expect([...files].sort()).toEqual([
+    "fraunces-latin-opsz-normal",
+    "plus-jakarta-sans-latin-wght-normal",
+  ]);
+});
+
 test("step cards stack on short laptop windows only where a whole card fits", async ({
   page,
 }) => {

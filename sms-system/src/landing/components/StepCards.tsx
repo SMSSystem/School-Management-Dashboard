@@ -36,7 +36,7 @@ export default function StepCards() {
           >
             <div className="flex flex-col justify-center p-8 sm:p-12">
               <span
-                className="font-num text-5xl font-bold tabular opacity-75"
+                className="font-ui text-5xl font-bold tabular opacity-75"
                 aria-hidden="true"
               >
                 {step.n}
