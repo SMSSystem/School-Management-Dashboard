@@ -36,7 +36,7 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
               <DemoLink className="ld-btn ld-btn-accent inline-flex min-h-12 px-7" />
               <a
                 href={LOGIN_URL}
-                className="ld-btn ld-btn-outline inline-flex min-h-12 px-7 text-white [--btn-edge:color-mix(in_oklab,var(--color-white)_80%,transparent)]"
+                className="ld-btn ld-btn-outline inline-flex min-h-12 px-7 text-white [--btn-edge:color-mix(in_oklab,var(--color-white)_80%,transparent)] [--btn-hover:color-mix(in_oklab,var(--color-white)_10%,transparent)]"
               >
                 {ui.login}
               </a>

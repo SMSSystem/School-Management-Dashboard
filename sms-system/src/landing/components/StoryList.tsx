@@ -9,9 +9,9 @@ import { STORY_TINT } from "./storyTint";
 // hidden by landing.css where the sticky picture takes over). The active item gets a bar on wide screens, so state is
 // never shown by fading alone.
 //
-// `tabbable` is true only in the swipe layout, where the list scrolls sideways: a focused scroll container scrolls
-// with the arrow keys natively (Safari does not make scrollers focusable on its own). Elsewhere it does not scroll, so
-// it is no tab stop.
+// `tabbable` is true only in the swipe layout (touch screens, with JavaScript), where the list scrolls sideways: a
+// focused scroll container scrolls with the arrow keys natively (Safari does not make scrollers focusable on its own).
+// Elsewhere, and without JavaScript, the list is stacked and does not scroll, so it is no tab stop.
 export default function StoryList({
   active,
   tabbable,

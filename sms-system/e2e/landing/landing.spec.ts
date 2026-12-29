@@ -199,6 +199,33 @@ test.describe("with JavaScript off", () => {
     ).toBeVisible();
   });
 
+  test.describe("on a touch phone", () => {
+    // axe cannot run here: it injects a script, which a page with JavaScript off refuses. The two checks below cover
+    // what it would flag (a sideways scroller that is not a tab stop).
+    test.use({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 375, height: 812 },
+    });
+
+    test("the feature list stays stacked, with no sideways scroll and no tab stop", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      const list = page.locator(".ld-story-list");
+      expect(
+        await list.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      const [first, second] = await page
+        .locator(".ld-story-item")
+        .evaluateAll((els) =>
+          els.slice(0, 2).map((el) => el.getBoundingClientRect()),
+        );
+      expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+      await expect(list).not.toHaveAttribute("tabindex", /.*/);
+    });
+  });
+
   test("follows the device theme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
@@ -448,7 +475,7 @@ test("scroll-linked effects have a duration and play where supported (P1)", asyn
     !(await page.evaluate(() => CSS.supports("animation-timeline: scroll()"))),
     "no scroll-driven animations in this engine",
   );
-  // Some engines skip a scroll-linked animation whose duration is 0s (MDN), so landing.css sets 1ms.
+  // landing.css sets 1ms as a guard for engines that skip a scroll-linked animation whose duration is 0s (MDN).
   const durations = await page.evaluate(() =>
     [".ld-hero-card", ".ld-reveal", ".ld-cta-zoom"].map(
       (s) => getComputedStyle(document.querySelector(s)!).animationDuration,
@@ -508,8 +535,11 @@ test("runs under a strict Content-Security-Policy with no violations", async ({
     .getByRole("radio", { name: "Dark theme" })
     .click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  // Hover the hero so the pointer-driven code paths run too.
-  await page.locator(".ld-hero-card").hover();
+  // Hover the hero's Sign In so the hover styles are applied under the policy too.
+  await page
+    .locator(".ld-hero-card")
+    .getByRole("link", { name: "Sign In" })
+    .hover();
   expect(
     await page.evaluate(
       () =>

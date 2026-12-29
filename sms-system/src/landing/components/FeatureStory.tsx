@@ -10,8 +10,8 @@ const SWIPE_LAYOUT = "(pointer: coarse) and (max-width: 63.99rem)";
 
 // The feature list in three layouts (landing.css, "Feature story"):
 // - default (no JavaScript, or a mouse on a narrow screen): stacked blocks, each with its screenshot;
-// - touch screens below 64rem: a horizontal swipe strip with scroll snapping, also usable by keyboard (the list is a
-//   focusable scroll container there) and by the Previous/Next buttons;
+// - touch screens below 64rem, with JavaScript: a horizontal swipe strip with scroll snapping, also usable by keyboard
+//   (the list is a focusable scroll container there) and by the Previous/Next buttons;
 // - 64rem and wider with JavaScript: the text scrolls while one sticky screenshot follows the item in the middle of
 //   the screen.
 // This component holds the state (the active item, and whether the swipe layout is on) and the layout; StoryList,
