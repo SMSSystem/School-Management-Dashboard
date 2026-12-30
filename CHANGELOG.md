@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The landing page (still switched off for visitors) shows how work flows through the app in five cards: lesson plan, assignments, exams, Gradebook and report cards. Each opens to a short description and a small drawn picture of that page, with invented data.
+- **Added** The landing page menu has a Workflows link.
+- **Changed** The landing page can't go live while it describes making assignments from lesson notes, which the app doesn't do yet: a production build with the page switched on now names that line too.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
