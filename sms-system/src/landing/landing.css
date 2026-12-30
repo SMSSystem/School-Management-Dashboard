@@ -568,6 +568,33 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
   visibility: hidden;
 }
 
+/* ── Import mock (components/mocks/ImportMock.tsx; its animation is in landing-motion.css) ──
+   The sheet's three columns, and one grid cell shared by the error, the summary and the done line, so the mock keeps
+   its height while they come and go. The final state is the done line alone. */
+.ld-imp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 4.5rem) 2.75rem;
+  gap: 0.75rem;
+  align-items: center;
+}
+.ld-imp-stack {
+  display: grid;
+  align-items: start;
+}
+.ld-imp-stack > * {
+  grid-area: 1 / 1;
+}
+.ld-imp-error,
+.ld-imp-bad {
+  background: var(--att-a-bg);
+  color: var(--att-a);
+}
+.ld-imp-error,
+.ld-imp-summary {
+  opacity: 0;
+  visibility: hidden;
+}
+
 /* ── Workflow cards (components/WorkflowCards.tsx; their motion is in landing-motion.css) ──
    Without JavaScript, and in the error fallback (`data-still`), every card is open and stacked. With JavaScript one
    card is open: in a stack below 64rem, and from 64rem in a row where the open card grows and the closed ones keep

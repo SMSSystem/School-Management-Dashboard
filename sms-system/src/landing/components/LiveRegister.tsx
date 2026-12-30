@@ -1,13 +1,13 @@
-import { type AnimationEvent, useEffect, useRef, useState } from "react";
-import { PaintBucket, RotateCcw } from "lucide-react";
+import { PaintBucket } from "lucide-react";
 import { LaptopFrame, PhoneFrame } from "./DeviceFrame";
 import { SectionHeader } from "./Headings";
+import { ReplayButton } from "./ReplayButton";
 import { MockButton } from "./mocks/MockButton";
 import { MockMark } from "./mocks/MockMark";
 import { MockRow } from "./mocks/MockRow";
 import { MockStatus } from "./mocks/MockStatus";
 import { MockWindow } from "./mocks/MockWindow";
-import { useInView } from "../hooks/useInView";
+import { usePlayOnce } from "../hooks/usePlayOnce";
 import { markLabel, register } from "../content";
 
 // The live register (LANDING_REDESIGN_SPEC.md, 7.3, LR39): an HTML-and-CSS copy of the app's general attendance
@@ -20,6 +20,7 @@ import { markLabel, register } from "../content";
 // FillConfirmDialog.tsx). The mark letters and names come from the app (content/register.ts).
 //
 // How it plays: CSS keyframes in landing-motion.css ("Live register"), started by `data-state="playing"`; no timers.
+// The play-once and Replay logic is shared with the import mock (hooks/usePlayOnce.ts, ReplayButton.tsx).
 // - The prerendered HTML is the final state, so without JavaScript, and with reduced motion, the register is simply
 //   marked and saved. With JavaScript and motion allowed, `html.js` CSS shows the empty register from the first paint,
 //   so no mark flashes in and out before it plays.
@@ -29,40 +30,8 @@ import { markLabel, register } from "../content";
 // - `data-state` is set only by effects and events, so the first render matches the prerendered HTML (7.9).
 // - `still` is the error fallback (SectionBoundary): the final state with no effects.
 export default function LiveRegister({ still = false }: { still?: boolean }) {
-  const [ref, seen] = useInView<HTMLDivElement>(
-    "0px 0px -25% 0px",
-    false,
-    true,
-  );
-  const [state, setState] = useState<"playing" | "done" | undefined>(
-    still ? "done" : undefined,
-  );
-  const [run, setRun] = useState(0);
-  const [canReplay, setCanReplay] = useState(false);
-  const replayRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (still || !seen) return;
-    const reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    setState(reduced ? "done" : "playing");
-  }, [seen, still]);
-
-  const onAnimationEnd = (e: AnimationEvent) => {
-    if (e.animationName !== "ld-reg-saved") return;
-    setState("done");
-    setCanReplay(
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
-  };
-
-  const replay = () => {
-    if (state !== "done") return;
-    setRun((n) => n + 1);
-    setState("playing");
-    replayRef.current?.focus();
-  };
+  const { ref, state, run, canReplay, replayRef, onAnimationEnd, replay } =
+    usePlayOnce(still, "ld-reg-saved");
 
   const playing = state === "playing";
   return (
@@ -102,23 +71,14 @@ export default function LiveRegister({ still = false }: { still?: boolean }) {
             </LaptopFrame>
           </div>
         </div>
-        {/* Replay's room is held from the first paint with JavaScript on, so the page below never moves when it appears
-            (CLS). With reduced motion there is no Replay and no room for it. */}
-        <p className="mt-6 text-center motion-reduce:hidden js:min-h-11">
-          {canReplay && (
-            <button
-              ref={replayRef}
-              type="button"
-              onClick={replay}
-              aria-label={register.replayLabel}
-              aria-disabled={playing || undefined}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface-2 px-5 font-ui font-semibold text-fg hover:border-primary aria-disabled:opacity-60"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" />
-              {register.replay}
-            </button>
-          )}
-        </p>
+        <ReplayButton
+          show={canReplay}
+          playing={playing}
+          buttonRef={replayRef}
+          onClick={replay}
+          text={register.replay}
+          label={register.replayLabel}
+        />
       </div>
     </section>
   );
