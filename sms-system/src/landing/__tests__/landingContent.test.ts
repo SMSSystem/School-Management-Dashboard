@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ATTENDANCE_STATE_LABELS } from "@/lib/attendanceStates";
+import { ASSIGNMENT_VALUE_TYPE_LABELS } from "@/types/assessment";
 import {
   SHOT_WIDTHS,
   hero,
   register,
   stories,
   steps,
+  workflows,
   type ShotName,
 } from "../content";
 
@@ -81,6 +83,14 @@ describe("landing page content", () => {
 
 // The live register mock (7.3, LR39): eight invented students, filled with Present, then one absent, one late and one
 // sick, as its description says. Its marks must be real app marks, and no name may come from the demo school.
+// The demo school's seed, so mock names can be checked against it: every name on the page is invented.
+const seed = ["seedDemoPrimaryLogic.mjs", "seed-demo-primary-school.mjs"]
+  .map((f) =>
+    readFileSync(new URL(`../../../scripts/${f}`, import.meta.url), "utf8"),
+  )
+  .join("\n");
+const inSeed = (part: string) => new RegExp(`\\b${part}\\b`).test(seed);
+
 describe("live register", () => {
   const marks = register.students.map((s) => s.mark);
   const count = (m: string) => marks.filter((x) => x === m).length;
@@ -103,18 +113,88 @@ describe("live register", () => {
   });
 
   it("invents every name: none is in the demo school's data", () => {
-    const seed = ["seedDemoPrimaryLogic.mjs", "seed-demo-primary-school.mjs"]
-      .map((f) =>
-        readFileSync(new URL(`../../../scripts/${f}`, import.meta.url), "utf8"),
-      )
-      .join("\n");
     for (const part of register.students.flatMap((s) => s.name.split(" ")))
-      expect(new RegExp(`\\b${part}\\b`).test(seed), part).toBe(false);
+      expect(inSeed(part), part).toBe(false);
   });
 
   it("says when it was saved the way the app does", () => {
     expect(register.saved).toBe(
       `${register.session} register for ${register.date} 2027 saved.`,
     );
+  });
+});
+
+describe("workflow cards", () => {
+  const { cards, mocks } = workflows;
+
+  it("runs Plan, Assignments, Exams, Gradebook, Report cards, each feeding the next", () => {
+    expect(cards.map((c) => c.label)).toEqual([
+      "Plan",
+      "Assignments",
+      "Exams",
+      "Gradebook",
+      "Report cards",
+    ]);
+    // Assignments and exams both feed the Gradebook; every other card feeds the one after it.
+    expect(cards.map((c) => c.next)).toEqual([
+      "Assignments",
+      "Gradebook",
+      "Gradebook",
+      "Report cards",
+      undefined,
+    ]);
+    expect(cards[cards.length - 1].last).toBeTruthy();
+  });
+
+  it("gives every card its heading, text and mock description", () => {
+    for (const c of cards) {
+      expect(c.title.length, c.id).toBeGreaterThan(5);
+      expect(c.body.length, c.id).toBeGreaterThan(40);
+      expect(c.description.length, c.id).toBeGreaterThan(40);
+    }
+    expect(new Set(cards.map((c) => c.id)).size).toBe(cards.length);
+  });
+
+  it("counts the app's assignment types: fifteen, plus Other", () => {
+    const labels = Object.values(ASSIGNMENT_VALUE_TYPE_LABELS);
+    expect(labels).toContain("Other");
+    expect(labels).toContain(mocks.assignment.type);
+    expect(labels.length - 1).toBe(15);
+    expect(cards[1].body).toMatch(/^Fifteen types, .* plus Other/);
+  });
+
+  it("marks only the lesson-notes line as not built yet", () => {
+    expect(cards.filter((c) => c.unshipped).map((c) => c.id)).toEqual(["plan"]);
+  });
+
+  it("keeps each mock's numbers consistent with its description", () => {
+    const a = mocks.assignment;
+    expect(a.criteria.reduce((s, c) => s + c.levels[c.picked], 0)).toBe(18);
+    expect(a.criteria.reduce((s, c) => s + Math.max(...c.levels), 0)).toBe(
+      a.outOf,
+    );
+    expect(mocks.exam.answers.reduce((s, x) => s + x.got, 0)).toBe(9);
+    expect(mocks.exam.answers.reduce((s, x) => s + x.of, 0)).toBe(10);
+    expect(mocks.gradebook.columns.reduce((s, c) => s + c.weight, 0)).toBe(100);
+    // Amara's Science grade on the report card is her Gradebook row, weighted.
+    const [amara] = mocks.gradebook.rows;
+    const science = mocks.gradebook.columns.reduce(
+      (s, c, i) => s + (amara.scores[i] / c.outOf) * c.weight,
+      0,
+    );
+    expect(`${Math.round(science)}%`).toBe(mocks.reportCard.subjects[0].grade);
+  });
+
+  it("uses only the live register's invented students", () => {
+    const names = [
+      mocks.assignment.subtitle,
+      mocks.exam.subtitle,
+      mocks.reportCard.subtitle,
+      ...mocks.gradebook.rows.map((r) => r.name),
+    ].map((s) => s.split(" · ")[0]);
+    const students = register.students.map((s) => s.name);
+    for (const n of names) expect(students, n).toContain(n);
+    for (const part of names.flatMap((n) => n.split(" ")))
+      expect(inSeed(part), part).toBe(false);
   });
 });
