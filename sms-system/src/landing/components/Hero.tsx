@@ -46,7 +46,7 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
               <Screenshot
                 name={hero.shot}
                 alt={hero.shotAlt}
-                sizes="(min-width: 64rem) 46vw, 90vw"
+                sizes={hero.shotSizes}
                 priority
               />
             </LaptopFrame>
