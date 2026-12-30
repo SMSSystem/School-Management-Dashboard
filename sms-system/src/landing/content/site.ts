@@ -53,6 +53,7 @@ export const ui = {
 
 export const nav = [
   { label: "Features", href: "#features" },
+  { label: "Workflows", href: "#workflows" },
   { label: "How it works", href: "#steps" },
   { label: "Privacy", href: "#privacy" },
 ];

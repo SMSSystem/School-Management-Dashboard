@@ -341,6 +341,63 @@
   }
 }
 
+/* ── Workflow cards (components/WorkflowCards.tsx) ─────────────────────────────────
+   In the row (64rem and wider) the open card grows over 0.42s: the one stated exception to "no layout-affecting
+   animation" (LANDING_REDESIGN_SPEC.md, 7.5 and 11), kept inside the row by `contain: layout`. Each mock plays once when
+   its card opens (`data-play` on the panel), in under 2s, moving only opacity and transform. Until the section is well
+   on screen (`data-seen`), the first card's mock waits empty, under `html.js` with motion allowed only, so without
+   JavaScript and with reduced motion it simply shows its final state. */
+@media (prefers-reduced-motion: no-preference) {
+  .ld-flow-card {
+    transition:
+      flex-grow 0.42s var(--ease-out-soft),
+      border-color 0.2s ease;
+  }
+  html.js
+    .ld-flow:not([data-seen], [data-still])
+    .ld-flow-card:first-child
+    .ld-flow-panel
+    :is(.ld-wf-x, .ld-wf-slide) {
+    opacity: 0;
+  }
+  .ld-flow-panel[data-play] .ld-wf-x {
+    animation: ld-wf-in 0.35s var(--ease-out-soft) backwards;
+  }
+  .ld-flow-panel[data-play] .ld-wf-slide {
+    animation: ld-wf-slide 0.45s var(--ease-out-soft) backwards;
+  }
+  .ld-flow-panel[data-play] .ld-wf-d1 {
+    animation-delay: 0.25s;
+  }
+  .ld-flow-panel[data-play] .ld-wf-d2 {
+    animation-delay: 0.45s;
+  }
+  .ld-flow-panel[data-play] .ld-wf-d3 {
+    animation-delay: 0.65s;
+  }
+  .ld-flow-panel[data-play] .ld-wf-d4 {
+    animation-delay: 0.85s;
+  }
+  .ld-flow-panel[data-play] .ld-wf-d5 {
+    animation-delay: 1.05s;
+  }
+  .ld-flow-panel[data-play] .ld-wf-d6 {
+    animation-delay: 1.3s;
+  }
+}
+@keyframes ld-wf-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+@keyframes ld-wf-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+
 /* Reduced motion, the backstop. Every effect above, and every `motion-safe:` utility in the components, is already
    off under this setting; this stops anything added later without a guard: no animation or transition runs, nothing
    waits on a delay, and in-page links jump instead of scrolling. Keep it last. */

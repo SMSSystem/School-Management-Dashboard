@@ -6,6 +6,7 @@ import { ASSIGNMENT_VALUE_TYPE_LABELS } from "@/types/assessment";
 import {
   SHOT_WIDTHS,
   hero,
+  nav,
   register,
   stories,
   steps,
@@ -196,5 +197,9 @@ describe("workflow cards", () => {
     for (const n of names) expect(students, n).toContain(n);
     for (const part of names.flatMap((n) => n.split(" ")))
       expect(inSeed(part), part).toBe(false);
+  });
+
+  it("is linked from the menu", () => {
+    expect(nav).toContainEqual({ label: "Workflows", href: "#workflows" });
   });
 });
