@@ -9,6 +9,7 @@ import PrivacyBand from "./components/PrivacyBand";
 import ProgressBar from "./components/ProgressBar";
 import SectionBoundary from "./components/SectionBoundary";
 import StepCards from "./components/StepCards";
+import WorkflowCards from "./components/WorkflowCards";
 import { useCurrentSection } from "./hooks/useCurrentSection";
 import { useInView } from "./hooks/useInView";
 import { nav, ui } from "./content";
@@ -48,6 +49,9 @@ export default function LandingPage() {
         <Hero ctaRef={heroCtaRef} />
         <FeatureStory />
         {/* Interactive sections sit in a boundary whose fallback is their still version (7.9). */}
+        <SectionBoundary fallback={<WorkflowCards still />}>
+          <WorkflowCards />
+        </SectionBoundary>
         <SectionBoundary fallback={<LiveRegister still />}>
           <LiveRegister />
         </SectionBoundary>

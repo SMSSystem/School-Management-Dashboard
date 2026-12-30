@@ -84,6 +84,7 @@ test("in a Windows contrast theme, cards keep their edges and only the current s
     ".ld-att:not(.ld-att-empty)",
     ".ld-cta-zoom",
     ".ld-badge",
+    ".ld-flow-card",
   ]) {
     const edges = await page.locator(card).evaluateAll((els) =>
       els.map((el) => {

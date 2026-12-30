@@ -44,7 +44,7 @@ test("the header lights the link for the section on screen, and none elsewhere (
   // Over the hero: no link is current.
   await expect.poll(() => current(page)).toEqual([]);
   // Each linked section lights its link, in both the desktop bar and the menu (which is hidden at this width).
-  for (const id of ["features", "steps", "privacy"]) {
+  for (const id of ["features", "workflows", "steps", "privacy"]) {
     await centre(page, `#${id}`);
     await expect
       .poll(() => current(page))

@@ -63,8 +63,18 @@
   .ld-privacy-cards > li,
   .ld-cta-zoom,
   .ld-badge,
+  .ld-flow-card,
   .glass {
     border: 0.0625rem solid CanvasText;
+  }
+
+  /* Forced colours drop the fills, so the open workflow card and the picked rubric level are shown by a thicker edge
+     instead of by colour. */
+  .ld-flow[data-ready] .ld-flow-card[data-open="true"] {
+    border-width: 0.1875rem;
+  }
+  .ld-wf-picked {
+    border: 0.1875rem solid CanvasText;
   }
 
   /* Forced colours make transparent borders visible, so the inactive stories' bar takes the page colour and only the

@@ -70,7 +70,7 @@ export default function Header({
               key={item.href}
               href={item.href}
               aria-current={item.href === `#${current}` ? "true" : undefined}
-              className={`rounded-full px-4 py-2 font-medium text-fg motion-safe:transition-colors motion-safe:duration-200 hover:bg-surface-3 ${CURRENT}`}
+              className={`rounded-full px-3 py-2 font-medium whitespace-nowrap text-fg xl:px-4 motion-safe:transition-colors motion-safe:duration-200 hover:bg-surface-3 ${CURRENT}`}
             >
               {item.label}
             </a>

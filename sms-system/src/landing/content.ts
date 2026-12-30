@@ -16,3 +16,4 @@ export * from "./content/steps";
 export * from "./content/privacy";
 export * from "./content/cta";
 export * from "./content/register";
+export * from "./content/workflows";
