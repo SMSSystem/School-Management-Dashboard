@@ -52,6 +52,9 @@ test("the header lights the link for the section on screen, and none elsewhere (
   }
   const link = page.locator('.ld-header nav a[href="#privacy"]').first();
   await expect(link).toHaveCSS("text-decoration-line", "underline");
+  // The live register sits between linked sections but has no menu link: none is current over it.
+  await centre(page, "#register");
+  await expect.poll(() => current(page)).toEqual([]);
   // The closing banner and the footer have no menu link: none is current there.
   await centre(page, ".ld-cta-zoom");
   await expect.poll(() => current(page)).toEqual([]);

@@ -12,11 +12,17 @@
 //     (src/landing/entry-server.tsx), puts it into the built landing.html at LANDING_SLOT, writes the result as
 //     index.html and drops landing.html. The page is complete HTML before any JavaScript runs, which is what makes
 //     it readable with JavaScript off and quick to show.
+//   - landing on and VERCEL_ENV=production: fails the build while any UNSHIPPED or OWNER REVIEW marker is left in
+//     src/landing/ (landingLaunchBlockers.mjs; LANDING_REDESIGN_SPEC.md, 7.8). Local builds and Previews are not blocked.
 //
 // `enforce: 'post'` runs this after Vite has written the HTML (with its hashed script and style tags) into the
 // bundle, and before vite-plugin-pwa reads dist/ for the service worker's precache list, so app.html gets a revision.
 
 import { createServer } from "vite";
+import {
+  findLaunchBlockers,
+  readLandingSources,
+} from "./landingLaunchBlockers.mjs";
 
 /** The comment in landing.html that the prerendered markup replaces. */
 export const LANDING_SLOT = "<!--landing-prerender-->";
@@ -98,6 +104,19 @@ export function landingBuild({ enabled, root, ssrPlugins, alias, define }) {
         source: app.source,
       });
       if (!enabled) return;
+
+      // The launch guard: production never gets a page with unshipped or unreviewed copy.
+      if (process.env.VERCEL_ENV === "production") {
+        const blockers = findLaunchBlockers(readLandingSources(root));
+        if (blockers.length)
+          this.error(
+            "landing build: the landing page is not ready for production. Remove these markers first " +
+              "(LANDING_REDESIGN_SPEC.md, 7.8):\n" +
+              blockers
+                .map((b) => `  ${b.path}:${b.line}  ${b.marker}`)
+                .join("\n"),
+          );
+      }
 
       const landing = bundle["landing.html"];
       if (!landing || landing.type !== "asset")

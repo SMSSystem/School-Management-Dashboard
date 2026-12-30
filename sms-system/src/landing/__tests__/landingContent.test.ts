@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { SHOT_WIDTHS, hero, stories, steps, type ShotName } from "../content";
+import { ATTENDANCE_STATE_LABELS } from "@/lib/attendanceStates";
+import {
+  SHOT_WIDTHS,
+  hero,
+  register,
+  stories,
+  steps,
+  type ShotName,
+} from "../content";
 
 // Content checks for the landing page: every screenshot has real alt text and exists in every theme and width the page
 // asks for, and every link to another site goes through OutsideLink (the repo rule; components/OutsideLink.tsx).
@@ -68,5 +76,45 @@ describe("landing page content", () => {
   it("opens other sites only through OutsideLink, never a bare target=_blank", () => {
     for (const [file, src] of Object.entries(sources))
       expect(src, file).not.toContain('target="_blank"');
+  });
+});
+
+// The live register mock (7.3, LR39): eight invented students, filled with Present, then one absent, one late and one
+// sick, as its description says. Its marks must be real app marks, and no name may come from the demo school.
+describe("live register", () => {
+  const marks = register.students.map((s) => s.mark);
+  const count = (m: string) => marks.filter((x) => x === m).length;
+
+  it("has eight different students in A to Z order", () => {
+    const names = register.students.map((s) => s.name);
+    expect(names).toHaveLength(8);
+    expect(new Set(names).size).toBe(8);
+    expect([...names].sort((a, b) => a.localeCompare(b))).toEqual(names);
+  });
+
+  it("uses only the app's marks, and ends as its description says", () => {
+    for (const m of [...marks, register.fillWith])
+      expect(Object.keys(ATTENDANCE_STATE_LABELS)).toContain(m);
+    expect(register.fillWith).toBe("P");
+    expect([count("P"), count("A"), count("L"), count("S")]).toEqual([
+      5, 1, 1, 1,
+    ]);
+    expect(register.description).toMatch(/one .*absent, one late and one sick/);
+  });
+
+  it("invents every name: none is in the demo school's data", () => {
+    const seed = ["seedDemoPrimaryLogic.mjs", "seed-demo-primary-school.mjs"]
+      .map((f) =>
+        readFileSync(new URL(`../../../scripts/${f}`, import.meta.url), "utf8"),
+      )
+      .join("\n");
+    for (const part of register.students.flatMap((s) => s.name.split(" ")))
+      expect(new RegExp(`\\b${part}\\b`).test(seed), part).toBe(false);
+  });
+
+  it("says when it was saved the way the app does", () => {
+    expect(register.saved).toBe(
+      `${register.session} register for ${register.date} 2027 saved.`,
+    );
   });
 });

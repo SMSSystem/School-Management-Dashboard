@@ -130,6 +130,18 @@
     0 0.0625rem 0.125rem rgb(30 58 138 / 0.08),
     0 0.875rem 1.875rem -0.875rem rgb(30 58 138 / 0.3);
   --raised-up: rgb(30 58 138 / 0.4);
+  /* Attendance marks in the live register mock (LR39): the app's register hues, a pastel square and a darker letter
+     (green P, red A, orange L, purple S, the dashed empty cell), each letter at 4.5:1 or more on its square. */
+  --att-p: #15803d;
+  --att-p-bg: #dcfce7;
+  --att-a: #b91c1c;
+  --att-a-bg: #fee2e2;
+  --att-l: #c2410c;
+  --att-l-bg: #ffedd5;
+  --att-s: #7e22ce;
+  --att-s-bg: #f3e8ff;
+  --att-empty: #d1d5db;
+  --att-empty-bg: #f3f4f6;
 }
 .dark {
   --surface: #0b1530;
@@ -163,6 +175,16 @@
     0 0.0625rem 0.125rem rgb(0 0 0 / 0.3),
     0 0.875rem 1.875rem -0.875rem rgb(0 0 0 / 0.5);
   --raised-up: rgb(0 0 0 / 0.55);
+  --att-p: #4ade80;
+  --att-p-bg: #0e282f;
+  --att-a: #f87171;
+  --att-a-bg: #2e172a;
+  --att-l: #fb923c;
+  --att-l-bg: #2d1c27;
+  --att-s: #c084fc;
+  --att-s-bg: #22174a;
+  --att-empty: #4b5563;
+  --att-empty-bg: #1f2937;
 }
 @media (prefers-color-scheme: dark) {
   html:not(.js) {
@@ -197,6 +219,16 @@
       0 0.0625rem 0.125rem rgb(0 0 0 / 0.3),
       0 0.875rem 1.875rem -0.875rem rgb(0 0 0 / 0.5);
     --raised-up: rgb(0 0 0 / 0.55);
+    --att-p: #4ade80;
+    --att-p-bg: #0e282f;
+    --att-a: #f87171;
+    --att-a-bg: #2e172a;
+    --att-l: #fb923c;
+    --att-l-bg: #2d1c27;
+    --att-s: #c084fc;
+    --att-s-bg: #22174a;
+    --att-empty: #4b5563;
+    --att-empty-bg: #1f2937;
   }
 }
 
@@ -492,4 +524,46 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
 /* Tabular figures for the step and feature numbers (Plus Jakarta Sans has `tnum`; checked 2026-12-29). */
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* ── Live register mock (components/LiveRegister.tsx; its animation is in landing-motion.css) ── */
+.ld-att {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+.ld-att-P {
+  background: var(--att-p-bg);
+  color: var(--att-p);
+}
+.ld-att-A {
+  background: var(--att-a-bg);
+  color: var(--att-a);
+}
+.ld-att-L {
+  background: var(--att-l-bg);
+  color: var(--att-l);
+}
+.ld-att-S {
+  background: var(--att-s-bg);
+  color: var(--att-s);
+}
+.ld-att-empty {
+  background: var(--att-empty-bg);
+  border: 0.125rem dashed var(--att-empty);
+}
+.ld-mock-status {
+  background: var(--att-p-bg);
+  color: var(--att-p);
+}
+/* The final state: the Fill picker and its confirm are closed. They show only while the register plays. */
+.ld-reg-picker,
+.ld-reg-confirm {
+  opacity: 0;
+  visibility: hidden;
 }

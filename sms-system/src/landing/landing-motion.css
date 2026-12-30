@@ -245,6 +245,102 @@
   }
 }
 
+/* ── Live register (components/LiveRegister.tsx) ───────────────────────────────────
+   About 4.5s, once, started by `data-state="playing"`: the Fill button is pressed, its "Fill as…" picker opens and
+   Present is picked, the "Fill 8" confirm shows, every row fills with P (0.12s apart, by `:nth-child`, not a `style`
+   attribute, for the strict CSP), three marks change, and the save message rises in. Its animationend sets "done".
+   Before it plays, the marks and the message are hidden only under `html.js` with motion allowed, so without
+   JavaScript and with reduced motion the register is simply marked and saved. Only opacity and transform move. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js
+    .ld-register:not([data-state])
+    :is(.ld-reg-p, .ld-reg-x, .ld-reg-saved) {
+    opacity: 0;
+  }
+  .ld-register[data-state="playing"] .ld-reg-fill {
+    animation: ld-reg-press 0.3s var(--ease-out-soft) 0.2s both;
+  }
+  .ld-register[data-state="playing"] .ld-reg-picker {
+    animation: ld-reg-pop 0.9s var(--ease-out-soft) 0.35s both;
+  }
+  .ld-register[data-state="playing"] .ld-reg-option {
+    animation: ld-reg-press 0.3s var(--ease-out-soft) 0.85s both;
+  }
+  .ld-register[data-state="playing"] .ld-reg-confirm {
+    animation: ld-reg-pop 0.75s var(--ease-out-soft) 1.3s both;
+  }
+  .ld-register[data-state="playing"] :is(.ld-reg-p, .ld-reg-x) {
+    animation: ld-reg-mark 0.25s var(--ease-out-soft) 2.1s both;
+  }
+  .ld-register[data-state="playing"] .ld-reg-row:nth-child(3) .ld-reg-p {
+    animation-delay: 2.22s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-row:nth-child(4) .ld-reg-p {
+    animation-delay: 2.34s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-row:nth-child(5) .ld-reg-p {
+    animation-delay: 2.46s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-row:nth-child(6) .ld-reg-p {
+    animation-delay: 2.58s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-row:nth-child(7) .ld-reg-p {
+    animation-delay: 2.7s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-row:nth-child(8) .ld-reg-p {
+    animation-delay: 2.82s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-row:nth-child(9) .ld-reg-p {
+    animation-delay: 2.94s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-x1 {
+    animation-delay: 3.25s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-x2 {
+    animation-delay: 3.5s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-x3 {
+    animation-delay: 3.75s;
+  }
+  .ld-register[data-state="playing"] .ld-reg-saved {
+    animation: ld-reg-saved 0.35s var(--ease-out-soft) 4.1s both;
+  }
+}
+@keyframes ld-reg-press {
+  50% {
+    transform: scale(0.94);
+  }
+}
+@keyframes ld-reg-pop {
+  0% {
+    opacity: 0;
+    visibility: visible;
+    transform: translateY(-0.25rem);
+  }
+  15%,
+  85% {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes ld-reg-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes ld-reg-saved {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
 /* Reduced motion, the backstop. Every effect above, and every `motion-safe:` utility in the components, is already
    off under this setting; this stops anything added later without a guard: no animation or transition runs, nothing
    waits on a delay, and in-page links jump instead of scrolling. Keep it last. */
