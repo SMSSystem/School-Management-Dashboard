@@ -79,6 +79,7 @@ test("in a Windows contrast theme, cards keep their edges and only the current s
   for (const card of [
     ".ld-hero-card",
     ".ld-step",
+    ".ld-step-shot",
     ".ld-cta-zoom",
     ".ld-badge",
   ]) {

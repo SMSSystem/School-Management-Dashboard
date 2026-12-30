@@ -18,6 +18,8 @@ export default function Screenshot({
   sizes,
   priority = false,
   className = "",
+  width = 800,
+  height = 500,
 }: {
   name: ShotName;
   alt: string;
@@ -25,13 +27,17 @@ export default function Screenshot({
   sizes: string;
   priority?: boolean;
   className?: string;
+  /** The smallest file's size, which reserves the picture's space: 800x500 for full screens, 800x600 for the 4:3
+   *  step crops. */
+  width?: number;
+  height?: number;
 }) {
   return (
     <ThemedImage
       alt={alt}
       sizes={sizes}
-      width={800}
-      height={500}
+      width={width}
+      height={height}
       fetchPriority={priority ? "high" : "auto"}
       className={className}
       light={{

@@ -1,4 +1,3 @@
-import { LaptopFrame } from "./DeviceFrame";
 import Screenshot from "./Screenshot";
 import { DisplayHeading, SectionHeader } from "./Headings";
 import { steps, stepsSection } from "../content";
@@ -52,13 +51,18 @@ export default function StepCards() {
               </p>
             </div>
             <div className="flex items-center p-6 sm:p-10">
-              <LaptopFrame>
+              {/* A plain frame for a small crop (not a laptop, which the feature story already shows; P8). The ring is
+                  15% of the card's own text colour, so it shows on all three card colours. Stacked, the picture is at
+                  most 20rem wide, so a card on a tablet in portrait still fits under its sticky offset (landing.css). */}
+              <div className="ld-step-shot mx-auto w-full max-w-xs overflow-hidden rounded-md bg-frame-screen shadow-raised ring-1 ring-current/15 md:max-w-none [&_img]:h-auto [&_img]:w-full">
                 <Screenshot
                   name={step.shot}
                   alt={step.alt}
-                  sizes="(min-width: 48rem) 40vw, 85vw"
+                  sizes="(min-width: 48rem) 40vw, min(85vw, 20rem)"
+                  width={800}
+                  height={600}
                 />
-              </LaptopFrame>
+              </div>
             </div>
           </li>
         ))}
