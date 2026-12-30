@@ -3,6 +3,12 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ATTENDANCE_STATE_LABELS } from "@/lib/attendanceStates";
 import { IMPLEMENTED_TARGETS } from "@/lib/importConfig";
+import { validateGradebookScores } from "@/lib/importGradebook";
+import { flat } from "@/lib/__tests__/sourceText";
+import uploadStepSrc from "../../scenes/(dashboard)/import/UploadStep.tsx?raw";
+import summaryStepSrc from "../../scenes/(dashboard)/import/SummaryStep.tsx?raw";
+import doneStepSrc from "../../scenes/(dashboard)/import/DoneStep.tsx?raw";
+import sidebarNavSrc from "../../lib/sidebarNav.ts?raw";
 import { ASSIGNMENT_VALUE_TYPE_LABELS } from "@/types/assessment";
 import {
   SHOT_WIDTHS,
@@ -255,7 +261,65 @@ describe("import section", () => {
     expect(mock.summary).toBe(
       `${n} results will be created, 0 will be updated.`,
     );
-    expect(mock.done).toBe(`${n} documents written successfully.`);
+    expect(mock.done).toBe(`${n} of ${n} documents written successfully.`);
+  });
+
+  it("uses the import wizard's own wording, with the plurals written out (LR41)", () => {
+    // The score message is the app's own check, run on the typed row.
+    const index = mock.rows.findIndex((r) => r.typed !== undefined);
+    const bad = mock.rows[index];
+    const [error] = validateGradebookScores(
+      [
+        {
+          row: {
+            studentName: bad.name,
+            className: "Grade 4B",
+            subjectName: "Science",
+            termName: "Term 2",
+            columnLabel: mock.column,
+            score: bad.typed!,
+            studentId: "s",
+            columnId: "c",
+          },
+          rowNumber: index + 2,
+        },
+      ],
+      new Map([
+        [
+          "c",
+          {
+            id: "c",
+            label: mock.column,
+            maxScore: mock.outOf,
+            columnWeight: 1,
+            assessmentType: "coursework",
+          },
+        ],
+      ]),
+    );
+    expect(mock.error).toBe(`Row ${error.row}: ${error.message}`);
+    // The other lines, as the wizard writes them, with "(s)" where the mock writes the plural out.
+    const pins: [string, string][] = [
+      [
+        uploadStepSrc,
+        "{rowErrors.length} row(s) have errors — fix the file and re-upload:",
+      ],
+      [uploadStepSrc, "Row {e.row}: {e.message}"],
+      [
+        summaryStepSrc,
+        "{createCount} result(s) will be created, {updateCount} will be updated.",
+      ],
+      [
+        doneStepSrc,
+        '{commitResult.done} of {commitResult.total}{" "} {target === "students" ? "student account(s) created" : "document(s) written"} successfully.',
+      ],
+      [sidebarNavSrc, 'label: "Import Data"'],
+    ];
+    for (const [src, app] of pins) expect(flat(src)).toContain(flat(app));
+    expect(mock.errorsLine).toBe(
+      "1 row has errors — fix the file and re-upload:",
+    );
+    expect(mock.title).toBe("Import Data");
   });
 
   it("uses only the register's invented students", () => {

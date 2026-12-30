@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 const DESCRIPTION =
   "A Gradebook import for Science, Grade 4B, Term 2: one score over the column's maximum is flagged before anything is saved, corrected, and the three scores are saved.";
 const ERROR = 'Row 4: score (17) exceeds max score (10) for column "Quiz"';
-const DONE = "3 documents written successfully.";
+const DONE = "3 of 3 documents written successfully.";
 const FINAL = { score: "7", error: false, summary: false, done: true };
 
 /** What the mock shows: Dwayne's score (the top one drawn), and whether the error, summary and done line show. */
@@ -65,9 +65,10 @@ test("it plays once: the check flags the row before anything is saved, then the 
   await page.goto("/");
   await toMock(page);
   await expect.poll(() => state(page)).toBe("playing");
-  // The error shows while the score is still 17, and before the done line.
+  // The error shows while the score is still 17, and before the done line. That lasts about 1.4 s, so check often:
+  // the default back-off (up to 1 s between checks) can miss it on a slow run.
   await expect
-    .poll(() => shown(page))
+    .poll(() => shown(page), { intervals: [50] })
     .toEqual({ score: "17", error: true, summary: false, done: false });
   await expect(page.locator(".ld-imp-error")).toContainText(ERROR);
   await expect.poll(() => state(page), { timeout: 10_000 }).toBe("done");
@@ -161,7 +162,9 @@ test("nothing below moves while it plays or when Replay appears (CLS)", async ({
       .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const before = await stepsTop();
   await toMock(page);
-  await expect.poll(() => shown(page)).toMatchObject({ error: true });
+  await expect
+    .poll(() => shown(page), { intervals: [50] })
+    .toMatchObject({ error: true });
   expect(await stepsTop()).toBe(before);
   await expect.poll(() => state(page), { timeout: 10_000 }).toBe("done");
   await expect(replay(page)).toBeVisible();
@@ -191,7 +194,9 @@ test("at 320px nothing scrolls sideways, while it plays or after", async ({
         document.documentElement.clientWidth,
     );
   await toMock(page);
-  await expect.poll(() => shown(page)).toMatchObject({ error: true });
+  await expect
+    .poll(() => shown(page), { intervals: [50] })
+    .toMatchObject({ error: true });
   expect(await sideways()).toBe(0);
   await expect.poll(() => state(page), { timeout: 10_000 }).toBe("done");
   expect(await sideways()).toBe(0);

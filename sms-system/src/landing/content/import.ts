@@ -12,7 +12,8 @@
 // No promise of help with the move, and no time or volume figures (LR21).
 //
 // The mock is a Gradebook import, in the app's own wording (UploadStep.tsx, SummaryStep.tsx, DoneStep.tsx), with its
-// plurals written out instead of "row(s)" (LR41). Its students and scores are the Gradebook mock's (Quiz, out of 10;
+// plurals written out instead of "row(s)" (LR41). The score message comes from validateGradebookScores, and a test
+// checks the rest against those three files. Its students and scores are the Gradebook mock's (Quiz, out of 10;
 // content/workflows.ts), and the data is invented.
 
 const rows = [
@@ -74,6 +75,6 @@ export const importData = {
     error: 'Row 4: score (17) exceeds max score (10) for column "Quiz"',
     summary: "3 results will be created, 0 will be updated.",
     commit: "Commit import",
-    done: "3 documents written successfully.",
+    done: "3 of 3 documents written successfully.",
   },
 };

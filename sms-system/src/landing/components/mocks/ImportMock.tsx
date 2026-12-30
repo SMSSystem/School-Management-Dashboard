@@ -8,8 +8,8 @@ import { importData } from "../../content";
 
 // The import mock (LANDING_REDESIGN_SPEC.md 7.6, LR41): the app's Import Data page taking a Gradebook file. The
 // score check flags one row, the score is fixed and the file goes in again, then the summary, Commit import, and the
-// done line. Copied from scenes/(dashboard)/import (UploadStep.tsx, SummaryStep.tsx, DoneStep.tsx); re-check it when
-// that page changes. Only the Student, Column and Score columns are drawn, so it fits a 320px phone.
+// done line. Copied from scenes/(dashboard)/import (UploadStep.tsx, SummaryStep.tsx, DoneStep.tsx); landingContent.test.ts
+// fails when that wording changes. Only the Student, Column and Score columns are drawn, so it fits a 320px phone.
 //
 // Its animation is in landing-motion.css ("Import mock"). The final state (no JavaScript, reduced motion, the error
 // fallback) is the fixed sheet and the done line. The error and the summary share one grid cell with the done line,
