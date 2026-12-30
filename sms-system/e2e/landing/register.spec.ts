@@ -151,10 +151,12 @@ test("Replay's room is held, so nothing below moves when it appears (CLS)", asyn
       .locator("#steps")
       .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const before = await stepsTop();
+  // Within half a pixel: Firefox adds a fraction of a pixel of rounding to top + scrollY once the page has scrolled,
+  // and a real shift is at least a pixel.
   await toRegister(page);
   await expect.poll(() => state(page), { timeout: 10_000 }).toBe("done");
   await expect(replay(page)).toBeVisible();
-  expect(await stepsTop()).toBe(before);
+  expect(await stepsTop()).toBeCloseTo(before, 0);
 });
 
 test.describe("with JavaScript off", () => {

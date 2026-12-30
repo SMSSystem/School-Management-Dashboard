@@ -55,6 +55,9 @@ test("the header lights the link for the section on screen, and none elsewhere (
   // The live register sits between linked sections but has no menu link: none is current over it.
   await centre(page, "#register");
   await expect.poll(() => current(page)).toEqual([]);
+  // Everything included has no menu link (LR42): none is current over it.
+  await centre(page, "#included");
+  await expect.poll(() => current(page)).toEqual([]);
   // How it works gave its menu link to Import (LR41): none is current over it either.
   await centre(page, "#steps");
   await expect.poll(() => current(page)).toEqual([]);

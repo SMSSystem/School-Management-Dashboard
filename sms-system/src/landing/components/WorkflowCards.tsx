@@ -122,7 +122,7 @@ export default function WorkflowCards({ still = false }: { still?: boolean }) {
             onKeyDown={(e) => onKeyDown(e, i)}
           />
         ))}
-        {/* Last, so the cards are the row's first children (the `:first-child` rules in landing.css). */}
+        {/* Last, so the cards are the row's first children (the `:first-child` rules in landing-sections.css). */}
         <div className="ld-flow-line" aria-hidden="true" />
       </div>
     </section>

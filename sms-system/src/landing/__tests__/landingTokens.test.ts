@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 // landing.css writes the dark colour set twice: for `.dark` (JavaScript on) and for the device setting with
 // JavaScript off. `light-dark()` would remove the copy, but it would drop dark mode on Safari 16.4–17.4 (LR14 in
@@ -10,6 +10,8 @@ import { readFileSync } from "node:fs";
 const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const css = read("../landing.css");
+// The drawn sections' styles, split out of landing.css in LR-D2b and loaded right after it (main.tsx).
+const sections = read("../landing-sections.css");
 
 /** The declarations of the first `selector { ... }` block found at or after `from`, as sorted "name: value" lines. */
 function declarations(selector: string, from = 0): string[] {
@@ -53,19 +55,20 @@ describe("landing.css dark tokens", () => {
   });
 });
 
-// The motion rules live in landing-motion.css, loaded after landing.css, with the reduced-motion backstop last
-// (LANDING_REDESIGN_SPEC.md, section 12). landing.css itself sets no animation or transition, so nothing can sit after
-// the backstop and slip past it.
+// The motion rules live in landing-motion.css, loaded after landing.css and landing-sections.css, with the reduced-motion
+// backstop last (LANDING_REDESIGN_SPEC.md, section 12). Neither of those sets an animation or transition, so nothing can
+// sit after the backstop and slip past it.
 describe("landing-motion.css", () => {
   const motion = read("../landing-motion.css");
 
-  it("is imported right after landing.css", () => {
+  it("is imported after landing.css and landing-sections.css", () => {
     const main = read("../main.tsx");
     const imports = [...main.matchAll(/^import "\.\/([\w-]+\.css)";/gm)].map(
       (m) => m[1],
     );
     expect(imports).toEqual([
       "landing.css",
+      "landing-sections.css",
       "landing-motion.css",
       "landing-contrast.css",
     ]);
@@ -79,7 +82,7 @@ describe("landing-motion.css", () => {
   });
 
   it("holds every animation, transition and keyframe the landing page's CSS sets", () => {
-    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = (css + sections).replace(/\/\*[\s\S]*?\*\//g, "");
     expect(rules).not.toMatch(
       /@keyframes|^\s*(animation|transition)[\w-]*\s*:/m,
     );
@@ -102,6 +105,7 @@ describe("landing-contrast.css", () => {
       /forced-color-adjust/,
     );
     expect(css).not.toMatch(/forced-color-adjust/);
+    expect(sections).not.toMatch(/forced-color-adjust/);
     expect(read("../landing-motion.css")).not.toMatch(/forced-color-adjust/);
   });
 });
@@ -133,5 +137,33 @@ describe("landing fonts", () => {
 
   it("names no family the page no longer ships", () => {
     expect(css).not.toMatch(/Inter|Manrope|--font-num/);
+  });
+});
+
+// The 600-line cap (ENGINEERING_PRINCIPLES.md) for the landing page's stylesheets, counted as ESLint's max-lines counts
+// TypeScript (blank lines and comments skipped). ESLint does not read CSS, so without this nothing would say when a
+// stylesheet needs splitting, as landing.css did in LR-D2b (LANDING_REDESIGN_SPEC.md, section 12).
+describe("landing stylesheets", () => {
+  const files = readdirSync(new URL("..", import.meta.url)).filter((f) =>
+    f.endsWith(".css"),
+  );
+
+  it("are all found", () => {
+    expect(files).toEqual(
+      expect.arrayContaining([
+        "landing.css",
+        "landing-sections.css",
+        "landing-motion.css",
+        "landing-contrast.css",
+      ]),
+    );
+  });
+
+  it.each(files)("%s stays under 600 lines", (file) => {
+    const code = read(`../${file}`)
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("\n")
+      .filter((line) => line.trim() !== "");
+    expect(code.length).toBeLessThanOrEqual(600);
   });
 });

@@ -1,7 +1,8 @@
 /*
   The landing page's motion: every animation and transition, and the reduced-motion backstop at the end. Split out of
   landing.css (LANDING_REDESIGN_SPEC.md, section 12), which holds the tokens, layout and colours these rules use.
-  Loaded right after landing.css (main.tsx), so the cascade order is the same as when the two were one file.
+  Loaded after landing.css and landing-sections.css (main.tsx), so the cascade order is the same as when they were one
+  file.
 
   - Every effect runs only under `prefers-reduced-motion: no-preference`, and the backstop, last in this file, stops
     anything added later without that guard.
