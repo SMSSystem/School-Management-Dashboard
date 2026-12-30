@@ -3,8 +3,9 @@
 //
 // Keep it true. The groups and names follow src/lib/sidebarNav.ts, and landingFeatureIndex.test.ts fails when a
 // sidebar page is neither listed here nor left out on purpose, so a new page cannot be forgotten. Each line is true
-// for every role that has the page (its `visible` list there), and says nothing about pages hidden for now
-// (STUDENT_TEMPORARILY_HIDDEN, TEACHER_TEMPORARILY_HIDDEN); the test checks those too. Sources for the lines:
+// for every role that has the page (its `visible` list there), and never says a role sees a page hidden from it for
+// now (STUDENT_TEMPORARILY_HIDDEN, TEACHER_TEMPORARILY_HIDDEN); the test looks for words such as "students see", which
+// catches the plain cases, so re-read the lines when those lists change. Sources for the lines:
 // docs/guides/USER_GUIDE.md, the README's feature list, PROGRESS_REPORT_SPEC.md and STUDENT_REGISTRATION_FORM_SPEC.md.
 // No numbers, limits or features still to come.
 

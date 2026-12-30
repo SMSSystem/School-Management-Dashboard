@@ -527,12 +527,15 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
 }
 
 /* ── Everything included (components/EverythingIncluded.tsx) ──────────────────────
-   Each group is a native <details>. Below 64rem the groups stack, closed once JavaScript runs; the first-paint rule
-   shows them closed until hydration sets `open` (the prerendered HTML has them open, for pages without JavaScript).
-   From 64rem they sit open in columns at least 16rem wide, sized by the section, each group kept whole. */
-.ld-included {
+   Each group is a native <details>, in three column wrappers (`.ld-inc-col`). Below 64rem the wrappers stack, so the
+   groups read as one list, closed once JavaScript runs: the first-paint rule hides their lists until hydration closes
+   them (the prerendered HTML has them open, for pages without JavaScript). From 64rem the wrappers sit side by side and
+   every group is open; a group closed there shortens only its own column, so no other group moves. */
+.ld-included,
+.ld-inc-col {
   display: grid;
   gap: 0.75rem;
+  align-content: start;
 }
 .ld-inc-card > summary {
   list-style: none;
@@ -553,12 +556,11 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
 }
 @media (min-width: 64rem) {
   .ld-included {
-    display: block;
-    columns: 3 16rem;
-    column-gap: 1rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
   }
-  .ld-inc-group {
-    break-inside: avoid;
-    padding-bottom: 1rem;
+  .ld-included,
+  .ld-inc-col {
+    gap: 1rem;
   }
 }

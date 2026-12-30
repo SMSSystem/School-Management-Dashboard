@@ -121,19 +121,27 @@ describe("everything included, against the sidebar", () => {
     }
   });
 
+  // A word check, not a reading: it catches "students see", "teachers open" and the like, not every way of saying it,
+  // so the lines are still re-read against the app before launch (LANDING_PAGE_SPEC.md, launch checklist).
   it("never says a role sees a page hidden from it for now", () => {
-    const students = hidden("STUDENT_TEMPORARILY_HIDDEN");
-    const teachers = hidden("TEACHER_TEMPORARILY_HIDDEN");
-    expect(students.length).toBeGreaterThan(0);
-    expect(teachers.length).toBeGreaterThan(0);
-    for (const label of students)
-      expect(lineFor(label)?.line, label).not.toMatch(
-        /\bstudents?\b[^.]*\b(see|sees|open|download|read)\b/i,
+    const claims = (role: string) =>
+      new RegExp(
+        `\\b${role}s?\\b[^.]*\\b(see|sees|open|opens|download|read|view)\\b`,
+        "i",
       );
-    for (const label of teachers)
-      expect(lineFor(label)?.line, label).not.toMatch(
-        /\bteachers?\b[^.]*\b(see|sees|open|download|read)\b/i,
-      );
+    for (const [set, role] of [
+      ["STUDENT_TEMPORARILY_HIDDEN", "student"],
+      ["TEACHER_TEMPORARILY_HIDDEN", "teacher"],
+    ]) {
+      const labels = hidden(set);
+      expect(labels.length, set).toBeGreaterThan(0);
+      // A hidden page that is left out of the list has no line to check.
+      for (const label of labels.filter((l) => !(l in EXCLUDED))) {
+        const item = lineFor(label);
+        expect(item, label).toBeDefined();
+        expect(item!.line, label).not.toMatch(claims(role));
+      }
+    }
   });
 
   it("links Import Data to its section, and nothing else", () => {

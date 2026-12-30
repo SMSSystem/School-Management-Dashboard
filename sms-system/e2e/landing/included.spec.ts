@@ -89,6 +89,28 @@ test.describe("at 1280px", () => {
     expect(boxes.every((b) => b.rects === 1)).toBe(true);
   });
 
+  test("closing a group moves no group in another column", async ({ page }) => {
+    await page.goto("/");
+    await ready(page);
+    const boxes = () =>
+      page.locator("#included .ld-inc-card").evaluateAll((els) =>
+        els.map((c) => {
+          const r = c.getBoundingClientRect();
+          return `${Math.round(r.left)},${Math.round(r.top + window.scrollY)}`;
+        }),
+      );
+    const before = await boxes();
+    // The first column's last group: closing it may only shorten that column, so nothing else may move.
+    await page
+      .locator("#included .ld-inc-col")
+      .first()
+      .locator("summary")
+      .last()
+      .click();
+    expect(await opened(page)).toBe("11101111111");
+    expect(await boxes()).toEqual(before);
+  });
+
   test("the summaries and the Import Data link are the section's only tab stops", async ({
     page,
   }) => {
@@ -174,6 +196,23 @@ test("crossing 64rem opens and closes the groups, except one the visitor chose",
   await expect.poll(() => opened(page)).toBe(NONE);
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect.poll(() => opened(page)).toBe("11011111111");
+});
+
+test("a group opened without a click, as find-in-page opens one, also keeps its state", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await ready(page);
+  // Chromium's find-in-page sets `open` on a closed <details> holding a match; no click happens.
+  await groups(page)
+    .nth(4)
+    .evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await expect.poll(() => opened(page)).toBe("00001000000");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(() => opened(page)).toBe(ALL);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect.poll(() => opened(page)).toBe("00001000000");
 });
 
 test("at 320px nothing scrolls sideways with every group open", async ({
