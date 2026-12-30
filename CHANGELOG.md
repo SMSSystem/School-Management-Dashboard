@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The landing page (still switched off for visitors) has an Import section, "Bring your records with you". It lists the six things the app imports, from students to disciplinary records, and shows a Gradebook import where one wrong score is caught before anything is saved.
+- **Added** The landing page's trust strip links to the Import section ("Imports from your spreadsheets").
+- **Changed** The landing page menu now reads Features, Workflows, Import, Privacy; How it works is reached by scrolling.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
