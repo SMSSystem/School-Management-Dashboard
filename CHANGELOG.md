@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The landing page (still switched off for visitors) shows a class register being marked: the session is filled with Present, three marks change and it is saved, with a Replay button. It is a drawn copy of the app's register, with invented names.
+- **Added** A production build of the landing page now fails while any of its copy is still marked as a draft or as describing something not yet built, so it can never go live early.
+- **Changed** The landing page's copy is split into one file per section, for review.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production. Switching it on for production will fail the build until the owner signs off its copy, as intended.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
