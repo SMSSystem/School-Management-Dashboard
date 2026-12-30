@@ -10,6 +10,8 @@ import { readFileSync } from "node:fs";
 const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const css = read("../landing.css");
+// The drawn sections' styles, split out of landing.css in LR-D2b and loaded right after it (main.tsx).
+const sections = read("../landing-sections.css");
 
 /** The declarations of the first `selector { ... }` block found at or after `from`, as sorted "name: value" lines. */
 function declarations(selector: string, from = 0): string[] {
@@ -66,6 +68,7 @@ describe("landing-motion.css", () => {
     );
     expect(imports).toEqual([
       "landing.css",
+      "landing-sections.css",
       "landing-motion.css",
       "landing-contrast.css",
     ]);
@@ -79,7 +82,7 @@ describe("landing-motion.css", () => {
   });
 
   it("holds every animation, transition and keyframe the landing page's CSS sets", () => {
-    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = (css + sections).replace(/\/\*[\s\S]*?\*\//g, "");
     expect(rules).not.toMatch(
       /@keyframes|^\s*(animation|transition)[\w-]*\s*:/m,
     );
@@ -102,6 +105,7 @@ describe("landing-contrast.css", () => {
       /forced-color-adjust/,
     );
     expect(css).not.toMatch(/forced-color-adjust/);
+    expect(sections).not.toMatch(/forced-color-adjust/);
     expect(read("../landing-motion.css")).not.toMatch(/forced-color-adjust/);
   });
 });
