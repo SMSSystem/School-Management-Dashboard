@@ -23,9 +23,10 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
               as="h1"
               size="hero"
               id="hero-title"
-              className="mt-4 text-hero"
+              className="ld-rise-window mt-4 text-hero"
             >
-              {hero.title}
+              {/* The rise moves this span inside the h1, which clips it (landing-motion.css, "Hero headline"). */}
+              <span className="ld-rise block">{hero.title}</span>
             </DisplayHeading>
             <p className="mt-6 max-w-xl text-lead leading-relaxed text-white/85">
               {hero.body}

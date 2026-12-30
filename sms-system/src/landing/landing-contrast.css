@@ -77,4 +77,9 @@
   .ld-rule {
     display: none;
   }
+
+  /* Its accent and gold would be forced to the page colour; the system text colour keeps the bar visible. */
+  .ld-progress {
+    background-color: CanvasText;
+  }
 }

@@ -5,6 +5,7 @@ import Header from "./components/Header";
 import Hero from "./components/Hero";
 import LandingFooter from "./components/LandingFooter";
 import PrivacyBand from "./components/PrivacyBand";
+import ProgressBar from "./components/ProgressBar";
 import StepCards from "./components/StepCards";
 import { useInView } from "./hooks/useInView";
 import { ui } from "./content";
@@ -28,6 +29,7 @@ export default function LandingPage() {
       >
         {ui.skipLink}
       </a>
+      <ProgressBar />
       <div
         ref={topRef}
         className="absolute top-0 h-px w-px"
