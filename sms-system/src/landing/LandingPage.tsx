@@ -1,5 +1,6 @@
 import BottomBar from "./components/BottomBar";
 import CtaBand from "./components/CtaBand";
+import EverythingIncluded from "./components/EverythingIncluded";
 import FeatureStory from "./components/FeatureStory";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
@@ -58,6 +59,9 @@ export default function LandingPage() {
         </SectionBoundary>
         <SectionBoundary fallback={<ImportSection still />}>
           <ImportSection />
+        </SectionBoundary>
+        <SectionBoundary fallback={<EverythingIncluded still />}>
+          <EverythingIncluded />
         </SectionBoundary>
         <StepCards />
         <PrivacyBand />

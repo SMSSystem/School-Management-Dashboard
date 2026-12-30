@@ -525,3 +525,40 @@ html.js .ld-header[data-at-top="true"] .ld-header-bar {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Everything included (components/EverythingIncluded.tsx) ──────────────────────
+   Each group is a native <details>. Below 64rem the groups stack, closed once JavaScript runs; the first-paint rule
+   shows them closed until hydration sets `open` (the prerendered HTML has them open, for pages without JavaScript).
+   From 64rem they sit open in columns at least 16rem wide, sized by the section, each group kept whole. */
+.ld-included {
+  display: grid;
+  gap: 0.75rem;
+}
+.ld-inc-card > summary {
+  list-style: none;
+}
+.ld-inc-card > summary::-webkit-details-marker {
+  display: none;
+}
+.ld-inc-card[open] .ld-inc-chevron {
+  rotate: 180deg;
+}
+@media (max-width: 63.99rem) {
+  html.js .ld-included:not([data-ready], [data-still]) .ld-inc-card > ul {
+    display: none;
+  }
+  html.js .ld-included:not([data-ready], [data-still]) .ld-inc-chevron {
+    rotate: none;
+  }
+}
+@media (min-width: 64rem) {
+  .ld-included {
+    display: block;
+    columns: 3 16rem;
+    column-gap: 1rem;
+  }
+  .ld-inc-group {
+    break-inside: avoid;
+    padding-bottom: 1rem;
+  }
+}

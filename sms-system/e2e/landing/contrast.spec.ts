@@ -87,6 +87,7 @@ test("in a Windows contrast theme, cards keep their edges and only the current s
     ".ld-flow-card",
     ".ld-import-tile",
     ".ld-imp-error",
+    ".ld-inc-card",
   ]) {
     const edges = await page.locator(card).evaluateAll((els) =>
       els.map((el) => {
