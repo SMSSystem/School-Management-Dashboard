@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { SHOT_WIDTHS, hero, stories, steps, type ShotName } from "../content";
 
@@ -47,6 +47,22 @@ describe("landing page content", () => {
       "attendance-mobile-dark.webp",
     ])
       expect(existsSync(shotsDir + file), file).toBe(true);
+  });
+
+  it("keeps no screenshot file the page does not use", () => {
+    const used = new Set<string>([
+      "attendance-mobile.webp",
+      "attendance-mobile-dark.webp",
+    ]);
+    for (const name of [
+      hero.shot,
+      ...stories.map((s) => s.shot),
+      ...steps.map((s) => s.shot),
+    ])
+      for (const theme of ["", "-dark"])
+        for (const w of SHOT_WIDTHS) used.add(`${name}${theme}-${w}.webp`);
+    for (const file of readdirSync(shotsDir))
+      expect(used.has(file), `${file} is not used by the page`).toBe(true);
   });
 
   it("opens other sites only through OutsideLink, never a bare target=_blank", () => {

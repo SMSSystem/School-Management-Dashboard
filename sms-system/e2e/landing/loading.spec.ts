@@ -53,3 +53,34 @@ for (const [label, width, file] of [
     });
   }
 }
+
+// The step pictures (6.2) are lazy: none loads before the steps come near the screen, and then only the current
+// theme's copies, at one width each.
+for (const scheme of ["light", "dark"] as const) {
+  test(`loads only the ${scheme} step pictures, and only near the steps (6.2)`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      colorScheme: scheme,
+    });
+    const page = await context.newPage();
+    const steps: string[] = [];
+    page.on("request", (r) => {
+      const name = new URL(r.url()).pathname.split("/").pop() ?? "";
+      if (/^step-/.test(name)) steps.push(name);
+    });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    expect(steps).toEqual([]);
+    await page.locator("#steps").scrollIntoViewIfNeeded();
+    const shots = page.locator(".ld-step-shot img:visible");
+    await expect(shots).toHaveCount(3);
+    for (const img of await shots.all())
+      await expect(img).toHaveJSProperty("complete", true);
+    expect(steps.length).toBe(3);
+    for (const name of steps)
+      expect(name.includes("-dark"), name).toBe(scheme === "dark");
+    await context.close();
+  });
+}

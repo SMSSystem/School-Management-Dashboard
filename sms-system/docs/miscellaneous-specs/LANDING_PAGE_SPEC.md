@@ -19,7 +19,7 @@ Working name on the page: Scholarch (one constant, `PRODUCT_NAME` in `src/landin
 | Page shell | `landing.html` | The HTML around the page: meta tags, font preloads, the boot script, `<noscript>`, and the slot the build fills. |
 | Boot script | `public/landing-boot.js` | Runs before paint: adds `js` to `<html>`, applies the saved theme, preloads the hero picture for that theme, redirects a signed-in visitor to `/login`. |
 | Page | `src/landing/` | `LandingPage.tsx`, `components/`, `content.ts` (all copy), `landing.css` (tokens, layout and colours), `landing-motion.css` (every animation and transition, and the reduced-motion backstop), `landing-contrast.css` (the high-contrast rules, loaded last), `theme.ts`, `entry-server.tsx` (build), `main.tsx` (browser). |
-| Images | `public/landing/shots/` | Demo-school screenshots (fictional data), light and dark, at 800, 1600 and 2560 px wide (WebP). |
+| Images | `public/landing/shots/` | Demo-school screenshots (fictional data), light and dark, at 800, 1600 and 2560 px wide (WebP): full screens (16:10) for the hero and the feature story, and 4:3 crops for the three step cards (`step-*`), captured with the script in `internal/regarding-landing-redesign/lr-c2-steps/` (`LANDING_REDESIGN_SPEC.md`, LR38). |
 | Fonts | `src/landing/assets/fonts/` | Fraunces and Plus Jakarta Sans (self-hosted; SIL OFL texts in `public/licenses/`). |
 
 Shared with the rest of the app: `src/lib/publicLinks.ts` (demo and designer addresses, operator name; also used by `components/PublicFooter.tsx`), `components/OutsideLink.tsx` (every link to another site), `components/Genr8Logo.tsx`, `lib/appVersion.ts` (`BUILD_YEAR`).
@@ -55,7 +55,7 @@ The landing page goes live in its own pull request (the "launch PR"). **Copy thi
 - [ ] All copy in `src/landing/content.ts` reviewed and signed off by the owner (headline, features, steps, privacy points, calls to action)
 - [ ] Every claim is true of the shipped app today; the privacy points match the published privacy notice
 - [ ] Product name final (trademark and domain checks done); `PRODUCT_NAME` and the page `<title>` updated
-- [ ] Screenshots still match the current app, light and dark; recaptured from the demo school if not (fictional data only)
+- [ ] Screenshots still match the current app, light and dark; recaptured from the demo school if not (fictional data only; the step crops with `internal/regarding-landing-redesign/lr-c2-steps/`)
 - [ ] Alt text in `content.ts` still describes each screenshot
 
 **Legal**
@@ -106,6 +106,7 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/structure.spec.ts` (axe, light 
 - **Sizes:** everything is in rem. The root size is `max(100%, calc(50% + 0.556vw))`: the visitor's own size up to 1440px wide, then growing with the screen (about 1.4x at 2560px, 1.8x at 3840px), with no ceiling. Screenshots come in three widths through `srcset`.
   - Trade-off: on very wide screens browser zoom has a smaller effect, because part of the size follows the screen width.
   - Sticky step cards only stack where a whole card fits: from 35rem (560px) of window height in the two-column layout, 46rem (736px) on phones.
+  - The step and privacy cards use container queries: they change layout by the room they are given, not the window. A step card goes side by side when its list is 45rem wide; the privacy cards go to two columns at 37rem and four at 59rem. Stacked, a step picture is at most 20rem wide.
 - **Browsers:** the last two versions of Chrome, Edge, Firefox and Samsung Internet, and Safari 16.4 or later (Tailwind 4's floor, the same as the app's). The scroll-driven effects are inside `@supports` and the page is static without them. The glass has a `-webkit-` prefix and a solid fallback.
 
 ## Design
@@ -122,7 +123,7 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/structure.spec.ts` (axe, light 
   - On desktop, a sticky screenshot follows the feature list, with a rail under it: one segment per feature, the current one filled. The rail is decoration; each feature title links to its own item.
   - A thin progress bar along the top edge fills as the page scrolls: the accent colour, and gold over the dark bands. It is drawn only where scroll-driven animations work.
   - The header underlines the menu link for the section crossing the middle of the screen, with `aria-current="true"`; over the hero and the closing card none is lit.
-  - Step cards stack.
+  - Step cards stack. Each shows a small 4:3 crop of the demo school made for its step (the dashboard's crest and menu, the Students list, a register), in a plain rounded frame.
   - Sections reveal as they come into view.
   - The privacy cards slide in one after another (0.15 s apart, 0.6 s each), once, when the list first reaches the screen: up from below on phones and tablets, in from the right where they sit in a row (64rem and wider). They are hidden only with JavaScript on and motion allowed.
   - The closing "See it with your own eyes." card zooms from 92% to full size as it comes on screen, full size once all of it is visible, and shrinks again when scrolled back. Browsers without scroll-linked animation (Firefox before 159, older Safari) zoom it once, over 0.6 s, when it is first seen.

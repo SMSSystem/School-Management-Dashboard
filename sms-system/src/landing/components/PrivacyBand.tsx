@@ -47,7 +47,10 @@ export default function PrivacyBand() {
         aria-hidden="true"
         className="ld-glow-privacy pointer-events-none absolute -top-48 left-1/2 hidden size-[52rem] -translate-x-1/2 rounded-full opacity-25 blur-3xl dark:block"
       />
-      <div className="relative mx-auto max-w-[80rem] px-6 py-24 lg:px-10 lg:py-32">
+      {/* A size container (6.2): the cards go to two and four columns by the space they have. 37rem and 59rem are the
+          room the old 40rem and 64rem window switches gave them (minus this box's padding), so four columns now start
+          a little earlier, at about 62rem, where they already fit. */}
+      <div className="@container relative mx-auto max-w-[80rem] px-6 py-24 lg:px-10 lg:py-32">
         <SectionHeader
           id="privacy-title"
           kicker={privacy.kicker}
@@ -61,7 +64,7 @@ export default function PrivacyBand() {
         <ul
           ref={listRef}
           data-revealed={revealed || undefined}
-          className="ld-privacy-cards mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          className="ld-privacy-cards mt-14 grid gap-5 @min-[37rem]:grid-cols-2 @min-[59rem]:grid-cols-4"
         >
           {privacy.points.map((p, i) => {
             const Icon = ICONS[i];

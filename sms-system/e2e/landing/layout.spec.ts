@@ -78,6 +78,7 @@ test("step cards stack on short laptop windows only where a whole card fits", as
     { width: 1280, height: 585, sticky: true },
     { width: 1366, height: 657, sticky: true },
     { width: 1280, height: 800, sticky: true },
+    { width: 767, height: 740, sticky: true },
     { width: 1024, height: 500, sticky: false },
     { width: 375, height: 812, sticky: true },
     { width: 375, height: 667, sticky: false },
@@ -102,6 +103,59 @@ test("step cards stack on short laptop windows only where a whole card fits", as
           card.top + card.height,
           `${width}x${height}`,
         ).toBeLessThanOrEqual(height);
+    }
+  }
+});
+
+// Container queries (6.2): the step and privacy cards follow the space they are given, not the window. Narrowing only
+// their containers on a wide window must stack them, which a media query would not do.
+test("step and privacy cards follow their container's width, not the window's", async ({
+  page,
+}) => {
+  const columns = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate(
+        (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+      );
+  for (const [width, step, privacy] of [
+    [375, 1, 1],
+    [768, 2, 2],
+    [1280, 2, 4],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    expect(await columns(".ld-step"), `steps at ${width}px`).toBe(step);
+    expect(await columns(".ld-privacy-cards"), `privacy at ${width}px`).toBe(
+      privacy,
+    );
+  }
+  // Still 1280px wide: squeeze only the containers.
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>("#steps ol")!.style.width = "30rem";
+    document.querySelector<HTMLElement>(
+      ".ld-privacy-cards",
+    )!.parentElement!.style.width = "30rem";
+  });
+  expect(await columns(".ld-step")).toBe(1);
+  expect(await columns(".ld-privacy-cards")).toBe(1);
+});
+
+test("each step picture is a 4:3 crop with its space reserved", async ({
+  page,
+}) => {
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const shots = page.locator(".ld-step-shot img:visible");
+    await expect(shots).toHaveCount(3);
+    for (const img of await shots.all()) {
+      // Before the lazy file arrives, width and height already hold the space (no layout shift).
+      expect(await img.getAttribute("width")).toBe("800");
+      expect(await img.getAttribute("height")).toBe("600");
+      const box = (await img.boundingBox())!;
+      expect(box.width / box.height).toBeCloseTo(4 / 3, 1);
     }
   }
 });
