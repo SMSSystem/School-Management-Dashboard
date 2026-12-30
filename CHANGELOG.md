@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The landing page (still switched off for visitors) has an "Everything included" section: every page in the app, in the same groups as its menu, with one line on what each does.
+- **Added** On phones and tablets each group opens with a tap; on wider screens the groups sit open in columns. Without JavaScript every group is open.
+- **Changed** The landing page's styles are split into one more file, with no visible change.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
