@@ -29,6 +29,16 @@ export function useThemePref(): ThemePref {
   return useSyncExternalStore(subscribe, read, () => "system");
 }
 
+/**
+ * Applies and saves a choice. Where the browser has View Transitions and motion is allowed, the page cross-fades to the
+ * new colours (0.25s, landing-motion.css "Theme switch"; LR15); elsewhere, and with reduced motion, it switches at once.
+ */
 export function setThemePref(pref: ThemePref) {
-  window.landingTheme?.set(pref);
+  const apply = () => window.landingTheme?.set(pref);
+  const calm = window.matchMedia?.(
+    "(prefers-reduced-motion: no-preference)",
+  ).matches;
+  if (calm && typeof document.startViewTransition === "function")
+    document.startViewTransition(apply);
+  else apply();
 }

@@ -53,6 +53,85 @@
   }
 }
 
+/* ── Hero headline: one masked rise on load (components/Hero.tsx) ──────────────────
+   The words move up 0.4em into place while the h1's own box clips them at its bottom edge, so the heading is never
+   hidden and its final state is the normal one. Plays once, from the first paint (the page is prerendered); `html.js`
+   is set before that paint by landing-boot.js. Without JavaScript, or with motion reduced, the heading just sits there. */
+@keyframes ld-rise {
+  from {
+    transform: translateY(0.4em);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.js .ld-rise-window {
+    clip-path: inset(
+      -0.5em -1em 0 -1em
+    ); /* open above and to the sides, so only the bottom edge clips */
+  }
+  html.js .ld-rise {
+    animation: ld-rise 0.7s var(--ease-out-soft) both;
+  }
+}
+
+/* ── Scroll-progress bar (components/ProgressBar.tsx) ───────────────────────────────
+   A thin bar along the top edge that fills as the page scrolls. Drawn only where scroll-driven animations work and
+   motion is allowed; anywhere else it is not there at all. */
+@keyframes ld-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.ld-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ld-progress {
+      display: block;
+      transform-origin: 0 50%;
+      animation: ld-progress linear both;
+      animation-duration: 1ms; /* P1, as for the hero */
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+/* ── Pointer effects (hooks/usePointerVars.ts sets the variables) ───────────────────
+   Mouse and trackpad only, with motion allowed. The hook writes the variables while the pointer is over the element and
+   removes them when it leaves, so each effect eases back to rest. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  /* Hero laptop tilt (components/Hero.tsx): up to 4 degrees, facing the pointer. */
+  .ld-tilt {
+    transform: perspective(60rem) rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg));
+    transition: transform 0.3s var(--ease-out-soft);
+  }
+
+  /* Privacy card spotlight (components/PrivacyBand.tsx): a soft gold light under the text, at the pointer. At its
+     brightest it is 12% gold; landingContrast.test.ts checks the card text against that. */
+  .ld-spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      18rem circle at var(--x, 50%) var(--y, 50%),
+      rgb(232 200 114 / 0.12),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-out-soft);
+    pointer-events: none;
+  }
+  .ld-spotlight:hover::before {
+    opacity: 1;
+  }
+}
+
 /* ── Reveal on scroll (CSS only; content is visible wherever this is unsupported) ── */
 @keyframes ld-reveal-up {
   from {
@@ -104,13 +183,13 @@
 }
 
 /* ── Call-to-action zoom (components/CtaBand.tsx) ──────────────────────────────────
-   The card grows from 80% to full size as it comes on screen, reaching full size once the whole card is visible,
+   The card grows from 92% to full size as it comes on screen, reaching full size once the whole card is visible,
    and shrinks again when scrolled back. Browsers without scroll-linked animation (Firefox before 159, older Safari)
    get the same zoom once, over 0.6s, when the card is first seen (`data-revealed`). */
 @keyframes ld-cta-zoom {
   from {
     opacity: 0;
-    transform: scale(0.8);
+    transform: scale(0.92);
   }
 }
 @supports (animation-timeline: view()) {
@@ -132,7 +211,7 @@
     }
     html.js .ld-cta-zoom:not([data-revealed]) {
       opacity: 0;
-      transform: scale(0.8);
+      transform: scale(0.92);
     }
   }
 }
@@ -143,6 +222,17 @@
     transition:
       opacity 0.55s var(--ease-out-soft),
       transform 0.55s var(--ease-out-soft);
+  }
+}
+
+/* ── Theme switch: a short cross-fade between the old and new colours (theme.ts, LR15) ──
+   theme.ts starts the view transition only where it is supported and motion is allowed; elsewhere the theme changes at
+   once. The browser's default is a cross-fade; this sets its length and easing. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.25s;
+    animation-timing-function: var(--ease-out-soft);
   }
 }
 

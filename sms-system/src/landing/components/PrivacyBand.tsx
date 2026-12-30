@@ -1,9 +1,30 @@
+import { useRef, type ReactNode } from "react";
 import { EyeOff, Lock, Scale, ShieldCheck } from "lucide-react";
 import { SectionHeader } from "./Headings";
 import { privacy } from "../content";
 import { useInView } from "../hooks/useInView";
+import { usePointerVars } from "../hooks/usePointerVars";
 
 const ICONS = [ShieldCheck, Lock, EyeOff, Scale];
+
+// A soft gold light follows the pointer inside each card (landing-motion.css, "Privacy card spotlight").
+const spot = (x: number, y: number) => ({
+  "--x": `${(x * 100).toFixed(1)}%`,
+  "--y": `${(y * 100).toFixed(1)}%`,
+});
+
+function Card({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLLIElement>(null);
+  usePointerVars(ref, spot);
+  return (
+    <li
+      ref={ref}
+      className="ld-spotlight relative isolate rounded-md border border-white/10 bg-white/[0.04] p-7"
+    >
+      {children}
+    </li>
+  );
+}
 
 // The page's dark band: night blue in light mode. In dark mode (where the page itself is night blue) it goes deeper
 // (`--privacy-bg`), with thin edges and a faint gold glow, so it still reads as its own section.
@@ -45,14 +66,11 @@ export default function PrivacyBand() {
           {privacy.points.map((p, i) => {
             const Icon = ICONS[i];
             return (
-              <li
-                key={p.title}
-                className="rounded-md border border-white/10 bg-white/[0.04] p-7"
-              >
+              <Card key={p.title}>
                 <Icon className="size-7 text-gold" aria-hidden="true" />
                 <h3 className="mt-5 font-ui text-lg font-bold">{p.title}</h3>
                 <p className="mt-2 leading-relaxed text-white/75">{p.body}</p>
-              </li>
+              </Card>
             );
           })}
         </ul>

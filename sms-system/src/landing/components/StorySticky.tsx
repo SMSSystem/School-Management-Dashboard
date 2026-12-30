@@ -4,8 +4,9 @@ import { stories } from "../content";
 import { STORY_TINT } from "./storyTint";
 
 // Wide screens with JavaScript only (landing.css, "Feature story"): one sticky picture that follows the item in the
-// middle of the screen. A visual duplicate of the screenshots each item already carries, so it is hidden from screen
-// readers.
+// middle of the screen, with a progress rail under it (one segment per feature, the current one filled). A visual
+// duplicate of what the list already says, so it is hidden from screen readers and the rail is not clickable: the
+// feature titles in the list are the links (6.3).
 export default function StorySticky({ active }: { active: number }) {
   return (
     <div className="ld-story-sticky" aria-hidden="true">
@@ -30,6 +31,17 @@ export default function StorySticky({ active }: { active: number }) {
                 />
               </LaptopFrame>
             </div>
+          ))}
+        </div>
+        <div className="ld-rail mt-5 flex gap-2">
+          {stories.map((s, i) => (
+            <span
+              key={s.id}
+              data-current={active === i ? "true" : undefined}
+              className={`ld-rail-seg h-1.5 flex-1 rounded-full motion-safe:transition-colors motion-safe:duration-500 ${
+                active === i ? "bg-accent" : "bg-line"
+              }`}
+            />
           ))}
         </div>
       </div>

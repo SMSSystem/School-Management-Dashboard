@@ -17,7 +17,7 @@ Working name on the page: Scholarch (one constant, `PRODUCT_NAME` in `src/landin
 | Hosting | `vercel.json` | Vercel serves a real file before any rewrite, so `/` is always `dist/index.html`. Every other path is rewritten to `/app.html`. |
 | Service worker | `src/sw.ts`, `src/lib/serviceWorker/precacheSelection.ts` | Every page load is fetched from the network first (SMS-173). `/` falls back to the stored `index.html`, and app pages to the stored `app.html`, offline or after 4 seconds on a connection that hangs. Only the landing page's stylesheet is kept, never its code. |
 | Page shell | `landing.html` | The HTML around the page: meta tags, font preloads, the boot script, `<noscript>`, and the slot the build fills. |
-| Boot script | `public/landing-boot.js` | Runs before paint: adds `js` to `<html>`, applies the saved theme, redirects a signed-in visitor to `/login`. |
+| Boot script | `public/landing-boot.js` | Runs before paint: adds `js` to `<html>`, applies the saved theme, preloads the hero picture for that theme, redirects a signed-in visitor to `/login`. |
 | Page | `src/landing/` | `LandingPage.tsx`, `components/`, `content.ts` (all copy), `landing.css` (tokens, layout and colours), `landing-motion.css` (every animation and transition, and the reduced-motion backstop), `landing-contrast.css` (the high-contrast rules, loaded last), `theme.ts`, `entry-server.tsx` (build), `main.tsx` (browser). |
 | Images | `public/landing/shots/` | Demo-school screenshots (fictional data), light and dark, at 800, 1600 and 2560 px wide (WebP). |
 | Fonts | `src/landing/assets/fonts/` | Fraunces and Plus Jakarta Sans (self-hosted; SIL OFL texts in `public/licenses/`). |
@@ -36,7 +36,7 @@ Shared with the rest of the app: `src/lib/publicLinks.ts` (demo and designer add
 - **Switching it on locally:** put `VITE_LANDING_ENABLED="true"` in `.env.local` (or `.env.development` for `npm run dev` only, `.env.production` for builds only). `vite.config.ts` reads it with Vite's `loadEnv`, so the `.env` files work; a real environment variable (Vercel's, or one set in the shell) takes precedence. Restart `npm run dev` after changing it.
 - **Development:** with the flag on, `npm run dev` shows the landing page at `/` (scripts/landingBuild.mjs, `landingDevRoot`); `/login`, `/dashboard` and every other path are the app as usual. The page renders in the browser (no prerendering in dev). With the flag off, `/` is the app, and the landing page can still be opened at `/landing.html`.
 - **Production build with the page on:** with the flag on, `npm run build` then `npm run preview`; `/` is the prerendered landing page. Note: `vite preview` answers unknown paths with `dist/index.html`, so `/login` there shows the landing page; on Vercel the rewrite sends it to `app.html`.
-- **Checks:** `npm run test:e2e:landing` builds with the page on, serves `dist/` on port 4180, and runs the specs in `e2e/landing/` (by topic: structure, motion, layout, type, safety and contrast, with shared helpers in `helpers.ts`) in Chromium, Firefox and WebKit. It reads nothing from Firebase.
+- **Checks:** `npm run test:e2e:landing` builds with the page on, serves `dist/` on port 4180, and runs the specs in `e2e/landing/` (by topic: structure, motion, layout, type, safety, contrast, loading, pointer and sections, with shared helpers in `helpers.ts`) in Chromium, Firefox and WebKit. It reads nothing from Firebase.
 
 ## Deploying and launching
 
@@ -119,8 +119,14 @@ Target: **WCAG 2.2 AA**. Checked by `e2e/landing/structure.spec.ts` (axe, light 
 - **Scroll effects:**
   - The hero shrinks into a rounded card (CSS scroll-driven, `transform` and `clip-path`).
   - The header merges from separate pieces into one glass pill.
-  - On desktop, a sticky screenshot follows the feature list.
+  - On desktop, a sticky screenshot follows the feature list, with a rail under it: one segment per feature, the current one filled. The rail is decoration; each feature title links to its own item.
+  - A thin progress bar along the top edge fills as the page scrolls: the accent colour, and gold over the dark bands. It is drawn only where scroll-driven animations work.
+  - The header underlines the menu link for the section crossing the middle of the screen, with `aria-current="true"`; over the hero and the closing card none is lit.
   - Step cards stack.
   - Sections reveal as they come into view.
   - The privacy cards slide in one after another (0.15 s apart, 0.6 s each), once, when the list first reaches the screen: up from below on phones and tablets, in from the right where they sit in a row (64rem and wider). They are hidden only with JavaScript on and motion allowed.
-  - The closing "See it with your own eyes." card zooms from 80% to full size as it comes on screen, full size once all of it is visible, and shrinks again when scrolled back. Browsers without scroll-linked animation (Firefox before 159, older Safari) zoom it once, over 0.6 s, when it is first seen.
+  - The closing "See it with your own eyes." card zooms from 92% to full size as it comes on screen, full size once all of it is visible, and shrinks again when scrolled back. Browsers without scroll-linked animation (Firefox before 159, older Safari) zoom it once, over 0.6 s, when it is first seen.
+- **On load:** the hero heading rises 0.4em into place inside its own box (0.7 s, once), so it is never hidden.
+- **Pointer effects** (mouse or trackpad only): the hero laptop leans up to 4° towards the pointer, and a soft gold light follows the pointer inside each privacy card. Both go back to rest when the pointer leaves, listen only while it is over them, and stop at once with reduced motion (`hooks/usePointerVars.ts`).
+- **Theme switch:** a 0.25 s cross-fade where the browser has View Transitions and motion is allowed; instant elsewhere (`theme.ts`).
+- **Hero picture:** `landing-boot.js` preloads the current theme's hero picture (the phone shot below 48rem, the laptop shot from there up), so the page's largest picture starts loading before layout; the other theme's copy still never loads.

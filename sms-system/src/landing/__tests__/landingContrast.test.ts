@@ -130,3 +130,42 @@ describe("landing-contrast.css lines", () => {
     expect(ratio(hc, t["--surface-2"])).toBeGreaterThanOrEqual(MARK);
   });
 });
+
+describe("privacy card spotlight", () => {
+  // landing-motion.css draws a gold light under the card text at the pointer. At its brightest (the centre of the
+  // gradient), the card's white text and its 75% white body text must still pass on every privacy background.
+  const motion = readFileSync(
+    new URL("../landing-motion.css", import.meta.url),
+    "utf8",
+  );
+  const rule = motion.slice(motion.indexOf(".ld-spotlight::before"));
+  const [, r, g, b, alpha] = rule.match(
+    /rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/,
+  )!;
+
+  /** `top` at `a` opacity over the opaque `under`, as #rrggbb. */
+  const over = (top: number[], a: number, under: string) =>
+    "#" +
+    [1, 3, 5]
+      .map((i, k) =>
+        Math.round(top[k] * a + parseInt(under.slice(i, i + 2), 16) * (1 - a))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("");
+  const white = [255, 255, 255];
+
+  it("is the theme's gold", () => {
+    expect(over([+r, +g, +b], 1, "#000000")).toBe(gold.toLowerCase());
+  });
+
+  it.each([
+    ["light", tokens(":root")["--privacy-bg"]],
+    ["dark", tokens("\n.dark")["--privacy-bg"]],
+  ])("keeps the card text readable at its brightest (%s)", (_n, bg) => {
+    // The band, then the card's 4% white, then the light.
+    const lit = over([+r, +g, +b], +alpha, over(white, 0.04, bg));
+    expect(ratio("#ffffff", lit)).toBeGreaterThanOrEqual(TEXT);
+    expect(ratio(over(white, 0.75, lit), lit)).toBeGreaterThanOrEqual(TEXT);
+  });
+});

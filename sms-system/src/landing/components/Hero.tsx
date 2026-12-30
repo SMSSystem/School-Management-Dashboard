@@ -1,16 +1,31 @@
-import type { Ref } from "react";
+import { useRef, type Ref } from "react";
 import { Check } from "lucide-react";
 import DemoLink from "./DemoLink";
 import { LaptopFrame, PhoneFrame, PhoneShot } from "./DeviceFrame";
 import Screenshot from "./Screenshot";
 import { DisplayHeading } from "./Headings";
 import { LOGIN_URL, hero, trust, ui } from "../content";
+import { usePointerVars } from "../hooks/usePointerVars";
+
+// The laptop leans up to 4 degrees to face the pointer (landing-motion.css, "Hero laptop tilt").
+const TILT = 4;
+const tilt = (x: number, y: number) => ({
+  "--tilt-x": `${((0.5 - y) * 2 * TILT).toFixed(2)}deg`,
+  "--tilt-y": `${((x - 0.5) * 2 * TILT).toFixed(2)}deg`,
+});
 
 // Full-width hero that shrinks into an inset rounded card as the page scrolls (.ld-hero-card in landing-motion.css; CSS
 // only, static where unsupported or when motion is reduced). Always dark, in both themes, so it is an `on-dark` area.
 export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
+  const area = useRef<HTMLElement>(null);
+  usePointerVars(area, tilt);
   return (
-    <section id="top" aria-labelledby="hero-title" className="relative">
+    <section
+      ref={area}
+      id="top"
+      aria-labelledby="hero-title"
+      className="relative"
+    >
       <div className="ld-hero-card ld-hero-bg on-dark relative overflow-hidden text-white">
         <div
           aria-hidden="true"
@@ -23,9 +38,10 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
               as="h1"
               size="hero"
               id="hero-title"
-              className="mt-4 text-hero"
+              className="ld-rise-window mt-4 text-hero"
             >
-              {hero.title}
+              {/* The rise moves this span inside the h1, which clips it (landing-motion.css, "Hero headline"). */}
+              <span className="ld-rise block">{hero.title}</span>
             </DisplayHeading>
             <p className="mt-6 max-w-xl text-lead leading-relaxed text-white/85">
               {hero.body}
@@ -40,13 +56,13 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
               </a>
             </div>
           </div>
-          {/* A laptop from tablet width up; a phone on phones. */}
-          <div className="hidden md:block">
+          {/* A laptop from tablet width up, which tilts towards the pointer; a phone on phones. */}
+          <div className="ld-tilt hidden md:block">
             <LaptopFrame>
               <Screenshot
                 name={hero.shot}
                 alt={hero.shotAlt}
-                sizes="(min-width: 64rem) 46vw, 90vw"
+                sizes={hero.shotSizes}
                 priority
               />
             </LaptopFrame>

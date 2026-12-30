@@ -11,9 +11,19 @@
 //    (browserSessionPersistence, src/lib/firebase.ts), under a key that starts with "firebase:authUser:". Only the key
 //    is checked; nothing is read from it and no Firebase code loads here. If Firebase ever changes that key, this
 //    check quietly stops redirecting and the visitor simply sees the landing page.
+// 4. Preloads the hero's screenshot for the theme just applied: the phone shot below 48rem, the laptop shot from there
+//    up (each `<link>` fetches only where its `media` matches). The hero's <img> tags stay lazy, so the other theme's
+//    twin is never downloaded, but the one on screen starts loading now instead of after layout (LCP; LANDING_REDESIGN_
+//    SPEC.md, section 11). The names, widths and sizes must match the hero (src/landing/content.ts `hero`,
+//    `SHOT_WIDTHS`, and PhoneShot in components/DeviceFrame.tsx); landingBoot.test.ts checks they do.
 (function (win, doc) {
   var THEME_KEY = "landing-theme";
   var SIGNED_IN_PREFIX = "firebase:authUser:";
+  var SHOTS = "/landing/shots/";
+  var HERO_SHOT = "dashboard";
+  var HERO_WIDTHS = [800, 1600, 2560];
+  var HERO_SIZES = "(min-width: 64rem) 46vw, 90vw";
+  var PHONE_SHOT = "attendance-mobile";
   var root = doc.documentElement;
   var media = win.matchMedia
     ? win.matchMedia("(prefers-color-scheme: dark)")
@@ -60,6 +70,45 @@
       win.dispatchEvent(new win.CustomEvent("landing-theme-change"));
   }
 
+  function preload(media, href, srcset, sizes) {
+    var head = doc.head;
+    if (!head || !doc.createElement) return;
+    var link = doc.createElement("link");
+    link.setAttribute("rel", "preload");
+    link.setAttribute("as", "image");
+    link.setAttribute("fetchpriority", "high");
+    link.setAttribute("media", media);
+    link.setAttribute("href", href);
+    if (srcset) {
+      link.setAttribute("imagesrcset", srcset);
+      link.setAttribute("imagesizes", sizes);
+    }
+    head.appendChild(link);
+  }
+
+  function preloadHero() {
+    var suffix = root.classList.contains("dark") ? "-dark" : "";
+    var set = [];
+    for (var i = 0; i < HERO_WIDTHS.length; i++)
+      set.push(
+        SHOTS +
+          HERO_SHOT +
+          suffix +
+          "-" +
+          HERO_WIDTHS[i] +
+          ".webp " +
+          HERO_WIDTHS[i] +
+          "w",
+      );
+    preload("(max-width: 47.99rem)", SHOTS + PHONE_SHOT + suffix + ".webp");
+    preload(
+      "(min-width: 48rem)",
+      SHOTS + HERO_SHOT + suffix + "-800.webp",
+      set.join(", "),
+      HERO_SIZES,
+    );
+  }
+
   function isSignedIn() {
     var store = storage("sessionStorage");
     if (!store) return false;
@@ -84,6 +133,7 @@
 
   root.classList.add("js");
   applyTheme(readTheme());
+  preloadHero();
   if (media) {
     var follow = function () {
       if (readTheme() === "system") applyTheme("system");

@@ -37,7 +37,8 @@
 
   .ld-glow-hero,
   .ld-glow-privacy,
-  .ld-rule {
+  .ld-rule,
+  .ld-spotlight::before {
     display: none;
   }
 }
@@ -76,5 +77,25 @@
 
   .ld-rule {
     display: none;
+  }
+
+  /* Its accent and gold would be forced to the page colour; the system text colour keeps the bar visible. */
+  .ld-progress {
+    background-color: CanvasText;
+  }
+
+  /* The feature rail: outlined segments, the current one filled in the system highlight. */
+  .ld-rail-seg {
+    background-color: Canvas;
+    outline: 0.0625rem solid CanvasText;
+  }
+  .ld-rail-seg[data-current="true"] {
+    background-color: Highlight;
+    outline-color: Highlight;
+  }
+
+  /* The current menu link's underline. */
+  .ld-header a[aria-current="true"] {
+    text-decoration-color: Highlight;
   }
 }

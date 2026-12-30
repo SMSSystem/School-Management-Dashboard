@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+
+// The public landing page against its criteria (docs/miscellaneous-specs/LANDING_PAGE_SPEC.md): what loads first.
+// Runs against a production build with the landing page on (playwright.landing.config.ts). No Firebase, no sign-in.
+
+// The hero's screenshot is the page's largest paint (LCP). public/landing-boot.js preloads the current theme's copy
+// before the first paint; the <img> tags stay lazy, so the other theme's copy must never load.
+for (const [label, width, file] of [
+  ["phone", 375, /attendance-mobile(-dark)?\.webp$/],
+  ["laptop", 1280, /dashboard(-dark)?-\d+\.webp$/],
+] as const) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`preloads only the ${scheme} hero screenshot on a ${label} (LCP, section 11)`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: { width, height: 800 },
+        colorScheme: scheme,
+      });
+      const page = await context.newPage();
+      const hero: string[] = [];
+      page.on("request", (r) => {
+        const name = new URL(r.url()).pathname.split("/").pop() ?? "";
+        if (file.test(name)) hero.push(name);
+      });
+      await page.goto("/");
+      const shown = page.locator("#top img:visible").first();
+      await expect(shown).toHaveJSProperty("complete", true);
+      const src = await shown.evaluate(
+        (img: HTMLImageElement) =>
+          new URL(img.currentSrc).pathname.split("/").pop() ?? "",
+      );
+      expect(src.includes("-dark")).toBe(scheme === "dark");
+      // Before any scrolling, the hero's file is the only one of its kind, and only in the current theme.
+      expect(new Set(hero)).toEqual(new Set([src]));
+      // It came from the preload whose media matches this width (the boot script adds one per hero picture). Only the
+      // hero shots count: React also preloads the header logo in the prerendered HTML.
+      const preloaded = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll<HTMLLinkElement>(
+            'link[rel="preload"][as="image"][href^="/landing/shots/"]',
+          ),
+        ]
+          .filter((l) => matchMedia(l.media).matches)
+          .map(
+            (l) =>
+              `${l.getAttribute("href")} ${l.getAttribute("imagesrcset") ?? ""}`,
+          ),
+      );
+      expect(preloaded).toHaveLength(1);
+      expect(preloaded[0]).toContain(`/landing/shots/${src}`);
+      await context.close();
+    });
+  }
+}
