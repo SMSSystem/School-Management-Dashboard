@@ -225,6 +225,17 @@
   }
 }
 
+/* ── Theme switch: a short cross-fade between the old and new colours (theme.ts, LR15) ──
+   theme.ts starts the view transition only where it is supported and motion is allowed; elsewhere the theme changes at
+   once. The browser's default is a cross-fade; this sets its length and easing. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.25s;
+    animation-timing-function: var(--ease-out-soft);
+  }
+}
+
 /* ── Phone bottom bar: slides in and out (padding in landing.css) ── */
 @media (prefers-reduced-motion: no-preference) {
   .ld-bottom-bar {
