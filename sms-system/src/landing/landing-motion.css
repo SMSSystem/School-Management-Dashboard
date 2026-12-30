@@ -341,6 +341,61 @@
   }
 }
 
+/* ── Import mock (components/mocks/ImportMock.tsx) ────────────────────────────────────
+   About 4.5s, once, started by `data-state="playing"` (hooks/usePlayOnce.ts): the file and its rows come in, the
+   score check flags Dwayne's 17 and shows its message, the 17 becomes 7, the summary shows and Commit import is
+   pressed, and the done line rises in. Its animationend (`ld-imp-done`) sets "done". Before it plays, the fix and the
+   done line are hidden only under `html.js` with motion allowed, so without JavaScript and with reduced motion the
+   mock is simply imported. Row delays use `:nth-child` (the header is the first child), not `style`, for the strict
+   CSP. Only opacity, transform and a ring move. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .ld-import:not([data-state]) :is(.ld-imp-fixed, .ld-imp-done) {
+    opacity: 0;
+  }
+  .ld-import[data-state="playing"] :is(.ld-imp-file, .ld-imp-row) {
+    animation: ld-wf-in 0.35s var(--ease-out-soft) 0.2s backwards;
+  }
+  .ld-import[data-state="playing"] .ld-imp-row:nth-child(2) {
+    animation-delay: 0.4s;
+  }
+  .ld-import[data-state="playing"] .ld-imp-row:nth-child(3) {
+    animation-delay: 0.55s;
+  }
+  .ld-import[data-state="playing"] .ld-imp-row:nth-child(4) {
+    animation-delay: 0.7s;
+  }
+  .ld-import[data-state="playing"] .ld-imp-bad {
+    animation: ld-imp-flag 1.4s ease-in-out 1s both;
+  }
+  .ld-import[data-state="playing"] .ld-imp-error {
+    animation: ld-reg-pop 1.6s var(--ease-out-soft) 1s both;
+  }
+  .ld-import[data-state="playing"] .ld-imp-fixed {
+    animation: ld-reg-mark 0.25s var(--ease-out-soft) 2.4s both;
+  }
+  .ld-import[data-state="playing"] .ld-imp-summary {
+    animation: ld-reg-pop 1.4s var(--ease-out-soft) 2.75s both;
+  }
+  .ld-import[data-state="playing"] .ld-imp-commit {
+    animation: ld-reg-press 0.3s var(--ease-out-soft) 3.5s both;
+  }
+  .ld-import[data-state="playing"] .ld-imp-done {
+    animation: ld-imp-done 0.35s var(--ease-out-soft) 4.15s both;
+  }
+}
+@keyframes ld-imp-flag {
+  20%,
+  80% {
+    box-shadow: 0 0 0 0.125rem var(--att-a);
+  }
+}
+@keyframes ld-imp-done {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
 /* ── Workflow cards (components/WorkflowCards.tsx) ─────────────────────────────────
    In the row (64rem and wider) the open card grows over 0.42s: the one stated exception to "no layout-affecting
    animation" (LANDING_REDESIGN_SPEC.md, 7.5 and 11), kept inside the row by `contain: layout`. Each mock plays once when

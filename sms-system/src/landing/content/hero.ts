@@ -15,9 +15,11 @@ export const hero = {
     "The attendance register of a demo class on a phone, with present, absent, late and sick marks.",
 };
 
-export const trust = [
-  "Dashboards for administrators, teachers, parents and students",
-  "Each school's data kept apart",
-  "Registers that keep working when the connection drops",
-  "No advertising or tracking cookies",
+/** The trust strip. An item with `href` is a link to its section on the page. */
+export const trust: { text: string; href?: string }[] = [
+  { text: "Dashboards for administrators, teachers, parents and students" },
+  { text: "Each school's data kept apart" },
+  { text: "Registers that keep working when the connection drops" },
+  { text: "Imports from your spreadsheets", href: "#import" },
+  { text: "No advertising or tracking cookies" },
 ];

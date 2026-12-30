@@ -54,6 +54,7 @@ export const ui = {
 export const nav = [
   { label: "Features", href: "#features" },
   { label: "Workflows", href: "#workflows" },
-  { label: "How it works", href: "#steps" },
+  // How it works gave its place to Import (LR40, LR41); it is reached by scrolling.
+  { label: "Import", href: "#import" },
   { label: "Privacy", href: "#privacy" },
 ];

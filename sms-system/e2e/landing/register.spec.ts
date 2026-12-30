@@ -85,10 +85,16 @@ test("Replay plays it again from empty, and focus stays on the button", async ({
   await page.goto("/");
   await toRegister(page);
   await expect.poll(() => state(page), { timeout: 10_000 }).toBe("done");
+  // Tag the drawn mock. Replay must replace it (its `key`), which is what restarts every animation from empty. Checking
+  // for empty marks instead raced the animation: in WebKit under parallel runs, more than 2 s can pass between the
+  // click and the check, and the first marks are back by then.
+  await page
+    .locator(".ld-register .ld-mock")
+    .evaluateAll((els) => els.forEach((el) => el.setAttribute("data-old", "")));
   await replay(page).click();
   expect(await state(page)).toBe("playing");
   await expect(replay(page)).toHaveAttribute("aria-disabled", "true");
-  expect((await shown(page)).marks).toBe("--------");
+  await expect(page.locator(".ld-register [data-old]")).toHaveCount(0);
   await expect.poll(() => state(page), { timeout: 10_000 }).toBe("done");
   expect(await shown(page)).toEqual({ marks: FINAL, saved: true });
   await expect(replay(page)).toBeFocused();

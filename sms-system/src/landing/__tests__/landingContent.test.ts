@@ -2,14 +2,17 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ATTENDANCE_STATE_LABELS } from "@/lib/attendanceStates";
+import { IMPLEMENTED_TARGETS } from "@/lib/importConfig";
 import { ASSIGNMENT_VALUE_TYPE_LABELS } from "@/types/assessment";
 import {
   SHOT_WIDTHS,
   hero,
+  importData,
   nav,
   register,
   stories,
   steps,
+  trust,
   workflows,
   type ShotName,
 } from "../content";
@@ -201,5 +204,77 @@ describe("workflow cards", () => {
 
   it("is linked from the menu", () => {
     expect(nav).toContainEqual({ label: "Workflows", href: "#workflows" });
+  });
+});
+
+describe("import section", () => {
+  const { mock, tiles } = importData;
+
+  it("lists the app's six import targets, in its words", () => {
+    // The app's labels, with "MDDS (Disciplinary Actions)" shown by the words in its brackets.
+    const app = IMPLEMENTED_TARGETS.map(
+      (t) => /\((.+)\)/.exec(t.label)?.[1] ?? t.label,
+    );
+    expect(tiles.map((t) => t.label).sort()).toEqual([...app].sort());
+    for (const tile of tiles) expect(tile.body.length).toBeGreaterThan(30);
+  });
+
+  it("says rows are checked before saving, never all or nothing (LR23)", () => {
+    const words = JSON.stringify(importData).toLowerCase();
+    expect(importData.body).toContain("checked before anything is saved");
+    expect(words).not.toMatch(/all or nothing|all-or-nothing/);
+    // No promise of help with the move, and no time or volume figures (LR21).
+    expect(words).not.toMatch(
+      /we('ll| will) (help|move|migrate)|minutes|hours|\b\d+ (students|rows|records)\b/,
+    );
+  });
+
+  it("flags the one score over the column's maximum, on the right row", () => {
+    const typed = mock.rows.filter((r) => r.typed !== undefined);
+    expect(typed).toHaveLength(1);
+    const bad = typed[0];
+    expect(bad.typed).toBeGreaterThan(mock.outOf);
+    for (const r of mock.rows) expect(r.score).toBeLessThanOrEqual(mock.outOf);
+    // Row numbers count the header as row 1, as the app's do.
+    const row = mock.rows.indexOf(bad) + 2;
+    expect(mock.error).toBe(
+      `Row ${row}: score (${bad.typed}) exceeds max score (${mock.outOf}) for column "${mock.column}"`,
+    );
+    expect(mock.errorsLine).toMatch(/^1 row has errors/);
+  });
+
+  it("saves the fixed scores, which are the Gradebook mock's Quiz scores", () => {
+    const gb = workflows.mocks.gradebook;
+    const quiz = gb.columns.findIndex((c) => c.label === mock.column);
+    expect(gb.columns[quiz].outOf).toBe(mock.outOf);
+    expect(mock.rows.map((r) => [r.name, r.score])).toEqual(
+      gb.rows.map((r) => [r.name, r.scores[quiz]]),
+    );
+    expect(mock.subtitle).toContain(gb.subtitle);
+    const n = mock.rows.length;
+    expect(mock.summary).toBe(
+      `${n} results will be created, 0 will be updated.`,
+    );
+    expect(mock.done).toBe(`${n} documents written successfully.`);
+  });
+
+  it("uses only the register's invented students", () => {
+    const students = register.students.map((s) => s.name);
+    for (const r of mock.rows) expect(students, r.name).toContain(r.name);
+    for (const part of mock.rows.flatMap((r) => r.name.split(" ")))
+      expect(inSeed(part), part).toBe(false);
+  });
+
+  it("is linked from the menu, in place of How it works, and from the trust strip", () => {
+    expect(nav.map((n) => n.label)).toEqual([
+      "Features",
+      "Workflows",
+      "Import",
+      "Privacy",
+    ]);
+    expect(nav).toContainEqual({ label: "Import", href: "#import" });
+    expect(trust.filter((t) => t.href)).toEqual([
+      { text: "Imports from your spreadsheets", href: "#import" },
+    ]);
   });
 });

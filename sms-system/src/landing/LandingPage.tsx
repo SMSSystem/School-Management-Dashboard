@@ -5,6 +5,7 @@ import Header from "./components/Header";
 import Hero from "./components/Hero";
 import LandingFooter from "./components/LandingFooter";
 import LiveRegister from "./components/LiveRegister";
+import ImportSection from "./components/ImportSection";
 import PrivacyBand from "./components/PrivacyBand";
 import ProgressBar from "./components/ProgressBar";
 import SectionBoundary from "./components/SectionBoundary";
@@ -54,6 +55,9 @@ export default function LandingPage() {
         </SectionBoundary>
         <SectionBoundary fallback={<LiveRegister still />}>
           <LiveRegister />
+        </SectionBoundary>
+        <SectionBoundary fallback={<ImportSection still />}>
+          <ImportSection />
         </SectionBoundary>
         <StepCards />
         <PrivacyBand />

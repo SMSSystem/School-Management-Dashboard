@@ -64,6 +64,8 @@
   .ld-cta-zoom,
   .ld-badge,
   .ld-flow-card,
+  .ld-import-tile,
+  .ld-imp-error,
   .glass {
     border: 0.0625rem solid CanvasText;
   }

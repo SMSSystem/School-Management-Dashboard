@@ -73,14 +73,23 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
             </PhoneFrame>
           </div>
         </div>
-        <ul className="relative mx-auto grid max-w-[80rem] gap-x-8 gap-y-3 border-t border-white/15 px-6 py-6 text-sm text-white/85 sm:grid-cols-2 lg:grid-cols-4 lg:px-10">
+        <ul className="relative mx-auto grid max-w-[80rem] gap-x-8 gap-y-3 border-t border-white/15 px-6 py-6 text-sm text-white/85 sm:grid-cols-2 lg:grid-cols-5 lg:px-10">
           {trust.map((item) => (
-            <li key={item} className="flex items-start gap-2">
+            <li key={item.text} className="flex items-start gap-2">
               <Check
                 className="mt-0.5 size-[1.1em] shrink-0 text-gold"
                 aria-hidden="true"
               />
-              {item}
+              {item.href ? (
+                <a
+                  href={item.href}
+                  className="rounded-sm text-white underline decoration-gold/70 decoration-1 underline-offset-4 hover:decoration-gold"
+                >
+                  {item.text}
+                </a>
+              ) : (
+                item.text
+              )}
             </li>
           ))}
         </ul>

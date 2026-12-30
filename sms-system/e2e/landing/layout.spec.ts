@@ -44,7 +44,9 @@ test("on desktop the feature list is not a tab stop (it does not scroll)", async
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  // Wait for hydration, which is when the list would become a tab stop. (Waiting for "networkidle" stalled in WebKit
+  // under parallel runs once the Import section was added, though every request had finished; LR-D2a.)
+  await expect(page.locator(".ld-flow")).toHaveAttribute("data-ready", "true");
   await expect(page.locator(".ld-story-list")).not.toHaveAttribute(
     "tabindex",
     /.*/,
