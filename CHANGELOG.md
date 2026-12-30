@@ -2,9 +2,17 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.137.0 · **Last updated:** 2026-12-29
+**Current version:** v2.138.0 · **Last updated:** 2026-12-29
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.138.0"></a>
+<details open>
+<summary><strong>v2.138.0</strong> · 2026-12-29 · Landing Page Motion and Section Highlighting</summary>
 
 - **Added** The landing page (still switched off for visitors) has gentle motion: the headline rises into place, a thin bar along the top shows how far you have scrolled, the laptop picture leans towards a mouse pointer, and a soft light follows the pointer over the privacy cards.
 - **Added** The landing page's menu underlines the section you are reading, and on wide screens a rail under the feature picture shows which feature is on screen; each feature title is now a link to it.
@@ -12,10 +20,10 @@ All notable changes to the School Management System, newest first. Versions foll
 - **Changed** The landing page's main picture starts loading sooner, so the first screen appears faster.
 - **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.137.0"></a>
-<details open>
+<details>
 <summary><strong>v2.137.0</strong> · 2026-12-29 · Landing Page Colour and Shape</summary>
 
 - **Changed** The landing page (still switched off for visitors) has new navy and gold colours, with a warmer off-white background and gold marks under section headings and on the step numbers.
