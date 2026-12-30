@@ -6,7 +6,10 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Changed** The landing page (still switched off for visitors) shows a small picture made for each of its three "How it works" steps, instead of repeating the big screenshots from higher up the page.
+- **Changed** Step 2 on the landing page no longer promises that everyone gets a sign-in email, which is true only where sign-in emails are set up; it now mentions bringing students in from a spreadsheet.
+- **Changed** The landing page's step and privacy cards now arrange themselves by the space they have, not the window's width.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
