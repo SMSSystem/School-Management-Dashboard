@@ -92,6 +92,11 @@ describe.each([
     ["focus ring on surface-2", t["--focus"], t["--surface-2"], MARK],
     ["focus ring on the blue tint", t["--focus"], t["--pastel-blue"], MARK],
     ["gold focus ring on the band, light end", gold, t["--hero-to"], MARK],
+    // The live register mock's marks and save line (LR39).
+    ["present mark", t["--att-p"], t["--att-p-bg"], TEXT],
+    ["absent mark", t["--att-a"], t["--att-a-bg"], TEXT],
+    ["late mark", t["--att-l"], t["--att-l-bg"], TEXT],
+    ["sick mark", t["--att-s"], t["--att-s-bg"], TEXT],
   ];
 
   it("finds every colour it checks", () => {

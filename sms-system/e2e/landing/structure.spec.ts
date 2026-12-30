@@ -24,6 +24,26 @@ for (const colorScheme of ["light", "dark"] as const) {
   }
 }
 
+test("the page hydrates with no React error or warning (7.9)", async ({
+  page,
+}) => {
+  const problems: string[] = [];
+  page.on("console", (m) => {
+    if (
+      (m.type() === "error" || m.type() === "warning") &&
+      /hydrat|did not match|Minified React error #(418|419|421|422|423|425)/i.test(
+        m.text(),
+      )
+    )
+      problems.push(m.text());
+  });
+  page.on("pageerror", (e) => problems.push(e.message));
+  await page.goto("/");
+  await scrollThrough(page);
+  await page.waitForTimeout(300);
+  expect(problems).toEqual([]);
+});
+
 test("one h1, the landmarks, and the footer outside main", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("h1")).toHaveCount(1);

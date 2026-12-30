@@ -80,6 +80,8 @@ test("in a Windows contrast theme, cards keep their edges and only the current s
     ".ld-hero-card",
     ".ld-step",
     ".ld-step-shot",
+    ".ld-mock",
+    ".ld-att:not(.ld-att-empty)",
     ".ld-cta-zoom",
     ".ld-badge",
   ]) {

@@ -15,3 +15,4 @@ export * from "./content/features";
 export * from "./content/steps";
 export * from "./content/privacy";
 export * from "./content/cta";
+export * from "./content/register";

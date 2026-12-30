@@ -58,6 +58,8 @@
   .ld-story-inline,
   .ld-story-frame,
   .ld-step-shot,
+  .ld-mock,
+  .ld-att:not(.ld-att-empty),
   .ld-privacy-cards > li,
   .ld-cta-zoom,
   .ld-badge,

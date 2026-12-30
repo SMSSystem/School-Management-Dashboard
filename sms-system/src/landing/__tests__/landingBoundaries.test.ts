@@ -33,6 +33,8 @@ describe("landing page boundaries", () => {
       // Shared pieces it is allowed to reuse.
       expect(reached).toContain("src/components/OutsideLink.tsx");
       expect(reached).toContain("src/lib/publicLinks.ts");
+      // The live register's mark letters and names (LR32). It has no imports of its own.
+      expect(reached).toContain("src/lib/attendanceStates.ts");
     });
   }
 

@@ -4,8 +4,10 @@ import FeatureStory from "./components/FeatureStory";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import LandingFooter from "./components/LandingFooter";
+import LiveRegister from "./components/LiveRegister";
 import PrivacyBand from "./components/PrivacyBand";
 import ProgressBar from "./components/ProgressBar";
+import SectionBoundary from "./components/SectionBoundary";
 import StepCards from "./components/StepCards";
 import { useCurrentSection } from "./hooks/useCurrentSection";
 import { useInView } from "./hooks/useInView";
@@ -45,6 +47,10 @@ export default function LandingPage() {
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero ctaRef={heroCtaRef} />
         <FeatureStory />
+        {/* Interactive sections sit in a boundary whose fallback is their still version (7.9). */}
+        <SectionBoundary fallback={<LiveRegister still />}>
+          <LiveRegister />
+        </SectionBoundary>
         <StepCards />
         <PrivacyBand />
         <CtaBand />
