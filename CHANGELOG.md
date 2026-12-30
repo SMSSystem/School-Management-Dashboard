@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The landing page (still switched off for visitors) has gentle motion: the headline rises into place, a thin bar along the top shows how far you have scrolled, the laptop picture leans towards a mouse pointer, and a soft light follows the pointer over the privacy cards.
+- **Added** The landing page's menu underlines the section you are reading, and on wide screens a rail under the feature picture shows which feature is on screen; each feature title is now a link to it.
+- **Changed** Switching the landing page between light and dark fades smoothly, and the closing card zooms in less.
+- **Changed** The landing page's main picture starts loading sooner, so the first screen appears faster.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
