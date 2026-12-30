@@ -99,6 +99,39 @@
   }
 }
 
+/* ── Pointer effects (hooks/usePointerVars.ts sets the variables) ───────────────────
+   Mouse and trackpad only, with motion allowed. The hook writes the variables while the pointer is over the element and
+   removes them when it leaves, so each effect eases back to rest. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  /* Hero laptop tilt (components/Hero.tsx): up to 4 degrees, facing the pointer. */
+  .ld-tilt {
+    transform: perspective(60rem) rotateX(var(--tilt-x, 0deg))
+      rotateY(var(--tilt-y, 0deg));
+    transition: transform 0.3s var(--ease-out-soft);
+  }
+
+  /* Privacy card spotlight (components/PrivacyBand.tsx): a soft gold light under the text, at the pointer. At its
+     brightest it is 12% gold; landingContrast.test.ts checks the card text against that. */
+  .ld-spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      18rem circle at var(--x, 50%) var(--y, 50%),
+      rgb(232 200 114 / 0.12),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-out-soft);
+    pointer-events: none;
+  }
+  .ld-spotlight:hover::before {
+    opacity: 1;
+  }
+}
+
 /* ── Reveal on scroll (CSS only; content is visible wherever this is unsupported) ── */
 @keyframes ld-reveal-up {
   from {

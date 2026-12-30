@@ -37,7 +37,8 @@
 
   .ld-glow-hero,
   .ld-glow-privacy,
-  .ld-rule {
+  .ld-rule,
+  .ld-spotlight::before {
     display: none;
   }
 }
