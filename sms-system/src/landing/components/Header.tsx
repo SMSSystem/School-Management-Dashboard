@@ -9,10 +9,23 @@ import { LOGIN_URL, nav, ui } from "../content";
 // JavaScript, at the very top of the page, `data-at-top` splits it apart over the dark hero (styles in landing.css,
 // "Header"), like deriv.be's header.
 //
+// The link for the section crossing the middle of the screen (`current`, from LandingPage) carries `aria-current` and
+// an underline in the accent colour (LR12); over a section the menu does not link to, none does (LR27).
+//
 // Below 64rem the links live in a native <details> menu: it opens without JavaScript, and screen readers announce the
 // summary as an expandable button. With JavaScript it also closes on Escape (focus returns to the button), when a link
 // is chosen, and when the window grows to desktop width.
-export default function Header({ atTop }: { atTop: boolean }) {
+// The underline that marks the current link; Highlight in forced colours (landing-contrast.css).
+const CURRENT =
+  "aria-[current=true]:underline aria-[current=true]:decoration-accent aria-[current=true]:decoration-[0.1875rem] aria-[current=true]:underline-offset-[0.4em]";
+
+export default function Header({
+  atTop,
+  current,
+}: {
+  atTop: boolean;
+  current: string | null;
+}) {
   const menu = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -56,7 +69,8 @@ export default function Header({ atTop }: { atTop: boolean }) {
             <a
               key={item.href}
               href={item.href}
-              className="rounded-full px-4 py-2 font-medium text-fg motion-safe:transition-colors motion-safe:duration-200 hover:bg-surface-3"
+              aria-current={item.href === `#${current}` ? "true" : undefined}
+              className={`rounded-full px-4 py-2 font-medium text-fg motion-safe:transition-colors motion-safe:duration-200 hover:bg-surface-3 ${CURRENT}`}
             >
               {item.label}
             </a>
@@ -101,7 +115,10 @@ export default function Header({ atTop }: { atTop: boolean }) {
                     key={item.href}
                     href={item.href}
                     onClick={closeMenu}
-                    className="flex min-h-12 items-center border-b border-line font-ui text-lg font-semibold text-fg"
+                    aria-current={
+                      item.href === `#${current}` ? "true" : undefined
+                    }
+                    className={`flex min-h-12 items-center border-b border-line font-ui text-lg font-semibold text-fg ${CURRENT}`}
                   >
                     {item.label}
                   </a>

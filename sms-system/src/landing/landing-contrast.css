@@ -83,4 +83,19 @@
   .ld-progress {
     background-color: CanvasText;
   }
+
+  /* The feature rail: outlined segments, the current one filled in the system highlight. */
+  .ld-rail-seg {
+    background-color: Canvas;
+    outline: 0.0625rem solid CanvasText;
+  }
+  .ld-rail-seg[data-current="true"] {
+    background-color: Highlight;
+    outline-color: Highlight;
+  }
+
+  /* The current menu link's underline. */
+  .ld-header a[aria-current="true"] {
+    text-decoration-color: Highlight;
+  }
 }

@@ -7,7 +7,9 @@ import { STORY_TINT } from "./storyTint";
 
 // The feature list itself: one item per story, each with its own screenshot (shown in the stacked and swipe layouts,
 // hidden by landing.css where the sticky picture takes over). The active item gets a bar on wide screens, so state is
-// never shown by fading alone.
+// never shown by fading alone. Each title links to its own item (`#feature-<id>`), so a visitor can move between
+// features by keyboard or click, not only by scrolling past the rail (6.3); the page's scroll padding keeps the item
+// clear of the header, and smooth scrolling follows the motion setting (landing-motion.css).
 //
 // `tabbable` is true only in the swipe layout (touch screens, with JavaScript), where the list scrolls sideways: a
 // focused scroll container scrolls with the arrow keys natively (Safari does not make scrollers focusable on its own).
@@ -34,6 +36,7 @@ export default function StoryList({
       {stories.map((s, i) => (
         <li
           key={s.id}
+          id={`feature-${s.id}`}
           ref={(el) => itemRef(i, el)}
           data-index={i}
           data-active={active === i ? "true" : undefined}
@@ -50,7 +53,12 @@ export default function StoryList({
             size="story"
             className="mt-3 text-card text-heading"
           >
-            {s.title}
+            <a
+              href={`#feature-${s.id}`}
+              className="rounded-sm decoration-2 underline-offset-[0.2em] hover:underline"
+            >
+              {s.title}
+            </a>
           </DisplayHeading>
           <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">
             {s.body}

@@ -7,8 +7,12 @@ import LandingFooter from "./components/LandingFooter";
 import PrivacyBand from "./components/PrivacyBand";
 import ProgressBar from "./components/ProgressBar";
 import StepCards from "./components/StepCards";
+import { useCurrentSection } from "./hooks/useCurrentSection";
 import { useInView } from "./hooks/useInView";
-import { ui } from "./content";
+import { nav, ui } from "./content";
+
+// The sections the header menu links to, by id ("#features" -> "features"). Only these can light a menu link.
+const LINKED = nav.map((item) => item.href.slice(1));
 
 // The public landing page (docs/miscellaneous-specs/LANDING_PAGE_SPEC.md). Rendered to HTML at build time
 // (entry-server.tsx) and brought to life in the browser (main.tsx). The first render must be the same in both places,
@@ -20,6 +24,7 @@ export default function LandingPage() {
   // A 1px marker at the very top: while it is on screen the header splits over the hero.
   const [topRef, atTop] = useInView<HTMLDivElement>();
   const [heroCtaRef, heroCtaVisible] = useInView<HTMLDivElement>();
+  const current = useCurrentSection(LINKED);
 
   return (
     <>
@@ -35,7 +40,7 @@ export default function LandingPage() {
         className="absolute top-0 h-px w-px"
         aria-hidden="true"
       />
-      <Header atTop={atTop} />
+      <Header atTop={atTop} current={current} />
       {/* tabIndex -1 lets the skip link move focus here in every browser. */}
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero ctaRef={heroCtaRef} />
