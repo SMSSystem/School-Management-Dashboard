@@ -6,7 +6,7 @@ import { useInView } from "../hooks/useInView";
 const ICONS = [ShieldCheck, Lock, EyeOff, Scale];
 
 // The page's dark band: night blue in light mode. In dark mode (where the page itself is night blue) it goes deeper
-// (`--privacy-bg`), with thin edges and a faint sky glow, so it still reads as its own section.
+// (`--privacy-bg`), with thin edges and a faint gold glow, so it still reads as its own section.
 // The cards slide in one after another the first time the list reaches the screen: `data-revealed` starts the CSS
 // transitions in landing-motion.css ("Privacy cards slide in"), staggered there by `:nth-child`. The prerendered page
 // has no `data-revealed`, which is fine: the cards are hidden only under `html.js` with motion allowed.
@@ -47,9 +47,9 @@ export default function PrivacyBand() {
             return (
               <li
                 key={p.title}
-                className="rounded-3xl border border-white/10 bg-white/[0.04] p-7"
+                className="rounded-md border border-white/10 bg-white/[0.04] p-7"
               >
-                <Icon className="size-7 text-sky" aria-hidden="true" />
+                <Icon className="size-7 text-gold" aria-hidden="true" />
                 <h3 className="mt-5 font-ui text-lg font-bold">{p.title}</h3>
                 <p className="mt-2 leading-relaxed text-white/75">{p.body}</p>
               </li>

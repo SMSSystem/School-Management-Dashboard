@@ -55,7 +55,7 @@ export function SectionHeader({
       className={`ld-reveal max-w-3xl ${align === "center" ? "mx-auto text-center" : ""}`}
     >
       <p
-        className={`ld-eyebrow ${tone === "onDark" ? "text-sky" : "text-accent"}`}
+        className={`ld-eyebrow ${tone === "onDark" ? "text-gold" : "text-accent-text"}`}
       >
         {kicker}
       </p>
@@ -66,6 +66,11 @@ export function SectionHeader({
       >
         {title}
       </DisplayHeading>
+      {/* A short gold rule under the heading: decoration only (6.1), hidden from screen readers and in high contrast. */}
+      <span
+        aria-hidden="true"
+        className={`ld-rule mt-5 block h-1 w-12 rounded-full bg-mark ${align === "center" ? "mx-auto" : ""}`}
+      />
       {children}
     </div>
   );

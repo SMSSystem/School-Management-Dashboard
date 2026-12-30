@@ -1,0 +1,80 @@
+/*
+  High contrast for the landing page (LANDING_REDESIGN_SPEC.md, 6.5; LR25). Loaded last, after landing.css and
+  landing-motion.css (main.tsx), so these rules win over both. Plain CSS: no Tailwind directives here.
+
+  - `prefers-contrast: more` (a visitor asking for more contrast): stronger lines, muted text at full strength, real
+    borders on cards instead of tint and shadow, a thicker focus ring, and no decoration (glows, gold rules).
+  - `forced-colors: active` (Windows contrast themes): the browser swaps every colour for system colours and drops
+    gradients and shadows, so cards and bands get `CanvasText` borders to keep their edges. Nothing here sets
+    `forced-color-adjust: none`: screenshots are images, which forced colours leave alone.
+*/
+
+/* ── More contrast ─────────────────────────────────────────────────────────────── */
+@media (prefers-contrast: more) {
+  /* Lines reach 3:1 on their surfaces (warm 500 in light, navy 400 in dark; __tests__/landingContrast.test.ts). */
+  :root {
+    --line: #7c7a75;
+    --text-muted: var(--text);
+    --glass-edge: rgb(20 27 45 / 0.6);
+  }
+  .dark {
+    --line: var(--color-navy-400);
+    --text-muted: var(--text);
+    --glass-edge: rgb(236 233 226 / 0.6);
+  }
+
+  .ld-step,
+  .ld-story-inline,
+  .ld-story-frame,
+  .ld-privacy-cards > li,
+  .ld-cta-zoom {
+    border: 0.125rem solid var(--line);
+  }
+
+  :focus-visible {
+    outline-width: 0.1875rem;
+  }
+
+  .ld-glow-hero,
+  .ld-glow-privacy,
+  .ld-rule {
+    display: none;
+  }
+}
+/* The same dark values for the device setting when JavaScript is off (keep in step with `.dark` above). */
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  html:not(.js) {
+    --line: var(--color-navy-400);
+    --text-muted: var(--text);
+    --glass-edge: rgb(236 233 226 / 0.6);
+  }
+}
+
+/* ── Forced colours (Windows contrast themes) ───────────────────────────────────── */
+@media (forced-colors: active) {
+  .ld-hero-card,
+  .ld-step,
+  .ld-story-inline,
+  .ld-story-frame,
+  .ld-privacy-cards > li,
+  .ld-cta-zoom,
+  .ld-badge,
+  .glass {
+    border: 0.0625rem solid CanvasText;
+  }
+
+  /* Forced colours make transparent borders visible, so the inactive stories' bar takes the page colour and only the
+     current one shows, in the system highlight. */
+  .ld-story-item {
+    border-left-color: Canvas;
+  }
+  @media (min-width: 64rem) {
+    .ld-story-item[data-active="true"] {
+      border-left-color: Highlight;
+    }
+  }
+
+  .ld-rule {
+    display: none;
+  }
+}

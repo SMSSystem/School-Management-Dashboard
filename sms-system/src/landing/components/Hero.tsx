@@ -18,7 +18,7 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
         />
         <div className="relative mx-auto grid max-w-[80rem] items-center gap-12 px-6 pt-28 pb-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:px-10 lg:pt-40 lg:pb-24">
           <div>
-            <p className="ld-eyebrow text-sky">{hero.eyebrow}</p>
+            <p className="ld-eyebrow text-gold">{hero.eyebrow}</p>
             <DisplayHeading
               as="h1"
               size="hero"
@@ -61,7 +61,7 @@ export default function Hero({ ctaRef }: { ctaRef: Ref<HTMLDivElement> }) {
           {trust.map((item) => (
             <li key={item} className="flex items-start gap-2">
               <Check
-                className="mt-0.5 size-[1.1em] shrink-0 text-sky"
+                className="mt-0.5 size-[1.1em] shrink-0 text-gold"
                 aria-hidden="true"
               />
               {item}

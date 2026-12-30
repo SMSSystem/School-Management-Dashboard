@@ -7,6 +7,7 @@ import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "./landing.css";
 import "./landing-motion.css"; // after landing.css, so the cascade order stays as one file
+import "./landing-contrast.css"; // last: the high-contrast rules override both
 import LandingPage from "./LandingPage";
 
 const root = document.getElementById("landing-root")!;

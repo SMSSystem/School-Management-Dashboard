@@ -274,6 +274,7 @@ These carry out [`DESIGN_PRINCIPLES.md`](DESIGN_PRINCIPLES.md) across the dashbo
 
 - **What:** stronger borders and focus under `@media (prefers-contrast: more)`.
 - **Why it waits:** needs the token ramps first.
+- **Model:** the landing page has had both `prefers-contrast: more` and `forced-colors: active` rules since v2.137.0 (`src/landing/landing-contrast.css`, checked by `landingContrast.test.ts` and `e2e/landing/contrast.spec.ts`).
 - **Starts when:** after the ramps.
 
 ### Pagination component fix-up, and "Load more" for feeds
