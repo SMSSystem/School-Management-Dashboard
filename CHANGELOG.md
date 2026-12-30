@@ -2,19 +2,27 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.141.0 · **Last updated:** 2026-12-30
+**Current version:** v2.142.0 · **Last updated:** 2026-12-30
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.142.0"></a>
+<details open>
+<summary><strong>v2.142.0</strong> · 2026-12-30 · Landing Page Import Section</summary>
 
 - **Added** The landing page (still switched off for visitors) has an Import section, "Bring your records with you". It lists the six things the app imports, from students to disciplinary records, and shows a Gradebook import where one wrong score is caught before anything is saved.
 - **Added** The landing page's trust strip links to the Import section ("Imports from your spreadsheets").
 - **Changed** The landing page menu now reads Features, Workflows, Import, Privacy; How it works is reached by scrolling.
 - **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.141.0"></a>
-<details open>
+<details>
 <summary><strong>v2.141.0</strong> · 2026-12-30 · Landing Page Workflow Cards</summary>
 
 - **Added** The landing page (still switched off for visitors) shows how work flows through the app in five cards: lesson plan, assignments, exams, Gradebook and report cards. Each opens to a short description and a small drawn picture of that page, with invented data.
