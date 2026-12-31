@@ -32,6 +32,12 @@ describe("the toolbar (sections 9.2 and 12.3, DV17)", () => {
     }),
   );
 
+  it("is parted from the pages by a line: above it on a phone, below it from 768px (DV37)", () => {
+    expect(html).toMatch(
+      /role="toolbar"[^>]*class="[^"]*\bborder-t\b[^"]*\bmd:border-t-0\b[^"]*\bmd:border-b\b/,
+    );
+  });
+
   it("is one named toolbar with a single Tab stop", () => {
     expect(html).toContain('role="toolbar" aria-label="Page and zoom"');
     expect(html.match(/tabindex="0"/g)).toHaveLength(1);

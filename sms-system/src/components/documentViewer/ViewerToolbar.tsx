@@ -5,7 +5,9 @@ import { clampPage } from "@/lib/documentViewer/viewerLogic";
 // The document viewer's toolbar (DOCUMENT_VIEWER_SPEC.md sections 9.2 and 12.3): the page box and the zoom controls,
 // as one Tab stop. ← and → move between its controls, and Home and End go to the first and last (a roving tabindex,
 // as components/LetterFilter.tsx does, DV17); in the page box the arrows move the caret, as in any text box. It wraps
-// to a second row where the controls don't fit (DV29), and every control keeps its 44px target.
+// to a second row where the controls don't fit (DV29), and every control keeps its 44px target. A line parts it from
+// the pages: above it on a phone, where it sits at the bottom, and below it from 768px, where it sits under the header
+// (DV37).
 
 export type ToolbarButton = {
   kind: "button";
@@ -64,7 +66,7 @@ export default function ViewerToolbar({
       role="toolbar"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="dv-toolbar flex shrink-0 flex-wrap items-center justify-center gap-x-1 gap-y-1 border-slate-200 bg-white px-2 py-1 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+      className="dv-toolbar flex shrink-0 flex-wrap items-center justify-center gap-x-1 gap-y-1 border-t border-slate-200 md:border-t-0 md:border-b bg-white px-2 py-1 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
     >
       {items.map((item) => {
         if (item.kind === "text")
