@@ -28,10 +28,13 @@ export const BLOB_DOWNLOAD_TIMEOUT_MS = 120_000;
 // fails, so without a limit the upload dialog would stay on "Uploading" for good.
 export const BLOB_USAGE_READ_TIMEOUT_MS = 20_000;
 
-/** The promise, or a rejection with Error('timeout') once `ms` has passed. Also used by submission uploads. */
-export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+/**
+ * The promise, or a rejection once `ms` has passed: with Error('timeout'), or with what `onTimeout` returns, which may
+ * also stop the slow work (the document viewer cancels pdf.js's). Also used by submission uploads.
+ */
+export function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout: () => Error = () => new Error('timeout')): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    const timer = setTimeout(() => reject(onTimeout()), ms);
     promise.then(
       (value) => {
         clearTimeout(timer);

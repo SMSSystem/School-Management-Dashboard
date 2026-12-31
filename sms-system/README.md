@@ -41,6 +41,7 @@ The platform has grown well beyond the original MVP. Every school's data lives u
 - **Lesson notes** — a note can be for several classes and subjects, with up to 12 files (15 MB in total); see [`docs/miscellaneous-specs/LESSON_NOTES_FEATURE_SPEC.md`](docs/miscellaneous-specs/LESSON_NOTES_FEATURE_SPEC.md)
 - **Lesson plans** — staff write a plan for a lesson (objectives, activities with timings, resources and web links, assessment, differentiation) for a subject, its classes and lesson dates; teachers submit plans for review by an admin or their senior teacher, admins set a school template and confirm outdated plans, and the spectator reads them; see [`docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md`](docs/miscellaneous-specs/LESSON_PLANS_FEATURE_SPEC.md)
 - **Rubrics** — a shared library of rubrics, typed or uploaded as a spreadsheet, Word, PDF or Markdown file, viewed one criterion at a time and downloadable from an assignment; see [`docs/miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md`](docs/miscellaneous-specs/RUBRICS_UPLOAD_SPEC.md)
+- **Document Viewer** — a lesson note's or lesson plan's PDF or photo opens in the app to read, page by page, with zoom, selectable text, keys and touch gestures, and Download beside it; see [`docs/miscellaneous-specs/DOCUMENT_VIEWER_SPEC.md`](docs/miscellaneous-specs/DOCUMENT_VIEWER_SPEC.md)
 - **Student Groups** — teachers and admins put a class's students into groups for one subject and term, moving each student with a "Move to" list, making groups of a chosen size at random or by name, copying a set to the next term and rebuilding group details that fell out of step; the spectator views them. A set that assignments use can't be deleted. **Group assignments:** a teacher ticks Group assignment on a Gradebook assignment and picks a set (or makes one for that assignment alone); one member hands in for the group, and the teacher grades the group once, Shared (one grade for everyone) or Individual (a grade each, which only that student and their parents see), with a Gradebook result for every member, and can return the work to the whole group; see [`docs/miscellaneous-specs/GROUP_WORK_SPEC.md`](docs/miscellaneous-specs/GROUP_WORK_SPEC.md)
 - **Terms & academic calendar** — full CRUD with status transitions (`upcoming / active / closed`), non-school-day configuration
 - **Feedback comments** — per-student, per-subject narrative feedback by teachers, readable by students and parents
@@ -91,6 +92,7 @@ The following represents the target completion state beyond the current build:
 | Backend / Auth / DB | Firebase (Auth + Firestore)         | ^12.15.0         |
 | Firebase tooling    | firebase-tools (CLI, devDependency) | ^15.34.0         |
 | PDF generation      | @react-pdf/renderer                 | ^4.5.1           |
+| PDF reading/viewing | pdfjs-dist                          | 6.4.299          |
 | Charts              | Recharts                            | ^3.8.1           |
 | Calendar            | react-calendar                      | ^6.0.1           |
 | Product tour        | nextstepjs                          | ^2.2.0           |

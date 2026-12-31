@@ -280,7 +280,7 @@ When the template's layout doesn't fit a table, three more are tried, in `rubric
 
 ### 6.11 PDFs, as built (D21)
 
-- **Text PDFs only.** A PDF is read with the exam import's pdf.js (`loadPdfLib` and `pagesOfPdf` in `examPdf.ts`), so pdf.js stays in one place and loads only when a PDF is chosen. A scan has no text, so it gives no rubrics and is kept whole after the tick (`looksScanned`).
+- **Text PDFs only.** A PDF is read with the shared pdf.js loader (`loadPdfLib` in `pdfLib.ts`) and the exam import's `pagesOfPdf` (`examPdf.ts`), so pdf.js stays in one place and loads only when a PDF is chosen. A scan has no text, so it gives no rubrics and is kept whole after the tick (`looksScanned`).
 - **Tables are rebuilt from positions** (`rubricPdfTables.ts`). The header line, one with a criteria heading or one ending in "marks" or "points", gives the columns by where its cells start. Each piece below goes to the column it starts in. A line within about a line and a half of the one above continues the same row on a new line, so a wrapped name or a stack of mark ranges stays together. The table ends at the first line that starts left of it, such as "Comments:".
 - **One table per page.** A table that runs onto the next page isn't joined.
 - **Titles:** a line above the table is offered only if it's 10 words or fewer and doesn't end in a full stop, so instructions aren't offered. Form fields are skipped as for every file.

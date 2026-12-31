@@ -1,9 +1,10 @@
 // Outside links' rules and the "You're leaving" dialog's wording (components/OutsideLink.tsx and LeavingDialog.tsx).
 // Kept apart, pure and without Firebase, so it can be tested and read in one place. There's deliberately no warning about scams: the links are a school's own (a teacher's resource, the
-// changelog), so it would mostly be untrue, and a warning that's usually wrong teaches people to ignore it.
+// changelog, a file someone at the school uploaded), so it would mostly be untrue, and a warning that's usually wrong
+// teaches people to ignore it.
 
 /** Where an outside link came from; the dialog adds a line for links people typed in. */
-export type LeavingSource = "lesson-note" | "lesson-plan" | "changelog";
+export type LeavingSource = "lesson-note" | "lesson-plan" | "changelog" | "uploaded-file";
 
 export const leavingText = {
   title: (site: string) => `You're leaving ${site}`,
@@ -11,6 +12,8 @@ export const leavingText = {
     `This link goes to a site outside ${site}. Make sure you trust it before continuing.`,
   /** Only for links a teacher typed (lesson notes and lesson plans): nobody checks what's behind them. */
   teacherAdded: "A teacher added this link. We don't check what's on it.",
+  /** For a link inside a file shown in the document viewer, whoever uploaded it (DOCUMENT_VIEWER_SPEC.md DV26). */
+  inUploadedFile: "This link is inside an uploaded file. We can't vouch for it.",
   continue: "Continue to site",
   goBack: "Go back",
   newTab: "(opens in a new tab)",
@@ -18,6 +21,7 @@ export const leavingText = {
 
 /** The extra line for this kind of link, or null. */
 export function leavingNote(source: LeavingSource): string | null {
+  if (source === "uploaded-file") return leavingText.inUploadedFile;
   return source === "lesson-note" || source === "lesson-plan" ? leavingText.teacherAdded : null;
 }
 

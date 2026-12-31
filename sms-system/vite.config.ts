@@ -11,6 +11,7 @@ import {
   type ViteManifest,
 } from "./src/lib/serviceWorker/precacheSelection.ts";
 import { landingBuild, landingDevRoot } from "./scripts/landingBuild.mjs";
+import { pdfjsAssets } from "./scripts/pdfjsAssets.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -113,6 +114,9 @@ export default defineConfig(({ mode }) => {
         alias,
         define,
       }),
+      // pdf.js's fonts, character maps, colour profile and decoders for the document viewer,
+      // under assets/pdfjs-{version}/.
+      pdfjsAssets({ root: __dirname }),
       serviceWorker,
     ],
     build: {

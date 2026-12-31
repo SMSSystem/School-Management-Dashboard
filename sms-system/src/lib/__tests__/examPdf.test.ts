@@ -7,6 +7,8 @@ import { examTemplateRows, questionsFromRows } from '../examImport';
 import type { BuilderQuestion } from '../examBuilderLogic';
 import type { RawRow } from '../spreadsheetImport';
 import sourceRaw from '../examPdf.ts?raw';
+import loaderRaw from '../pdfLib.ts?raw';
+import { flat } from './sourceText';
 
 // Reading a text PDF with the real pdf.js legacy build under Node (EXAMS_FEATURE_SPEC.md §4.4). The PDFs are written here:
 // a tiny file with one standard font and a line of text placed at a position for each line.
@@ -77,12 +79,16 @@ describe('a PDF that cannot be used', () => {
 
 describe('where pdf.js comes from', () => {
   const source = sourceRaw.split('\r\n').join('\n');
+  const loader = flat(loaderRaw);
 
   it('is the legacy build, with its worker and nothing else fetched from this app, and no network address in the code', () => {
-    expect(source).toContain("import('pdfjs-dist/legacy/build/pdf.mjs')");
-    expect(source).toContain("import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')");
-    expect(source).toContain('lib.GlobalWorkerOptions.workerSrc = worker.default');
+    // pdf.js is loaded through the shared loader (pdfLib.ts), which the document viewer uses too.
+    expect(source).toContain("from './pdfLib'");
+    expect(loader).toContain(flat("import('pdfjs-dist/legacy/build/pdf.mjs')"));
+    expect(loader).toContain(flat("import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')"));
+    expect(loader).toContain(flat('lib.GlobalWorkerOptions.workerSrc = worker.default'));
     expect(source).not.toMatch(/https?:\/\//);
+    expect(loader).not.toMatch(/https?:\/\//);
   });
 
   it('reads only text: no system fonts and no WebAssembly image decoders', () => {

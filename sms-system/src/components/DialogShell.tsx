@@ -93,6 +93,7 @@ export default function DialogShell({
   fullscreen = false,
   urgent,
   headerActions,
+  focusTitle = false,
   children,
 }: {
   title: ReactNode;
@@ -125,6 +126,8 @@ export default function DialogShell({
   urgent?: boolean;
   /** Buttons for the fullscreen header bar, before the X (Download PDF). */
   headerActions?: ReactNode;
+  /** The fullscreen title takes the first focus, so a screen reader starts on the file's name (the document viewer). */
+  focusTitle?: boolean;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -221,6 +224,7 @@ export default function DialogShell({
           swipe={swipe}
           fullscreen={fullscreen}
           headerActions={headerActions}
+          focusTitle={focusTitle}
         >
           {children}
         </DialogBody>
@@ -280,8 +284,13 @@ type BodyProps = {
 function DialogBody({
   fullscreen,
   headerActions,
+  focusTitle,
   ...body
-}: BodyProps & { fullscreen: boolean; headerActions: ReactNode }) {
+}: BodyProps & {
+  fullscreen: boolean;
+  headerActions: ReactNode;
+  focusTitle: boolean;
+}) {
   if (!fullscreen) return <StandardBody {...body} />;
   return (
     <>
@@ -292,6 +301,7 @@ function DialogBody({
         closeLabel={body.closeLabel}
         onClose={body.onClose}
         busy={body.busy}
+        focusTitle={focusTitle}
       />
       <div className="min-h-0 flex-1">{body.children}</div>
     </>
@@ -346,6 +356,7 @@ function FullscreenBar({
   closeLabel,
   onClose,
   busy,
+  focusTitle,
 }: {
   titleId: string;
   title: ReactNode;
@@ -353,10 +364,18 @@ function FullscreenBar({
   closeLabel: string;
   onClose: () => void;
   busy: boolean;
+  focusTitle: boolean;
 }) {
   return (
     <div className="dialog-fullscreen-bar flex shrink-0 items-center gap-3 bg-gray-900 px-4 py-2 text-white">
-      <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-medium">
+      <h2
+        id={titleId}
+        className="min-w-0 flex-1 truncate text-sm font-medium"
+        // Focused by script only (tabIndex -1), so it needs no focus ring: it isn't something to press.
+        {...(focusTitle
+          ? { tabIndex: -1, "data-autofocus": "", style: { outline: "none" } }
+          : {})}
+      >
         {title}
       </h2>
       {actions}

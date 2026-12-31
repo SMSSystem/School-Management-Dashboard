@@ -5,7 +5,9 @@ import {
   BlobStoppedError,
   getBlobDataUrl,
 } from "../blobStore";
+import { browserOnline } from "../connectionStatus";
 import { dataUrlToBlob, saveBlob } from "../downloadFile";
+import { FileOfflineError } from "../fileOffline";
 import {
   getStoredFile,
   markDownloaded,
@@ -77,13 +79,14 @@ export async function fetchRecordFile(
 }
 
 /**
- * What a failed read means for Download all: a stop ends the run, a missing or refused file will not change on a
- * retry, and anything else may be the network.
+ * What a failed read means for Download all: a stop or being offline ends the run, a missing or refused file will not
+ * change on a retry, and anything else may be the network.
  */
 export function classifyRecordFileFailure(
   error: unknown,
 ): "retry" | "skip" | "halt" {
-  if (error instanceof BlobStoppedError) return "halt";
+  if (error instanceof BlobStoppedError || error instanceof FileOfflineError)
+    return "halt";
   return error instanceof BlobMissingError ||
     error instanceof RecordFileRefusedError
     ? "skip"
@@ -93,7 +96,8 @@ export function classifyRecordFileFailure(
 /**
  * This device's copy of a file if it has one, otherwise `fetch`, keeping a copy for next time. `recordId` is the key of
  * the record's copies (a lesson note's id). A copy is not checked against the rules again, so one saved before a
- * person's access changed stays until sign-out.
+ * person's access changed stays until sign-out. Offline with no copy, it fails at once with FileOfflineError instead of
+ * waiting for Firebase to give up (DOCUMENT_VIEWER_SPEC.md DV13, DV32).
  */
 export async function loadRecordFile(
   uid: string,
@@ -103,6 +107,7 @@ export async function loadRecordFile(
 ): Promise<Blob> {
   const stored = await getStoredFile(uid, recordId, file);
   if (stored) return stored;
+  if (!browserOnline()) throw new FileOfflineError();
   const blob = await fetch();
   await storeFile(uid, recordId, file, blob);
   return blob;

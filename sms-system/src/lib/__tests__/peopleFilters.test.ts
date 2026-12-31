@@ -12,7 +12,6 @@ import {
   initialOf,
   letterChip,
   lettersWithMatches,
-  moveLetterFocus,
   signInOf,
   type PeopleRow,
 } from "../peopleFilters";
@@ -205,16 +204,6 @@ describe("the letter chips", () => {
     expect(LETTERS[0]).toBe("A");
     expect(LETTERS[25]).toBe("Z");
     expect(LETTERS[26]).toBe("#");
-  });
-
-  it("move focus with Left, Right, Home and End, stopping at the ends", () => {
-    expect(moveLetterFocus(3, "ArrowRight", 28)).toBe(4);
-    expect(moveLetterFocus(3, "ArrowLeft", 28)).toBe(2);
-    expect(moveLetterFocus(0, "ArrowLeft", 28)).toBe(0);
-    expect(moveLetterFocus(27, "ArrowRight", 28)).toBe(27);
-    expect(moveLetterFocus(9, "Home", 28)).toBe(0);
-    expect(moveLetterFocus(9, "End", 28)).toBe(27);
-    expect(moveLetterFocus(9, "Enter", 28)).toBeNull();
   });
 
   it("a remembered extra choice that no longer exists falls back to All (validChoice)", () => {

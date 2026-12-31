@@ -1,0 +1,159 @@
+/* The document viewer (DOCUMENT_VIEWER_SPEC.md sections 6.2 and 12). Loaded with the viewer's own code, so no page's
+   first load carries it. */
+
+/* ─── pdf.js's text layer ─────────────────────────────────────────────────────────────────────────────────────────
+   See-through text laid over each drawn page, so it can be selected, copied and read by a screen reader. Adapted from
+   the .textLayer rules of pdfjs-dist/web/pdf_viewer.css (Apache License 2.0, Mozilla Foundation), written out without
+   nesting and without the find-bar highlights the viewer doesn't use. pdf.js sizes the layer and its text from
+   --total-scale-factor, which each page sets to the scale it is drawn at. */
+.dv-page {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+.dv-page .textLayer {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.dv-page .textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.dv-page .textLayer > :not(.markedContent),
+.dv-page .textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+.dv-page .textLayer .markedContent {
+  display: contents;
+}
+.dv-page .textLayer span[role="img"] {
+  user-select: none;
+  cursor: default;
+}
+.dv-page .textLayer ::selection {
+  background: rgba(0 0 255 / 0.25);
+  background: color-mix(in srgb, AccentColor, transparent 50%);
+  color: transparent;
+}
+.dv-page .textLayer br::selection {
+  background: transparent;
+}
+.dv-page .textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+.dv-page .textLayer.selecting .endOfContent {
+  top: 0;
+}
+
+/* A link inside a page sits above its text, and shows where it is on hover and focus. */
+.dv-page .dv-link {
+  z-index: 2;
+}
+.dv-page .dv-link:hover {
+  background: rgb(2 132 199 / 0.15);
+}
+
+/* ─── States (section 12.2) ───────────────────────────────────────────────────────────────────────────────────── */
+/* A page or photo not drawn yet: a box of its final size, so nothing moves when it arrives (its colour is set with
+   Tailwind's slate classes where it is used, for both themes). */
+.dv-skeleton {
+  animation: dv-pulse 1.6s ease-in-out infinite;
+}
+@keyframes dv-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+/* A drawn page or photo fades in. */
+.dv-fade-in {
+  animation: dv-fade 150ms ease-out;
+}
+@keyframes dv-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* Moving to another file slides the content a short way (transform and opacity only, section 12.4). */
+.dv-enter {
+  animation: dv-slide 150ms ease-out;
+}
+@keyframes dv-slide {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+/* The dialog fades and scales in. */
+.dv-root {
+  animation: dv-open 150ms ease-out;
+}
+@keyframes dv-open {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dv-skeleton,
+  .dv-fade-in,
+  .dv-enter,
+  .dv-root {
+    animation: none;
+  }
+}
+
+/* ─── Contrast (section 12.5) ─────────────────────────────────────────────────────────────────────────────────── */
+@media (prefers-contrast: more) {
+  .dv-toolbar {
+    border-width: 2px;
+  }
+  .dv-root :focus-visible {
+    outline-width: 3px;
+  }
+}
+/* Windows contrast themes: the controls keep visible borders in system colours; pages and photos stay as drawn. */
+@media (forced-colors: active) {
+  .dv-button,
+  .dv-root button {
+    border: 1px solid ButtonText;
+  }
+  .dv-toolbar {
+    border: 1px solid CanvasText;
+  }
+  .dv-page canvas,
+  .dv-pages img {
+    forced-color-adjust: none;
+  }
+  .dv-page .dv-link {
+    outline: 1px solid LinkText;
+  }
+}

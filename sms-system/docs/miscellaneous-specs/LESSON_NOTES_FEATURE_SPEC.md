@@ -417,3 +417,7 @@ A **Sort** menu (Newest first, A–Z) on the list page sorts the loaded notes wi
 ### 14.4 Free tier
 
 Same reads as before: the same listeners, the same limits, one shared snapshot per query. An edit outside the newest 100 no longer pulls the note into the window, so it reads nothing.
+
+## 15. Amendment: viewing files (Document Viewer V1a, 2026-12-31)
+
+Each file row in the note's dialog reads [View] [Download] name (size); View shows only for a PDF or a photo, and opens the file in the app on top of the dialog, with Previous and Next between the note's files it can show. On a phone the two buttons sit side by side, half the width each. The viewer reads the file through `loadNoteFile()`, as Download does, so a copy on the device costs nothing, and viewing never marks a file downloaded. Lesson Notes has no page tour, so no tour step was added (BACKLOG.md, "A Lesson Notes page tour"). Design, keys and limits: [DOCUMENT_VIEWER_SPEC.md](DOCUMENT_VIEWER_SPEC.md) (DV34, DV35).

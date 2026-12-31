@@ -82,7 +82,7 @@ const READY = step(
 
 const PLAN_PAGE = step(
   "On a plan's page",
-  "Duplicate starts a new plan from any plan you can open, without its dates, timetable slots or homework assignment. Print prints only the plan, in light colours. Files download one at a time or all together. A linked assignment opens its own page; linked lesson notes, rubrics and exams open their lists.",
+  "Duplicate starts a new plan from any plan you can open, without its dates, timetable slots or homework assignment. Print prints only the plan, in light colours. A PDF's or photo's name opens it here to read; Download saves a file to your device, one at a time or all together. A linked assignment opens its own page; linked lesson notes, rubrics and exams open their lists.",
 );
 
 const REFLECTION = step(
@@ -102,7 +102,7 @@ const OUTDATED = step(
 
 const READ_ONLY = step(
   "Reading plans",
-  "Open any plan to read its sections, links and reflection, or print it. Nothing here can be changed from your account.",
+  "Open any plan to read its sections, links and reflection, or print it. A PDF's or photo's name opens it to read on the page. Nothing here can be changed from your account.",
 );
 
 /** The steps for this person's role. */

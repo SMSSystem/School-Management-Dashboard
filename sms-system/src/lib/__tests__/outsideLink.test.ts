@@ -95,6 +95,10 @@ describe("the dialog", () => {
     // A lesson plan's links are typed by a teacher too (LESSON_PLANS_FEATURE_SPEC.md section 11.3).
     expect(leavingNote("lesson-plan")).toBe(leavingText.teacherAdded);
     expect(leavingNote("changelog")).toBeNull();
+    // A link inside a viewed file may come from a teacher, a student or a parent (DOCUMENT_VIEWER_SPEC.md DV26).
+    expect(leavingNote("uploaded-file")).toBe(
+      "This link is inside an uploaded file. We can't vouch for it.",
+    );
     expect(leavingText.continue).toBe("Continue to site");
     expect(leavingText.goBack).toBe("Go back");
   });

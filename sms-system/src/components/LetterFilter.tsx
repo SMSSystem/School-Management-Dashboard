@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { ALL } from "@/lib/listFilters";
-import { LETTERS, letterChip, moveLetterFocus } from "@/lib/peopleFilters";
+import { LETTERS, letterChip } from "@/lib/peopleFilters";
+import { moveRovingFocus } from "@/lib/rovingFocus";
 
 // The first-letter chips on the people lists (docs/miscellaneous-specs/PEOPLE_LIST_FILTERS_SPEC.md, 7.2).
 //
@@ -93,7 +94,7 @@ export default function LetterFilter({
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     // Move from the chip that has focus now (not the last rendered state), so quick key presses never skip.
     const current = buttons.current.indexOf(e.target as HTMLButtonElement);
-    const next = moveLetterFocus(
+    const next = moveRovingFocus(
       current >= 0 ? current : focusIndex,
       e.key,
       CHIPS.length,
