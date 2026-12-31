@@ -12,6 +12,7 @@ import { viewerText, type ViewerFile } from "@/lib/documentViewer/viewerLogic";
 import PdfView from "./PdfView";
 import PhotoView from "./PhotoView";
 import ShortcutsDialog from "./ShortcutsDialog";
+import ViewerLoading from "./ViewerLoading";
 import { useViewerFile, type ViewerRead } from "./useViewerFile";
 import "./documentViewer.css";
 
@@ -178,7 +179,7 @@ function FileView({
     );
   }
   if (read.status !== "ready")
-    return <Loading large={needsBlobStore(file.size)} />;
+    return <ViewerLoading large={needsBlobStore(file.size)} />;
   if (read.kind === "pdf")
     return <PdfView blob={read.blob} name={file.name} {...view} />;
   return (
@@ -310,20 +311,6 @@ export default function DocumentViewerDialog({
         />
       )}
     </DialogShell>
-  );
-}
-
-/** A page-shaped skeleton while the file is read, and today's words for a large file (section 10). */
-function Loading({ large }: { large: boolean }) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-hidden bg-slate-200 p-4 dark:bg-slate-950">
-      <div className="dv-skeleton aspect-[1/1.414] w-full max-w-[40rem] rounded-sm bg-slate-100 dark:bg-slate-800" />
-      {large && (
-        <p className="text-sm text-slate-700 dark:text-slate-200">
-          {viewerText.large}
-        </p>
-      )}
-    </div>
   );
 }
 

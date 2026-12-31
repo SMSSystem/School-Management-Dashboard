@@ -11,13 +11,17 @@ import {
   DIALOG_SECONDARY_CLS,
   DIALOG_TEXT_CLS,
 } from "@/components/dialogStyles";
+import { needsBlobStore } from "@/lib/documentUpload";
 import { reportError } from "@/lib/reportError";
 import { describeViewerFailure } from "@/lib/documentViewer/viewerFailure";
-import type { ViewerFile } from "@/lib/documentViewer/viewerLogic";
+import { viewerText, type ViewerFile } from "@/lib/documentViewer/viewerLogic";
+import ViewerLoading from "./ViewerLoading";
 
-// Where useDocumentViewer puts the viewer. The dialog itself is loaded only when a View is first pressed. If its code
-// can't be fetched (offline, DV15) or it fails while drawing, a small dialog says so in the viewer's words rather than
-// taking the page down with it.
+// Where useDocumentViewer puts the viewer. The dialog itself is loaded only when a View is first pressed; until its
+// code arrives, the same full-screen frame shows the file's name and the page skeleton, so the press answers at once
+// (DOCUMENT_VIEWER_SPEC.md section 5.3, step 1). The frame gives focus back to View as it goes, and the dialog takes it
+// again, so closing the viewer still returns to View. If the code can't be fetched (offline, DV15) or it fails while
+// drawing, a small dialog says so in the viewer's words rather than taking the page down with it.
 
 const DocumentViewerDialog = lazy(() => import("./DocumentViewerDialog"));
 
@@ -30,12 +34,35 @@ export default function DocumentViewerHost({
   index: number;
   onClose: () => void;
 }) {
+  const file = files[index];
   return (
-    <ViewerBoundary name={files[index]?.name ?? "File"} onClose={onClose}>
-      <Suspense fallback={null}>
+    <ViewerBoundary name={file?.name ?? "File"} onClose={onClose}>
+      <Suspense
+        fallback={file ? <ViewerFrame file={file} onClose={onClose} /> : null}
+      >
         <DocumentViewerDialog files={files} startAt={index} onClose={onClose} />
       </Suspense>
     </ViewerBoundary>
+  );
+}
+
+/** The viewer's frame while its code loads: the heading (which takes the first focus), Close, and the skeleton. */
+function ViewerFrame({
+  file,
+  onClose,
+}: {
+  file: ViewerFile;
+  onClose: () => void;
+}) {
+  return (
+    <DialogShell title={file.name} onClose={onClose} fullscreen focusTitle>
+      <div className="flex h-full flex-col">
+        <p role="status" className="sr-only">
+          {viewerText.loading(file.name)}
+        </p>
+        <ViewerLoading large={needsBlobStore(file.size)} />
+      </div>
+    </DialogShell>
   );
 }
 

@@ -19,6 +19,8 @@ const { default: DocumentViewerDialog } =
   await import("../../components/documentViewer/DocumentViewerDialog");
 const { readForViewer } =
   await import("../../components/documentViewer/useViewerFile");
+const { default: DocumentViewerHost } =
+  await import("../../components/documentViewer/DocumentViewerHost");
 const { ViewerError } = await import("../documentViewer/viewerLogic");
 const { makePdf } = await import("../pdfWriter");
 
@@ -33,6 +35,28 @@ const file = (over: Record<string, unknown> = {}) => ({
   type: "application/pdf",
   load: async () => new Blob([]),
   ...over,
+});
+
+describe("the frame while the viewer's own code loads (section 5.3, step 1)", () => {
+  it("answers View at once: full screen, the file's name as the focused heading, and the loading skeleton", () => {
+    // The dialog is loaded with React.lazy, so the first render is the frame shown until its code arrives.
+    const html = renderToStaticMarkup(
+      createElement(DocumentViewerHost, {
+        files: [file({ size: 5_000_000 })],
+        index: 0,
+        onClose: () => {},
+      }),
+    );
+    expect(html).toContain("data-fullscreen");
+    expect(html).toMatch(
+      /<h2[^>]*tabindex="-1"[^>]*data-autofocus=""[^>]*>week3-notes\.pdf<\/h2>/,
+    );
+    expect(html).toContain(
+      '<p role="status" class="sr-only">Loading week3-notes.pdf…</p>',
+    );
+    expect(html).toContain("dv-skeleton");
+    expect(html).toContain("This is a large file and may take a moment.");
+  });
 });
 
 describe("the dialog while a file loads (sections 9.1, 10 and 12.3)", () => {
