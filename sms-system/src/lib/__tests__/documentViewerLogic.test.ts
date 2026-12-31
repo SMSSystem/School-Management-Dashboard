@@ -27,6 +27,13 @@ import {
   zoomOutFrom,
 } from "../documentViewer/viewerLogic";
 import { DOCX_MIME, PPTX_MIME, sniffDocumentType } from "../documentUpload";
+import {
+  VIEWER_SHORTCUTS,
+  defaultZoom,
+  mostVisiblePage,
+  pinchedLevel,
+  scaleFor,
+} from "../documentViewer/viewerLogic";
 
 // The document viewer's pure rules (DOCUMENT_VIEWER_SPEC.md sections 6, 7, 9, 10 and 12).
 
@@ -360,5 +367,82 @@ describe("links inside a file", () => {
         },
       ),
     );
+  });
+});
+
+describe("the zoom a page is drawn at (section 6.3)", () => {
+  it("fits width on phones and tablets and the whole page from 1024px wide", () => {
+    expect(defaultZoom(375)).toEqual({ mode: "fit-width" });
+    expect(defaultZoom(1023)).toEqual({ mode: "fit-width" });
+    expect(defaultZoom(1024)).toEqual({ mode: "fit-page" });
+  });
+
+  it("draws at the level chosen, or at the scale that fits", () => {
+    const page = { width: 600, height: 800 };
+    const box = { width: 300, height: 200 };
+    expect(scaleFor({ mode: "level", level: 1.5 }, page, box)).toBe(1.5);
+    expect(scaleFor({ mode: "fit-width" }, page, box)).toBe(0.5);
+    expect(scaleFor({ mode: "fit-page" }, page, box)).toBe(0.25);
+  });
+
+  it("keeps a pinch between 50% and 300%, whatever the fingers do (property)", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0.05, max: 10, noNaN: true }),
+        fc.double({ noNaN: false }),
+        (scale, factor) => {
+          const level = pinchedLevel(scale, factor);
+          expect(Number.isFinite(level)).toBe(true);
+          if (Number.isFinite(scale * factor))
+            expect(level >= MIN_ZOOM && level <= MAX_ZOOM).toBe(true);
+        },
+      ),
+    );
+    expect(pinchedLevel(1, 2)).toBe(2);
+    expect(pinchedLevel(2, 4)).toBe(MAX_ZOOM);
+  });
+});
+
+describe("the page in view (the counter, DV21)", () => {
+  it("is the page most of which shows, the lower one on a tie, and page 1 when none shows", () => {
+    expect(
+      mostVisiblePage(
+        new Map([
+          [1, 0.2],
+          [2, 0.8],
+          [3, 0],
+        ]),
+      ),
+    ).toBe(2);
+    expect(
+      mostVisiblePage(
+        new Map([
+          [4, 0.5],
+          [3, 0.5],
+        ]),
+      ),
+    ).toBe(3);
+    expect(mostVisiblePage(new Map([[7, 0]]))).toBe(1);
+    expect(mostVisiblePage(new Map())).toBe(1);
+  });
+});
+
+describe('the "?" list (sections 9.3 and DV30)', () => {
+  it("names every key the viewer takes, = and - included", () => {
+    const keys = VIEWER_SHORTCUTS.map((row) => row.keys).join(" | ");
+    for (const key of [
+      "Escape",
+      "←",
+      "→",
+      "Page Up",
+      "Page Down",
+      "Home",
+      "End",
+      "+ or =",
+      "− or -",
+      "0",
+      "?",
+    ])
+      expect(keys).toContain(key);
   });
 });

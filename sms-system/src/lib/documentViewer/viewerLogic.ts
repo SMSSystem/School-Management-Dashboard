@@ -4,6 +4,22 @@ import { PDF_MIME, type AttachmentMimeType } from "../documentUpload";
 // Firebase, so each is tested on its own: which view a file gets, zoom, pages, the canvas and memory limits, the keys,
 // when the screen-reader line speaks, and the words of every state.
 
+// ── The files a place hands the viewer (section 5.2) ────────────────────────────────────────────────────────────────
+
+/** One file, read through the place's own loader, so its costs, limits and messages stay the place's. */
+export type ViewerFile = {
+  id: string;
+  name: string;
+  /** In bytes; a large one (kept in the Realtime Database) says it may take a moment. */
+  size: number;
+  /** The type recorded at upload; with the name, it tells a Word file from a PowerPoint one (sniffDocumentType). */
+  type: string;
+  /** Reads the file, a copy in memory or on the device first. Rejects at once with FileOfflineError when offline. */
+  load: () => Promise<Blob>;
+  /** Saves it as the place's Download does (DV5); given only to people who may download it. */
+  download?: () => Promise<void>;
+};
+
 // ── What the viewer shows ──────────────────────────────────────────────────────────────────────────────────────────
 
 /** The photo types the viewer draws (the same three the app accepts; HEIC is refused at upload). */
@@ -36,6 +52,33 @@ export function viewForType(sniffed: AttachmentMimeType | null): ViewKind {
 export const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
 export const MIN_ZOOM = ZOOM_STEPS[0];
 export const MAX_ZOOM = ZOOM_STEPS[ZOOM_STEPS.length - 1];
+
+/** Fit width and fit page follow the screen; a level is fixed. */
+export type Zoom =
+  | { mode: "fit-width" }
+  | { mode: "fit-page" }
+  | { mode: "level"; level: number };
+
+/** Fit width on phones and tablets, fit page from 1024px wide (section 6.3). */
+export function defaultZoom(screenWidth: number): Zoom {
+  return { mode: screenWidth >= 1024 ? "fit-page" : "fit-width" };
+}
+
+/** The scale a page of this size is drawn at for the zoom chosen and the room there is. */
+export function scaleFor(
+  zoom: Zoom,
+  page: { width: number; height: number },
+  box: { width: number; height: number },
+): number {
+  return zoom.mode === "level" ? zoom.level : fitScale(zoom.mode, page, box);
+}
+
+/** A level after a pinch: the scale shown times the pinch, kept between 50% and 300%. */
+export function pinchedLevel(scale: number, factor: number): number {
+  const level = scale * factor;
+  if (!Number.isFinite(level)) return scale;
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, level));
+}
 
 /** The scale that fits a page of this size into the box. Never 0, so a page is always drawn. */
 export function fitScale(
@@ -81,6 +124,22 @@ export function pageCapNote(pageCount: number): string | null {
   return pageCount > MAX_VIEWER_PAGES
     ? `This file has ${pageCount} pages. The viewer shows the first ${MAX_VIEWER_PAGES}. Download it to read the rest.`
     : null;
+}
+
+/** The page most of which is in view; the lowest number wins a tie, and page 1 when none is in view. */
+export function mostVisiblePage(ratios: ReadonlyMap<number, number>): number {
+  let best = 1;
+  let bestRatio = 0;
+  for (const [page, ratio] of ratios) {
+    if (
+      ratio > bestRatio ||
+      (ratio === bestRatio && ratio > 0 && page < best)
+    ) {
+      best = page;
+      bestRatio = ratio;
+    }
+  }
+  return best;
 }
 
 /** A page number kept between 1 and the last shown page; anything that isn't a number goes to page 1. */
@@ -219,13 +278,18 @@ export const viewerText = {
     `${name}, page ${page} of ${pages}`,
   page: (page: number, pages: number) => `Page ${page} of ${pages}`,
   pagesArea: (name: string) => `Pages of ${name}`,
+  photoArea: (name: string) => `Photo: ${name}`,
   fileOf: (index: number, count: number) => `File ${index} of ${count}`,
   zoomed: (scale: number) => `Zoom ${zoomLabel(scale)}`,
   noText: "This page is a picture and has no readable text.",
+  pageFailed: "This page couldn't be shown.",
   large: "This is a large file and may take a moment.",
 };
 
 // ── What went wrong (sections 6.4 and 10) ──────────────────────────────────────────────────────────────────────────
+
+/** How long a read may take before the viewer stops waiting and offers Try again (DV13). */
+export const READ_TIMEOUT_MS = 30_000;
 
 /** How long opening a PDF or drawing a page may take before it is cancelled and the worker replaced (DV18). */
 export const PDF_TIMEOUT_MS = 20_000;
@@ -301,3 +365,32 @@ export function safeWebUrl(url: unknown): string | null {
     return null;
   }
 }
+
+// ── The "?" list (sections 9.3 and 9.4) ────────────────────────────────────────────────────────────────────────────
+
+export const VIEWER_SHORTCUTS: readonly { keys: string; does: string }[] = [
+  { keys: "Escape", does: "Close the viewer, or this list" },
+  {
+    keys: "← or →",
+    does: "Previous or next page at fit width; move a zoomed page or photo",
+  },
+  { keys: "Page Up or Page Down", does: "Previous or next page" },
+  { keys: "Home or End", does: "First or last page" },
+  { keys: "+ or =", does: "Zoom in" },
+  { keys: "− or -", does: "Zoom out" },
+  { keys: "0", does: "Fit width (PDF), fit (photo)" },
+  { keys: "?", does: "Show this list" },
+];
+
+export const VIEWER_GESTURES: readonly { keys: string; does: string }[] = [
+  { keys: "Pinch", does: "Zoom the page or photo" },
+  { keys: "Double-tap", does: "Switch between fit and 100%" },
+  {
+    keys: "Swipe left or right",
+    does: "Next or previous file, when the page or photo fits the screen",
+  },
+];
+
+/** Where the page and zoom keys act: the pages area, not the toolbar or the header (DV17). */
+export const SHORTCUTS_NOTE =
+  "The page and zoom keys work on the pages area. Previous file and Next file are buttons in the header; no key moves between files.";
