@@ -1,6 +1,6 @@
 # Document Viewer: Spec
 
-> **Status (2026-12-31): spec only, nothing built.** The owner made decisions DV1–DV28 (section 2) between 2026-12-24 and 2026-12-31, over the first draft and five reviews (Review history, at the end). Choices made while writing the spec, not asked, are marked "default" and listed in section 22.
+> **Status (2026-12-31): spec only, nothing built.** The owner made decisions DV1–DV31 (section 2) between 2026-12-24 and 2026-12-31, over the first draft and six reviews (Review history, at the end). Choices made while writing the spec, not asked, are marked "default" and listed in section 22.
 > **Base:** written against app v2.144.0. It follows [`DESIGN_PRINCIPLES.md`](../DESIGN_PRINCIPLES.md), [`ENGINEERING_PRINCIPLES.md`](../ENGINEERING_PRINCIPLES.md) and [`SECURITY_PRINCIPLES.md`](../SECURITY_PRINCIPLES.md).
 > **Scope of this document:** reading the files people have uploaded, inside the app, without downloading them. It covers the decisions, each role's view, where the View button appears, how files are drawn, the controls, states and messages, the Firebase cost, accessibility, security, the code it touches, the tours, the pull requests and the tests.
 
@@ -31,7 +31,7 @@ The **Document Viewer** shows the file in the app instead. It doesn't replace Do
 
 ## 2. Decisions
 
-Owner decisions, 2026-12-24 (DV1–DV4) and 2026-12-30 (DV5–DV8, DV9–DV13 in the first review, DV14–DV19 in the second), and 2026-12-31 (DV20–DV21 in the third, DV22–DV24 in the fourth, DV25–DV28 in the fifth).
+Owner decisions, 2026-12-24 (DV1–DV4) and 2026-12-30 (DV5–DV8, DV9–DV13 in the first review, DV14–DV19 in the second), and 2026-12-31 (DV20–DV21 in the third, DV22–DV24 in the fourth, DV25–DV28 in the fifth, DV29–DV31 in the sixth).
 
 | #    | Decision                                                                                                                                                                                                                                                                                                              | Why                                                                                                                                                                                                                                                                       |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,6 +63,9 @@ Owner decisions, 2026-12-24 (DV1–DV4) and 2026-12-30 (DV5–DV8, DV9–DV13 in
 | DV26 | **Links inside a viewed file get a source of their own in the "You're leaving" dialog,** with one note for every place: "This link is inside an uploaded file. We can't vouch for it."                                                                                                                                | The existing note, "A teacher added this link", is wrong for a student's or parent's submission.                                                                                                                                                                          |
 | DV27 | **The code cache is also deleted when the app starts with nobody signed in** (the login page), besides the delete at sign-out (DV16).                                                                                                                                                                                 | `purgeSession()` is synchronous and the reload to the login page follows at once, so the asynchronous `caches.delete()` may not finish.                                                                                                                                   |
 | DV28 | **A failed delete of the code cache:** where the browser has no Cache Storage it is skipped, with a comment; any other failure goes to `reportError` with `quiet: true`.                                                                                                                                              | The cache holds only the app's public code, so a leftover copy exposes no one's data, but a real bug should still show in the console.                                                                                                                                    |
+| DV29 | **At narrow widths and at 400% browser zoom the toolbar wraps to two rows:** the page box on one, the zoom controls on the next, every control visible with its 44px target. The header bar wraps the same way; only a zoomed page or photo scrolls both ways.                                                        | DESIGN_PRINCIPLES.md requires a 320px view and 400% zoom with no loss of function (WCAG 1.4.10, 1.4.4); a zoomed page is the two-way-scroll exception the criterion allows.                                                                                               |
+| DV30 | **+ or = zooms in, − or - zooms out, 0 fits.** A press with Ctrl or Cmd is always left to the browser.                                                                                                                                                                                                                | + often needs Shift with =, and Ctrl or Cmd with + is the browser's own zoom, which must keep working.                                                                                                                                                                    |
+| DV31 | **The viewer takes over pinch (`touch-action`) only inside the pages area and the photo.** Elsewhere the browser's pinch-zoom keeps working, and the viewport meta tag never blocks zoom.                                                                                                                             | WCAG 1.4.4: a person must always be able to zoom the page itself.                                                                                                                                                                                                         |
 
 **Defaults chosen while writing the spec** (the same list as section 22):
 
@@ -234,6 +237,7 @@ Built last (DV7). It shows the words of the file, not its layout.
 
 - PDF: "Page 3 of 12" (which also takes a page number to jump to), fit width, fit page, zoom out, the zoom level, zoom in.
 - Photo: fit, 100%, zoom out, zoom in.
+- Where the controls don't fit on one line (a phone, or 400% browser zoom), the toolbar wraps to two rows: the page box on one, the zoom controls on the next. Every control stays visible, with its 44px target (DV29).
 
 ### 9.3 Keys
 
@@ -243,20 +247,20 @@ Built last (DV7). It shows the words of the file, not its layout.
 | ← / → (pages area)  | Previous or next page at fit width (PDF); pans a page or photo zoomed wider than the screen |
 | Page Up / Page Down | Previous or next page                                                                       |
 | Home / End          | First or last page                                                                          |
-| + / −               | Zoom in or out                                                                              |
+| + or =, − or -      | Zoom in or out (DV30)                                                                       |
 | 0                   | Fit width (PDF), fit (photo)                                                                |
 | ?                   | Shows the shortcut list                                                                     |
 
 The page keys work while focus is on the pages area: the scrolling column of pages, which is focusable (`tabIndex={0}`) and labelled "Pages of {file name}" (DV17). Inside the toolbar, ← and → move between its buttons instead (one Tab stop, a roving tabindex, as `LetterFilter.tsx` does), and Home and End go to its first and last button. Escape always closes, as a native `<dialog>` does, even from the page-number box. ? works anywhere in the dialog except while typing in the page-number box. Inside the text layer, the browser's own text selection keys still work.
 
 - **No key moves between files (DV10).** Previous and Next are buttons in the header bar, reached with Tab. Alt+← and Alt+→ stay the browser's Back and Forward.
-- +, −, 0 and ? are single-character shortcuts. +, − and 0 act only while focus is on the pages area, and ? only while focus is in the viewer; none acts while typing in the page-number box. Shortcuts active only while their part has focus are what WCAG 2.2 success criterion 2.1.4 (Character Key Shortcuts) allows.
+- - (or =), − (or -), 0 and ? are single-character shortcuts. With Ctrl or Cmd held they do nothing in the viewer, so the browser's own zoom always works (DV30). +, − and 0 act only while focus is on the pages area, and ? only while focus is in the viewer; none acts while typing in the page-number box. Shortcuts active only while their part has focus are what WCAG 2.2 success criterion 2.1.4 (Character Key Shortcuts) allows.
 
 ### 9.4 Touch
 
 - Swipe left or right between files only when the page or photo is at fit width, since a zoomed page needs the swipe to pan. The swipe is limited to `(pointer: coarse)` screens.
 - The viewer is a full-screen dialog, not a phone sheet, so `DialogShell`'s sheet handle and its swipe to close don't apply (`sheetOnPhone` unset). A swipe never closes the viewer.
-- Pinch to zoom, double-tap to switch between fit and 100%.
+- Pinch to zoom inside the pages area or the photo, double-tap to switch between fit and 100%. Only those areas take over pinch (`touch-action`); the header, the toolbar and the rest of the app keep the browser's own pinch-zoom, and the viewport meta tag never blocks zoom (DV31, WCAG 1.4.4).
 - Every button is at least 44px on touch.
 - Every gesture has a one-pointer or keyboard way (WCAG 2.2 success criteria 2.5.1 Pointer Gestures and 2.5.7 Dragging Movements): the zoom buttons for pinch, Previous and Next for the swipe, and the scroll bars or keys for dragging a zoomed page.
 
@@ -310,8 +314,9 @@ The encrypted device copies (DV11) use the account's own key, `users/{uid}/devic
 ### 12.1 Layout and scaling
 
 - **Mobile first.** On a phone the dialog fills the screen (`100svh`), with the header bar at the top, the toolbar at the bottom within thumb reach, and the file between. From 768px wide (`DialogShell`'s phone breakpoint) the toolbar joins the header bar.
-- Sizes use `rem` and the `--dialog-unit` scaling curve, so everything grows with the screen, with no ceiling, up to large monitors and TVs. Widths use `dvw`, never `vw`. Text in the viewer's own controls follows the person's text size; PDF pages zoom instead (section 6.3).
+- Sizes use `rem` and the `--dialog-unit` scaling curve, so everything grows with the screen, with no ceiling, up to large monitors and TVs. The viewer's own widths use `dvw`, never `vw` (ENGINEERING_PRINCIPLES.md); the shared `--dialog-unit` is still `vw`-based until BACKLOG.md's "Dialog and page sizes in dvw" lands. Text in the viewer's own controls follows the person's text size; PDF pages zoom instead (section 6.3).
 - The PDF column is centred with a maximum reading width at fit page, so very wide screens stay readable.
+- **Reflow and browser zoom.** At 320px and at 400% browser zoom nothing is lost: the toolbar and header bar wrap (DV29), and only a page or photo zoomed wider than the screen scrolls in both directions, the exception WCAG 1.4.10 allows for content that needs it.
 
 ### 12.2 States of each control
 
@@ -392,7 +397,7 @@ The chapters that bear on the viewer (requirement numbers are left to the pull r
 
 ## 15. Performance
 
-- **Nothing loads until View is pressed:** the dialog is `React.lazy`, pdf.js and its worker are dynamic imports, and the Word and PowerPoint readers load only for those files. `pdfjs-dist` joins the guarded list in `bundleBoundaries.test.ts`, so no page's first load can pick it up by accident.
+- **Nothing loads until View is pressed:** the dialog is `React.lazy`, pdf.js and its worker are dynamic imports, and the Word and PowerPoint readers load only for those files. `pdfjs-dist` joins `LAZY_ONLY_PACKAGES` in `bundleBoundaries.test.ts`, so no page's first load can pick it up by accident.
 - **Drawing:** only pages within a screen of view, cancelled when they leave; at most about 10 drawn pages and 64 million pixels kept; pixel ratio capped at 2.
 - **Memory:** on close or file change, the loading task's `destroy()`, revoke object URLs, clear canvases to 0 × 0. One pdf.js worker is kept for the tab.
 - **Responsiveness:** the first page or the photo should appear within about a second for a device copy, and opening the dialog must not block input (INP ≤ 200 ms). Lab checks first, as DESIGN_PRINCIPLES.md section 8 sets.
@@ -409,7 +414,7 @@ The chapters that bear on the viewer (requirement numbers are left to the pull r
 | `vite.config.ts` and the build                                                                                   | Copy pdf.js's standard fonts, character maps and wasm decoders into the build, served from the app (V1a); name the viewer's built files from Vite's manifest for the service worker, as `precacheSelection.ts` does (V1b)                                           |
 | `lessonPlanTourSteps.ts`, `assignmentTourSteps.ts` (assignment and group assignment pages), `rubricTourSteps.ts` | One step each, in the pull request that adds its View; no Lesson Notes step (DV25, section 18)                                                                                                                                                                      |
 | `src/lib/outsideLinks.ts`                                                                                        | A `LeavingSource` for links inside a viewed file, with its note (DV26, V1a)                                                                                                                                                                                         |
-| `src/lib/__tests__/bundleBoundaries.test.ts`                                                                     | `pdfjs-dist` on the guarded list                                                                                                                                                                                                                                    |
+| `src/lib/__tests__/bundleBoundaries.test.ts`                                                                     | `pdfjs-dist` added to `LAZY_ONLY_PACKAGES`                                                                                                                                                                                                                          |
 | `src/sw.ts`                                                                                                      | A cache-first route for the viewer's files into its own code cache (V1b), filled as each part is first fetched, and deleting that cache when a new version takes over (DV12, DV14)                                                                                  |
 | `submissionUpload/submissionFileCache.ts`                                                                        | Opened to attachment and rubric entries through the thin `viewerFileCache.ts` (DV11, DV20): one store, one 50 MB pool, with no change to how submission copies behave                                                                                               |
 | `sessionPurge.ts`                                                                                                | Deletes the viewer's code cache at every sign-out (DV16, V1b), and the app's start-up does the same when nobody is signed in (DV27), with the DV28 failure rule; its comment lists the attachment and rubric copies beside the submission copies as kept on purpose |
@@ -417,12 +422,12 @@ The chapters that bear on the viewer (requirement numbers are left to the pull r
 
 ## 17. Clean-up done along the way
 
-| Item                                                                                                                                 | Where                                                                                             | PR  |
-| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --- |
-| One shared pdf.js loader                                                                                                             | `examPdf.ts` → `lib/pdfLib.ts`                                                                    | V1a |
-| Four copies of the busy and error state around a file action become one `useFileAction` hook (the Rule of Three is met)              | `AssignmentAttachment.tsx`, `SubmissionFiles.tsx`, `PlanFilesList.tsx`, `LessonNoteViewModal.tsx` | V2  |
-| `SubmissionFiles.tsx` swallows the cause of a failed download with a bare `catch`                                                    | `SubmissionFiles.tsx:43`                                                                          | V2  |
-| `AssignmentAttachment.tsx` uses a data-URL link, gray classes instead of slate, and `text-red-400`, which is too faint in light mode | `AssignmentAttachment.tsx`                                                                        | V2  |
+| Item                                                                                                                                                               | Where                                                                                             | PR  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | --- |
+| One shared pdf.js loader                                                                                                                                           | `examPdf.ts` → `lib/pdfLib.ts`                                                                    | V1a |
+| Four copies of the busy and error state around a file action become one `useFileAction` hook (the Rule of Three is met)                                            | `AssignmentAttachment.tsx`, `SubmissionFiles.tsx`, `PlanFilesList.tsx`, `LessonNoteViewModal.tsx` | V2  |
+| `SubmissionFiles.tsx` swallows the cause of a failed download with a bare `catch`                                                                                  | `SubmissionFiles.tsx:43`                                                                          | V2  |
+| `AssignmentAttachment.tsx` uses a data-URL link, gray classes instead of slate, and `text-gray-400` and `text-red-400` text, both too faint on white (under 4.5:1) | `AssignmentAttachment.tsx`                                                                        | V2  |
 
 ## 18. Tours and guide
 
@@ -463,12 +468,13 @@ Ask the owner for a version bump before each pull request.
   - the rubric copy: replace the file, then view, and the new file shows;
   - the list given to the viewer leaves out files the build can't show, so Previous and Next skip nothing on screen;
   - the toolbar's ← and → move between its buttons, and the page keys act only on the pages area;
+  - = zooms in like +, and Ctrl or Cmd with +, − or 0 is left to the browser (DV30);
   - `pptxText.ts` and the text view (V4).
 - **Property-based (fast-check):** zoom and page maths never leave their limits; the type sniffing never throws on random bytes; the PowerPoint reader never throws on random or truncated zips.
 - **Fixtures:** damaged, truncated, password-protected and zero-page PDFs; a PDF with more than 500 pages; a PDF with a `javascript:` link; a PDF without embedded fonts; a photo whose name says one type and bytes another; a PDF whose pages together pass the pixel budget; a .pptx with notes, pictures and 301 slides; a zip bomb.
 - **Mutation testing:** StrykerJS on `viewerLogic.ts` and `pptxText.ts` once the tool lands (BACKLOG.md, "Mutation and property-based testing").
 - **e2e** (production quota, only with the owner's OK): one spec, which seeds its own QA note with two small PDFs through `lesson-notes-support.ts` and removes it afterwards: open a lesson note's PDF, page through, zoom, move to the next file, close, and check focus returns to View; an axe check on the open viewer in light and dark mode, as the other e2e specs run it.
-- **By hand:** NVDA and VoiceOver; keyboard only; Android Chrome, iOS Safari, Firefox and Samsung Internet; light, dark and high contrast; reduced motion; a 320px phone, a tablet and a 3840px screen; the Android check of the report PDFs (DV8).
+- **By hand:** NVDA and VoiceOver; keyboard only; Android Chrome, iOS Safari, Firefox and Samsung Internet; light, dark and high contrast; reduced motion; a 320px phone, a tablet and a 3840px screen; 400% browser zoom at 1280px wide (DV29); pinch outside the pages area zooms the page itself (DV31); the Android check of the report PDFs (DV8).
 
 ## 21. Docs to update when the code ships
 
@@ -504,6 +510,7 @@ Ask the owner for a version bump before each pull request.
 - **Third review, 2026-12-31:** each place's loader reports "offline, no copy" itself; `canDownload` removed; reads per place, the stale-access row and the Safari wording corrected; gesture alternatives, forced colours and an axe check added. Decisions DV20–DV21.
 - **Fourth review, 2026-12-31:** the storage warning mistaken for a download warning, rubric files for students and parents, "code cache" against device copies, browser support stated once. Decisions DV22–DV24.
 - **Fifth review, 2026-12-31:** Lesson Notes has no tour, the leaving note for links in files, a backstop for the sign-out cache delete, a rubric's single file, focus at open, the key's lifetime and ASVS 14.3.1. Decisions DV25–DV28.
+- **Sixth review, 2026-12-31:** 400% browser zoom and reflow, the zoom keys against the browser's, pinch limited to the pages area, the lazy-only package list named, faint grey text in the attachment and `--dialog-unit`'s units. Decisions DV29–DV31.
 
 ## Sources
 
