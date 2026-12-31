@@ -13,7 +13,7 @@ export type OpenedPdf = {
 
 /** Opens the PDF's bytes (a copy is handed to pdf.js, which takes the buffer it is given). */
 export async function openPdf(bytes: Uint8Array): Promise<OpenedPdf> {
-  const { loadPdfLib } = await import('./examPdf');
+  const { loadPdfLib } = await import('./pdfLib');
   const lib = await loadPdfLib();
   const task = lib.getDocument({ data: bytes.slice(), useSystemFonts: true, useWasm: false, verbosity: 0 });
   const doc = await task.promise;

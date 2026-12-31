@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { flat } from "./sourceText";
 import vercelRaw from "../../../vercel.json?raw";
 import { LAYOUT_EXAMPLE } from "../examImportGuide";
 import { EXAMPLE_PARAGRAPHS } from "../exampleDocx";
@@ -100,7 +101,7 @@ describe("the readers’ libraries", () => {
     ]);
   });
 
-  it("the snapshot tool draws a page only through examPdfSnapshot, which the panel loads dynamically and which loads the PDF reader dynamically", () => {
+  it("the snapshot tool draws a page only through examPdfSnapshot, which the panel loads dynamically and which loads pdf.js dynamically through the shared loader", () => {
     expect(importersOf(/import\(["']@\/lib\/examPdfSnapshot["']\)/)).toEqual([
       "src/components/exam/builder/PdfSnapshot.tsx",
     ]);
@@ -110,20 +111,23 @@ describe("the readers’ libraries", () => {
     const snapshot = app.find(
       ([path]) => path === "src/lib/examPdfSnapshot.ts",
     )![1];
-    expect(snapshot).toContain("await import('./examPdf')");
+    expect(snapshot).toContain("await import('./pdfLib')");
     expect(snapshot).not.toMatch(/pdfjs-dist|https?:\/\//);
   });
 
-  it("only the PDF reader mentions pdf.js, and always as a dynamic import", () => {
-    expect(importersOf(/pdfjs-dist/)).toEqual(["src/lib/examPdf.ts"]);
-    const pdf = app.find(([path]) => path === "src/lib/examPdf.ts")![1];
-    expect(pdf).not.toMatch(/^import [^'\n]* from 'pdfjs-dist/m);
-    expect(pdf).toContain("import('pdfjs-dist/legacy/build/pdf.mjs')");
+  it("only the shared pdf.js loader mentions pdf.js, and always as a dynamic import", () => {
+    expect(importersOf(/pdfjs-dist/)).toEqual(["src/lib/pdfLib.ts"]);
+    const pdf = app.find(([path]) => path === "src/lib/pdfLib.ts")![1];
+    expect(pdf).not.toMatch(/^import [^'"\n]* from ['"]pdfjs-dist/m);
+    expect(flat(pdf)).toContain(
+      flat("import('pdfjs-dist/legacy/build/pdf.mjs')"),
+    );
   });
 
   it("nothing reaches a network address for them: no CDN in the readers", () => {
     for (const path of [
       "src/lib/examPdf.ts",
+      "src/lib/pdfLib.ts",
       "src/lib/docxText.ts",
       "src/lib/examDocx.ts",
       "src/lib/examMarkdown.ts",

@@ -22,6 +22,7 @@ const LAZY_ONLY_PACKAGES = [
   'recharts', // ~0.38 MB: dashboard charts
   'react-calendar',
   'react-colorful',
+  'pdfjs-dist', // ~1 MB plus a ~1.3 MB worker: the exam import, rubric reader and document viewer
 ];
 
 // The only scenes in the first load: the dashboard shell and the two sign-in screens.

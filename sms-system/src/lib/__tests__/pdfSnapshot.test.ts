@@ -6,6 +6,7 @@ import ImportImageReview from '../../components/exam/builder/ImportImageReview';
 import dialogRaw from '../../components/exam/builder/ExamImportDialog.tsx?raw';
 import snapshotRaw from '../../components/exam/builder/PdfSnapshot.tsx?raw';
 import examPdfRaw from '../examPdf.ts?raw';
+import pdfLibRaw from '../pdfLib.ts?raw';
 import {
   MIN_SNAPSHOT_PX,
   SNAPSHOT_MAX_SIDE,
@@ -16,6 +17,7 @@ import {
   snapshotScale,
   wholePage,
 } from '../pdfSnapshotBox';
+import { flat } from './sourceText';
 import { addSnapshot, applyPrepared, canContinue, chosen, keepAllClear, startReview } from '../examImportReview';
 import type { PreparedImage } from '../examBuilderLogic';
 
@@ -26,6 +28,7 @@ const norm = (s: string) => s.split('\r\n').join('\n');
 const dialog = norm(dialogRaw);
 const snapshot = norm(snapshotRaw);
 const examPdf = norm(examPdfRaw);
+const pdfLib = norm(pdfLibRaw);
 const noop = () => undefined;
 
 describe('the scale a page is drawn at', () => {
@@ -134,8 +137,10 @@ describe('pins', () => {
   });
 
   it('the page is drawn from the app’s own copy of pdf.js and its worker, and the panel keeps the bytes of the file in the result only for a PDF', () => {
-    expect(examPdf).toContain("import('pdfjs-dist/legacy/build/pdf.mjs')");
+    expect(flat(pdfLib)).toContain(flat("import('pdfjs-dist/legacy/build/pdf.mjs')"));
+    expect(examPdf).toContain("from './pdfLib'");
     expect(examPdf).toContain("source: { kind: 'pdf', bytes }");
     expect(examPdf).not.toMatch(/https?:\/\//);
+    expect(pdfLib).not.toMatch(/https?:\/\//);
   });
 });
