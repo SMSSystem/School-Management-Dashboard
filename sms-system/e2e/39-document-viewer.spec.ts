@@ -6,11 +6,11 @@ import { HAS_ADMIN_SDK, db, deleteNoteById, deleteNotesNamed, institutionId, see
 import { LESSONS_HREF, loginAs, need } from './lesson-notes-ui-support';
 
 // The Document Viewer on a lesson note (docs/miscellaneous-specs/DOCUMENT_VIEWER_SPEC.md section 20): open a PDF from
-// the note's dialog, page through it, zoom, move to the next file and close, with focus back on View; and axe on the
-// open viewer in light and dark mode. The note and its two small PDFs (made here, a few KB each, so nothing reaches
-// the Realtime Database) are seeded once through the Admin SDK and removed afterwards. Reads: the sign-in, the
-// Lesson Notes list and one attachment document per file opened. Chromium only; phones and screen readers are checked
-// by hand (section 20).
+// the note's dialog, page through it, zoom, move to the next file and close, with focus back on View; open it again
+// after the viewer's own code failed to load once (DV15); and axe on the open viewer in light and dark mode. The note
+// and its two small PDFs (made here, a few KB each, so nothing reaches the Realtime Database) are seeded once through
+// the Admin SDK and removed afterwards. Reads: the sign-in, the Lesson Notes list and one attachment document per file
+// opened. Chromium only; phones and screen readers are checked by hand (section 20).
 
 const NOTE = 'QA Lesson Note Document Viewer';
 const FILES = [
@@ -102,6 +102,31 @@ test('opens a note PDF, pages, zooms, moves to the next file and closes back to 
   const note = page.getByRole('dialog', { name: NOTE });
   await expect(note).toBeVisible();
   await expect(note.getByRole('button', { name: `View: ${FILES[0].name}` })).toBeFocused();
+});
+
+test("opens on the next View after the viewer's own code failed to load (DV15)", async ({ page, context }) => {
+  await forceLiveData(context);
+  await loginAs(page, 'admin');
+  await page.goto(LESSONS_HREF);
+  await page.getByRole('button', { name: `View ${NOTE}` }).click();
+  const note = page.getByRole('dialog', { name: NOTE });
+  await expect(note).toBeVisible({ timeout: 25_000 });
+
+  // The dialog's code fails once, as it does offline. Only its request is stopped, not the network: going offline
+  // would drop the dev server's live connection, and the page it reloads would hide what is tested here.
+  const dialogCode = '**/documentViewer/DocumentViewerDialog.tsx*';
+  await page.route(dialogCode, (route) => route.abort('internetdisconnected'));
+  await note.getByRole('button', { name: `View: ${FILES[0].name}` }).click();
+  const failed = page.getByRole('dialog', { name: FILES[0].name });
+  await expect(failed.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  await failed.getByRole('button', { name: 'Close' }).last().click();
+  await expect(failed).toHaveCount(0);
+
+  // Without a reload, the next View fetches the code again and shows the file.
+  await page.unroute(dialogCode);
+  await note.getByRole('button', { name: `View: ${FILES[0].name}` }).click();
+  const viewer = page.getByRole('dialog', { name: FILES[0].name });
+  await expect(viewer.getByText(`${FILES[0].name}, page one`)).toBeVisible({ timeout: 30_000 });
 });
 
 for (const scheme of ['light', 'dark'] as const) {
