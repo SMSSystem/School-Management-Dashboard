@@ -114,7 +114,8 @@ export default defineConfig(({ mode }) => {
         alias,
         define,
       }),
-      // pdf.js's fonts, character maps and decoders for the document viewer, under assets/pdfjs-{version}/.
+      // pdf.js's fonts, character maps, colour profile and decoders for the document viewer,
+      // under assets/pdfjs-{version}/.
       pdfjsAssets({ root: __dirname }),
       serviceWorker,
     ],

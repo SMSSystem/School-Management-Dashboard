@@ -80,8 +80,8 @@ const hostsOf = (name: string) =>
   (directives.get(name) ?? []).filter((s) => /^(https|wss):/.test(s));
 
 describe("vercel.json security headers", () => {
-  it("has one rule for every path, one for the service worker, and still the single rewrite", () => {
-    expect(config.headers).toHaveLength(2);
+  it("has one rule for every path, one for the service worker, one for pdf.js's files, and still the single rewrite", () => {
+    expect(config.headers).toHaveLength(3);
     expect(rule).toBeDefined();
     expect(config.rewrites).toHaveLength(1);
   });
@@ -93,6 +93,24 @@ describe("vercel.json security headers", () => {
       sw?.headers.find((h) => h.key === key)?.value;
     expect(value("Cache-Control")).toBe("no-cache");
     expect(value("Service-Worker-Allowed")).toBe("/");
+  });
+
+  it("lets browsers keep pdf.js's files for a year, and nothing else in /assets", () => {
+    // The document viewer's fonts, character maps and decoders have no hash in their names, but sit in a folder named
+    // for the pdf.js version (scripts/pdfjsAssets.mjs), so a file never changes in place and an update gets a new path.
+    const pdfjs = config.headers.find((r) =>
+      r.source.startsWith("/assets/pdfjs-"),
+    );
+    expect(pdfjs?.headers).toEqual([
+      { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+    ]);
+    const cached = (path: string) =>
+      new RegExp("^" + pdfjs!.source + "$").test(path);
+    expect(cached("/assets/pdfjs-6.4.299/cmaps/78-H.bcmap")).toBe(true);
+    expect(cached("/assets/pdfjs-6.4.299/wasm/openjpeg.wasm")).toBe(true);
+    expect(cached("/assets/index-abc123.js")).toBe(false);
+    expect(cached("/assets/pdf.worker.min-abc123.mjs")).toBe(false);
+    expect(cached("/sw.js")).toBe(false);
   });
 
   it("sends the policy as Report-Only and has no enforcing one yet", () => {
