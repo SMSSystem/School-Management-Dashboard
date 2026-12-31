@@ -44,6 +44,10 @@ These read and write only the repository's own files and git; the rules are in [
 
 `build-deploy-rules.mjs` writes `rules-build/firestore.rules`: `firestore.rules` without its whole-line comments and with its own names shortened (`stripRulesLogic.mjs`), because Firebase refuses a ruleset source over 256 KB and a release whose compiled rules pass 256,000 bytes. It also writes `rules-build/names.json`, the full name of each short one. It runs on its own as the `firebase.json` predeploy step of every Firestore deploy and at the start of `npm run test:rules`, and stops with an error when the copy passes 161,000 bytes. It reads and writes only the repository's files. `rules-build/` is ignored by git; never edit it. See "Deploying" in [`firebase-rules.md`](../docs/firebase/firebase-rules.md).
 
+## Build plugin (no Firebase)
+
+`pdfjsAssets.mjs` is a Vite plugin, not a script you run: `vite.config.ts` calls it. At build time it copies the pdf.js files the Document Viewer and the PDF readers need into `dist/assets/pdfjs-{version}/`: the standard fonts, character maps and colour profile, three image decoders, and their `LICENSE` files. It copies only that allow-list, never QuickJS (`quickjs-eval.*`, the engine that runs a PDF's scripts), and stops the build if a decoder is missing. In dev it serves the same paths from `node_modules/pdfjs-dist`. It reads only `node_modules/pdfjs-dist` and writes only into the build. See [DOCUMENT_VIEWER_SPEC.md](../docs/miscellaneous-specs/DOCUMENT_VIEWER_SPEC.md) section 6.1.
+
 ## One-time scripts (run once at deploy, then delete from the repository)
 
 | Script                                   | When                                                                                                                                      | Default |

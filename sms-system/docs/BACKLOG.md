@@ -537,6 +537,22 @@ Found while planning Group Work ([GROUP_WORK_SPEC.md](miscellaneous-specs/GROUP_
 - **Why it waits:** the owner chose to build it after the landing redesign PRs. It needs its own spec first: what carries over, whether files are copied or linked, and who sees linked notes.
 - **Starts when:** the landing redesign PRs (LR-A to LR-E) are merged. The pull request that ships it removes the marker.
 
+## Document Viewer
+
+Left over from [DOCUMENT_VIEWER_SPEC.md](miscellaneous-specs/DOCUMENT_VIEWER_SPEC.md) (section 22) once V1a shipped. V1b and V2 to V4 are planned there and aren't listed here.
+
+### A Lesson Notes page tour
+
+- **What:** a page tour for Lesson Notes, with a step on the file rows' View and Download (DV25). Lesson Notes has no page tour today, so V1a added no step there.
+- **Why it waits:** building a whole page tour is its own piece of work (`useTourSteps.ts`, its target ids and their test).
+- **Starts when:** the owner asks for it.
+
+### More from the viewer
+
+- **What:** search inside a PDF, print from the viewer, rotate a page, page thumbnails, a submission beside the grade dialog on wide screens, and spreadsheet and Markdown rubric files in the text view (V4).
+- **Why it waits:** reading a file covers the need; each adds code and tests to a part that handles untrusted files.
+- **Starts when:** the owner asks for one.
+
 ## Submission files
 
 Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_SPEC.md), which is otherwise built.
@@ -547,11 +563,10 @@ Left over from [SUBMISSION_FILES_SPEC.md](miscellaneous-specs/SUBMISSION_FILES_S
 - **Why it waits:** the app's developer takes it on with the app's next release; until then the app shows submissions without their files.
 - **Starts when:** the mobile developer starts submissions; the hand-over notes are in the git-ignored `internal/regarding-mobile-app/`.
 
-### A Document Viewer
+### View submitted files
 
-- **What:** open a submitted PDF or picture in the page (pdf.js and `<img>`) instead of downloading it. Never Office files or HTML (spec section 12).
-- **Why it waits:** downloads work, and a viewer must be built with care for untrusted files.
-- **Starts when:** the owner asks for it.
+- **What:** open a submitted PDF or picture in the page instead of downloading it. Never Office files or HTML (spec section 12).
+- **Status:** planned as the Document Viewer's PR V2 ([DOCUMENT_VIEWER_SPEC.md](miscellaneous-specs/DOCUMENT_VIEWER_SPEC.md) section 19); the viewer itself shipped with V1a for lesson notes and plans.
 
 ## Security
 

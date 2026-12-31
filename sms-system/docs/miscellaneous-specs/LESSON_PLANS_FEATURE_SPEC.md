@@ -336,6 +336,7 @@ The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` 
 ### 11.3 Detail
 
 - The sections are headings in template order. Each file and link is shown with its name.
+- **Viewing files (Document Viewer V1a, 2026-12-31):** a PDF's or photo's name opens it in the app to read, then its size and its own Download button; any other file's name is plain text beside Download ([DOCUMENT_VIEWER_SPEC.md](DOCUMENT_VIEWER_SPEC.md), DV33).
 - Web links open through `OutsideLink leaving="lesson-plan"`, a new `LeavingSource`. Linked records open their own pages.
 - A sticky action bar shows only what the reader may do: Edit, Submit, Withdraw, Mark Ready, Mark reviewed, Return with comment, Duplicate, Delete, Print.
 - The review comment and the reviewer's name and date sit above the sections.
@@ -388,6 +389,7 @@ The route guard admits `institution_admin`, `senior_teacher`, `regular_teacher` 
   - **Spectator:** a short read-only tour of the list and a plan.
 - Targets that are not always shown become centred steps. `lessonPlanTourTargets.test.ts` checks every target id for each role, as `scheduleTourTargets.test.ts` does.
 - Since session changes PR SC-D4, the editor's Lesson dates step also says a warning names a class whose session on a date was moved, postponed or cancelled, and that a moved-to or added date counts as a lesson day.
+- Since Document Viewer V1a (2026-12-31), the list tour's "On a plan's page" step and the spectator's "Reading plans" step say a PDF's or photo's name opens it to read (DOCUMENT_VIEWER_SPEC.md, DV36).
 - Cards fit phones (`TourCard` width from #130).
 
 ## 13. Order of work
