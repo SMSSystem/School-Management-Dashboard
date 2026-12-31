@@ -43,7 +43,7 @@ describe("findLaunchBlockers", () => {
     ).toEqual([]);
   });
 
-  it("finds today's two markers, and no others: content.ts's header and the unshipped lesson-notes line", () => {
+  it("finds today's three markers, and no others: content.ts's header, the unshipped lesson-notes line and the FAQ's contact route", () => {
     const sources = readLandingSources(process.cwd());
     expect(sources.some((s) => s.path === "src/landing/content.ts")).toBe(true);
     expect(sources.every((s) => !/\.woff2$/.test(s.path))).toBe(true);
@@ -59,8 +59,15 @@ describe("findLaunchBlockers", () => {
         marker: "UNSHIPPED",
       }),
     );
+    // LR-D3a: "How do we get started?" waits for the contact route, which comes at launch (LR43).
+    expect(blockers).toContainEqual(
+      expect.objectContaining({
+        path: "src/landing/content/faq.ts",
+        marker: "OWNER REVIEW",
+      }),
+    );
     // A new marker is a deliberate change: add it here, with the reason, so a launch blocker never slips in unseen.
-    expect(blockers).toHaveLength(2);
+    expect(blockers).toHaveLength(3);
   });
 });
 

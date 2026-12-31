@@ -84,7 +84,8 @@ test("keyboard order runs through the header, then the hero", async ({
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   const names: string[] = [];
-  for (let i = 0; i < 9; i++) {
+  // Skip link, brand, the five menu links (FAQ is the fifth from LR-D3a), the theme button, Sign In, Try the demo.
+  for (let i = 0; i < 10; i++) {
     await page.keyboard.press("Tab");
     names.push(
       await page.evaluate(() =>

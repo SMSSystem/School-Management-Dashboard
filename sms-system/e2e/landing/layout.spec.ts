@@ -161,3 +161,33 @@ test("each step picture is a 4:3 crop with its space reserved", async ({
     }
   }
 });
+
+// The menu holds five links from LR-D3a (FAQ, LR43). At 64rem, the narrowest width with the desktop bar, all five sit
+// on one line and the bar's buttons still fit beside them.
+test("at 64rem the desktop bar fits all five menu links on one line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  const links = page.locator(".ld-header-nav a");
+  await expect(links).toHaveText([
+    "Features",
+    "Workflows",
+    "Import",
+    "Privacy",
+    "FAQ",
+  ]);
+  for (const link of await links.all()) await expect(link).toBeVisible();
+  const fit = await page.evaluate(() => {
+    const bar = document.querySelector(".ld-header-bar")!;
+    const tops = [...document.querySelectorAll(".ld-header-nav a")].map((a) =>
+      Math.round(a.getBoundingClientRect().top),
+    );
+    return {
+      oneLine: new Set(tops).size === 1,
+      fits: bar.scrollWidth <= bar.clientWidth,
+      inView: bar.getBoundingClientRect().right <= window.innerWidth,
+    };
+  });
+  expect(fit).toEqual({ oneLine: true, fits: true, inView: true });
+});

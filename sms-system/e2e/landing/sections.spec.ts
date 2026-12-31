@@ -44,13 +44,14 @@ test("the header lights the link for the section on screen, and none elsewhere (
   // Over the hero: no link is current.
   await expect.poll(() => current(page)).toEqual([]);
   // Each linked section lights its link, in both the desktop bar and the menu (which is hidden at this width).
-  for (const id of ["features", "workflows", "import", "privacy"]) {
+  for (const id of ["features", "workflows", "import", "privacy", "faq"]) {
     await centre(page, `#${id}`);
     await expect
       .poll(() => current(page))
       .toEqual([`#${id}=true`, `#${id}=true`]);
   }
-  const link = page.locator('.ld-header nav a[href="#privacy"]').first();
+  // The loop ends on the FAQ, so its link is the current one.
+  const link = page.locator('.ld-header nav a[href="#faq"]').first();
   await expect(link).toHaveCSS("text-decoration-line", "underline");
   // The live register sits between linked sections but has no menu link: none is current over it.
   await centre(page, "#register");

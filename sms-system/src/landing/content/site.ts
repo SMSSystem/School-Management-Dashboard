@@ -57,4 +57,6 @@ export const nav = [
   // How it works gave its place to Import (LR40, LR41); it is reached by scrolling.
   { label: "Import", href: "#import" },
   { label: "Privacy", href: "#privacy" },
+  // The fifth and last link (LR43): the desktop pill holds five (section 4).
+  { label: "FAQ", href: "#faq" },
 ];
