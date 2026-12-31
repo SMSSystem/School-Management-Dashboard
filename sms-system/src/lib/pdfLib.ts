@@ -8,6 +8,14 @@
 // so a missing file is a 404, and the version folder keeps an update's files apart from the last one's.
 
 export type PdfLib = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+/** An opened PDF. */
+export type PdfDocumentProxy = Awaited<
+  ReturnType<PdfLib["getDocument"]>["promise"]
+>;
+/** One page of an opened PDF. */
+export type PdfPageProxy = Awaited<ReturnType<PdfDocumentProxy["getPage"]>>;
+/** A page's size and scale for one drawing. */
+export type PdfPageViewport = ReturnType<PdfPageProxy["getViewport"]>;
 
 /** Where the build puts pdf.js's extra files for this version (scripts/pdfjsAssets.mjs writes the same path). */
 export function pdfAssetBase(version: string): string {
