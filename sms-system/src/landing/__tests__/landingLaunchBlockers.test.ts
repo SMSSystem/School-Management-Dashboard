@@ -83,8 +83,12 @@ describe("the landing build", () => {
     expect(src).toContain(
       flat(`if (process.env.VERCEL_ENV === "production") {
         const blockers = findLaunchBlockers(readLandingSources(root));
-        if (blockers.length)
-          this.error(`),
+        if (blockers.length) {`),
+    );
+    // The list is printed before the build fails, since vite-plugin-pwa's own error would otherwise hide it.
+    expect(src).toContain(
+      flat(`console.error(message);
+          this.error(message);`),
     );
   });
 });

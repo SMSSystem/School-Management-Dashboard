@@ -4,8 +4,11 @@
 // Keep it true. The answers repeat claims the page already makes, and come from:
 // - the demo: DEMO_URL (@/lib/publicLinks), the public demo school with invented data and a role picker;
 // - who sees what: the privacy band (content/privacy.ts) and the role lists in src/lib/sidebarNav.ts;
-// - offline: docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md. Registers keep working with no connection, and a
-//   save made offline is sent later only where the school's outbox switch (`offlineOutbox`) is on;
+// - offline: docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md. Registers keep working only in a tab that is already
+//   open and signed in (closing it ends offline use, and the first visit needs the internet), with today's registers
+//   fetched ahead for teachers; a save made offline is sent later only where the school's outbox switch
+//   (`offlineOutbox`) is on. So the answer says "already signed in" and "the day's registers", never that a register
+//   opens with no connection;
 // - devices: the app runs in a browser and has no install or app-store app;
 // - advertising: docs/compliance/PRIVACY_NOTICE.md (in legal review), as the privacy band says;
 // - imports: content/import.ts. "Checked before anything is saved", never "all or nothing" (LR23); no figures and no
@@ -38,7 +41,7 @@ export const faq: {
     },
     {
       q: "Does it work when the internet drops?",
-      a: "The attendance registers do. Staff can open a register and keep marking with no connection, and it is kept encrypted on the device. Where offline saving is switched on for your school, a register saved offline is sent once the connection is back. The rest of the app needs a connection.",
+      a: "The attendance registers do. Staff who are already signed in can keep marking the day's registers when the connection drops, and the copies are kept encrypted on the device. Where offline saving is switched on for your school, a register saved offline is sent once the connection is back. The rest of the app needs a connection.",
     },
     {
       q: "Which devices does it run on?",

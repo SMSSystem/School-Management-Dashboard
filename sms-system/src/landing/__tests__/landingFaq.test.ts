@@ -27,6 +27,13 @@ describe("the FAQ", () => {
     }
   });
 
+  it("says offline registers keep working only for staff already signed in, never that one opens offline", () => {
+    const item = faq.items.find((i) => /internet drops/.test(i.q));
+    expect(item?.a).toContain("already signed in");
+    expect(item?.a).toContain("the day's registers");
+    expect(item?.a).not.toMatch(/open a register|with no connection/i);
+  });
+
   it("describes imports as the Import section does", () => {
     const item = faq.items.find((i) => /existing records/.test(i.q));
     expect(item?.a).toContain("Every row is checked before anything is saved.");

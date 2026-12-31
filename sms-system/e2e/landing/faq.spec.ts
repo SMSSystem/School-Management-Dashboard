@@ -23,7 +23,8 @@ const opened = (page: Page) =>
     els.map((d) => ((d as HTMLDetailsElement).open ? 1 : 0)).join(""),
   );
 
-/** Waits for the page's script to take over (another section's ready mark), so a check is not made too early. */
+/** Waits for the page's script to take over, so a check is not made too early. The FAQ has no state and so no ready
+ *  mark of its own; Everything included's is borrowed, and a failure here may come from that section. */
 const hydrated = (page: Page) =>
   expect(page.locator(".ld-included")).toHaveAttribute("data-ready", "true");
 

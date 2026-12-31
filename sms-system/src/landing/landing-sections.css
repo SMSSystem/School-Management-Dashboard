@@ -1,7 +1,7 @@
 /* The landing page's drawn sections: the live register, the import mock and the workflow cards (and their mock pieces),
-   and from LR-D3a the FAQ. Loaded right after landing.css (main.tsx), so the cascade is the same as when they lived
-   there. Their motion is in landing-motion.css and their high-contrast rules in landing-contrast.css. Split out of
-   landing.css in LR-D2b, whose rules would have taken it past the 600-line cap (LANDING_REDESIGN_SPEC.md, section 12).
+   and from LR-D3a the FAQ. Loaded right after landing.css (main.tsx), so the moved sections cascade as they did when
+   they lived there. Their motion is in landing-motion.css and their high-contrast rules in landing-contrast.css. Split
+   out of landing.css in LR-D2b, whose rules would have taken it past the 600-line cap (LANDING_REDESIGN_SPEC.md, 12).
    Tailwind compiles only landing.css, which gave each color-mix() a plain-colour fallback for older browsers; here the
    fallback is written out as a first declaration, so the built page is unchanged. */
 
