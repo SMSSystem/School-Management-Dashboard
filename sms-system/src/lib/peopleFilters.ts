@@ -166,29 +166,6 @@ export function activeFilterCount(
   );
 }
 
-/**
- * The letter toolbar's roving focus: Left and Right step (stopping at the ends), Home and End jump.
- * Returns null for any other key, so the caller leaves it alone.
- */
-export function moveLetterFocus(
-  index: number,
-  key: string,
-  length: number,
-): number | null {
-  switch (key) {
-    case "ArrowLeft":
-      return Math.max(0, index - 1);
-    case "ArrowRight":
-      return Math.min(length - 1, index + 1);
-    case "Home":
-      return 0;
-    case "End":
-      return length - 1;
-    default:
-      return null;
-  }
-}
-
 export type LetterChip = {
   look: "pressed" | "dimmed" | "normal";
   /** Marked aria-disabled: nobody matches and it is not the pressed chip. Still focusable. */
