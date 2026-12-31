@@ -106,8 +106,9 @@ export default function PlanFilesList({
                 title={`View: ${f.fileName}`}
                 className="min-h-11 break-all text-left text-sky-700 underline hover:text-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:text-sky-300 dark:hover:text-sky-200 print:no-underline"
               >
-                {f.fileName}
-                <span className="sr-only">, view</span>
+                {/* The whole name is in the hidden span: one after visible text is read with a space before it. */}
+                <span aria-hidden="true">{f.fileName}</span>
+                <span className="sr-only">{f.fileName}, view</span>
               </button>
             ) : (
               <span className="break-all">{f.fileName}</span>
@@ -123,8 +124,13 @@ export default function PlanFilesList({
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:opacity-50 sm:w-auto md:min-h-0 md:rounded-md md:px-3 md:py-1.5 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700 print:hidden"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              {downloadingId === f.id ? "Downloading…" : "Download"}
-              <span className="sr-only">: {f.fileName}</span>
+              <span aria-hidden="true">
+                {downloadingId === f.id ? "Downloading…" : "Download"}
+              </span>
+              <span className="sr-only">
+                {downloadingId === f.id ? "Downloading" : "Download"}:{" "}
+                {f.fileName}
+              </span>
             </button>
           </li>
         ))}

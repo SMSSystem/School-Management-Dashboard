@@ -138,7 +138,8 @@ export const LessonNoteViewDialog = ({
                   <li key={file.id} className="flex flex-col gap-1">
                     <div className="flex items-center gap-3 flex-wrap">
                       {/* [View][Download] name (size): side by side, half the width each, on a phone (DV34). The
-                          visible words stay short; the file's name is read after them (DV35). */}
+                          visible words stay short; the whole name, file included, is in the hidden span (DV35), since
+                          a hidden span after visible text is read with a space before it ("View : x.pdf"). */}
                       <div className="flex w-full gap-2 sm:w-auto">
                         {canView && (
                           <button
@@ -151,7 +152,8 @@ export const LessonNoteViewDialog = ({
                             className={FILE_BUTTON_CLS}
                           >
                             <Eye className="w-4 h-4" aria-hidden="true" />
-                            View<span className="sr-only">: {file.fileName}</span>
+                            <span aria-hidden="true">View</span>
+                            <span className="sr-only">View: {file.fileName}</span>
                           </button>
                         )}
                         <button
@@ -162,8 +164,10 @@ export const LessonNoteViewDialog = ({
                           className={FILE_BUTTON_CLS}
                         >
                           <Download className="w-4 h-4" aria-hidden="true" />
-                          {downloading ? "Downloading…" : "Download"}
-                          <span className="sr-only">: {file.fileName}</span>
+                          <span aria-hidden="true">{downloading ? "Downloading…" : "Download"}</span>
+                          <span className="sr-only">
+                            {downloading ? "Downloading" : "Download"}: {file.fileName}
+                          </span>
                         </button>
                       </div>
                       <span className="text-xs text-slate-600 dark:text-slate-300 break-all">

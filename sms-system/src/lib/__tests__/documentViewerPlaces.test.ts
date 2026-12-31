@@ -19,10 +19,16 @@ describe("a lesson note's file rows (DV34, DV35)", () => {
   });
 
   it("keep the visible words short and read the file's name after them", () => {
+    // The whole name sits in the hidden span: one after visible text gets a space before it ("View : x.pdf").
     expect(note).toContain(
-      flat('View<span className="sr-only">: {file.fileName}</span>'),
+      flat(
+        '<span aria-hidden="true">View</span> <span className="sr-only">View: {file.fileName}</span>',
+      ),
     );
     expect(note).toContain(
+      flat('{downloading ? "Downloading" : "Download"}: {file.fileName}'),
+    );
+    expect(note).not.toContain(
       flat('<span className="sr-only">: {file.fileName}</span>'),
     );
     expect(note).toContain(flat("title={`View: ${file.fileName}`}"));
@@ -59,7 +65,12 @@ describe("a lesson note's file rows (DV34, DV35)", () => {
 describe("a plan's files (DV33, DV35)", () => {
   it("open a PDF or photo from its name, with a hidden ', view'", () => {
     expect(plan).toContain(flat("{canViewRecordedType(f.mimeType) ? (<button"));
-    expect(plan).toContain(flat('<span className="sr-only">, view</span>'));
+    expect(plan).toContain(
+      flat('<span className="sr-only">{f.fileName}, view</span>'),
+    );
+    expect(plan).toContain(
+      flat('<span aria-hidden="true">{f.fileName}</span>'),
+    );
     expect(plan).toContain(flat('aria-haspopup="dialog"'));
   });
 
