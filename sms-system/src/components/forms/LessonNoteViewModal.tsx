@@ -220,9 +220,10 @@ export const LessonNoteViewDialog = ({
 };
 
 // A file row's View and Download: the same size and style (DOCUMENT_VIEWER_SPEC.md section 4), slate (DV35), and a
-// 44px target on touch screens.
+// 44px target on touch screens: on phones, and from 768px wherever the pointer is a finger (a tablet), since
+// DESIGN_PRINCIPLES.md asks 44px on touch; a mouse gets the smaller desktop button.
 const FILE_BUTTON_CLS =
-  "flex-1 sm:flex-none min-h-11 md:min-h-0 inline-flex items-center justify-center gap-2 text-sm font-medium px-4 py-2 md:px-3 md:py-1.5 rounded-lg md:rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:opacity-50";
+  "flex-1 sm:flex-none min-h-11 md:min-h-0 pointer-coarse:min-h-11 inline-flex items-center justify-center gap-2 text-sm font-medium px-4 py-2 md:px-3 md:py-1.5 rounded-lg md:rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:opacity-50";
 
 const LessonNoteViewModal = ({ note }: { note: LessonNote }) => {
   const [open, setOpen] = useState(false);

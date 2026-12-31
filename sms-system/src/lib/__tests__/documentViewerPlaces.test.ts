@@ -62,6 +62,13 @@ describe("a lesson note's file rows (DV34, DV35)", () => {
   });
 });
 
+describe("both places' file buttons", () => {
+  it("stay 44px on a touch screen from 768px, a tablet included; only a mouse gets the smaller button", () => {
+    expect(note).toContain("md:min-h-0 pointer-coarse:min-h-11");
+    expect(plan).toContain("md:min-h-0 pointer-coarse:min-h-11");
+  });
+});
+
 describe("a plan's files (DV33, DV35)", () => {
   it("open a PDF or photo from its name, with a hidden ', view'", () => {
     expect(plan).toContain(flat("{canViewRecordedType(f.mimeType) ? (<button"));

@@ -116,12 +116,13 @@ export default function PlanFilesList({
             <span className="text-slate-600 dark:text-slate-300">
               {formatBytes(f.size)}
             </span>
+            {/* 44px on touch screens, a tablet's too (pointer-coarse); smaller only for a mouse from 768px. */}
             <button
               type="button"
               onClick={() => void download(f)}
               disabled={downloadingId !== null}
               title={`Download: ${f.fileName}`}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:opacity-50 sm:w-auto md:min-h-0 md:rounded-md md:px-3 md:py-1.5 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700 print:hidden"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:opacity-50 sm:w-auto md:min-h-0 pointer-coarse:min-h-11 md:rounded-md md:px-3 md:py-1.5 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700 print:hidden"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span aria-hidden="true">
