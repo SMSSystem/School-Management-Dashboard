@@ -71,7 +71,11 @@ for (const scheme of ["light", "dark"] as const) {
       if (/^step-/.test(name)) steps.push(name);
     });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    // Wait for hydration, not "networkidle", which stalls in WebKit under parallel runs (layout.spec.ts, LR-D2a).
+    await expect(page.locator(".ld-flow")).toHaveAttribute(
+      "data-ready",
+      "true",
+    );
     expect(steps).toEqual([]);
     await page.locator("#steps").scrollIntoViewIfNeeded();
     const shots = page.locator(".ld-step-shot img:visible");

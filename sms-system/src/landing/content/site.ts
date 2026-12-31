@@ -24,7 +24,12 @@ export type ShotName =
   // The step cards' purpose-made crops (4:3, 800x600 at the smallest width; LANDING_REDESIGN_SPEC.md 6.2, LR38).
   | "step-setup"
   | "step-people"
-  | "step-register";
+  | "step-register"
+  // Each role's home page below the demo's header (16:10, 800x500 at the smallest width; 7.1, LR44).
+  | "role-admin"
+  | "role-teacher"
+  | "role-parent"
+  | "role-student";
 
 export const ui = {
   skipLink: "Skip to content",

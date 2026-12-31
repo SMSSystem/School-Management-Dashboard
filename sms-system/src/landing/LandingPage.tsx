@@ -10,6 +10,7 @@ import LiveRegister from "./components/LiveRegister";
 import ImportSection from "./components/ImportSection";
 import PrivacyBand from "./components/PrivacyBand";
 import ProgressBar from "./components/ProgressBar";
+import RoleSwitcher from "./components/RoleSwitcher";
 import SectionBoundary from "./components/SectionBoundary";
 import StepCards from "./components/StepCards";
 import WorkflowCards from "./components/WorkflowCards";
@@ -25,7 +26,7 @@ const LINKED = nav.map((item) => item.href.slice(1));
 // so nothing here reads the browser before an effect runs.
 //
 // Landmarks: skip link, header (banner), main, footer (contentinfo, outside main). One h1 (the hero), an h2 per
-// section, h3 for items, except the FAQ, whose questions are <details> summaries with no heading (7.2).
+// section, h3 for items (Who it's for hides its h3s visually once its tabs name them), except the FAQ, whose questions are <details> summaries with no heading (7.2).
 export default function LandingPage() {
   // A 1px marker at the very top: while it is on screen the header splits over the hero.
   const [topRef, atTop] = useInView<HTMLDivElement>();
@@ -57,6 +58,9 @@ export default function LandingPage() {
         </SectionBoundary>
         <SectionBoundary fallback={<LiveRegister still />}>
           <LiveRegister />
+        </SectionBoundary>
+        <SectionBoundary fallback={<RoleSwitcher still />}>
+          <RoleSwitcher />
         </SectionBoundary>
         <SectionBoundary fallback={<ImportSection still />}>
           <ImportSection />

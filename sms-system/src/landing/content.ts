@@ -20,3 +20,4 @@ export * from "./content/workflows";
 export * from "./content/import";
 export * from "./content/included";
 export * from "./content/faq";
+export * from "./content/roles";
