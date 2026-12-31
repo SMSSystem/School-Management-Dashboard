@@ -16,6 +16,8 @@ import { noteFiles } from "@/lib/lessonNoteFiles";
 import { classLabel, noteClassIds } from "@/lib/lessonNoteClasses";
 import { noteSubjectIds, subjectLabel } from "@/lib/lessonNoteSubjects";
 import type { LessonNote } from "@/hooks/useLessonNotes";
+import { useDocumentViewer } from "@/components/documentViewer/useDocumentViewer";
+import { canViewRecordedType, viewerFilesFrom } from "@/lib/documentViewer/viewerLogic";
 
 // Saving several files in a row on phones and tablets is unproven, so that version stays off in production until it
 // has been tested on real devices (LESSON_NOTE_12_FILES_SPEC.md section 9.5). Those devices keep each file's own button.
@@ -23,7 +25,9 @@ const SEQUENTIAL_DOWNLOADS_ON = import.meta.env.VITE_SEQUENTIAL_DOWNLOADS === "t
 
 // Read-only view of one note for every role — standalone like
 // RubricViewModal, not threaded through FormModal's editable-form types. Each
-// file is fetched only when its "Download" is clicked (§6), never on open.
+// file is fetched only when its "View" or "Download" is clicked (§6), never on open.
+// View opens a PDF or photo in the document viewer (DOCUMENT_VIEWER_SPEC.md, DV34), on top of this dialog, with
+// Previous and Next between the note's files it can show; viewing never marks a file downloaded (DV5).
 //
 // LessonNoteViewDialog is the controlled dialog (the Lessons page opens it from
 // a tapped card on phones); the default export below is the original eye-icon
@@ -61,6 +65,15 @@ export const LessonNoteViewDialog = ({
     open: open && showDownloadAll,
     mode,
   });
+  // The viewer reads each file as Download does, through the same loader and the same copy on this device.
+  const viewer = useDocumentViewer();
+  const viewable = viewerFilesFrom(files, (file) => ({
+    load: () => loadNoteFile(uid ?? "", institutionId ?? "", note.id, file, { role }),
+    download: async () => {
+      await downloadLessonNoteAttachment(uid ?? "", institutionId ?? "", note.id, file, { role });
+      await downloadAll.refresh();
+    },
+  }));
   // Links, the back button and closing the tab ask first while a run is going.
   useNavigationGuard(open && downloadAll.active, "A download is running. Leaving now stops it.");
 
@@ -120,32 +133,53 @@ export const LessonNoteViewDialog = ({
             <ul className="flex flex-col gap-3">
               {files.map((file) => {
                 const downloading = downloadingId === file.id;
+                const canView = canViewRecordedType(file.mimeType);
                 return (
                   <li key={file.id} className="flex flex-col gap-1">
                     <div className="flex items-center gap-3 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => download(file)}
-                        disabled={downloadingId !== null || runFetching}
-                        aria-label={`Download ${file.fileName}`}
-                        className="w-full sm:w-auto min-h-11 md:min-h-0 inline-flex items-center justify-center gap-2 text-sm font-medium px-4 py-2 md:px-3 md:py-1.5 rounded-lg md:rounded-md border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50"
-                      >
-                        <Download className="w-4 h-4" />
-                        {downloading ? "Downloading…" : "Download"}
-                      </button>
-                      <span className="text-xs text-gray-500 dark:text-gray-300 break-all">
+                      {/* [View][Download] name (size): side by side, half the width each, on a phone (DV34). The
+                          visible words stay short; the file's name is read after them (DV35). */}
+                      <div className="flex w-full gap-2 sm:w-auto">
+                        {canView && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              viewer.show(viewable, viewable.findIndex((v) => v.id === file.id))
+                            }
+                            aria-haspopup="dialog"
+                            title={`View: ${file.fileName}`}
+                            className={FILE_BUTTON_CLS}
+                          >
+                            <Eye className="w-4 h-4" aria-hidden="true" />
+                            View<span className="sr-only">: {file.fileName}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => download(file)}
+                          disabled={downloadingId !== null || runFetching}
+                          title={`Download: ${file.fileName}`}
+                          className={FILE_BUTTON_CLS}
+                        >
+                          <Download className="w-4 h-4" aria-hidden="true" />
+                          {downloading ? "Downloading…" : "Download"}
+                          <span className="sr-only">: {file.fileName}</span>
+                        </button>
+                      </div>
+                      <span className="text-xs text-slate-600 dark:text-slate-300 break-all">
                         {file.fileName}
                         {file.size ? ` (${formatBytes(file.size)})` : ""}
                       </span>
                     </div>
                     {downloading && file.size && needsBlobStore(file.size) ? (
-                      <p className="text-xs text-gray-600 dark:text-gray-400">This is a large file and may take a moment.</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300">This is a large file and may take a moment.</p>
                     ) : null}
                   </li>
                 );
               })}
             </ul>
             {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>}
+            {viewer.viewer}
           </div>
         )}
 
@@ -180,6 +214,11 @@ export const LessonNoteViewDialog = ({
     </DialogShell>
   );
 };
+
+// A file row's View and Download: the same size and style (DOCUMENT_VIEWER_SPEC.md section 4), slate (DV35), and a
+// 44px target on touch screens.
+const FILE_BUTTON_CLS =
+  "flex-1 sm:flex-none min-h-11 md:min-h-0 inline-flex items-center justify-center gap-2 text-sm font-medium px-4 py-2 md:px-3 md:py-1.5 rounded-lg md:rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:opacity-50";
 
 const LessonNoteViewModal = ({ note }: { note: LessonNote }) => {
   const [open, setOpen] = useState(false);

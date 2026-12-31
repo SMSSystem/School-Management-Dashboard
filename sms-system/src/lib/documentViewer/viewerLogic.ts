@@ -39,6 +39,27 @@ export function canViewRecordedType(mimeType: string): boolean {
   return mimeType === PDF_MIME || PHOTO_TYPES.has(mimeType);
 }
 
+/**
+ * The files of a record the viewer can open, in their order, each read through the place's own loader. Only those
+ * this build can show are listed (default A), so Previous and Next never land on one the viewer would turn away.
+ */
+export function viewerFilesFrom<
+  F extends { id: string; fileName: string; size: number; mimeType: string },
+>(
+  files: readonly F[],
+  read: (file: F) => Pick<ViewerFile, "load" | "download">,
+): ViewerFile[] {
+  return files
+    .filter((file) => canViewRecordedType(file.mimeType))
+    .map((file) => ({
+      id: file.id,
+      name: file.fileName,
+      size: file.size,
+      type: file.mimeType,
+      ...read(file),
+    }));
+}
+
 /** The view for a file, from the type its first bytes show (sniffDocumentType). */
 export function viewForType(sniffed: AttachmentMimeType | null): ViewKind {
   if (sniffed === PDF_MIME) return "pdf";

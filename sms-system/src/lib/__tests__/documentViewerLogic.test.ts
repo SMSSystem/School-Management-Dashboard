@@ -33,6 +33,7 @@ import {
   mostVisiblePage,
   pinchedLevel,
   scaleFor,
+  viewerFilesFrom,
 } from "../documentViewer/viewerLogic";
 
 // The document viewer's pure rules (DOCUMENT_VIEWER_SPEC.md sections 6, 7, 9, 10 and 12).
@@ -444,5 +445,43 @@ describe('the "?" list (sections 9.3 and DV30)', () => {
       "?",
     ])
       expect(keys).toContain(key);
+  });
+});
+
+describe("the files a place hands the viewer (default A)", () => {
+  const file = (id: string, mimeType: string) => ({
+    id,
+    fileName: `${id}.bin`,
+    size: 10,
+    mimeType,
+  });
+  const files = [
+    file("a", "application/pdf"),
+    file("b", DOCX_MIME),
+    file("c", "image/png"),
+  ];
+
+  it("lists only the files this build can show, in their order", () => {
+    const listed = viewerFilesFrom(files, () => ({
+      load: async () => new Blob(),
+    }));
+    expect(listed.map((f) => f.id)).toEqual(["a", "c"]);
+    expect(listed[1]).toMatchObject({
+      name: "c.bin",
+      size: 10,
+      type: "image/png",
+    });
+  });
+
+  it("reads each file through the place's own loader", async () => {
+    const read: string[] = [];
+    const listed = viewerFilesFrom(files, (f) => ({
+      load: async () => {
+        read.push(f.id);
+        return new Blob();
+      },
+    }));
+    await listed[1].load();
+    expect(read).toEqual(["c"]);
   });
 });
