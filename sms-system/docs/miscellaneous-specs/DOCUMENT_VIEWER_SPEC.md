@@ -1,7 +1,7 @@
 # Document Viewer: Spec
 
 > **Status (2026-12-30): spec only, nothing built.** The owner made decisions DV1–DV8 (section 2) on 2026-12-24 and 2026-12-30. Choices made while writing the spec, not asked, are marked "default" and listed in section 22.
-> **Reviewed 2026-12-30:** a check against the code corrected what the spectator can read, which device copies are kept after sign-out, the offline claim and the report-only CSP. The owner then made decisions DV9–DV13: View for the spectator where they download today, no shortcut keys between files, encrypted device copies for assignment attachments and rubric files, the viewer's code kept by the service worker, and an immediate offline message.
+> **Reviewed 2026-12-30:** a check against the code corrected what the spectator can read, which device copies are kept after sign-out, the offline claim and the report-only CSP. The owner then made decisions DV9–DV13: View for the spectator where they download today, no shortcut keys between files, encrypted device copies for assignment attachments and rubric files, the viewer's code kept by the service worker, and an immediate offline message. The owner also confirmed defaults A and B (section 2).
 > **Base:** written against app v2.144.0. It follows [`DESIGN_PRINCIPLES.md`](../DESIGN_PRINCIPLES.md), [`ENGINEERING_PRINCIPLES.md`](../ENGINEERING_PRINCIPLES.md) and [`SECURITY_PRINCIPLES.md`](../SECURITY_PRINCIPLES.md).
 > **Scope of this document:** reading the files people have uploaded, inside the app, without downloading them. It covers the decisions, each role's view, where the View button appears, how files are drawn, the controls, states and messages, the Firebase cost, accessibility, security, the code it touches, the tours, the pull requests and the tests.
 
@@ -55,8 +55,8 @@ Owner decisions, 2026-12-24 (DV1–DV4) and 2026-12-30 (DV5–DV8, and DV9–DV1
 - Download inside the viewer appears for exactly the people who can download today.
 - PDFs are drawn with pdf.js on a canvas, never in an iframe.
 - The file type comes from the first bytes, never the name or the stored type.
-- **Default A:** View shows only for a file whose recorded type the current build can show (PDF and photos from V1, Word and PowerPoint from V4). The bytes still decide the view once it is open.
-- **Default B:** drawn pages are limited to about 10 and to 64 million pixels in all, whichever comes first (section 6.3).
+- **Default A (confirmed by the owner, 2026-12-30):** View shows only for a file whose recorded type the current build can show (PDF and photos from V1, Word and PowerPoint from V4). The bytes still decide the view once it is open.
+- **Default B (confirmed by the owner, 2026-12-30):** drawn pages are limited to about 10 and to 64 million pixels in all, whichever comes first (section 6.3).
 
 ## 3. Who does what
 
@@ -445,10 +445,11 @@ Ask the owner for a version bump before each pull request.
 1. **Defaults chosen while writing the spec**, for the owner to confirm:
    - Download in the viewer for exactly the people who can download today;
    - zoom steps 50–300%, a pixel ratio capped at 2 and 16 million pixels per canvas;
-   - at most about 10 drawn pages and 64 million pixels kept in memory (default B);
-   - View only for a type the current build can show (default A), so Word and PowerPoint files show it from V4, and spreadsheet and Markdown rubric files keep Download only;
    - 300 slides and 20 MB of unpacked XML for the Word and PowerPoint readers;
    - swipe between files only at fit width, on touch screens.
+
+   Defaults A and B (section 2) were confirmed by the owner on 2026-12-30: View only for a type the current build can show, so Word and PowerPoint files show it from V4 and spreadsheet and Markdown rubric files keep Download only; and at most about 10 drawn pages and 64 million pixels kept in memory.
+
 2. **For later (BACKLOG.md when V1 ships):** search inside a PDF, print, rotate, page thumbnails, viewing a submission beside the grade dialog on wide screens, and spreadsheet and Markdown rubric files in the text view.
 3. **Existing gap, not in scope:** lesson-note and lesson-plan device copies are stored unencrypted in IndexedDB, unlike submission copies.
 4. **The DV8 check** on an Android phone, before V5 is planned.
