@@ -17,6 +17,7 @@ vi.mock('../blobStore', () => {
 import { BlobMissingError, BlobStoppedError } from '../blobStore';
 import { NoteFileRefusedError, classifyNoteFileFailure, fetchLessonNoteFile, loadNoteFile } from '../lessonNoteAttachment';
 import { memoryBackend, setStoreBackendForTests, storeFile } from '../noteFileStore';
+import { FILE_OFFLINE_MESSAGE, FileOfflineError } from '../fileOffline';
 
 // What a student sees when the rules refuse a file (LESSON_NOTE_12_FILES_SPEC.md section 10).
 
@@ -27,7 +28,10 @@ beforeEach(() => {
   getDoc.mockReset();
   setStoreBackendForTests(memoryBackend());
 });
-afterEach(() => setStoreBackendForTests(null));
+afterEach(() => {
+  setStoreBackendForTests(null);
+  vi.unstubAllGlobals();
+});
 
 describe('fetchLessonNoteFile', () => {
   it('turns a refusal by the rules into a plain message', async () => {
@@ -65,6 +69,21 @@ describe('loadNoteFile', () => {
     getDoc.mockRejectedValue(denied());
     await expect(loadNoteFile('uid', 'inst', 'note', FILE)).rejects.toBeInstanceOf(NoteFileRefusedError);
   });
+
+  it('says at once that the device is offline when there is no copy, without asking Firebase (DV13, DV32)', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    const error = await loadNoteFile('uid', 'inst', 'note', FILE).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(FileOfflineError);
+    expect((error as Error).message).toBe("You're offline. Open this file again when you're back online.");
+    expect(getDoc).not.toHaveBeenCalled();
+  });
+
+  it('still gives the copy saved on this device when offline', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    await storeFile('uid', 'note', FILE, new Blob(['abc']));
+    expect(await (await loadNoteFile('uid', 'inst', 'note', FILE)).text()).toBe('abc');
+    expect(getDoc).not.toHaveBeenCalled();
+  });
 });
 
 describe('classifyNoteFileFailure', () => {
@@ -73,8 +92,10 @@ describe('classifyNoteFileFailure', () => {
     expect(classifyNoteFileFailure(new BlobMissingError('gone'))).toBe('skip');
   });
 
-  it('ends the run on a stop, and retries anything else', () => {
+  it('ends the run on a stop or when offline, and retries anything else', () => {
     expect(classifyNoteFileFailure(new BlobStoppedError('stopped'))).toBe('halt');
+    expect(classifyNoteFileFailure(new FileOfflineError())).toBe('halt');
+    expect(new FileOfflineError().message).toBe(FILE_OFFLINE_MESSAGE);
     expect(classifyNoteFileFailure(new Error('network'))).toBe('retry');
   });
 });
