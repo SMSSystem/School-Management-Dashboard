@@ -231,6 +231,18 @@ describe("the words match who does what", () => {
     );
   });
 
+  it("says a PDF's or photo's name opens it to read, on the plan page and in the read-only tour (DV36)", () => {
+    for (const [role, title] of [
+      ["regular_teacher", "On a plan's page"],
+      ["spectator", "Reading plans"],
+    ] as const) {
+      const found = lessonPlanTourSteps(role).find((s) => s.title === title);
+      expect(String(found?.content), role).toContain(
+        "A PDF's or photo's name opens it",
+      );
+    }
+  });
+
   it("shows the reflection to every author, admins included", () => {
     for (const role of AUTHORS)
       expect(listTitles(role).includes("The reflection"), role).toBe(true);
