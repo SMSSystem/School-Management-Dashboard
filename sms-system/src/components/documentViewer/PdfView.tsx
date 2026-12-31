@@ -21,7 +21,8 @@ import {
 } from "@/lib/documentViewer/viewerLogic";
 import PdfPage from "./PdfPage";
 import ViewerToolbar, { type ToolbarItem } from "./ViewerToolbar";
-import { useInnerBox, useOpenedPdf, usePageTracking } from "./usePdfPages";
+import { useInnerBox } from "./useInnerBox";
+import { useOpenedPdf, usePageTracking } from "./usePdfPages";
 import { useTouchZoom } from "./useTouchZoom";
 import { onTouchZoom, zoomControls } from "./zoomControls";
 
@@ -35,8 +36,6 @@ import { onTouchZoom, zoomControls } from "./zoomControls";
 //   lift. ← and → turn the page at fit width and pan a page zoomed wider than the screen.
 // - The page counter follows scrolling silently; a key, a button or the page box also says the page (DV21).
 
-/** The padding around the pages (p-4), taken off the room a page can fit into. */
-const AREA_PADDING_PX = 32;
 const PAN_STEP_PX = 48;
 
 export default function PdfView({
@@ -58,7 +57,7 @@ export default function PdfView({
   const [zoom, setZoom] = useState<Zoom>(() => defaultZoom(window.innerWidth));
   const [pinch, setPinch] = useState(1);
   const area = useRef<HTMLDivElement | null>(null);
-  const box = useInnerBox(area, AREA_PADDING_PX);
+  const box = useInnerBox(area);
   const pages = file?.shownCount ?? 0;
 
   const scaleOf = useCallback(
@@ -102,19 +101,14 @@ export default function PdfView({
   });
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const el = area.current;
-    const action = viewerKeyAction(e);
-    const run =
-      el && action
-        ? pdfKeys({
-            el,
-            page,
-            pages,
-            goTo,
-            steps,
-            fitWidth: () => setFit("fit-width"),
-          })[action]
-        : undefined;
+    const run = pdfKey(viewerKeyAction(e), {
+      el: area.current,
+      page,
+      pages,
+      goTo,
+      steps,
+      fitWidth: () => setFit("fit-width"),
+    });
     if (!run) return;
     e.preventDefault();
     run();
@@ -216,25 +210,32 @@ export default function PdfView({
   );
 }
 
-/** What each key does on the pages area (section 9.3): ← and → turn the page at fit width, and pan when zoomed wider. */
-function pdfKeys({
-  el,
-  page,
-  pages,
-  goTo,
-  steps,
-  fitWidth,
-}: {
-  el: HTMLElement;
-  page: number;
-  pages: number;
-  goTo: (page: number, change: "key") => void;
-  steps: { zoomIn: () => void; zoomOut: () => void };
-  fitWidth: () => void;
-}): Partial<Record<ViewerKeyAction, () => void>> {
+/**
+ * What a key does on the pages area (section 9.3), or undefined to leave it to the browser: ← and → turn the page at
+ * fit width, and pan when zoomed wider.
+ */
+function pdfKey(
+  action: ViewerKeyAction | null,
+  {
+    el,
+    page,
+    pages,
+    goTo,
+    steps,
+    fitWidth,
+  }: {
+    el: HTMLElement | null;
+    page: number;
+    pages: number;
+    goTo: (page: number, change: "key") => void;
+    steps: { zoomIn: () => void; zoomOut: () => void };
+    fitWidth: () => void;
+  },
+): (() => void) | undefined {
+  if (!action || !el) return undefined;
   const wider = el.scrollWidth > el.clientWidth + 1;
   const pan = (left: number) => el.scrollBy({ left });
-  return {
+  const keys: Partial<Record<ViewerKeyAction, () => void>> = {
     "zoom-in": steps.zoomIn,
     "zoom-out": steps.zoomOut,
     fit: fitWidth,
@@ -245,6 +246,7 @@ function pdfKeys({
     left: () => (wider ? pan(-PAN_STEP_PX) : goTo(page - 1, "key")),
     right: () => (wider ? pan(PAN_STEP_PX) : goTo(page + 1, "key")),
   };
+  return keys[action];
 }
 
 /** Fit width or fit page, pressed while it is the zoom in use. */

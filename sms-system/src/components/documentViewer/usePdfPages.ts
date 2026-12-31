@@ -15,11 +15,10 @@ import {
   viewerText,
   type PageChange,
 } from "@/lib/documentViewer/viewerLogic";
+import type { Size } from "./useInnerBox";
 
 // The PDF view's state apart from its zoom (DOCUMENT_VIEWER_SPEC.md section 6.2): the open file and its page sizes,
-// the room a page can fit into, which page is in view, and which pages are drawn.
-
-export type Size = { width: number; height: number };
+// which page is in view, and which pages are drawn. The room a page can fit into is useInnerBox.ts.
 
 /** A function kept current in a ref, so an effect or an observer can call the latest one without starting again. */
 function useLatest<T>(value: T): RefObject<T> {
@@ -81,28 +80,6 @@ export function useOpenedPdf(
   }, [blob, name, fail, say]);
 
   return { file: opened?.file ?? null, sizes: opened?.sizes ?? [] };
-}
-
-/** The room inside an element, less its padding; it follows the window and, on phones, the toolbar's height. */
-export function useInnerBox(
-  element: RefObject<HTMLElement | null>,
-  padding: number,
-): Size {
-  const [box, setBox] = useState<Size>({ width: 0, height: 0 });
-  useEffect(() => {
-    const el = element.current;
-    if (!el) return;
-    const measure = () =>
-      setBox({
-        width: Math.max(1, el.clientWidth - padding),
-        height: Math.max(1, el.clientHeight - padding),
-      });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [element, padding]);
-  return box;
 }
 
 /**

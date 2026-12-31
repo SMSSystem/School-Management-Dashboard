@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type RefObject,
-} from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Maximize } from "lucide-react";
 import { useSwipe } from "@/hooks/useSwipe";
 import type { SwipeDirection } from "@/lib/examCarousel";
@@ -15,6 +9,7 @@ import {
   type ViewerKeyAction,
 } from "@/lib/documentViewer/viewerLogic";
 import ViewerToolbar from "./ViewerToolbar";
+import { useInnerBox, type Size } from "./useInnerBox";
 import { useTouchZoom } from "./useTouchZoom";
 import { onTouchZoom, zoomControls } from "./zoomControls";
 
@@ -25,11 +20,8 @@ import { onTouchZoom, zoomControls } from "./zoomControls";
 
 /** How far one press of an arrow key moves a zoomed photo. */
 const PAN_STEP_PX = 48;
-/** The padding around the photo (p-4), taken off the room it can fit into. */
-const AREA_PADDING_PX = 32;
 
 type PhotoZoom = { mode: "fit" } | { mode: "level"; level: number };
-type Size = { width: number; height: number };
 
 /** An object URL for the photo, revoked when it is no longer shown (section 5.3, step 6). */
 function useObjectUrl(blob: Blob): string | null {
@@ -42,29 +34,10 @@ function useObjectUrl(blob: Blob): string | null {
   return url;
 }
 
-/** The scale "fit" works out to, for the zoom label and the first step in or out; it follows the window's size. */
-function useFitScale(
-  area: RefObject<HTMLDivElement | null>,
-  natural: Size | null,
-): number {
-  const [fit, setFit] = useState(1);
-  useEffect(() => {
-    const box = area.current;
-    if (!box || !natural) return;
-    const measure = () =>
-      setFit(
-        Math.min(
-          1,
-          (box.clientWidth - AREA_PADDING_PX) / natural.width,
-          (box.clientHeight - AREA_PADDING_PX) / natural.height,
-        ),
-      );
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [area, natural]);
-  return fit;
+/** The scale "fit" works out to, for the zoom label and the first step in or out: never past 100%. */
+function fitScaleOf(box: Size, natural: Size | null): number {
+  if (!natural || box.width === 0) return 1;
+  return Math.min(1, box.width / natural.width, box.height / natural.height);
 }
 
 export default function PhotoView({
@@ -87,7 +60,7 @@ export default function PhotoView({
   const area = useRef<HTMLDivElement | null>(null);
   /** The last pointer pressed: a double-tap is handled by the touch zoom, so only a mouse's double-click counts here. */
   const lastPointer = useRef("mouse");
-  const fitScale = useFitScale(area, natural);
+  const fitScale = fitScaleOf(useInnerBox(area), natural);
 
   const atFit = zoom.mode === "fit";
   const scale = zoom.mode === "fit" ? fitScale : zoom.level;

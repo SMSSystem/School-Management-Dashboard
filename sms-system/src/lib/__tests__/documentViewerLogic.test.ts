@@ -14,6 +14,7 @@ import {
   canvasSize,
   clampPage,
   fitScale,
+  innerBox,
   offersTryAgain,
   pageCapNote,
   pagesToClear,
@@ -111,6 +112,25 @@ describe("zoom", () => {
     expect(
       fitScale("fit-page", { width: 0, height: 0 }, { width: 10, height: 10 }),
     ).toBe(MIN_ZOOM);
+  });
+
+  it("takes the padding it reads off the room a page fits into, so a larger text size can't make the fit too wide", () => {
+    const client = { width: 400, height: 600 };
+    // 2rem of padding at a 20px text size: 40px each side, not the 16px a fixed guess would take.
+    const padding = { left: 40, right: 40, top: 40, bottom: 40 };
+    expect(innerBox(client, padding)).toEqual({ width: 320, height: 520 });
+    const page = { width: 612, height: 792 };
+    expect(
+      fitScale("fit-width", page, innerBox(client, padding)) * page.width,
+    ).toBe(320);
+    // A side that can't be read counts as 0, and the room is never under 1px.
+    expect(
+      innerBox(client, { left: Number.NaN, right: 0, top: -5, bottom: 0 }),
+    ).toEqual(client);
+    expect(innerBox({ width: 10, height: 10 }, padding)).toEqual({
+      width: 1,
+      height: 1,
+    });
   });
 
   it("shows the level as a percentage", () => {

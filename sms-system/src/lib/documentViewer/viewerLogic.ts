@@ -115,6 +115,30 @@ export function fitScale(
   return Number.isFinite(scale) && scale > 0 ? scale : MIN_ZOOM;
 }
 
+/** An element's padding on each side, in CSS pixels, as getComputedStyle reads it. */
+export type Padding = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+/**
+ * The room a page or photo can fit into: the element's inside size less its padding. The padding is read, not assumed,
+ * since it is set in rem and grows with the browser's text size; a fit that guessed it would come out too wide. A side
+ * that can't be read counts as 0, and the room is never under 1px, so a fit is never 0.
+ */
+export function innerBox(
+  client: { width: number; height: number },
+  padding: Padding,
+): { width: number; height: number } {
+  const px = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
+  return {
+    width: Math.max(1, client.width - px(padding.left) - px(padding.right)),
+    height: Math.max(1, client.height - px(padding.top) - px(padding.bottom)),
+  };
+}
+
 /** The next step up from the scale shown now, or null at 300%. From a fit, it is the first step past the fit. */
 export function zoomInFrom(scale: number): number | null {
   return ZOOM_STEPS.find((step) => step > scale + 1e-9) ?? null;
