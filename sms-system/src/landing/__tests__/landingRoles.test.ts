@@ -67,7 +67,8 @@ describe("who it's for", () => {
   it("says imports cover students and records, never classes, terms or subjects", () => {
     const point = roles.items[0].points.find((p) => /import/i.test(p));
     expect(point).toBeDefined();
-    expect(point).not.toMatch(/import (them|classes|terms|subjects)/i);
+    expect(point).not.toMatch(/import (them|it all)\b/i);
+    expect(point).not.toMatch(/import[^.]*\b(classes|terms|subjects)\b/i);
   });
 
   it("uses a different picture for each role", () => {

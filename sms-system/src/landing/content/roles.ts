@@ -1,5 +1,6 @@
 // Who it's for (LANDING_REDESIGN_SPEC.md 7.1, LR9, LR43, LR44): one tab per role, each with a sentence, three points
-// and that role's home page in the demo school. Copy approved by the owner with the LR-D3b plan on 2026-12-31.
+// and that role's home page in the demo school. Copy approved by the owner with the LR-D3b plan on 2026-12-30; two
+// Administrators points were then corrected to match the app (imports, the audit log) and approved at the Chrome check.
 //
 // Keep it true. Each point names something that role has in the app:
 // - the menus: src/lib/sidebarNav.ts. Students do not see Report Cards, Progress Reports or Disciplinary Action

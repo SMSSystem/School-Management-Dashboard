@@ -20,8 +20,12 @@ import { roles } from "../content";
 //   same before and after.
 // - Pictures are lazy, so only the shown panel's picture loads, in the current theme only (Screenshot).
 //
-// Known limit: if the page's script never loads after landing-boot.js has set `html.js`, the tab row shows but does
-// nothing and only the first role shows, as the workflow cards' closed cards do (7.9).
+// Known limits:
+// - If the page's script never loads after landing-boot.js has set `html.js`, the tab row shows but does nothing and
+//   only the first role shows, as the workflow cards' closed cards do (7.9).
+// - Find-in-page cannot reach the other roles' text while their panels are `hidden`. The workflow cards use
+//   `hidden="until-found"`, but here a match would also have to choose its tab (a `beforematch` handler), which the
+//   section does not need: every role's words are one click away.
 export default function RoleSwitcher({ still = false }: { still?: boolean }) {
   const [ready, setReady] = useState(false);
   const [chosen, setChosen] = useState(0);
@@ -112,7 +116,7 @@ export default function RoleSwitcher({ still = false }: { still?: boolean }) {
               <h3 className="ld-role-h3 font-display text-2xl font-semibold text-heading">
                 {role.tab}
               </h3>
-              <p className="ld-role-sentence mt-2 font-ui text-xl font-bold text-pretty text-heading">
+              <p className="mt-2 font-ui text-xl font-bold text-pretty text-heading">
                 {role.sentence}
               </p>
               <ul className="mt-6 space-y-4">

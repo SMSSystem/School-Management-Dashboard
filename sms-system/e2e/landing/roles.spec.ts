@@ -155,7 +155,8 @@ for (const scheme of ["light", "dark"] as const)
       if (/^role-/.test(name)) shots.push(name);
     });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    // Wait for hydration, not "networkidle", which stalls in WebKit under parallel runs (layout.spec.ts, LR-D2a).
+    await ready(page);
     expect(shots).toEqual([]);
     await page.locator("#roles").scrollIntoViewIfNeeded();
     const img = page.locator("#roles .ld-role-shot img:visible");
