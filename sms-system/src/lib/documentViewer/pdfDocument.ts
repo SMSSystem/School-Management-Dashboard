@@ -1,5 +1,6 @@
 import { withTimeout } from "../blobStoreLogic";
 import {
+  loadPdfLib,
   pdfAssetBase,
   type PdfDocumentProxy,
   type PdfLib,
@@ -32,6 +33,12 @@ export type PdfFile = {
   shownCount: number;
   page: (pageNumber: number) => Promise<PdfPageProxy>;
   links: (page: PdfPageProxy, viewport: PdfPageViewport) => Promise<PdfLink[]>;
+  /** Lays pdf.js's text layer over a drawn page, so text can be selected and read; `done` says if it has any text. */
+  drawText: (
+    page: PdfPageProxy,
+    container: HTMLElement,
+    viewport: PdfPageViewport,
+  ) => { done: Promise<boolean>; cancel: () => void };
   close: () => Promise<void>;
 };
 
@@ -116,8 +123,15 @@ export async function openPdfWith(
     page: (pageNumber) =>
       withTimeout(doc.getPage(pageNumber), timeoutMs, tooSlow),
     links: (page, viewport) => pageLinks(doc, page, viewport),
+    drawText: (page, container, viewport) =>
+      drawTextLayer(lib, page, container, viewport),
     close: () => task.destroy(),
   };
+}
+
+/** Opens a PDF for the viewer, loading pdf.js the first time. */
+export async function openPdf(bytes: Uint8Array): Promise<PdfFile> {
+  return openPdfWith(await loadPdfLib(), bytes);
 }
 
 /**
@@ -139,10 +153,46 @@ export function drawPage(
   return { done, cancel: () => task.cancel() };
 }
 
+type TextContent = Awaited<ReturnType<PdfPageProxy["getTextContent"]>>;
+
+const hasReadableText = (content: TextContent): boolean =>
+  content.items.some((item) => "str" in item && item.str.trim() !== "");
+
 /** Whether a page has any text a screen reader can read; a scan has none (section 6.4). */
 export async function pageHasText(page: PdfPageProxy): Promise<boolean> {
-  const content = await page.getTextContent();
-  return content.items.some((item) => "str" in item && item.str.trim() !== "");
+  return hasReadableText(await page.getTextContent());
+}
+
+/**
+ * pdf.js's text layer for one page, in `container`: see-through text placed over the drawing. Its size follows
+ * --total-scale-factor, which the page sets to the scale it is drawn at.
+ */
+function drawTextLayer(
+  lib: PdfLib,
+  page: PdfPageProxy,
+  container: HTMLElement,
+  viewport: PdfPageViewport,
+): { done: Promise<boolean>; cancel: () => void } {
+  let cancelled = false;
+  let layer: InstanceType<PdfLib["TextLayer"]> | null = null;
+  const done = (async () => {
+    const content = await page.getTextContent();
+    if (cancelled) return false;
+    layer = new lib.TextLayer({
+      textContentSource: content,
+      container,
+      viewport,
+    });
+    await layer.render();
+    return hasReadableText(content);
+  })();
+  return {
+    done,
+    cancel: () => {
+      cancelled = true;
+      layer?.cancel();
+    },
+  };
 }
 
 type LinkAnnotation = {
