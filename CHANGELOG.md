@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The landing page (still switched off for visitors) has a FAQ: seven short answers on trying the demo, who sees a student's information, working offline, devices, advertising, getting started and bringing existing records.
+- **Added** The landing page's menu links to the FAQ. Each question opens with a click or a key, with or without JavaScript.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
