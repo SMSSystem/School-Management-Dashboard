@@ -21,9 +21,20 @@ import ViewerLoading from "./ViewerLoading";
 // code arrives, the same full-screen frame shows the file's name and the page skeleton, so the press answers at once
 // (DOCUMENT_VIEWER_SPEC.md section 5.3, step 1). The frame gives focus back to View as it goes, and the dialog takes it
 // again, so closing the viewer still returns to View. If the code can't be fetched (offline, DV15) or it fails while
-// drawing, a small dialog says so in the viewer's words rather than taking the page down with it.
+// drawing, a small dialog says so in the viewer's words rather than taking the page down with it, and the next View
+// fetches the code again (DV15).
 
-const DocumentViewerDialog = lazy(() => import("./DocumentViewerDialog"));
+const loadDialog = () => import("./DocumentViewerDialog");
+let DocumentViewerDialog = lazy(loadDialog);
+
+/**
+ * React.lazy keeps a failed load and throws it again on every later render, so a View pressed offline would fail
+ * until the page is reloaded, even back online. A fresh lazy makes the next View fetch the code again; when the code
+ * did load, the browser already holds it, so this costs nothing.
+ */
+function retryDialogLoad() {
+  DocumentViewerDialog = lazy(loadDialog);
+}
 
 export default function DocumentViewerHost({
   files,
@@ -76,6 +87,7 @@ class ViewerBoundary extends Component<BoundaryProps, { error: unknown }> {
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
+    retryDialogLoad();
     if (!describeViewerFailure(error).report) return;
     reportError(error, { quiet: true, what: "the document viewer" });
     console.error("Where the document viewer failed:", info.componentStack);

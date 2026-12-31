@@ -1,6 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import hostRaw from "../../components/documentViewer/DocumentViewerHost.tsx?raw";
+import { flat } from "./sourceText";
 
 // The document viewer's dialog as HTML, and how it reads a file (DOCUMENT_VIEWER_SPEC.md sections 5.3, 9.1, 10 and
 // 12.3): the repo has no DOM test library, so the dialog is rendered on the server and its names and states checked.
@@ -56,6 +58,21 @@ describe("the frame while the viewer's own code loads (section 5.3, step 1)", ()
     );
     expect(html).toContain("dv-skeleton");
     expect(html).toContain("This is a large file and may take a moment.");
+  });
+
+  it("fetches the code again on the next View after a failure, since React.lazy keeps one (DV15)", () => {
+    const src = flat(hostRaw);
+    expect(src).toContain(flat("let DocumentViewerDialog = lazy(loadDialog);"));
+    expect(src).toContain(
+      flat(
+        "function retryDialogLoad() { DocumentViewerDialog = lazy(loadDialog); }",
+      ),
+    );
+    expect(src).toContain(
+      flat(
+        "componentDidCatch(error: unknown, info: ErrorInfo) { retryDialogLoad();",
+      ),
+    );
   });
 });
 
