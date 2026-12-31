@@ -441,6 +441,8 @@ Lesson Notes are the teaching material (a file and/or links) that teachers share
 
 Only the 100 most recently created notes are listed (editing a note does not move it up); a message appears when older ones are hidden. Use **Sort** to switch between **Newest first** and **A–Z**.
 
+**Viewing a file.** In a note's details, a PDF or a photo (PNG, JPEG or WebP) has **View** beside **Download**; on a phone the two buttons sit side by side. **View** opens the file in the app, on top of the note, so nothing has to be saved first. A PDF shows page by page: type a page number to jump to it, choose **Fit width** or **Fit page**, or zoom in and out, and select its text to copy it. A photo has **Fit**, **100%** and zoom. **Previous file** and **Next file** move between the note's PDFs and photos, **Download** saves the one shown, and **?** lists the keyboard keys and touch gestures (pinch to zoom, double-tap, swipe between files). **Escape** or the **X** closes the viewer and goes back to the note. Viewing a file counts as downloading it, and uses no internet data when the file is already on this device; offline, a file that isn't says so at once. The viewer shows up to 500 pages of a PDF (download a longer one to read the rest), and a link inside a PDF first shows the **You're leaving** check.
+
 **Downloading all of a note's files.** On a computer, a note with two or more files has **Download all**, which saves one zip. Keep the window open until it finishes; **Stop**, the **X** or **Escape** asks whether to save what was fetched so far. Afterwards the button becomes **Download remaining**, or **All files downloaded** with **Save again from this device**, which uses no internet data for the files. Until you sign out, a note cannot be fetched in full twice. Phones and tablets use each file's own **Download** button for now. Download all can be switched off for the rest of a month when the system's monthly download allowance is running out; each file's own button keeps working until a later limit.
 
 ---
@@ -458,9 +460,10 @@ In the sidebar, under **TEACHING**, click **Lesson Plans**. A lesson plan is you
 - An **Outdated** label shows on a plan whose term has ended (in a time block, not before the last session of the plan's subject and classes, when sessions were moved past the block's end), that was written with an older template, or that hasn't been updated for a year. **Outdated plans** checks one term at a time: tick the plans that are still current and confirm them. Nothing else about them changes. Its Teacher and Subject filters narrow each other, and go back to All when you choose another term.
 - **Duplicate** on any plan opens a new plan filled from it, without its dates, timetable slots or homework assignment; save it as your own.
 - Under **Resources**, add **files** (up to 12, 15 MB in all, as for lesson notes) and **link** lesson notes, assignments, rubrics or exams; under **Homework**, choose the assignment it is. Choose the **timetable slots** the dates match: the editor warns, without stopping you, when a date is outside the term or time block, on a holiday or a day it doesn't meet, not on a chosen slot's day, or when the activities run longer than the slot. It also says when one of the plan's classes had its session on a date moved, postponed or cancelled, naming the class. A date a session was moved to, or added on, counts as a lesson day.
+- On a plan's page, a PDF's or photo's name under **Resources** opens it in the app to read, as **View** does for a lesson note (see **Viewing a file** under Lesson Notes above); every file keeps its own **Download** button.
 - From the first lesson date, the author writes a **reflection** at the end of the plan's page; you can read it.
 - **Take a tour** (beside the heading) walks you through the list, and the editor has its own **Take a tour** for the form. Each appears once its page has loaded.
-- **Spectator accounts** see every plan under **All plans** and can open and print any plan and read its reflection, but cannot write, review, confirm or change anything. Their tour is a short read-only one.
+- **Spectator accounts** see every plan under **All plans** and can open and print any plan, open its PDFs and photos to read, and read its reflection, but cannot write, review, confirm or change anything. Their tour is a short read-only one.
 
 ### 2.14 Exams
 
@@ -912,6 +915,8 @@ Share teaching material with your classes. In the sidebar, click **Lesson Notes*
 2. Optionally add **up to 12 files** (5 MB each, 15 MB in total) and up to 10 links, then click **Create**. A bar shows how much of the 15 MB you have used.
 3. Use the pencil icon to edit a note (including replacing or removing its file) and the bin icon to delete it.
 
+Open a note to read it: a PDF or a photo has **View** beside **Download**, which opens it in the app to read (see **Viewing a file** under Lesson Notes in section 2.13).
+
 You see your own notes. A Senior Teacher also sees the notes of Regular Teachers in the same department, which is why every teacher needs a department — if you see a "No department" notice, ask your administrator to assign one. Only the 100 most recently created notes are listed.
 
 ---
@@ -925,7 +930,7 @@ In the sidebar, under **TEACHING**, click **Lesson Plans** and then **New plan**
 - A senior teacher also sees **My department**: the plans of the regular teachers in their department.
 - You can delete your own plan until it is reviewed.
 - **Duplicate** on any plan you can open starts a new plan from it, without its dates; check the classes, add dates and save it.
-- Under **Resources**, add **files** (up to 12, 15 MB in all, as for lesson notes) and **link** your lesson notes, assignments, rubrics or exams. Under **Homework**, you can choose the assignment it is.
+- Under **Resources**, add **files** (up to 12, 15 MB in all, as for lesson notes) and **link** your lesson notes, assignments, rubrics or exams. Under **Homework**, you can choose the assignment it is. On the plan's page, a PDF's or photo's name opens it in the app to read (see **Viewing a file** under Lesson Notes in section 2.13).
 - Choose the **timetable slots** the lesson dates match. The editor warns you, without stopping you, when a date is outside the term or time block, on a holiday or a day it doesn't meet, not on a chosen slot's day, or when the activities run longer than the slot. It also says when one of the plan's classes had its session on a date moved, postponed or cancelled, naming the class. A date a session was moved to, or added on, counts as a lesson day.
 - From the first lesson date, write a **reflection** at the end of the plan's page: what worked and what to change next time. Reviewers and administrators can read it.
 - A senior teacher also reviews: **To review** lists their department's submitted plans, with **Mark reviewed** or **Return with comment** (a comment is required to return a plan).
@@ -1134,6 +1139,8 @@ In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **Lesson Not
 
 On a phone each note is a card showing its subject, class, teacher, and whether it has a file or links; tap a card to open it. Open notes slide up from the bottom of the screen with large **Download** and link buttons; swipe the note's handle down or tap the **X** to close it. Use the **search box** to find a note by name, and the **Subject** menu to show one subject at a time (pick **All subjects** to clear it; on a wider screen, subject chips do the same).
 
+A PDF or a photo in a note has **View** beside **Download**: it opens in the app to read, page by page, with zoom, and **Previous file** and **Next file** move between the note's files. **?** lists the keys and touch gestures, and **Escape** or the **X** goes back to the note. Viewing counts as downloading, and uses no internet data when the file is already on this device.
+
 ---
 
 ### 4.2 Your Schedule
@@ -1235,7 +1242,7 @@ If more than one child is linked to your account, a **Showing** row with each ch
 
 #### Lesson Notes
 
-In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **Lesson Notes** on your dashboard, to see the notes teachers have shared with your children's classes. Open a note to read its links and download its file. Notes are read-only. Opening a link first shows a **You're leaving** check with the full address: teachers add these links, and the app doesn't check what's on them.
+In the sidebar, click **Lesson Notes** (under **TEACHING**), or use **Lesson Notes** on your dashboard, to see the notes teachers have shared with your children's classes. Open a note to read its links and download its file; a PDF or a photo also has **View**, which opens it in the app to read, with zoom and **Previous file** and **Next file** between the note's files. Notes are read-only. Opening a link first shows a **You're leaving** check with the full address: teachers add these links, and the app doesn't check what's on them.
 
 ---
 
