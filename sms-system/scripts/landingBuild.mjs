@@ -108,14 +108,18 @@ export function landingBuild({ enabled, root, ssrPlugins, alias, define }) {
       // The launch guard: production never gets a page with unshipped or unreviewed copy.
       if (process.env.VERCEL_ENV === "production") {
         const blockers = findLaunchBlockers(readLandingSources(root));
-        if (blockers.length)
-          this.error(
+        if (blockers.length) {
+          const message =
             "landing build: the landing page is not ready for production. Remove these markers first " +
-              "(LANDING_REDESIGN_SPEC.md, 7.8):\n" +
-              blockers
-                .map((b) => `  ${b.path}:${b.line}  ${b.marker}`)
-                .join("\n"),
-          );
+            "(LANDING_REDESIGN_SPEC.md, 7.8):\n" +
+            blockers
+              .map((b) => `  ${b.path}:${b.line}  ${b.marker}`)
+              .join("\n");
+          // Printed first as well: when the build fails here, vite-plugin-pwa still runs and its own error (no
+          // dist/.vite/manifest.json) is the one Vite shows last, so this list would otherwise never be seen.
+          console.error(message);
+          this.error(message);
+        }
       }
 
       const landing = bundle["landing.html"];

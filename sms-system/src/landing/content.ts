@@ -19,3 +19,4 @@ export * from "./content/register";
 export * from "./content/workflows";
 export * from "./content/import";
 export * from "./content/included";
+export * from "./content/faq";

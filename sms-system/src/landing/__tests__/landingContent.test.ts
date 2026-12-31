@@ -335,6 +335,7 @@ describe("import section", () => {
       "Workflows",
       "Import",
       "Privacy",
+      "FAQ",
     ]);
     expect(nav).toContainEqual({ label: "Import", href: "#import" });
     expect(trust.filter((t) => t.href)).toEqual([

@@ -1,6 +1,7 @@
 import BottomBar from "./components/BottomBar";
 import CtaBand from "./components/CtaBand";
 import EverythingIncluded from "./components/EverythingIncluded";
+import FaqSection from "./components/FaqSection";
 import FeatureStory from "./components/FeatureStory";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
@@ -24,7 +25,7 @@ const LINKED = nav.map((item) => item.href.slice(1));
 // so nothing here reads the browser before an effect runs.
 //
 // Landmarks: skip link, header (banner), main, footer (contentinfo, outside main). One h1 (the hero), an h2 per
-// section, h3 for items.
+// section, h3 for items, except the FAQ, whose questions are <details> summaries with no heading (7.2).
 export default function LandingPage() {
   // A 1px marker at the very top: while it is on screen the header splits over the hero.
   const [topRef, atTop] = useInView<HTMLDivElement>();
@@ -65,6 +66,7 @@ export default function LandingPage() {
         </SectionBoundary>
         <StepCards />
         <PrivacyBand />
+        <FaqSection />
         <CtaBand />
       </main>
       <LandingFooter />
