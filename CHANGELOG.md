@@ -6,7 +6,9 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** The landing page (still switched off for visitors) has a "Who it's for" section: a tab each for administrators, teachers, parents and students, with what each can do and a picture of their home page in the demo school.
+- **Added** The tabs work with a click, a tap or the arrow keys; without JavaScript the four roles are listed one after another.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change, and the landing page stays off in production.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
