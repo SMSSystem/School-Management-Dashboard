@@ -16,6 +16,7 @@ import {
   importData,
   nav,
   register,
+  roles,
   stories,
   steps,
   trust,
@@ -42,6 +43,7 @@ describe("landing page content", () => {
       hero.phoneShotAlt,
       ...stories.map((s) => s.alt),
       ...steps.map((s) => s.alt),
+      ...roles.items.map((r) => r.alt),
     ];
     for (const alt of alts) {
       expect(alt.length, alt).toBeGreaterThan(30);
@@ -55,6 +57,7 @@ describe("landing page content", () => {
       hero.shot,
       ...stories.map((s) => s.shot),
       ...steps.map((s) => s.shot),
+      ...roles.items.map((r) => r.shot),
     ]);
     for (const name of names)
       for (const theme of ["", "-dark"])
@@ -78,6 +81,7 @@ describe("landing page content", () => {
       hero.shot,
       ...stories.map((s) => s.shot),
       ...steps.map((s) => s.shot),
+      ...roles.items.map((r) => r.shot),
     ])
       for (const theme of ["", "-dark"])
         for (const w of SHOT_WIDTHS) used.add(`${name}${theme}-${w}.webp`);

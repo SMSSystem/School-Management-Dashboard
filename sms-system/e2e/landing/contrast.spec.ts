@@ -89,6 +89,7 @@ test("in a Windows contrast theme, cards keep their edges and only the current s
     ".ld-imp-error",
     ".ld-inc-card",
     ".ld-faq-card",
+    ".ld-role-shot",
   ]) {
     const edges = await page.locator(card).evaluateAll((els) =>
       els.map((el) => {
@@ -111,6 +112,14 @@ test("in a Windows contrast theme, cards keep their edges and only the current s
   expect(current).toHaveLength(1);
   for (const other of bars.filter((b) => !b.active))
     expect(other.colour).not.toBe(current[0].colour);
+  // The chosen role's tab loses its fill, so it keeps a thicker edge than the others.
+  const tabEdges = await page
+    .locator(".ld-role-tab")
+    .evaluateAll((els) =>
+      els.map((el) => parseFloat(getComputedStyle(el).borderTopWidth)),
+    );
+  expect(tabEdges[0]).toBeGreaterThanOrEqual(3);
+  for (const w of tabEdges.slice(1)) expect(w).toBeLessThan(tabEdges[0]);
   await scrollThrough(page);
   // Without its colour-contrast rule: axe reads the page's own colours (gold text) against the system background that
   // replaces the band, while a real contrast theme replaces the text colour too. The owner's Windows check covers it.

@@ -68,6 +68,7 @@
   .ld-imp-error,
   .ld-inc-card,
   .ld-faq-card,
+  .ld-role-shot,
   .glass {
     border: 0.0625rem solid CanvasText;
   }
@@ -76,6 +77,10 @@
      instead of by colour. */
   .ld-flow[data-ready] .ld-flow-card[data-open="true"] {
     border-width: 0.1875rem;
+  }
+  /* The chosen role's tab loses its fill too, so it keeps a thicker edge in the highlight colour. */
+  .ld-role-tab[data-selected] {
+    border: 0.1875rem solid Highlight;
   }
   .ld-wf-picked {
     border: 0.1875rem solid CanvasText;

@@ -1,7 +1,7 @@
 /* The landing page's drawn sections: the live register, the import mock and the workflow cards (and their mock pieces),
-   and from LR-D3a the FAQ. Loaded right after landing.css (main.tsx), so the moved sections cascade as they did when
-   they lived there. Their motion is in landing-motion.css and their high-contrast rules in landing-contrast.css. Split
-   out of landing.css in LR-D2b, whose rules would have taken it past the 600-line cap (LANDING_REDESIGN_SPEC.md, 12).
+   from LR-D3a the FAQ, and from LR-D3b Who it's for. Loaded right after landing.css (main.tsx), so the moved sections
+   cascade as they did when they lived there. Their motion is in landing-motion.css and their high-contrast rules in
+   landing-contrast.css. Split out of landing.css in LR-D2b, whose rules would have taken it past the 600-line cap (LANDING_REDESIGN_SPEC.md, 12).
    Tailwind compiles only landing.css, which gave each color-mix() a plain-colour fallback for older browsers; here the
    fallback is written out as a first declaration, so the built page is unchanged. */
 
@@ -220,4 +220,49 @@ html.js
 }
 .ld-faq-card[open] .ld-faq-chevron {
   rotate: 180deg;
+}
+
+/* ── Who it's for (components/RoleSwitcher.tsx; LANDING_REDESIGN_SPEC.md 7.1, LR44) ──
+   Without JavaScript, and in the error fallback ([data-still]), the roles are stacked under their own h3s and the tab
+   row is hidden. With JavaScript (html.js) the tab row shows from the first paint, the h3s are hidden visually (the
+   tabs name the panels), and until hydration sets [data-ready] only the first panel shows, so nothing flashes; from
+   then on the component hides the others with `hidden`. On phones the four tabs sit two by two, so none is cut off. */
+.ld-roles {
+  display: grid;
+  gap: 4rem;
+}
+.ld-roles-tabs {
+  display: none;
+}
+html.js .ld-roles:not([data-still]) {
+  gap: 2.5rem;
+}
+html.js .ld-roles:not([data-still]) .ld-roles-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (min-width: 40rem) {
+  html.js .ld-roles:not([data-still]) .ld-roles-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+html.js .ld-roles:not([data-still]) .ld-role-h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+html.js
+  .ld-roles:not([data-ready]):not([data-still])
+  .ld-role-panel
+  ~ .ld-role-panel {
+  display: none;
 }
