@@ -6,7 +6,11 @@ All notable changes to the School Management System, newest first. Versions foll
 
 ## Unreleased
 
-_Nothing yet._
+- **Added** A lesson note's and a lesson plan's PDFs and photos open in the app to read: a note's files have View beside Download, and a plan's file names open them. Nothing has to be saved first, and Download stays where it was.
+- **Added** The viewer shows a PDF page by page, with selectable text, page jumps, fit width, fit page and zoom; a photo with fit, 100% and zoom. Previous and Next move between the record's files, and "?" lists the keys and touch gestures.
+- **Added** It works by keyboard, screen reader and touch (pinch, double-tap, swipe between files), in both themes and high contrast. A link inside a file asks before leaving the app.
+- **Changed** Offline, a file that isn't already on the device now says so at once, for View and Download, instead of waiting on the network. The Lesson Plans tour mentions viewing.
+- **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change. The build now ships pdf.js's fonts and decoders (about 2.7 MB), fetched only when a PDF needs them.
 
 ## 2.x — data nested under each institution (2026-08-03 onward)
 
