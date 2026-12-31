@@ -3,6 +3,7 @@
 > **Status (2026-12-30): spec only, nothing built.** The owner made decisions DV1–DV8 (section 2) on 2026-12-24 and 2026-12-30. Choices made while writing the spec, not asked, are marked "default" and listed in section 22.
 > **Reviewed 2026-12-30:** a check against the code corrected what the spectator can read, which device copies are kept after sign-out, the offline claim and the report-only CSP. The owner then made decisions DV9–DV13: View for the spectator where they download today, no shortcut keys between files, encrypted device copies for assignment attachments and rubric files, the viewer's code kept by the service worker, and an immediate offline message. The owner also confirmed defaults A and B (section 2).
 > **Second review 2026-12-30:** corrected the offline promise (the open tab only, since app pages and Firestore data aren't kept on the device), how the type is found, the rubric file's copy, the small attachment, the toolbar keys and how failures are reported. The owner made decisions DV14–DV19.
+> **Third review 2026-12-31:** made each place's loader report "offline, no copy" itself, removed `canDownload`, corrected the reads per place, the stale-access row and the Safari wording, and added gesture alternatives, forced colours and an axe check. The owner made decisions DV20–DV21.
 > **Base:** written against app v2.144.0. It follows [`DESIGN_PRINCIPLES.md`](../DESIGN_PRINCIPLES.md), [`ENGINEERING_PRINCIPLES.md`](../ENGINEERING_PRINCIPLES.md) and [`SECURITY_PRINCIPLES.md`](../SECURITY_PRINCIPLES.md).
 > **Scope of this document:** reading the files people have uploaded, inside the app, without downloading them. It covers the decisions, each role's view, where the View button appears, how files are drawn, the controls, states and messages, the Firebase cost, accessibility, security, the code it touches, the tours, the pull requests and the tests.
 
@@ -16,7 +17,7 @@ The **Document Viewer** shows the file in the app instead. It doesn't replace Do
 
 | Piece                               | File                                                                                                | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| File types                          | `src/lib/documentUpload.ts`                                                                         | Uploads accept PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG and WebP. `sniffDocumentType()` decides the type from the first bytes, not the name. Rubrics also accept .xlsx, .csv and .md (`rubricFileKinds.ts`).                                                                                                                                                                                                                             |
+| File types                          | `src/lib/documentUpload.ts`                                                                         | Uploads accept PDF, Word (.docx), PowerPoint (.pptx), JPEG, PNG and WebP. `sniffDocumentType()` knows a PDF or a photo from its first bytes; a ZIP is told apart as Word or PowerPoint by its declared type and name. Rubrics also accept .xlsx, .csv and .md (`rubricFileKinds.ts`).                                                                                                                                                            |
 | Lesson Notes and Lesson Plans files | `src/lib/recordFiles/recordFileDownload.ts`, `lessonNoteAttachment.ts`, `lessonPlanFileDownload.ts` | `fetchRecordFile()` reads one file on demand: one `getDoc` of its `attachment/{fileId}` document, plus a Realtime Database read for a file over 500 KB. `loadRecordFile()` first looks for a copy on the device (`noteFileStore.ts`, IndexedDB, 50 MB, wiped at sign-out).                                                                                                                                                                       |
 | Assignment attachment               | `src/components/AssignmentAttachment.tsx`                                                           | A small file is embedded in the assignment and saved through an `<a href=dataUrl download>`. A large one is read with `getBlobDataUrl()` when Download is pressed.                                                                                                                                                                                                                                                                               |
 | Submission files                    | `src/lib/submissionUpload/submissionDownload.ts`                                                    | `loadSubmissionFile()` reads a file's chunks (one `getDoc` per chunk), joins them, and keeps a device copy (`submissionFileCache.ts`). The copy is encrypted with the account's own key, kept for at most 14 days or until the school's removal date, in 50 MB shared by every account on the device, and deliberately not deleted at sign-out (`sessionPurge.ts`): without the key it can't be read. Group work uses the same path (`groupId`). |
@@ -33,7 +34,7 @@ The **Document Viewer** shows the file in the app instead. It doesn't replace Do
 
 ## 2. Decisions
 
-Owner decisions, 2026-12-24 (DV1–DV4) and 2026-12-30 (DV5–DV8, DV9–DV13 in the first review, DV14–DV19 in the second).
+Owner decisions, 2026-12-24 (DV1–DV4) and 2026-12-30 (DV5–DV8, DV9–DV13 in the first review, DV14–DV19 in the second), and 2026-12-31 (DV20–DV21 in the third).
 
 | #    | Decision                                                                                                                                                                                                                                                                                                              | Why                                                                                                                                                                                                                                                                       |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,10 +53,12 @@ Owner decisions, 2026-12-24 (DV1–DV4) and 2026-12-30 (DV5–DV8, DV9–DV13 in
 | DV13 | **Offline with no device copy, the viewer says so at once.** Online, a read that takes over 30 seconds stops with Try again.                                                                                                                                                                                          | A Firestore read made offline waits for the connection, which would leave a skeleton showing with no explanation.                                                                                                                                                         |
 | DV14 | **Offline works in the open tab only.** The service worker keeps each part of the viewer as it is first used, strictly on use; nothing is fetched in advance.                                                                                                                                                         | After a reload with no connection the pages that hold files don't load (their code isn't kept) and Firestore keeps nothing on the device (ISSUES_AND_GAPS.md item 51), so there is no View to press.                                                                      |
 | DV15 | **Every offline failure shows the usual line,** "You're offline. Open this file again when you're back online.": a file with no copy, and a font, character map, decoder or part of the viewer that was never fetched.                                                                                                | One message for one cause; the person can't act on the difference.                                                                                                                                                                                                        |
-| DV16 | **The viewer's cache is cleared at every sign-out,** wherever `sessionPurge.ts` runs (Sign Out, the inactivity sign-out, a displaced session, an expired or revoked sign-in).                                                                                                                                         | One rule with no gaps. The cost is accepted: the next use downloads the viewer's code again (about 2 MB for a PDF).                                                                                                                                                       |
+| DV16 | **The viewer's cache is cleared at every sign-out,** wherever `sessionPurge.ts` runs (Sign Out, the inactivity sign-out, a displaced session, an expired or revoked sign-in).                                                                                                                                         | One rule with no gaps. The cost is accepted: the next use downloads the viewer's code again (about 2.5 MB for a PDF: pdf.js and its worker).                                                                                                                              |
 | DV17 | **Inside the toolbar, ← and → move between its buttons** (one Tab stop, a roving tabindex, as `LetterFilter.tsx` does). The page keys act when focus is on the pages area, which is focusable and labelled "Pages of {file name}".                                                                                    | `role="toolbar"` promises arrow keys between its buttons, so they can't also turn pages there.                                                                                                                                                                            |
 | DV18 | **Opening a document, or drawing one page, that runs past 20 seconds is cancelled.** The viewer shows "This file couldn't be opened." with Download, and replaces the pdf.js worker.                                                                                                                                  | A crafted or badly made PDF (huge compressed streams, a very slow page) can keep pdf.js busy within the page and pixel limits.                                                                                                                                            |
 | DV19 | **Unexpected failures go to `reportError` with `quiet: true`:** the detail goes to the browser console, and the person sees only the dialog's own message.                                                                                                                                                            | `reportError` otherwise adds a toast, which would say the same thing twice. The app has no remote error log.                                                                                                                                                              |
+| DV20 | **The copies of large attachments and rubric files share the submissions' encrypted store:** one 50 MB pool per device, 14 days at most, least recently used dropped first.                                                                                                                                           | One set of limits and one store to reason about; `viewerFileCache.ts` is a thin entry into it, not a store of its own.                                                                                                                                                    |
+| DV21 | **The screen-reader line announces the page only when it changes by a key, a button or the page-number box.** Scrolling updates the visible counter silently.                                                                                                                                                         | Announcing every page while someone scrolls is noise.                                                                                                                                                                                                                     |
 
 **Defaults chosen while writing the spec** (the same list as section 22):
 
@@ -66,7 +69,7 @@ Owner decisions, 2026-12-24 (DV1–DV4) and 2026-12-30 (DV5–DV8, DV9–DV13 in
 - PDFs are drawn with pdf.js on a canvas, never in an iframe.
 - The file type comes from the first bytes. Only a ZIP needs more: `sniffDocumentType()` tells Word from PowerPoint by the declared type and the name, and the reader then has to open it.
 - **Default A (confirmed by the owner, 2026-12-30):** View shows only for a file whose recorded type the current build can show (PDF and photos from V1, Word and PowerPoint from V4). The bytes still decide the view once it is open.
-- **Default B (confirmed by the owner, 2026-12-30):** drawn pages are limited to about 10 and to 64 million pixels in all, whichever comes first (section 6.3).
+- **Default B (confirmed by the owner, 2026-12-30):** drawn pages are limited to about 10 and to 64 million pixels in all, whichever comes first (section 6.2).
 
 ## 3. Who does what
 
@@ -106,7 +109,7 @@ A **View** button sits before each Download button, with the same size and style
   - `viewerLogic.ts`, pure: which view a type gets, the zoom steps and limits, the page maths, the 500-page cap, and turning an error into a message.
   - `pdfDocument.ts`: opens a PDF with the settings in section 6.1 and closes it again. It loads pdf.js through `loadPdfLib()`, which moves from `examPdf.ts` to a shared `lib/pdfLib.ts` so the exam import, the snapshot tool, the rubric reader and the viewer use one loader.
   - `pptxText.ts`: the PowerPoint reader (V4), built on `docxText.ts`'s XML scanner.
-  - `viewerFileCache.ts`: the encrypted device copies of assignment attachments and rubric files (DV11). It shares the encryption and the store code with `submissionUpload/submissionFileCache.ts` rather than copying it (the knowledge lives in one place, ENGINEERING_PRINCIPLES.md), with the same rules: the account's own key, one-way entry ids, a size cap, least recently used dropped first, and a memory fallback where IndexedDB or the key can't be used.
+  - `viewerFileCache.ts`: the encrypted device copies of assignment attachments and rubric files (DV11). It shares the encryption and the store code with `submissionUpload/submissionFileCache.ts` rather than copying it (the knowledge lives in one place, ENGINEERING_PRINCIPLES.md), and by DV20 it is the same store: the account's own key, one-way entry ids, one 50 MB pool with submission copies, 14 days at most, least recently used dropped first, and a memory fallback where IndexedDB or the key can't be used. It only adds attachment and rubric entries, which have no removal date, so the 14-day limit is the one that applies.
 
 ### 5.2 One contract
 
@@ -117,22 +120,26 @@ type ViewerFile = {
   id: string;
   name: string;
   size: number;
-  /** Reads the file through the place's existing loader (device copy first). */
+  /**
+   * Reads the file through the place's existing loader (copy in memory or on the device first).
+   * Rejects at once with FileOfflineError when the browser is offline and there is no copy.
+   */
   load: () => Promise<Blob>;
-  /** Whether this person may download it (the same test as today's Download button). */
-  canDownload: boolean;
-  /** Saves it as today's Download does, so the downloaded record is kept (DV5). */
+  /**
+   * Saves it as today's Download does, so the downloaded record is kept (DV5). Given only to
+   * people who may download it (the same test as today's Download button); absent, no Download shows.
+   */
   download?: () => Promise<void>;
 };
 ```
 
-The viewer knows nothing about Firestore, the Realtime Database or the device copies: each place passes its own loader, so the costs, limits and messages stay where they are today. This keeps one place in charge of each file path (ENGINEERING_PRINCIPLES.md section 4).
+The viewer knows nothing about Firestore, the Realtime Database or the device copies: each place passes its own loader, so the costs, limits and messages stay where they are today. Only the loader knows whether it holds a copy, so it is the loader that fails fast offline: a shared helper checks `navigator.onLine` after the copy lookup and throws `FileOfflineError`, which the viewer maps to the offline line (DV13, DV15). This keeps one place in charge of each file path (ENGINEERING_PRINCIPLES.md section 4).
 
 ### 5.3 Opening a file
 
 1. The person presses View. The dialog opens at once with a skeleton (section 12.2).
 2. The viewer calls `load()`. A copy in memory or on the device answers with no reads. Otherwise:
-   - if the browser reports it is offline (`navigator.onLine` is false), the offline message shows at once (DV13);
+   - if the browser reports it is offline (`navigator.onLine` is false), `load()` rejects at once with `FileOfflineError` and the offline message shows (DV13);
    - online, the place's loader reads the file as Download would; a read that takes over 30 seconds stops with "This is taking too long." and Try again. The viewer stops waiting, but the read can't be called back: a large file's download is already counted, and a read that finishes late still fills the device copy, so Try again usually finds it there.
 3. It reads the first 16 bytes and calls `sniffDocumentType()` with the stored type and name. A PDF or photo is known from the bytes alone; a ZIP is told apart as Word or PowerPoint by the stored type and name, and the reader then has to open it (section 8.2). The result picks the view: PDF, photo, Word or PowerPoint text (V4), or "can't be shown here".
 4. The view draws the file. Focus moves to the dialog's heading, the file name.
@@ -143,7 +150,7 @@ The viewer knows nothing about Firestore, the Realtime Database or the device co
 
 ### 6.1 Engine and settings
 
-- pdf.js through the shared `loadPdfLib()`, legacy build, so Safari 16.4 and later work. The worker comes from the app, never a CDN.
+- pdf.js through the shared `loadPdfLib()`, legacy build, which runs on older machines (`examPdf.ts`). pdf.js publishes no Safari floor, so V1 checks the viewer by hand on Safari 16.4, the oldest the app supports (DESIGN_PRINCIPLES.md). The worker comes from the app, never a CDN.
 - `getDocument()` settings (default):
   - `enableXfa: false`. The viewer never loads pdf.js's scripting layer (`pdf.scripting`), so a PDF's own JavaScript never runs.
   - No eval setting is needed: pdf.js before 4.2.67 could run code from a crafted font (CVE-2024-4367), and the font code that did it is gone from pdf.js 6, along with its `isEvalSupported` option. Keep `pdfjs-dist` pinned, and update it through the dependency-security workflow.
@@ -215,7 +222,7 @@ Built last (DV7). It shows the words of the file, not its layout.
 
 - The file name (the dialog's heading), and "File 2 of 5" when there is more than one.
 - **Previous** and **Next** (when there is more than one file).
-- **Download**, when `canDownload` is true. It calls the place's own `download`, so the downloaded record and any counter work exactly as today.
+- **Download**, when the place gives `download` (only to people who may download the file). It calls the place's own `download`, so the downloaded record and any counter work exactly as today.
 - **Keyboard shortcuts** (the "?" button), opening a short list.
 - **Close** (the X).
 
@@ -236,7 +243,7 @@ Built last (DV7). It shows the words of the file, not its layout.
 | 0                   | Fit width                                                                                   |
 | ?                   | Shows the shortcut list                                                                     |
 
-The page keys work while focus is on the pages area: the scrolling column of pages, which is focusable (`tabIndex={0}`) and labelled "Pages of {file name}" (DV17). Inside the toolbar, ← and → move between its buttons instead (one Tab stop, a roving tabindex, as `LetterFilter.tsx` does), and Home and End go to its first and last button. Escape and ? work anywhere in the dialog except the page-number box. Inside the text layer, the browser's own text selection keys still work.
+The page keys work while focus is on the pages area: the scrolling column of pages, which is focusable (`tabIndex={0}`) and labelled "Pages of {file name}" (DV17). Inside the toolbar, ← and → move between its buttons instead (one Tab stop, a roving tabindex, as `LetterFilter.tsx` does), and Home and End go to its first and last button. Escape always closes, as a native `<dialog>` does, even from the page-number box. ? works anywhere in the dialog except while typing in the page-number box. Inside the text layer, the browser's own text selection keys still work.
 
 - **No key moves between files (DV10).** Previous and Next are buttons in the header bar, reached with Tab. Alt+← and Alt+→ stay the browser's Back and Forward.
 - +, −, 0 and ? are single-character shortcuts. +, − and 0 act only while focus is on the pages area, and ? only while focus is in the viewer; none acts while typing in the page-number box. Shortcuts active only while their part has focus are what WCAG 2.2 success criterion 2.1.4 (Character Key Shortcuts) allows.
@@ -247,6 +254,7 @@ The page keys work while focus is on the pages area: the scrolling column of pag
 - The viewer is a full-screen dialog, not a phone sheet, so `DialogShell`'s sheet handle and its swipe to close don't apply (`sheetOnPhone` unset). A swipe never closes the viewer.
 - Pinch to zoom, double-tap to switch between fit and 100%.
 - Every button is at least 44px on touch.
+- Every gesture has a one-pointer or keyboard way (WCAG 2.2 success criteria 2.5.1 Pointer Gestures and 2.5.7 Dragging Movements): the zoom buttons for pinch, Previous and Next for the swipe, and the scroll bars or keys for dragging a zoomed page.
 
 ## 10. States and messages
 
@@ -265,7 +273,7 @@ The page keys work while focus is on the pages area: the scrolling column of pag
 | Download limit reached (large files)                           | The download gate's own message (`BlobBudgetError`)                                         |
 | Too many pages                                                 | The DV6 note above the first page                                                           |
 
-Every message is plain text tied to the dialog (`role="alert"` for errors, `role="status"` for progress), never colour alone.
+PDF-only failures (password, damaged, no pages) are in section 6.4. Every message is plain text tied to the dialog (`role="alert"` for errors, `role="status"` for progress), never colour alone.
 
 ## 11. Firebase
 
@@ -277,12 +285,12 @@ The encrypted device copies (DV11) use the account's own key, `users/{uid}/devic
 
 ### 11.2 Free-tier budget (Spark)
 
-| Quota                       | Effect                                                                                                                                                                                                                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Firestore reads             | The same as Download for the first view: one `getDoc` per note or plan file, one per submission chunk, one for an attachment or rubric file. A second view on the same device reads nothing (device copy, DV11). The first encrypted copy in a session reads the account's key once.                   |
-| Realtime Database downloads | Large files (over 500 KB) count against the school's monthly download allowance, as Download does. A read the viewer gives up on after 30 seconds is still counted, since the counter is raised before the read; the late result still fills the device copy, so Try again usually costs nothing more. |
-| Writes                      | None for a view. Large-file reads still raise the download counters, as today. A person with no device key yet writes it once, the first time a copy is kept.                                                                                                                                          |
-| Storage                     | None in Firebase. Device copies stay on the device: note and plan copies are wiped at sign-out; submission, attachment and rubric copies are encrypted and kept until their age or size limit, unreadable without the account's key.                                                                   |
+| Quota                       | Effect                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Firestore reads             | The same as Download for the first view: one `getDoc` per note or plan file, one per submission chunk, one for a rubric file. A small attachment costs nothing (it is already in the loaded assignment); a large one reads the Realtime Database, not Firestore (next row). A second view on the same device reads nothing (device copy, DV11). The first encrypted copy in a session reads the account's key once. |
+| Realtime Database downloads | Large files (over 500 KB) count against the school's monthly download allowance, as Download does. A read the viewer gives up on after 30 seconds is still counted, since the counter is raised before the read; the late result still fills the device copy, so Try again usually costs nothing more.                                                                                                              |
+| Writes                      | None for a view. Large-file reads still raise the download counters, as today. A person with no device key yet writes it once, the first time a copy is kept.                                                                                                                                                                                                                                                       |
+| Storage                     | None in Firebase. Device copies stay on the device: note and plan copies are wiped at sign-out; submission, attachment and rubric copies share one encrypted store (DV20): 50 MB per device, 14 days at most, least recently used dropped first, unreadable without the account's key.                                                                                                                              |
 
 **Risk:** viewing is easier than downloading, so people may open more files, and the monthly allowance will run down faster. The viewer shows the existing allowance warning (`readBudgetWarning()`) when the school is near its limit, as the upload forms do.
 
@@ -290,14 +298,14 @@ The encrypted device copies (DV11) use the account's own key, `users/{uid}/devic
 
 - **The open tab only (DV14).** If the connection drops while the app is open, a file with a copy in memory or on the device still opens. After a reload with no connection the pages that hold files don't load, since their code isn't kept and Firestore keeps nothing on the device (ISSUES_AND_GAPS.md item 51), so there is no View to press. The spec promises nothing after a reload.
 - **The viewer's code (DV12, DV14).** The existing service worker (`src/sw.ts`) keeps each part of the viewer in a Cache Storage cache of its own as it is first fetched: the viewer's chunks, pdf.js, its worker, and each font, character map and decoder a PDF asks for. Nothing is fetched in advance, so a part never needed before the drop is missing. The build names the viewer's files from Vite's manifest, as `precacheSelection.ts` does for the registers, so the worker knows which requests belong in that cache. The app's precached download is unchanged.
-- **When it is cleared.** At every sign-out, wherever `sessionPurge.ts` runs (DV16), and when a new version takes over, so no file of an old version outlives it. The next use online fills it again, which costs about 2 MB for a PDF.
+- **When it is cleared.** At every sign-out, wherever `sessionPurge.ts` runs (DV16), and when a new version takes over, so no file of an old version outlives it. The next use online fills it again, which costs about 2.5 MB for a PDF.
 - **The files.** A file viewed or downloaded before has a device copy. With no copy, or with a part of the viewer missing, the offline line shows at once (DV13, DV15). The service worker never stores the files themselves.
 
 ## 12. UX and accessibility
 
 ### 12.1 Layout and scaling
 
-- **Mobile first.** On a phone the dialog fills the screen (`100svh`), with the header bar at the top, the toolbar at the bottom within thumb reach, and the file between. On wider screens the toolbar joins the header bar.
+- **Mobile first.** On a phone the dialog fills the screen (`100svh`), with the header bar at the top, the toolbar at the bottom within thumb reach, and the file between. From 768px wide (`DialogShell`'s phone breakpoint) the toolbar joins the header bar.
 - Sizes use `rem` and the `--dialog-unit` scaling curve, so everything grows with the screen, with no ceiling, up to large monitors and TVs. Widths use `dvw`, never `vw`. Text in the viewer's own controls follows the person's text size; PDF pages zoom instead (section 6.3).
 - The PDF column is centred with a maximum reading width at fit page, so very wide screens stay readable.
 
@@ -317,7 +325,7 @@ The skeletons match the final page or photo size, so nothing moves when the cont
 - The dialog is a native `<dialog>` (`DialogShell`), labelled with the file name. Focus starts on the heading, which carries `data-autofocus` and `tabIndex={-1}` (`DialogShell` focuses `[data-autofocus]` first), and returns to the View button on close.
 - The pages area is focusable and labelled "Pages of {file name}"; the page keys act there (DV17).
 - The toolbar is `role="toolbar"` with one Tab stop; ← and → move between its buttons (DV17). Every control has an accessible name, from visible text or `aria-label`, and a `title` that matches it (DESIGN_PRINCIPLES.md: `title` on every control, never the only name).
-- A polite `aria-live` line announces the file, the page reached, zoom changes and loading. Errors use `role="alert"`.
+- A polite `aria-live` line announces the file, zoom changes, loading, and the page when it changes by a key, a button or the page-number box (DV21). Scrolling updates the visible counter silently. Errors use `role="alert"`.
 - Each page is a `role="group"` labelled "Page 3 of 12", holding its canvas (`aria-hidden`) and its text layer.
 - Tagged PDFs: pdf.js exposes headings and lists in its text layer where the file carries them, but screen-reader support is uneven, so an untagged or scanned PDF is announced as having no readable text.
 
@@ -332,6 +340,7 @@ The skeletons match the final page or photo size, so nothing moves when the cont
 - WCAG 2.2 AA in light and dark mode, using the slate tokens: 4.5:1 for text, 3:1 for icons, borders and the focus ring (at least 2px).
 - The page area is a neutral slate backdrop in both themes; PDF pages and photos are shown as drawn (a white page stays white in dark mode).
 - `prefers-contrast: more` thickens the borders and the focus ring.
+- Under `forced-colors: active` (Windows contrast themes) the controls use system colours and keep visible borders, as `inactivity-warning.css` does; PDF pages and photos stay as drawn.
 
 ### 12.6 Browsers and devices
 
@@ -343,17 +352,17 @@ The skeletons match the final page or photo size, so nothing moves when the cont
 
 Built to OWASP ASVS 5.0 Level 2, as SECURITY_PRINCIPLES.md sets out. The Firebase rules stay the trust boundary: the viewer never widens what a person can read.
 
-| Risk                                       | Answer                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A crafted PDF runs code in the app         | pdf.js parses in a worker, with no scripting layer or XFA, at a pinned version without the eval-based font code (section 6.1). The CSP in `vercel.json` is still report-only, so the viewer doesn't rely on it; V1 checks its reports for anything the viewer sets off, so it is ready when the CSP is enforced.                                                |
-| A PDF link sends someone to a harmful site | Web links go through the "You're leaving" dialog; `javascript:` and `file:` links are dropped.                                                                                                                                                                                                                                                                  |
-| A Word or PowerPoint file injects markup   | Its text is rendered as React text; no HTML from a file reaches the page (section 8.2).                                                                                                                                                                                                                                                                         |
-| A zip bomb or huge file freezes the device | Uploads are at most 5 MB; the Word and PowerPoint readers stop at 20 MB of unpacked XML and 300 slides; PDFs stop at 500 pages, 16 million pixels per canvas, and 20 seconds to open or to draw a page, after which the pdf.js worker is replaced (DV18).                                                                                                       |
-| A file pretends to be another type         | PDFs and photos are known from their first bytes (`sniffDocumentType()`), never the name. A ZIP is told apart as Word or PowerPoint by the stored type and name, and then must parse as that kind or it shows "couldn't be opened" (section 8.2).                                                                                                               |
-| The spectator reads files                  | The rules refuse them submission and rubric files, and the viewer shows nothing more than they can download today (DV9).                                                                                                                                                                                                                                        |
-| Files linger on a shared device            | Note and plan copies are wiped at sign-out, as today, but are stored unencrypted until then, an existing gap listed in section 22. Submission, attachment and rubric copies are encrypted with the account's own key and kept, unreadable to anyone else; their entry ids don't say whose work they are (DV11). Files kept in memory go when the viewer closes. |
-| A device copy outlives a change of access  | Existing behaviour: a copy isn't re-checked against the rules until sign-out (`recordFileDownload.ts`). Unchanged.                                                                                                                                                                                                                                              |
-| Leaks through logs                         | `reportError` is called with `quiet: true` (DV19): the error and the place go to the browser console only, never the file name or its contents (no PII in logs). The app has no remote error log.                                                                                                                                                               |
+| Risk                                       | Answer                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A crafted PDF runs code in the app         | pdf.js parses in a worker, with no scripting layer or XFA, at a pinned version without the eval-based font code (section 6.1). The CSP in `vercel.json` is still report-only, so the viewer doesn't rely on it; V1 checks its reports for anything the viewer sets off, so it is ready when the CSP is enforced.                                                                                           |
+| A PDF link sends someone to a harmful site | Web links go through the "You're leaving" dialog; `javascript:` and `file:` links are dropped.                                                                                                                                                                                                                                                                                                             |
+| A Word or PowerPoint file injects markup   | Its text is rendered as React text; no HTML from a file reaches the page (section 8.2).                                                                                                                                                                                                                                                                                                                    |
+| A zip bomb or huge file freezes the device | Uploads are at most 5 MB; the Word and PowerPoint readers stop at 20 MB of unpacked XML and 300 slides; PDFs stop at 500 pages, 16 million pixels per canvas, and 20 seconds to open or to draw a page, after which the pdf.js worker is replaced (DV18).                                                                                                                                                  |
+| A file pretends to be another type         | PDFs and photos are known from their first bytes (`sniffDocumentType()`), never the name. A ZIP is told apart as Word or PowerPoint by the stored type and name, and then must parse as that kind or it shows "couldn't be opened" (section 8.2).                                                                                                                                                          |
+| The spectator reads files                  | The rules refuse them submission and rubric files, and the viewer shows nothing more than they can download today (DV9).                                                                                                                                                                                                                                                                                   |
+| Files linger on a shared device            | Note and plan copies are wiped at sign-out, as today, but are stored unencrypted until then, an existing gap listed in section 22. Submission, attachment and rubric copies are encrypted with the account's own key and kept in one shared store (50 MB, 14 days, DV20), unreadable to anyone else; their entry ids don't say whose work they are (DV11). Files kept in memory go when the viewer closes. |
+| A device copy outlives a change of access  | A copy isn't re-checked against the rules: note and plan copies last until sign-out (`recordFileDownload.ts`), encrypted copies up to 14 days. But a copy is reached only through View, on a page whose record (note, plan, assignment, submission, rubric) the rules let the person read in this session: online, losing access removes the page and its View; offline, only the open tab counts (DV14).  |
+| Leaks through logs                         | `reportError` is called with `quiet: true` (DV19): the error and the place go to the browser console only, never the file name or its contents (no PII in logs). The app has no remote error log.                                                                                                                                                                                                          |
 
 ### 13.1 OWASP ASVS 5.0
 
@@ -385,19 +394,20 @@ The chapters that bear on the viewer (requirement numbers are left to the pull r
 
 ## 16. Existing code it touches
 
-| File or area                                   | Change                                                                                                                                                                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/examPdf.ts`                           | `loadPdfLib()` moves to a shared `src/lib/pdfLib.ts`; `examPdfSnapshot.ts` and `rubricPdf.ts` import it from there                                                                                            |
-| `LessonNoteViewModal.tsx`, `PlanFilesList.tsx` | A View button per file, and the viewer with Previous and Next                                                                                                                                                 |
-| `AssignmentAttachment.tsx`                     | A View button; the embedded file is saved through `saveBlob()` instead of a data-URL link                                                                                                                     |
-| `SubmissionFiles.tsx`                          | A View button per file while the files exist                                                                                                                                                                  |
-| `RubricDownloadMenu.tsx`                       | A View option for the original file                                                                                                                                                                           |
-| `vite.config.ts` and the build                 | Copy pdf.js's standard fonts, character maps and wasm decoders into the build, served from the app; name the viewer's built files from Vite's manifest for the service worker, as `precacheSelection.ts` does |
-| `src/lib/__tests__/bundleBoundaries.test.ts`   | `pdfjs-dist` on the guarded list                                                                                                                                                                              |
-| `src/sw.ts`                                    | A cache-first route for the viewer's files into a cache of its own, filled as each part is first fetched, and deleting that cache when a new version takes over (DV12, DV14)                                  |
-| `submissionUpload/submissionFileCache.ts`      | Its encryption and store code shared with the new `viewerFileCache.ts` (DV11), with no change to how submission copies behave                                                                                 |
-| `sessionPurge.ts`                              | Deletes the viewer's code cache at every sign-out (DV16); its comment lists the attachment and rubric copies beside the submission copies as kept on purpose                                                  |
-| **Unchanged**                                  | The Firebase rules and indexes, the loaders' costs and limits, Download and Download all, what the service worker precaches                                                                                   |
+| File or area                                                                            | Change                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/examPdf.ts`                                                                    | `loadPdfLib()` moves to a shared `src/lib/pdfLib.ts`; `examPdfSnapshot.ts` and `rubricPdf.ts` import it from there                                                                                            |
+| `LessonNoteViewModal.tsx`, `PlanFilesList.tsx`                                          | A View button per file, and the viewer with Previous and Next                                                                                                                                                 |
+| `AssignmentAttachment.tsx`                                                              | A View button; the embedded file is saved through `saveBlob()` instead of a data-URL link                                                                                                                     |
+| `SubmissionFiles.tsx`                                                                   | A View button per file while the files exist                                                                                                                                                                  |
+| `RubricDownloadMenu.tsx`                                                                | A View option for the original file                                                                                                                                                                           |
+| `vite.config.ts` and the build                                                          | Copy pdf.js's standard fonts, character maps and wasm decoders into the build, served from the app; name the viewer's built files from Vite's manifest for the service worker, as `precacheSelection.ts` does |
+| Tour step files (Lesson Notes, Lesson Plans, the assignment page, `rubricTourSteps.ts`) | One step each, in the pull request that adds its View (section 18)                                                                                                                                            |
+| `src/lib/__tests__/bundleBoundaries.test.ts`                                            | `pdfjs-dist` on the guarded list                                                                                                                                                                              |
+| `src/sw.ts`                                                                             | A cache-first route for the viewer's files into a cache of its own, filled as each part is first fetched, and deleting that cache when a new version takes over (DV12, DV14)                                  |
+| `submissionUpload/submissionFileCache.ts`                                               | Opened to attachment and rubric entries through the thin `viewerFileCache.ts` (DV11, DV20): one store, one 50 MB pool, with no change to how submission copies behave                                         |
+| `sessionPurge.ts`                                                                       | Deletes the viewer's code cache at every sign-out (DV16); its comment lists the attachment and rubric copies beside the submission copies as kept on purpose                                                  |
+| **Unchanged**                                                                           | The Firebase rules and indexes, the loaders' costs and limits, Download and Download all, what the service worker precaches                                                                                   |
 
 ## 17. Clean-up done along the way
 
@@ -418,14 +428,14 @@ The chapters that bear on the viewer (requirement numbers are left to the pull r
 
 Ask the owner for a version bump before each pull request.
 
-| PR   | Contents                                                                                                                                                                                                                                       | Suggested bump |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Docs | This spec                                                                                                                                                                                                                                      | none           |
-| V1   | The viewer core (dialog, PDF and photo views, toolbar, keys, states), the shared pdf.js loader, the build's font and decoder files, the service worker's viewer cache (DV12), and View on Lesson Notes and Lesson Plans, with their tour steps | minor          |
-| V2   | View on the assignment attachment and submissions (group work included), the encrypted device copy for the attachment (DV11), the `useFileAction` clean-up, and the assignment page's tour step                                                | minor          |
-| V3   | View on rubric files with their encrypted device copy (DV11), the rubric tour's step and the user guide                                                                                                                                        | minor          |
-| V4   | The Word and PowerPoint text view (section 8)                                                                                                                                                                                                  | minor          |
-| V5   | Only if the Android check (DV8) fails: the report PDFs move onto the viewer's PDF drawing                                                                                                                                                      | patch          |
+| PR   | Contents                                                                                                                                                                                                                                                                          | Suggested bump |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Docs | This spec                                                                                                                                                                                                                                                                         | none           |
+| V1   | The viewer core (dialog, PDF and photo views, toolbar, keys, states), the shared pdf.js loader, the build's font and decoder files, the service worker's viewer cache and its clearing at sign-out (DV12, DV16), and View on Lesson Notes and Lesson Plans, with their tour steps | minor          |
+| V2   | View on the assignment attachment and submissions (group work included), the encrypted device copy for the attachment (DV11), the `useFileAction` clean-up, and the assignment page's tour step                                                                                   | minor          |
+| V3   | View on rubric files with their encrypted device copy (DV11), the rubric tour's step and the user guide                                                                                                                                                                           | minor          |
+| V4   | The Word and PowerPoint text view (section 8)                                                                                                                                                                                                                                     | minor          |
+| V5   | Only if the Android check (DV8) fails: the report PDFs move onto the viewer's PDF drawing                                                                                                                                                                                         | patch          |
 
 **Deploy notes:** no Firebase rules, indexes or scripts in any of them. Each is a normal Vercel deploy.
 
@@ -435,7 +445,9 @@ Ask the owner for a version bump before each pull request.
   - `viewerLogic.ts`: view per type, zoom steps and limits, page maths, the 500-page cap, error to message;
   - `useDocumentViewer`: open, Previous and Next at the ends, close;
   - each place's View button: shown when it should be, per role (the spectator sees it on notes, plans and the attachment, never on submissions or rubric files), hidden after removal and for a type the build can't show;
-  - the offline message at once with no copy, and the 30-second timeout with Try again;
+  - each place's `load()`: `FileOfflineError` at once when offline with no copy, the copy returned when there is one; the viewer's offline message, and the 30-second timeout with Try again;
+  - the shared store: attachment and rubric entries share the 50 MB pool with submission copies and go after 14 days;
+  - the screen-reader line announces the page on a key, a button or the page-number box, never while scrolling;
   - the encrypted copy: kept and read back for the same account, unreadable for another, dropped past its limits;
   - the service worker: viewer files cached as each part is first fetched, and the cache deleted when a new version takes over and at sign-out;
   - the 20-second limit: a stalled open or draw is cancelled, the message shows, and the worker is replaced;
@@ -446,7 +458,7 @@ Ask the owner for a version bump before each pull request.
 - **Property-based (fast-check):** zoom and page maths never leave their limits; the type sniffing never throws on random bytes; the PowerPoint reader never throws on random or truncated zips.
 - **Fixtures:** damaged, truncated, password-protected and zero-page PDFs; a PDF with more than 500 pages; a PDF with a `javascript:` link; a PDF without embedded fonts; a photo whose name says one type and bytes another; a PDF whose pages together pass the pixel budget; a .pptx with notes, pictures and 301 slides; a zip bomb.
 - **Mutation testing:** StrykerJS on `viewerLogic.ts` and `pptxText.ts` once the tool lands (BACKLOG.md, "Mutation and property-based testing").
-- **e2e** (production quota, only with the owner's OK): one spec: open a lesson note's PDF, page through, zoom, move to the next file, close, and check focus returns to View.
+- **e2e** (production quota, only with the owner's OK): one spec: open a lesson note's PDF, page through, zoom, move to the next file, close, and check focus returns to View; an axe check on the open viewer in light and dark mode, as the other e2e specs run it.
 - **By hand:** NVDA and VoiceOver; keyboard only; Android Chrome, iOS Safari, Firefox and Samsung Internet; light, dark and high contrast; reduced motion; a 320px phone, a tablet and a 3840px screen; the Android check of the report PDFs (DV8).
 
 ## 21. Docs to update when the code ships
@@ -472,7 +484,7 @@ Ask the owner for a version bump before each pull request.
    Defaults A and B (section 2) were confirmed by the owner on 2026-12-30: View only for a type the current build can show, so Word and PowerPoint files show it from V4 and spreadsheet and Markdown rubric files keep Download only; and at most about 10 drawn pages and 64 million pixels kept in memory.
 
 2. **For later (BACKLOG.md when V1 ships):** search inside a PDF, print, rotate, page thumbnails, viewing a submission beside the grade dialog on wide screens, and spreadsheet and Markdown rubric files in the text view.
-3. **Existing gap, not in scope:** lesson-note and lesson-plan device copies are stored unencrypted in IndexedDB, unlike submission copies.
+3. **Existing gap, not in scope:** lesson-note and lesson-plan device copies are stored unencrypted in IndexedDB, unlike submission, attachment and rubric copies.
 4. **The DV8 check** on an Android phone, before V5 is planned.
 
 ## Sources
@@ -481,5 +493,6 @@ Ask the owner for a version bump before each pull request.
 - PDFs inside pages on phone browsers: [Mozilla support: PDF blob in an iframe prompts for download](https://support.mozilla.org/yo/questions/1358248), [Oracle forum: PDF in an inline dialog on Android Chrome](https://community.oracle.com/mosc/discussion/4600834/show-pdf-on-inline-dialog-on-android-device-chrome)
 - pdf.js and screen readers: [Mozilla bug 1894849 (tagged PDFs)](https://bugzilla.mozilla.org/show_bug.cgi?id=1894849)
 - Alt+← in web pages: [Mozilla bug 1725233 (a page shouldn't take over Alt+Left)](https://bugzilla.mozilla.org/show_bug.cgi?id=1725233)
-- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), including [2.1.4 Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html)
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/), including [2.1.4 Character Key Shortcuts](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html), [2.5.1 Pointer Gestures](https://www.w3.org/WAI/WCAG22/Understanding/pointer-gestures.html) and [2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+- pdf.js supported browsers: [pdf.js FAQ](https://github.com/mozilla/pdf.js/wiki/Frequently-Asked-Questions) and the [`pdfjs-dist` package notes on the legacy build](https://www.npmjs.com/package/pdfjs-dist)
 - [OWASP ASVS 5.0](https://owasp.org/www-project-application-security-verification-standard/) and its [chapter list on GitHub](https://github.com/OWASP/ASVS)
