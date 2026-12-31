@@ -73,7 +73,7 @@ test('opens a note PDF, pages, zooms, moves to the next file and closes back to 
   const viewer = await openFirstFile(page);
 
   await expect(viewer.getByRole('heading', { name: FILES[0].name })).toBeFocused();
-  await expect(viewer.getByText('File 1 of 2')).toBeVisible();
+  await expect(viewer.getByText('File 1 of 2', { exact: true })).toBeVisible();
   await expect(viewer.getByRole('region', { name: `Pages of ${FILES[0].name}` })).toBeVisible();
 
   // The page box jumps to a page.
@@ -92,7 +92,7 @@ test('opens a note PDF, pages, zooms, moves to the next file and closes back to 
   // Next file, then the last file's Next says why it can't go on.
   await viewer.getByRole('button', { name: 'Next file' }).click();
   const second = page.getByRole('dialog', { name: FILES[1].name });
-  await expect(second.getByText('File 2 of 2')).toBeVisible();
+  await expect(second.getByText('File 2 of 2', { exact: true })).toBeVisible();
   await expect(second.getByText(`${FILES[1].name}, page one`)).toBeVisible({ timeout: 30_000 });
   await expect(second.getByRole('button', { name: 'Next file' })).toHaveAttribute('aria-disabled', 'true');
 
