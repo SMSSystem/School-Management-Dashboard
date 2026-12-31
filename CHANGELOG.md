@@ -2,9 +2,17 @@
 
 All notable changes to the School Management System, newest first. Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) as this project applies it in [sms-system/docs/VERSIONING.md](sms-system/docs/VERSIONING.md); the layout is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Click a version to open it. Versions before v2.39.0 were recorded after the fact from the git history, one per pull request merged into `main`.
 
-**Current version:** v2.144.1 · **Last updated:** 2026-12-31
+**Current version:** v2.145.0 · **Last updated:** 2026-12-31
 
 ## Unreleased
+
+_Nothing yet._
+
+## 2.x — data nested under each institution (2026-08-03 onward)
+
+<a id="v2.145.0"></a>
+<details open>
+<summary><strong>v2.145.0</strong> · 2026-12-31 · Document Viewer for Lesson Notes and Lesson Plans</summary>
 
 - **Added** A lesson note's and a lesson plan's PDFs and photos open in the app to read: a note's files have View beside Download, and a plan's file names open them. Nothing has to be saved first, and Download stays where it was.
 - **Added** The viewer shows a PDF page by page, with selectable text, page jumps, fit width, fit page and zoom; a photo with fit, 100% and zoom. Previous and Next move between the record's files, and "?" lists the keys and touch gestures.
@@ -12,10 +20,10 @@ All notable changes to the School Management System, newest first. Versions foll
 - **Changed** Offline, a file that isn't already on the device now says so at once, for View and Download, instead of waiting on the network. The Lesson Plans tour mentions viewing.
 - **Deploy notes** None: no Firebase rules, indexes, scripts or environment variables change. The build now ships pdf.js's fonts and decoders (about 2.7 MB), fetched only when a PDF needs them.
 
-## 2.x — data nested under each institution (2026-08-03 onward)
+</details>
 
 <a id="v2.144.1"></a>
-<details open>
+<details>
 <summary><strong>v2.144.1</strong> · 2026-12-31 · Dependency Security Updates</summary>
 
 **Security**
