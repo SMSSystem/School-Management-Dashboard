@@ -11,9 +11,12 @@ import {
 } from "@/lib/documentViewer/viewerLogic";
 
 // Reads the file the viewer has open, through the place's own loader (DOCUMENT_VIEWER_SPEC.md section 5.3, steps 2
-// and 3), and picks its view from its first bytes. A read over 30 seconds stops waiting with Try again (DV13); the read
-// itself can't be called back, and a late result still fills the device copy, so Try again usually finds it there.
-// Moving to another file, or closing, drops a read that is still running.
+// and 3), and picks its view from its first bytes. The bytes decide, not the name or the type recorded at upload,
+// because either can be wrong (a renamed file, a phone's odd type): the bytes are what pdf.js or the browser will
+// actually read, so a file that isn't what it claims gets "can't be shown here" rather than a broken view. A read over
+// 30 seconds stops waiting with Try again (DV13); the read itself can't be called back, and a late result still fills
+// the device copy, so Try again usually finds it there. Moving to another file, or closing, drops a read that is still
+// running.
 
 export type ViewerRead =
   | { status: "loading" }

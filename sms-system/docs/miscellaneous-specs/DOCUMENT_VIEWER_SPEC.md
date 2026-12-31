@@ -113,11 +113,13 @@ A **View** button sits before each Download button, with the same size and style
 ### 5.1 Parts
 
 - `src/components/documentViewer/`:
-  - `DocumentViewerHost.tsx`: loads the dialog with `React.lazy`, so none of the viewer is in any page's first load, and catches a dialog that fails to load or to draw (`ViewerBoundary`), showing the offline or failure message in a plain dialog.
+  - `DocumentViewerHost.tsx`: loads the dialog with `React.lazy`, so none of the viewer is in any page's first load; until the dialog's code arrives it shows the same full-screen frame with the file's name and the skeleton, so View answers at once (section 5.3, step 1). It also catches a dialog that fails to load or to draw (`ViewerBoundary`), showing the offline or failure message in a plain dialog.
   - `useDocumentViewer.ts`: what each place in section 4 uses: `show(files, index)`, and the element to render.
   - `DocumentViewerDialog.tsx`: the dialog, its header bar (and on a phone its second row, DV38), Previous and Next, Download, the "?" list and the screen-reader line.
   - `useViewerFile.ts`: `readForViewer()`, which calls the place's `load()`, stops waiting after 30 seconds and picks the view from the first bytes (section 5.3).
   - `PdfView.tsx`, `PdfPage.tsx` and `usePdfPages.ts`: the pages, drawn as they come near the screen; opening the file, reading each page's size, tracking the page in view and keeping the drawn-page budget (section 6.2).
+  - `useInnerBox.ts`: the room a page or photo fits into, less the area's padding as the browser reads it (section 6.3).
+  - `ViewerLoading.tsx`: the page-shaped skeleton, shared by the loading frame and the dialog (section 12.2).
   - `PhotoView.tsx`: one photo, with zoom.
   - `TextView.tsx`: the Word and PowerPoint text view (V4).
   - `ViewerToolbar.tsx`: the page box, zoom and the roving Tab stop (DV17); `zoomControls.tsx` and `useTouchZoom.ts`, the zoom steps, pinch and double-tap that both views share.
@@ -129,7 +131,7 @@ A **View** button sits before each Download button, with the same size and style
   - `viewerFailure.ts`: turns an error into the message and its buttons (section 10).
   - `pdfDocument.ts`: opens a PDF with the settings in section 6.1, draws a page and its text layer, reads its links, and closes it again. It loads pdf.js through the shared `loadPdfLib()` in `lib/pdfLib.ts`, which the exam import, the snapshot tool, the rubric reader and the viewer all use.
   - `pptxText.ts`: the PowerPoint reader (V4), built on `docxText.ts`'s XML scanner.
-  - `viewerFileCache.ts`: the encrypted device copies of assignment attachments and rubric files (DV11). It shares the encryption and the store code with `submissionUpload/submissionFileCache.ts` rather than copying it (the knowledge lives in one place, ENGINEERING_PRINCIPLES.md), and by DV20 it is the same store: the account's own key, one-way entry ids, one 50 MB pool with submission copies, 14 days at most, least recently used dropped first, and a memory fallback where IndexedDB or the key can't be used. It only adds attachment and rubric entries, which have no removal date, so the 14-day limit is the one that applies.
+  - `viewerFileCache.ts` (V2 for the attachment, V3 for rubric files): the encrypted device copies of assignment attachments and rubric files (DV11). It shares the encryption and the store code with `submissionUpload/submissionFileCache.ts` rather than copying it (the knowledge lives in one place, ENGINEERING_PRINCIPLES.md), and by DV20 it is the same store: the account's own key, one-way entry ids, one 50 MB pool with submission copies, 14 days at most, least recently used dropped first, and a memory fallback where IndexedDB or the key can't be used. It only adds attachment and rubric entries, which have no removal date, so the 14-day limit is the one that applies.
 
 ### 5.2 One contract
 
@@ -196,6 +198,7 @@ The viewer knows nothing about Firestore, the Realtime Database or the device co
 ### 6.3 Zoom and size
 
 - **Fit width** (the default on phones and tablets), **fit page** (the default on wide screens), and zoom in and out in steps (50%, 75%, 100%, 125%, 150%, 200%, 300%).
+- A fit takes the room inside the pages area less its padding, read from the browser rather than assumed: the padding is in rem and grows with the browser's text size, so a fixed guess would make the page too wide, scroll it sideways and turn ← and → into panning. The photo's fit does the same.
 - Canvas size: the drawing uses the device's pixel ratio, capped at 2, and no canvas grows past 16 million pixels. iOS Safari refuses a canvas over about 16.7 million pixels and limits the memory of all canvases together, so the total in section 6.2 matters as much as the per-page cap. Past the cap the page is drawn at the largest allowed size and scaled with CSS.
 - Pinch zoom on touch screens scales the page smoothly, then redraws it sharp when the fingers lift.
 - A page zoomed wider than the screen pans sideways with a drag or with ← and →; at fit width, ← and → turn the page (section 9.3).
@@ -344,7 +347,7 @@ The encrypted device copies (DV11) use the account's own key, `users/{uid}/devic
 | Buttons     | default, hover, active (pressed), focus-visible, disabled (`aria-disabled`, with the reason in `title`) |
 | Zoom choice | selected (fit width, fit page or a level), plus the button states                                       |
 | Pages       | skeleton, drawn, failed (with Try again)                                                                |
-| Dialog      | loading, shown, error, offline                                                                          |
+| Dialog      | loading (from the first press, while the viewer's own code arrives), shown, error, offline              |
 
 The skeletons match the final page or photo size, so nothing moves when the content arrives (CLS ≤ 0.1).
 
@@ -500,15 +503,13 @@ Ask the owner for a version bump before each pull request.
 
 ## 21. Docs to update when the code ships
 
-V1a updated the Lesson Notes, Lesson Plans, rubrics and tour specs, `scripts/README.md`, ISSUES_AND_GAPS.md (item 105), BACKLOG.md and the README (its feature line and pdf.js in the tech table). The rest follow the pull request that ships their part:
+V1a updated the Lesson Notes, Lesson Plans, rubrics and tour specs, `scripts/README.md`, ISSUES_AND_GAPS.md (item 105), BACKLOG.md (the "Document Viewer" section, with the Lesson Notes page tour, DV25) and the README (its feature line and pdf.js in the tech table). Its code comments say why a canvas and not an iframe, why the file type comes from its bytes and why a cancelled drawing is ignored. The rest follow the pull request that ships their part:
 
-- `docs/miscellaneous-specs/LESSON_NOTES_FEATURE_SPEC.md`, `LESSON_PLANS_FEATURE_SPEC.md`, `ASSIGNMENTS_FEATURE_SPEC.md`, `SUBMISSION_FILES_SPEC.md` and `RUBRICS_UPLOAD_SPEC.md`: a short "Viewing files" note linking here.
-- `docs/guides/USER_GUIDE.md` and `docs/miscellaneous-specs/WALKTHROUGH_TOUR_SPEC.md`.
+- `docs/miscellaneous-specs/ASSIGNMENTS_FEATURE_SPEC.md` and `SUBMISSION_FILES_SPEC.md` (V2), and `RUBRICS_UPLOAD_SPEC.md` (V3): a short "Viewing files" note linking here.
+- `docs/guides/USER_GUIDE.md` (V3), and `docs/miscellaneous-specs/WALKTHROUGH_TOUR_SPEC.md` for the assignment, group assignment and rubric tour steps (V2, V3).
 - `docs/miscellaneous-specs/OFFLINE_ATTENDANCE_SPEC.md`: the service worker's code cache (DV12, V1b) beside what it precaches.
-- `docs/ISSUES_AND_GAPS.md`: the report-PDF result from the DV8 check, if it fails; and, when V1a ships, the unencrypted lesson-note and lesson-plan device copies (section 22) as an item of their own.
-- `docs/BACKLOG.md`: the later items in section 22, including a Lesson Notes page tour (DV25).
-- `README.md`: the feature line, once V1a ships.
-- Code comments: why a canvas and not an iframe; why the file type comes from its bytes; why no HTML from a Word file reaches the page; why a cancelled drawing is ignored.
+- `docs/ISSUES_AND_GAPS.md`: the report-PDF result from the DV8 check, if it fails.
+- Code comments (V4): why no HTML from a Word file reaches the page.
 
 ## 22. Open items
 
@@ -536,6 +537,7 @@ V1a updated the Lesson Notes, Lesson Plans, rubrics and tour specs, `scripts/REA
 - **Fifth review, 2026-12-31:** Lesson Notes has no tour, the leaving note for links in files, a backstop for the sign-out cache delete, a rubric's single file, focus at open, the key's lifetime and ASVS 14.3.1. Decisions DV25–DV28.
 - **Sixth review, 2026-12-31:** 400% browser zoom and reflow, the zoom keys against the browser's, pinch limited to the pages area, the lazy-only package list named, faint grey text in the attachment and `--dialog-unit`'s units. Decisions DV29–DV31.
 - **V1a plan and build, 2026-12-31:** the offline check in the shared loader, the note and plan rows, their wording and the tour (DV32–DV36); the toolbar as its own bar from 768px and the phone's second header row (DV37–DV38). The place's file now carries its recorded type (section 5.2). The later items of section 22 went to BACKLOG.md, and the unencrypted note and plan copies to ISSUES_AND_GAPS.md.
+- **V1a review before the pull request, 2026-12-31:** a fit read the padding as 32px, though it is in rem and grows with the text size; the file buttons dropped below 44px on tablets; View showed nothing until the viewer's code arrived; the toolbar had no line between it and the pages. All four fixed in V1a; this section 21 brought up to date.
 
 ## Sources
 

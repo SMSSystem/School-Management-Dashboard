@@ -7,15 +7,15 @@ import type { ImportPicture } from './examImportPictures';
 import { linesOfPages, looksScanned, type PagePicture, type TextPiece } from './pdfLines';
 import { loadPdfLib, type PdfLib } from './pdfLib';
 
-// Reading questions from a PDF with a real text layer (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §4.4), with Mozilla's
-// pdf.js, loaded through lib/pdfLib.ts. This module is loaded only when a PDF is chosen in the import dialog, and pdf.js
-// (about 1 MB) and its worker (about 1.3 MB) are separate files served from the app's own origin: nothing is fetched from
-// a CDN. The legacy build is
-// used because it runs on older school machines and the same code runs in the unit tests under Node. Only text is read,
-// so system fonts and the image-decoding WebAssembly are off and nothing but the two files above is fetched, which keeps
-// it inside the page's Content-Security-Policy. A scan has no text layer and is refused; there is no OCR. The pictures
-// the pages paint are read too (examPdfImages.ts): each is put among the text lines by its position, as a marker line, so
-// the question parser places it and the import dialog's picture step reviews it.
+// Reading questions from a PDF with a real text layer (docs/miscellaneous-specs/EXAMS_FEATURE_SPEC.md §4.4), with
+// Mozilla's pdf.js, loaded through lib/pdfLib.ts. This module is loaded only when a PDF is chosen in the import dialog,
+// and pdf.js (about 1 MB) and its worker (about 1.3 MB) are separate files served from the app's own origin: nothing is
+// fetched from a CDN. The legacy build is used because it runs on older school machines and the same code runs in the
+// unit tests under Node. Only text is read, so system fonts and the image-decoding WebAssembly are off and nothing but
+// the two files above is fetched, which keeps it inside the page's Content-Security-Policy. A scan has no text layer
+// and is refused; there is no OCR. The pictures the pages paint are read too (examPdfImages.ts): each is put among the
+// text lines by its position, as a marker line, so the question parser places it and the import dialog's picture step
+// reviews it.
 
 /** Pages read from one PDF; an exam of 100 questions fits in far fewer. */
 const MAX_PDF_PAGES = 60;
